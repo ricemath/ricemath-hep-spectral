@@ -27,6 +27,7 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `compound_poisson`, `compound_poisson_panjer`: the law of a Poisson number of deposits (FFT with a tilt; recursion of Panjer).
 - `compound_poisson_u`: first-order uncertainties from the mean and the probabilities.
 - `compound_poisson_scratch_len`: get the required buffer length.
+- `density_at`, `distribution_at`: density and distribution from a characteristic function (Gil-Pelaez), with an error value (`Inverted`, `InversionLimits`).
 
 ## Limits
 

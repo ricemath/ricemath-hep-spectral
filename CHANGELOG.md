@@ -9,4 +9,5 @@
 - Add `smear_u` and `smear_kernel_u` for independent sample uncertainties.
 - Add `smear_scratch_len` and `smear_kernel_scratch_len` for buffer lengths.
 - Add `compound_poisson`, `compound_poisson_panjer`, `compound_poisson_u` and `compound_poisson_scratch_len` for pileup energy.
+- Add `density_at`, `distribution_at`, `Inverted` and `InversionLimits` for the inversion of characteristic functions.
 - Seed: `fox_wolfram`, the error type, the fixtures and the gate.
