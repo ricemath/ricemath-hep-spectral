@@ -6,11 +6,14 @@
 
 mod energy_loss;
 mod error;
+mod filter_support;
 mod float;
 mod fox_wolfram;
 mod inversion;
 mod pileup;
+mod pulse;
 mod smear;
+mod waveform;
 
 pub use energy_loss::{
     Langaus, langaus_cdf, langaus_cdf_u, langaus_mode, langaus_pdf, langaus_pdf_u,
@@ -25,3 +28,6 @@ pub use pileup::{
 pub use smear::{
     smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len, smear_u,
 };
+
+pub use pulse::{PulseEstimate, apply_filter, apply_filter_u, optimal_filter};
+pub use waveform::{wiener_deconvolve, wiener_deconvolve_u};

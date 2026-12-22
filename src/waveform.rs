@@ -1,9 +1,11 @@
 //! Circular Wiener deconvolution of real detector samples.
-use crate::{Error, Float};
 use crate::filter_support::{at, bad, computed, deviations, finite, length, put};
+use crate::{Error, Float};
 
-/// A grid index as an exact floating point number. Lengths are at most u32::MAX.
-fn index(i: usize) -> f64 { f64::from(u32::try_from(i).unwrap_or(u32::MAX)) }
+/// A grid index as an exact floating point number. Lengths are at most `u32::MAX`.
+fn index(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap_or(u32::MAX))
+}
 
 /// A radix-two transform, or a direct transform for other lengths. Inverses are scaled.
 fn transform<T: Float>(re: &mut [T], im: &mut [T], tr: &mut [T], ti: &mut [T], inverse: bool) {
@@ -12,62 +14,102 @@ fn transform<T: Float>(re: &mut [T], im: &mut [T], tr: &mut [T], ti: &mut [T], i
     if n.is_power_of_two() {
         let mut j = 0;
         for i in 1..n {
-            let mut bit = n/2;
-            while j & bit != 0 { j ^= bit; bit >>= 1; }
+            let mut bit = n / 2;
+            while j & bit != 0 {
+                j ^= bit;
+                bit >>= 1;
+            }
             j ^= bit;
-            if i < j { re.swap(i,j); im.swap(i,j); }
+            if i < j {
+                re.swap(i, j);
+                im.swap(i, j);
+            }
         }
         let mut width = 2;
         while width <= n {
-            for (r,i) in re.chunks_exact_mut(width).zip(im.chunks_exact_mut(width)) {
-                let (ar,br)=r.split_at_mut(width/2);
-                let (ai,bi)=i.split_at_mut(width/2);
-                for (k,((ar,ai),(br,bi))) in ar.iter_mut().zip(ai).zip(br.iter_mut().zip(bi)).enumerate() {
-                    let (s,c)=T::from_f64(sign*core::f64::consts::TAU*index(k)/index(width)).sin_cos();
-                    let r=*br*c-*bi*s; let i=*br*s+*bi*c;
-                    *br=*ar-r; *bi=*ai-i; *ar=*ar+r; *ai=*ai+i;
+            for (r, i) in re.chunks_exact_mut(width).zip(im.chunks_exact_mut(width)) {
+                let (ar, br) = r.split_at_mut(width / 2);
+                let (ai, bi) = i.split_at_mut(width / 2);
+                for (k, ((ar, ai), (br, bi))) in
+                    ar.iter_mut().zip(ai).zip(br.iter_mut().zip(bi)).enumerate()
+                {
+                    let (s, c) =
+                        T::from_f64(sign * core::f64::consts::TAU * index(k) / index(width))
+                            .sin_cos();
+                    let r = *br * c - *bi * s;
+                    let i = *br * s + *bi * c;
+                    *br = *ar - r;
+                    *bi = *ai - i;
+                    *ar = *ar + r;
+                    *ai = *ai + i;
                 }
             }
             // Stop before doubling the final width, also on 32-bit targets.
-            if width == n { break; }
+            if width == n {
+                break;
+            }
             width *= 2;
         }
     } else {
-        for (k,(r,i)) in tr.iter_mut().zip(ti.iter_mut()).enumerate() {
-            *r=T::ZERO; *i=T::ZERO;
-            for (j,(&a,&b)) in re.iter().zip(im.iter()).enumerate() {
-                let turns=(index(k)*index(j))%index(n);
-                let (s,c)=T::from_f64(sign*core::f64::consts::TAU*turns/index(n)).sin_cos();
-                *r=*r+a*c-b*s; *i=*i+a*s+b*c;
+        for (k, (r, i)) in tr.iter_mut().zip(ti.iter_mut()).enumerate() {
+            *r = T::ZERO;
+            *i = T::ZERO;
+            for (j, (&a, &b)) in re.iter().zip(im.iter()).enumerate() {
+                let turns = (index(k) * index(j)) % index(n);
+                let (s, c) =
+                    T::from_f64(sign * core::f64::consts::TAU * turns / index(n)).sin_cos();
+                *r = *r + a * c - b * s;
+                *i = *i + a * s + b * c;
             }
         }
-        re.copy_from_slice(tr); im.copy_from_slice(ti);
+        re.copy_from_slice(tr);
+        im.copy_from_slice(ti);
     }
     if inverse {
-        let scale=T::from_f64(index(n));
-        for (r,i) in re.iter_mut().zip(im) { *r=*r/scale; *i=*i/scale; }
+        let scale = T::from_f64(index(n));
+        for (r, i) in re.iter_mut().zip(im) {
+            *r = *r / scale;
+            *i = *i / scale;
+        }
     }
 }
 
 /// Multiplies two complex spectra in place.
 fn multiply<T: Float>(re: &mut [T], im: &mut [T], kr: &[T], ki: &[T]) {
-    for ((r,i),(&a,&b)) in re.iter_mut().zip(im).zip(kr.iter().zip(ki)) {
-        let v=*r*a-*i*b; *i=*r*b+*i*a; *r=v;
+    for ((r, i), (&a, &b)) in re.iter_mut().zip(im).zip(kr.iter().zip(ki)) {
+        let v = *r * a - *i * b;
+        *i = *r * b + *i * a;
+        *r = v;
     }
 }
 
 /// Checks the measured samples and fixed spectral model.
 fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Result<usize, Error> {
-    let n=data.len();
-    length("data",n,1,false)?;
-    if u32::try_from(n).is_err() { return Err(Error::Overflow { function: "wiener_deconvolve" }); }
-    finite("data",data)?;
-    for (name,values) in [("response",response),("noise_power",noise),("signal_power",signal)] {
-        length(name,values.len(),n,true)?; finite(name,values)?;
+    let n = data.len();
+    length("data", n, 1, false)?;
+    if u32::try_from(n).is_err() {
+        return Err(Error::Overflow {
+            function: "wiener_deconvolve",
+        });
     }
-    if noise.iter().any(|v| *v<T::ZERO) { return Err(bad("noise_power","must not be negative")); }
-    if signal.iter().any(|v| *v<=T::ZERO) { return Err(bad("signal_power","must be positive")); }
-    n.checked_mul(6).ok_or(Error::Overflow {function:"wiener_deconvolve"})
+    finite("data", data)?;
+    for (name, values) in [
+        ("response", response),
+        ("noise_power", noise),
+        ("signal_power", signal),
+    ] {
+        length(name, values.len(), n, true)?;
+        finite(name, values)?;
+    }
+    if noise.iter().any(|v| *v < T::ZERO) {
+        return Err(bad("noise_power", "must not be negative"));
+    }
+    if signal.iter().any(|v| *v <= T::ZERO) {
+        return Err(bad("signal_power", "must be positive"));
+    }
+    n.checked_mul(6).ok_or(Error::Overflow {
+        function: "wiener_deconvolve",
+    })
 }
 
 /// Deconvolves a real waveform with a circular Wiener filter.
@@ -95,24 +137,50 @@ fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Res
 /// assert_eq!(out, [1.0, 2.0]);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
-pub fn wiener_deconvolve<T: Float>(data: &[T], response: &[T], noise_power: &[T], signal_power: &[T], out: &mut [T], scratch: &mut [T]) -> Result<(), Error> {
-    let need=check(data,response,noise_power,signal_power)?;
-    let n=data.len();
-    length("out",out.len(),n,false)?; length("scratch",scratch.len(),need,false)?;
-    let (re,rest)=scratch.split_at_mut(n); let (im,rest)=rest.split_at_mut(n);
-    let (kr,rest)=rest.split_at_mut(n); let (ki,rest)=rest.split_at_mut(n);
-    let (tr,rest)=rest.split_at_mut(n); let (ti,_)=rest.split_at_mut(n);
-    kr.copy_from_slice(response); ki.fill(T::ZERO);
-    transform(kr,ki,tr,ti,false);
-    for ((r,i),(&noise,&signal)) in kr.iter_mut().zip(ki.iter_mut()).zip(noise_power.iter().zip(signal_power)) {
-        let d=computed(*r * *r + *i * *i + noise/signal,"wiener_deconvolve")?;
-        if d<=T::ZERO { return Err(bad("response","filter denominator must be positive")); }
-        *r=*r/d; *i=-*i/d;
+pub fn wiener_deconvolve<T: Float>(
+    data: &[T],
+    response: &[T],
+    noise_power: &[T],
+    signal_power: &[T],
+    out: &mut [T],
+    scratch: &mut [T],
+) -> Result<(), Error> {
+    let need = check(data, response, noise_power, signal_power)?;
+    let n = data.len();
+    length("out", out.len(), n, false)?;
+    length("scratch", scratch.len(), need, false)?;
+    let (re, rest) = scratch.split_at_mut(n);
+    let (im, rest) = rest.split_at_mut(n);
+    let (kr, rest) = rest.split_at_mut(n);
+    let (ki, rest) = rest.split_at_mut(n);
+    let (tr, rest) = rest.split_at_mut(n);
+    let (ti, _) = rest.split_at_mut(n);
+    kr.copy_from_slice(response);
+    ki.fill(T::ZERO);
+    transform(kr, ki, tr, ti, false);
+    for ((r, i), (&noise, &signal)) in kr
+        .iter_mut()
+        .zip(ki.iter_mut())
+        .zip(noise_power.iter().zip(signal_power))
+    {
+        let d = computed(*r * *r + *i * *i + noise / signal, "wiener_deconvolve")?;
+        if d <= T::ZERO {
+            return Err(bad("response", "filter denominator must be positive"));
+        }
+        *r = *r / d;
+        *i = -*i / d;
     }
-    re.copy_from_slice(data); im.fill(T::ZERO);
-    transform(re,im,tr,ti,false); multiply(re,im,kr,ki); transform(re,im,tr,ti,true);
-    for &v in re.iter() { computed(v,"wiener_deconvolve")?; }
-    for (o,&v) in out.iter_mut().zip(re.iter()) { *o=v; }
+    re.copy_from_slice(data);
+    im.fill(T::ZERO);
+    transform(re, im, tr, ti, false);
+    multiply(re, im, kr, ki);
+    transform(re, im, tr, ti, true);
+    for &v in re.iter() {
+        computed(v, "wiener_deconvolve")?;
+    }
+    for (o, &v) in out.iter_mut().zip(re.iter()) {
+        *o = v;
+    }
     Ok(())
 }
 
@@ -140,23 +208,52 @@ pub fn wiener_deconvolve<T: Float>(data: &[T], response: &[T], noise_power: &[T]
 /// assert!((sd[0] - 0.1).abs() < 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
-pub fn wiener_deconvolve_u<T: Float>(data: &[T], response: &[T], noise_power: &[T], signal_power: &[T], std_dev: &[T], out: &mut [T], out_std_dev: &mut [T], scratch: &mut [T]) -> Result<(), Error> {
-    let n=data.len();
-    check(data,response,noise_power,signal_power)?;
-    deviations(std_dev,n)?; length("out_std_dev",out_std_dev.len(),n,false)?;
-    wiener_deconvolve(data,response,noise_power,signal_power,out,scratch)?;
-    if std_dev.iter().all(|v| *v==T::ZERO) {
-        for v in out_std_dev.iter_mut().take(n) { *v=T::ZERO; } return Ok(());
+pub fn wiener_deconvolve_u<T: Float>(
+    data: &[T],
+    response: &[T],
+    noise_power: &[T],
+    signal_power: &[T],
+    std_dev: &[T],
+    out: &mut [T],
+    out_std_dev: &mut [T],
+    scratch: &mut [T],
+) -> Result<(), Error> {
+    let n = data.len();
+    check(data, response, noise_power, signal_power)?;
+    deviations(std_dev, n)?;
+    length("out_std_dev", out_std_dev.len(), n, false)?;
+    wiener_deconvolve(data, response, noise_power, signal_power, out, scratch)?;
+    if std_dev.iter().all(|v| *v == T::ZERO) {
+        for v in out_std_dev.iter_mut().take(n) {
+            *v = T::ZERO;
+        }
+        return Ok(());
     }
-    let (re,rest)=scratch.split_at_mut(n); let (im,rest)=rest.split_at_mut(n);
-    let (kr,rest)=rest.split_at_mut(n); let (ki,rest)=rest.split_at_mut(n);
-    let (tr,rest)=rest.split_at_mut(n); let (ti,_)=rest.split_at_mut(n);
-    transform(kr,ki,tr,ti,true);
-    for (r,i) in kr.iter_mut().zip(ki.iter_mut()) { *r=computed(*r * *r,"wiener_deconvolve_u")?; *i=T::ZERO; }
-    transform(kr,ki,tr,ti,false);
-    for j in 0..n { let s=at(std_dev,if std_dev.len()==1 {0} else {j}); put(re,j,computed(s*s,"wiener_deconvolve_u")?); }
-    im.fill(T::ZERO); transform(re,im,tr,ti,false); multiply(re,im,kr,ki); transform(re,im,tr,ti,true);
-    for &v in re.iter() { computed(v,"wiener_deconvolve_u")?; }
-    for (o,&v) in out_std_dev.iter_mut().zip(re.iter()) { *o=if v>T::ZERO {v.sqrt()} else {T::ZERO}; }
+    let (re, rest) = scratch.split_at_mut(n);
+    let (im, rest) = rest.split_at_mut(n);
+    let (kr, rest) = rest.split_at_mut(n);
+    let (ki, rest) = rest.split_at_mut(n);
+    let (tr, rest) = rest.split_at_mut(n);
+    let (ti, _) = rest.split_at_mut(n);
+    transform(kr, ki, tr, ti, true);
+    for (r, i) in kr.iter_mut().zip(ki.iter_mut()) {
+        *r = computed(*r * *r, "wiener_deconvolve_u")?;
+        *i = T::ZERO;
+    }
+    transform(kr, ki, tr, ti, false);
+    for j in 0..n {
+        let s = at(std_dev, if std_dev.len() == 1 { 0 } else { j });
+        put(re, j, computed(s * s, "wiener_deconvolve_u")?);
+    }
+    im.fill(T::ZERO);
+    transform(re, im, tr, ti, false);
+    multiply(re, im, kr, ki);
+    transform(re, im, tr, ti, true);
+    for &v in re.iter() {
+        computed(v, "wiener_deconvolve_u")?;
+    }
+    for (o, &v) in out_std_dev.iter_mut().zip(re.iter()) {
+        *o = if v > T::ZERO { v.sqrt() } else { T::ZERO };
+    }
     Ok(())
 }

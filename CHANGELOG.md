@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add circular Wiener waveform deconvolution and exact sample uncertainties.
+- Add Cholesky pulse filters, full covariance variances, and fixed-weight sample uncertainties.
+
 - Add Landau density and distribution with Gaussian resolution.
 - Add independent parameter uncertainties and the most probable value.
 
