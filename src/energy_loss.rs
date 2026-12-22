@@ -174,7 +174,7 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
 /// # Examples
 /// ```
 /// use ricemath_hep_spectral::{Langaus, langaus_pdf};
-/// let p = Langaus { location: 0.0, width: 1.0, sigma: 0.0 };
+/// let p = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.0 };
 /// assert!((0.17..0.19).contains(&langaus_pdf(0.0, p)?));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
@@ -196,7 +196,7 @@ pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
 /// # Examples
 /// ```
 /// use ricemath_hep_spectral::{Langaus, langaus_cdf};
-/// let p = Langaus { location: 0.0, width: 1.0, sigma: 0.0 };
+/// let p = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.0 };
 /// assert!((0.28..0.29).contains(&langaus_cdf(0.0, p)?));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
@@ -257,7 +257,7 @@ fn uncertainty<T: Float>(x: T, p: Langaus<T>, sd: Langaus<T>, density: bool) -> 
 /// # Examples
 /// ```
 /// use ricemath_hep_spectral::{Langaus, langaus_pdf_u};
-/// let p = Langaus { location: 0.0, width: 1.0, sigma: 0.5 };
+/// let p = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.5 };
 /// let sd = Langaus { location: 0.01, width: 0.01, sigma: 0.01 };
 /// assert!(langaus_pdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
@@ -279,7 +279,7 @@ pub fn langaus_pdf_u<T: Float>(
 /// # Examples
 /// ```
 /// use ricemath_hep_spectral::{Langaus, langaus_cdf_u};
-/// let p = Langaus { location: 0.0, width: 1.0, sigma: 0.5 };
+/// let p = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.5 };
 /// let sd = Langaus { location: 0.01, width: 0.01, sigma: 0.01 };
 /// assert!(langaus_cdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
@@ -305,7 +305,7 @@ pub fn langaus_cdf_u<T: Float>(
 /// # Examples
 /// ```
 /// use ricemath_hep_spectral::{Langaus, langaus_mode};
-/// let p = Langaus { location: 0.0, width: 1.0, sigma: 0.0 };
+/// let p = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.0 };
 /// assert!((langaus_mode(p)? + 0.222782981256).abs() < 1e-10);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
