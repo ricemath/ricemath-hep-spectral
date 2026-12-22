@@ -2,3 +2,4 @@ Implement Landau density with Gaussian resolution and parameter uncertainties.
 Read the plan and approved source rules before changing the implementation.
 Start with fixture and property tests, then derive the numerical method from mathematics.
 Run focused tests and the project gate; report accuracy and timing evidence.
+- 2026-12-22T18:34:20Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-895f92fccd094c639d95cdf593aacdf1.md.
