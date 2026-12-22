@@ -29,6 +29,10 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `compound_poisson_scratch_len`: get the required buffer length.
 - `density_at`, `distribution_at`: density and distribution from a characteristic function (Gil-Pelaez), with an error value (`Inverted`, `InversionLimits`).
 
+- `wiener_deconvolve`, `wiener_deconvolve_u`: circular waveform deconvolution and exact independent sample uncertainties. Scratch needs six entries per sample.
+- `optimal_filter`: minimum variance pulse amplitude and time weights from a full covariance.
+- `apply_filter`, `apply_filter_u`: apply fixed pulse weights, with independent sample uncertainties (`PulseEstimate`).
+
 ## Limits
 
 The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
