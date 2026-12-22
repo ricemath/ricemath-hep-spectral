@@ -7,7 +7,11 @@
 mod error;
 mod float;
 mod fox_wolfram;
+mod smear;
 
 pub use error::Error;
 pub use float::Float;
 pub use fox_wolfram::fox_wolfram;
+pub use smear::{
+    smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len, smear_u,
+};
