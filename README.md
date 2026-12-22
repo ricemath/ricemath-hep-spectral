@@ -18,6 +18,9 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 ## Functions
 
 - `fox_wolfram`
+- `smear`, `smear_kernel`: smear a density on a grid.
+- `smear_u`, `smear_kernel_u`: smear with independent sample uncertainties.
+- `smear_scratch_len`, `smear_kernel_scratch_len`: get the required buffer lengths.
 
 ## Limits
 
