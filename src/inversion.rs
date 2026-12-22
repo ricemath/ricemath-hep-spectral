@@ -73,7 +73,7 @@ fn panel<T: Float, F: Fn(T) -> (T, T)>(
     a: f64,
     b: f64,
 ) -> Result<(f64, f64), Error> {
-    let (mid, half) = (0.5 * (a + b), 0.5 * (b - a));
+    let (mid, half) = (f64::midpoint(a, b), 0.5 * (b - a));
     let (mut sum, mut round) = (0.0, 0.0);
     for &(z, w) in nodes {
         for side in [-1.0, 1.0] {
@@ -112,7 +112,10 @@ fn tail<T: Float, F: Fn(T) -> (T, T)>(phi: &F, kind: Kind, x: f64, a: f64) -> f6
         libm::hypot(re.to_f64(), im.to_f64())
     };
     let (top, half) = (size(a), size(0.5 * a));
-    if !(top > 0.0) {
+    if top.is_nan() {
+        return f64::INFINITY;
+    }
+    if top <= 0.0 {
         return 0.0;
     }
     let power = if half > top {
@@ -174,7 +177,7 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
             width = width.min(6.0 / xf.abs());
         }
         let b = (a + width).min(t_max);
-        let m = 0.5 * (a + b);
+        let m = f64::midpoint(a, b);
         let (whole, r0) = panel(&phi, kind, x, &nodes, a, b)?;
         let (left, r1) = panel(&phi, kind, x, &nodes, a, m)?;
         let (right, r2) = panel(&phi, kind, x, &nodes, m, b)?;
