@@ -287,3 +287,92 @@ fn report_density_timing_against_laplace_integration() {
         start.elapsed()
     );
 }
+
+#[test]
+fn parameter_derivatives_match_separate_perturbations() {
+    for x in [-2.0, 0.7, 30.0, 1000.0] {
+        let p = Langaus {
+            location: 0.2_f64,
+            width: 1.3,
+            sigma: 0.7,
+        };
+        for field in 0..3 {
+            let mut plus = p;
+            let mut minus = p;
+            let mut sd = Langaus {
+                location: 0.0,
+                width: 0.0,
+                sigma: 0.0,
+            };
+            let h = 1e-4;
+            match field {
+                0 => {
+                    plus.location += h;
+                    minus.location -= h;
+                    sd.location = 1.0;
+                }
+                1 => {
+                    plus.width += h;
+                    minus.width -= h;
+                    sd.width = 1.0;
+                }
+                _ => {
+                    plus.sigma += h;
+                    minus.sigma -= h;
+                    sd.sigma = 1.0;
+                }
+            }
+            let differences = [
+                (langaus_pdf(x, plus).unwrap() - langaus_pdf(x, minus).unwrap()) / (2.0 * h),
+                (langaus_cdf(x, plus).unwrap() - langaus_cdf(x, minus).unwrap()) / (2.0 * h),
+            ];
+            let uncertainties = [
+                langaus_pdf_u(x, p, sd).unwrap().1,
+                langaus_cdf_u(x, p, sd).unwrap().1,
+            ];
+            for (difference, uncertainty) in differences.into_iter().zip(uncertainties) {
+                assert!(
+                    (difference.abs() - uncertainty).abs() < 2e-8 * uncertainty + 3e-11,
+                    "{x} {field}: {difference} {uncertainty}"
+                );
+            }
+        }
+    }
+    let p = Langaus {
+        location: 0.0_f32,
+        width: 1.0,
+        sigma: 0.0,
+    };
+    let sd = Langaus {
+        location: 0.0,
+        width: 0.0,
+        sigma: 1.0,
+    };
+    let pdf = langaus_pdf_u(2.0, p, sd).unwrap();
+    let cdf = langaus_cdf_u(2.0, p, sd).unwrap();
+    assert_eq!(pdf.0.to_bits(), langaus_pdf(2.0, p).unwrap().to_bits());
+    assert_eq!(cdf.0.to_bits(), langaus_cdf(2.0, p).unwrap().to_bits());
+    assert_eq!(pdf.1, 0.0);
+    assert_eq!(cdf.1, 0.0);
+}
+
+#[test]
+fn extreme_finite_inputs_return_finite_values_or_overflow() {
+    for x in [-f64::MAX, -100.0, 0.0, f64::MAX] {
+        for width in [f64::MIN_POSITIVE, 1.0, f64::MAX] {
+            for sigma in [0.0, 1.0, f64::MAX] {
+                let p = Langaus {
+                    location: 0.0,
+                    width,
+                    sigma,
+                };
+                for result in [langaus_pdf(x, p), langaus_cdf(x, p)] {
+                    match result {
+                        Ok(value) => assert!(value.is_finite() && value >= 0.0),
+                        Err(error) => assert!(matches!(error, Error::Overflow { .. })),
+                    }
+                }
+            }
+        }
+    }
+}
