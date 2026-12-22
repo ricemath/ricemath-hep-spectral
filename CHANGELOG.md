@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add the Ogata transverse momentum integral with an error estimate.
+- Add the Hann-windowed beam tune and its first-order sample uncertainty.
+
 - Add circular Wiener waveform deconvolution and exact sample uncertainties.
 - Add Cholesky pulse filters, full covariance variances, and fixed-weight sample uncertainties.
 

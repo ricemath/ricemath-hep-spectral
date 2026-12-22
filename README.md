@@ -34,6 +34,9 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `optimal_filter`: minimum variance pulse amplitude and time weights from a full covariance.
 - `apply_filter`, `apply_filter_u`: apply fixed pulse weights, with independent sample uncertainties (`PulseEstimate`).
 
+- `transverse_momentum`: Ogata Bessel integral with an error estimate (`Inverted`).
+- `beam_tune`, `beam_tune_u`: Hann-windowed tune and first-order independent sample uncertainty.
+
 ## Limits
 
 The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
@@ -47,3 +50,11 @@ for the mode after Gaussian resolution. The uncertainty treats `x` as exact.
 Each field of `std_dev` is the independent standard uncertainty of that parameter.
 The functions use first derivatives. Zero errors give zero uncertainty.
 The `_u` value has the same bits as the plain value.
+
+Tune fixture errors in f64 are at most 2.31e-8 for 256 turns and 2.02e-11
+for 1024 turns. These measure the eight generated single-line cases.
+The tune uses a direct search with quadratic cost and a caller buffer.
+The uncertainty is local to an isolated interior peak. It assumes independent
+sample errors and does not cover a change of the largest line.
+The transverse integral uses positive q. Reduce the step and increase the
+term count to check convergence. Its error estimate is not a general bound.

@@ -13,6 +13,8 @@ mod inversion;
 mod pileup;
 mod pulse;
 mod smear;
+mod transverse;
+mod tune;
 mod waveform;
 
 pub use energy_loss::{
@@ -32,3 +34,6 @@ pub use smear::{
 
 pub use pulse::{PulseEstimate, apply_filter, apply_filter_u, optimal_filter};
 pub use waveform::{wiener_deconvolve, wiener_deconvolve_u};
+
+pub use transverse::transverse_momentum;
+pub use tune::{beam_tune, beam_tune_u};
