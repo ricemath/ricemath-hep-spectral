@@ -3,3 +3,4 @@ Add failing Rust tests for waveform and pulse filters.
 Implement circular Wiener filtering and constrained pulse weights from the stated mathematics.
 Check uncertainty propagation, input errors, fixture replay, and the project gate.
 - 2026-12-22T19:19:55Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-08adaede55cf45058e3a5ed602330fcc.md.
+- 2026-12-22T19:21:25Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-08adaede55cf45058e3a5ed602330fcc.md, tests/pulse.rs, tests/waveform.rs.
