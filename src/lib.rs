@@ -1,0 +1,13 @@
+//! Spectral recipes for particle physics for f32 and f64: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties. `no_std`, no allocation, bit-identical on every platform through libm.
+//!
+//! The seed has `fox_wolfram`. `PLAN.md` lists the functions that follow.
+#![no_std]
+#![forbid(unsafe_code)]
+
+mod error;
+mod float;
+mod fox_wolfram;
+
+pub use error::Error;
+pub use float::Float;
+pub use fox_wolfram::fox_wolfram;

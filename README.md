@@ -1,0 +1,28 @@
+# ricemath-hep-spectral
+
+Spectral recipes for particle physics for f32 and f64: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties. no_std, no allocation, bit-identical on every platform through libm.
+
+## Status
+
+Started. Nothing is published. `PLAN.md` lists the functions that follow.
+
+## Example
+
+```rust
+use ricemath_hep_spectral::fox_wolfram;
+let mut h = [0.0; 3];
+fox_wolfram(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]], &mut h).unwrap();
+assert_eq!(h, [1.0, 0.0, 1.0]);
+```
+
+## Functions
+
+- `fox_wolfram`
+
+## Limits
+
+The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
+
+## Licence
+
+MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
