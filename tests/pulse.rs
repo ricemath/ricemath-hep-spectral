@@ -240,7 +240,7 @@ fn apply_filter_input_errors() {
 fn real_pulse_shift_error_is_second_order() {
     for n in [4, 9, 12] {
         let x: Vec<f64> = (0..n)
-            .map(|i| (f64::from(i32::try_from(i).unwrap()) - f64::from(n) / 2.0) * 0.4)
+            .map(|i| (f64::from(i) - f64::from(n) / 2.0) * 0.4)
             .collect();
         let p: Vec<f64> = x.iter().map(|x| (-x * x / 2.0).exp()).collect();
         let s: Vec<f64> = x.iter().zip(&p).map(|(x, p)| -x * p).collect();

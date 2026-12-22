@@ -341,7 +341,7 @@ fn waveform_truncated_and_nonfinite_spectra_do_not_panic() {
 
 #[test]
 fn asymmetric_spectrum_uses_real_filter_uncertainty() {
-    let data = [1.0, 2.0, 3.0];
+    let data = [1.0_f64, 2.0, 3.0];
     let response = [1.0, 0.2, 0.1];
     let noise = [0.1, 0.3, 0.6];
     let signal = [1.0; 3];
