@@ -7,3 +7,4 @@ Check uncertainty propagation, input errors, fixture replay, and the project gat
 The focused tests fail on the missing public functions. Fixture argument order is confirmed. Next add the implementations and shared input checks.
 Both implementations pass the eight focused tests, including all f32 and f64 fixture rows. The FFT uncertainty path agrees with basis-vector sums. Next check strict lints and broaden invalid-input coverage.
 Split long test functions without lint exceptions. Added actual pulse shifts, truncated inputs, non-finite spectra, and asymmetric spectral uncertainty checks. Correcting two test type annotations before the full gate.
+Final: tools/gate.sh exited 0 with GATE GREEN. All 16 filter tests pass in standard and no-default-features modes. Tested examples, strict lints, fixture checks, docs, and the microcontroller build pass. No fixture values changed.
