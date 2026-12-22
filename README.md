@@ -24,6 +24,9 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `smear`, `smear_kernel`: smear a density on a grid.
 - `smear_u`, `smear_kernel_u`: smear with independent sample uncertainties.
 - `smear_scratch_len`, `smear_kernel_scratch_len`: get the required buffer lengths.
+- `compound_poisson`, `compound_poisson_panjer`: the law of a Poisson number of deposits (FFT with a tilt; recursion of Panjer).
+- `compound_poisson_u`: first-order uncertainties from the mean and the probabilities.
+- `compound_poisson_scratch_len`: get the required buffer length.
 
 ## Limits
 
