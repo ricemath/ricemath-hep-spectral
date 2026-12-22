@@ -31,7 +31,7 @@ fn langaus_replays_every_fixture_in_both_precisions() {
 #[test]
 fn distribution_derivative_is_density_and_scales() {
     for sigma in [0.0, 0.03, 0.7, 3.5, 20.0] {
-        for z in [-7.0, -2.3, 0.4, 7.0, 30.0, 100.0, 1000.0] {
+        for z in [-7.0_f64, -2.3, 0.4, 7.0, 30.0, 100.0, 1000.0] {
             let p = Langaus { location: 1.7, width: 2.3, sigma: sigma * 2.3 };
             let x = p.location + p.width * z;
             let h = 0.0001 * (1.0 + z.abs());
