@@ -32,20 +32,20 @@ fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
     let sign = if inverse { 1.0 } else { -1.0 };
     let mut len = 2;
     while len <= m {
-        let half = len / 2;
-        for k in 0..half {
-            let angle = sign * core::f64::consts::TAU * index_f64(k) / index_f64(len);
-            let (s, c) = T::from_f64(angle).sin_cos();
-            let mut start = 0;
-            while start + len <= m {
-                let (a, b) = (start + k, start + k + half);
-                let tr = re[b] * c - im[b] * s;
-                let ti = re[b] * s + im[b] * c;
-                re[b] = re[a] - tr;
-                im[b] = im[a] - ti;
-                re[a] = re[a] + tr;
-                im[a] = im[a] + ti;
-                start += len;
+        let blocks = re.chunks_exact_mut(len).zip(im.chunks_exact_mut(len));
+        for (br, bi) in blocks {
+            let (ar, cr) = br.split_at_mut(len / 2);
+            let (ai, ci) = bi.split_at_mut(len / 2);
+            let items = ar.iter_mut().zip(ai).zip(cr.iter_mut().zip(ci));
+            for (k, ((xr, xi), (yr, yi))) in items.enumerate() {
+                let angle = sign * core::f64::consts::TAU * index_f64(k) / index_f64(len);
+                let (s, c) = T::from_f64(angle).sin_cos();
+                let tr = *yr * c - *yi * s;
+                let ti = *yr * s + *yi * c;
+                *yr = *xr - tr;
+                *yi = *xi - ti;
+                *xr = *xr + tr;
+                *xi = *xi + ti;
             }
         }
         len *= 2;
@@ -210,31 +210,30 @@ fn run<T: Float>(
     let (dim, rest) = rest.split_at_mut(m);
     let (kre, rest) = rest.split_at_mut(m);
     let (kim, _) = rest.split_at_mut(m);
-    // The spectrum of the kernel is in (kre, kim).
     kre.fill(T::ZERO);
     kim.fill(T::ZERO);
     match kernel {
         Kernel::Gauss { step, sigma } => {
-            let w = T::from_f64(core::f64::consts::TAU) / (T::from_f64(index_f64(m)) * step);
-            for (q, slot) in kre.iter_mut().enumerate() {
-                let signed = if q <= m / 2 { q } else { m - q };
-                let k = w * T::from_f64(index_f64(signed)) * sigma;
-                *slot = (-(k * k) / T::from_f64(2.0)).exp();
-            }
+            gauss_spectrum(kre, step, sigma);
         }
         Kernel::Table(k) => {
             let c = k.len() / 2;
             for (i, &v) in k.iter().enumerate() {
                 let at = if i >= c { i - c } else { m + i - c };
-                kre[at] = v;
+                if let Some(slot) = kre.get_mut(at) {
+                    *slot = v;
+                }
             }
             fft(kre, kim, false);
         }
     }
     let scale = T::ONE / T::from_f64(index_f64(m));
-    dre.fill(T::ZERO);
+
     dim.fill(T::ZERO);
-    dre[..n].copy_from_slice(density);
+    dre.fill(T::ZERO);
+    for (d, &v) in dre.iter_mut().zip(density) {
+        *d = v;
+    }
     fft(dre, dim, false);
     multiply(dre, dim, kre, kim);
     fft(dre, dim, true);
@@ -242,30 +241,60 @@ fn run<T: Float>(
         *o = v * scale;
     }
     if let (Some(s), Some(o)) = (std_dev, out_std) {
-        // The kernel in real space, squared, as a spectrum.
-        dre.copy_from_slice(kre);
-        dim.copy_from_slice(kim);
-        fft(dre, dim, true);
-        for (r, i) in dre.iter_mut().zip(dim.iter_mut()) {
-            *r = *r * *r * scale * scale;
-            *i = T::ZERO;
-        }
-        fft(dre, dim, false);
-        kre.fill(T::ZERO);
-        kim.fill(T::ZERO);
-        for (j, slot) in kre.iter_mut().take(n).enumerate() {
-            let v = if s.len() == 1 { s[0] } else { s[j] };
-            *slot = v * v;
-        }
-        fft(kre, kim, false);
-        multiply(kre, kim, dre, dim);
-        fft(kre, kim, true);
-        for (o, &v) in o.iter_mut().zip(kre.iter()).take(n) {
-            let var = v * scale;
-            *o = if var > T::ZERO { var.sqrt() } else { T::ZERO };
-        }
+        let o = o.get_mut(..n).unwrap_or_default();
+        variance(Spectra { dre, dim, kre, kim }, s, o, scale);
     }
     Ok(())
+}
+
+/// Writes `exp(-(k sigma)^2 / 2)` at each frequency of the padded grid (the length of `spectrum`).
+fn gauss_spectrum<T: Float>(spectrum: &mut [T], step: T, sigma: T) {
+    let m = spectrum.len();
+    let w = T::from_f64(core::f64::consts::TAU) / (T::from_f64(index_f64(m)) * step);
+    for (q, slot) in spectrum.iter_mut().enumerate() {
+        let signed = if q <= m / 2 { q } else { m - q };
+        let k = w * T::from_f64(index_f64(signed)) * sigma;
+        *slot = (-(k * k) / T::from_f64(2.0)).exp();
+    }
+}
+
+/// The four buffers of the job.
+struct Spectra<'a, T> {
+    /// Real part of the data.
+    dre: &'a mut [T],
+    /// Imaginary part of the data.
+    dim: &'a mut [T],
+    /// Real part of the kernel spectrum.
+    kre: &'a mut [T],
+    /// Imaginary part of the kernel spectrum.
+    kim: &'a mut [T],
+}
+
+/// The standard uncertainty of each output: the square root of the convolution of the squared
+/// kernel with the squared `std_dev`. The kernel spectrum is in `kre`, `kim`.
+fn variance<T: Float>(b: Spectra<'_, T>, s: &[T], out: &mut [T], scale: T) {
+    let Spectra { dre, dim, kre, kim } = b;
+    dre.copy_from_slice(kre);
+    dim.copy_from_slice(kim);
+    fft(dre, dim, true);
+    for (r, i) in dre.iter_mut().zip(dim.iter_mut()) {
+        *r = *r * *r * scale * scale;
+        *i = T::ZERO;
+    }
+    fft(dre, dim, false);
+    kre.fill(T::ZERO);
+    kim.fill(T::ZERO);
+    for (j, slot) in kre.iter_mut().take(out.len()).enumerate() {
+        let v = s.get(j).or(s.first()).copied().unwrap_or(T::ZERO);
+        *slot = v * v;
+    }
+    fft(kre, kim, false);
+    multiply(kre, kim, dre, dim);
+    fft(kre, kim, true);
+    for (o, &v) in out.iter_mut().zip(kre.iter()) {
+        let var = v * scale;
+        *o = if var > T::ZERO { var.sqrt() } else { T::ZERO };
+    }
 }
 
 /// `a = a * b` for complex spectra.
