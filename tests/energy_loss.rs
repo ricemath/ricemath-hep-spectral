@@ -275,12 +275,12 @@ fn report_density_timing_against_laplace_integration() {
     let iterations = 30;
     let start = std::time::Instant::now();
     for _ in 0..iterations {
-        std::hint::black_box(langaus_pdf(std::hint::black_box(100.0), p).unwrap());
+        core::hint::black_box(langaus_pdf(core::hint::black_box(100.0), p).unwrap());
     }
     let density_time = start.elapsed();
     let start = std::time::Instant::now();
     for _ in 0..iterations {
-        std::hint::black_box(laplace_tail(std::hint::black_box(100.0), 0.5, 8192));
+        core::hint::black_box(laplace_tail(core::hint::black_box(100.0), 0.5, 8192));
     }
     println!(
         "{iterations} calls: density {density_time:?}; Laplace integration {:?}",
