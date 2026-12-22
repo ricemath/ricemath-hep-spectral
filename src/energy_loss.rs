@@ -6,7 +6,7 @@
 //! the negative of the location derivative.
 
 use crate::{Error, Float};
-use core::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
+use core::f64::consts::{FRAC_PI_2, FRAC_PI_8, PI};
 
 /// Location, Landau width, and Gaussian standard deviation in the unit of `x`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -53,13 +53,14 @@ struct Parts {
     cs: f64,
 }
 
-/// Contour t = r (1-i)/sqrt(2) on the right, or t = r + i a on the left.
+/// Contour t = r exp(-i*pi/8) on the right, or t = r + i a on the left.
 /// On the left, a solves ln(a) + 1 + x + s^2 a = 0.
 /// No singularity is crossed in the upper half-plane. On the lower ray,
-/// the small arc contributes -i*pi/4 to the distribution integral.
+/// the small arc contributes -i*pi/8 to the distribution integral.
 fn contour(x: f64, s: f64) -> (f64, f64, f64, f64) {
     if x >= 0.0 {
-        return (FRAC_1_SQRT_2, -FRAC_1_SQRT_2, 0.0, x.max(s).max(1.0));
+        let (sin, cos) = libm::sincos(FRAC_PI_8);
+        return (cos, -sin, 0.0, x.max(s).max(1.0));
     }
     let mut log_a = -x - 1.0;
     if s > 0.0 {
@@ -106,7 +107,7 @@ fn standard(x: f64, s: f64) -> Parts {
     let (dr, di, shift, scale) = contour(x, s);
     let mut result = Parts::default();
     let h = 0.025;
-    for k in 0..1940 {
+    for k in 0..2000 {
         let v = -44.0 + f64::from(k) * h;
         let radius = libm::exp(v) / scale;
         let dt = (dr * radius, di * radius);
@@ -118,7 +119,7 @@ fn standard(x: f64, s: f64) -> Parts {
         result.cs += q.cs;
     }
     result.pdf = (result.pdf * h / PI).max(0.0);
-    result.cdf = (result.cdf * h / PI + if x >= 0.0 { 0.75 } else { 0.0 }).clamp(0.0, 1.0);
+    result.cdf = (result.cdf * h / PI + if x >= 0.0 { 0.625 } else { 0.0 }).clamp(0.0, 1.0);
     result.dx *= h / PI;
     result.ds *= h / PI;
     result.cs *= h / PI;
