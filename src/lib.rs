@@ -8,6 +8,7 @@ mod energy_loss;
 mod error;
 mod float;
 mod fox_wolfram;
+mod image;
 mod inversion;
 mod pileup;
 mod pulse;
@@ -20,6 +21,7 @@ pub use energy_loss::{
 pub use error::Error;
 pub use float::Float;
 pub use fox_wolfram::fox_wolfram;
+pub use image::{fox_wolfram_u, jet_image_filter, jet_image_filter_u};
 pub use inversion::{InversionLimits, Inverted, density_at, distribution_at};
 pub use pileup::{
     compound_poisson, compound_poisson_panjer, compound_poisson_scratch_len, compound_poisson_u,

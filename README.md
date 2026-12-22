@@ -20,7 +20,8 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `langaus_pdf`, `langaus_cdf`: Landau with Gaussian resolution.
 - `langaus_pdf_u`, `langaus_cdf_u`: first-order independent parameter uncertainties.
 - `Langaus`, `langaus_mode`: parameters and most probable value.
-- `fox_wolfram`
+- `fox_wolfram`, `fox_wolfram_u`
+- `jet_image_filter`, `jet_image_filter_u`
 - `smear`, `smear_kernel`: smear a density on a grid.
 - `smear_u`, `smear_kernel_u`: smear with independent sample uncertainties.
 - `smear_scratch_len`, `smear_kernel_scratch_len`: get the required buffer lengths.
