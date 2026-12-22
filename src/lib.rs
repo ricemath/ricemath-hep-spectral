@@ -6,7 +6,6 @@
 
 mod energy_loss;
 mod error;
-mod filter_support;
 mod float;
 mod fox_wolfram;
 mod inversion;

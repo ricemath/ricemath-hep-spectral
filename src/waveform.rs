@@ -1,5 +1,5 @@
 //! Circular Wiener deconvolution of real detector samples.
-use crate::filter_support::{at, bad, computed, deviations, finite, length, put};
+use crate::pulse::filter_support::{at, bad, computed, deviations, finite, length, put};
 use crate::{Error, Float};
 
 /// A grid index as an exact floating point number. Lengths are at most `u32::MAX`.
