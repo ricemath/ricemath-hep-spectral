@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Landau density and distribution with Gaussian resolution.
+- Add independent parameter uncertainties and the most probable value.
+
 - Add `smear` and `smear_kernel` for resolution smearing on a grid.
 - Add `smear_u` and `smear_kernel_u` for independent sample uncertainties.
 - Add `smear_scratch_len` and `smear_kernel_scratch_len` for buffer lengths.

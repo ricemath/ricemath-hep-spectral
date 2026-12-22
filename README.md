@@ -17,6 +17,9 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 
 ## Functions
 
+- `langaus_pdf`, `langaus_cdf`: Landau with Gaussian resolution.
+- `langaus_pdf_u`, `langaus_cdf_u`: first-order independent parameter uncertainties.
+- `Langaus`, `langaus_mode`: parameters and most probable value.
 - `fox_wolfram`
 - `smear`, `smear_kernel`: smear a density on a grid.
 - `smear_u`, `smear_kernel_u`: smear with independent sample uncertainties.
@@ -29,3 +32,9 @@ The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Her
 ## Licence
 
 MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+The Landau location is the standard location, not the mode. Use `langaus_mode`
+for the mode after Gaussian resolution. The uncertainty treats `x` as exact.
+Each field of `std_dev` is the independent standard uncertainty of that parameter.
+The functions use first derivatives. Zero errors give zero uncertainty.
+The `_u` value has the same bits as the plain value.

@@ -4,11 +4,15 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod energy_loss;
 mod error;
 mod float;
 mod fox_wolfram;
 mod smear;
 
+pub use energy_loss::{
+    Langaus, langaus_cdf, langaus_cdf_u, langaus_mode, langaus_pdf, langaus_pdf_u,
+};
 pub use error::Error;
 pub use float::Float;
 pub use fox_wolfram::fox_wolfram;
