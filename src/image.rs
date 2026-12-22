@@ -36,10 +36,6 @@ fn check<T: Float>(
 
 /// Writes `out[i, j] = sum over p, q of weight[p, q] * src[i - (p - a/2), j - (q - b/2)]`,
 /// with zeros outside in eta and a wrap in phi. `row` holds one output row at a time.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "private core shared by the value and the variance"
-)]
 fn apply<T: Float>(
     rows: usize,
     cols: usize,
@@ -139,10 +135,6 @@ pub fn jet_image_filter<T: Float>(
 /// assert!((sd[0] - 3.0_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the signature of the plan: value, uncertainty and scratch buffers"
-)]
 pub fn jet_image_filter_u<T: Float>(
     image: &[T],
     std_dev: &[T],

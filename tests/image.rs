@@ -33,24 +33,22 @@ fn filter_case<T: Float>(r: &common::Row) -> Case<T> {
     )
 }
 
-/// The definition, summed in f64.
+/// The definition, summed in f64 from the source pixels: each pixel adds to the outputs it feeds.
 #[cfg(test)]
 fn direct(image: &[f64], shape: [usize; 2], kernel: &[f64], ks: [usize; 2]) -> Vec<f64> {
-    let (rows, cols) = (shape[0] as i64, shape[1] as i64);
-    let mut out = Vec::new();
-    for i in 0..rows {
-        for j in 0..cols {
-            let mut sum = 0.0;
+    let [rows, cols] = shape;
+    let mut out = vec![0.0; rows * cols];
+    for r in 0..rows {
+        for c in 0..cols {
             for p in 0..ks[0] {
+                let Some(i) = (r + p).checked_sub(ks[0] / 2).filter(|&i| i < rows) else {
+                    continue;
+                };
                 for q in 0..ks[1] {
-                    let r = i - (p as i64 - (ks[0] / 2) as i64);
-                    let c = (j - (q as i64 - (ks[1] / 2) as i64)).rem_euclid(cols);
-                    if (0..rows).contains(&r) {
-                        sum += kernel[p * ks[1] + q] * image[(r * cols + c) as usize];
-                    }
+                    let j = (c + q + cols * ks[1] - ks[1] / 2) % cols;
+                    out[i * cols + j] += kernel[p * ks[1] + q] * image[r * cols + c];
                 }
             }
-            out.push(sum);
         }
     }
     out
@@ -140,9 +138,9 @@ fn a_shift_along_phi_shifts_the_result() {
             .map(|k| image[(k / cols) * cols + (k % cols + cols - shift) % cols])
             .collect();
         let got = run(&moved);
-        for k in 0..rows * cols {
+        for (k, g) in got.iter().enumerate() {
             let from = (k / cols) * cols + (k % cols + cols - shift) % cols;
-            assert!((got[k] - base[from]).abs() < 1e-12);
+            assert!((g - base[from]).abs() < 1e-12);
         }
     }
     // Eta is not periodic: a single pixel in the last row does not reach the first row.
@@ -190,7 +188,7 @@ fn filter_errors_name_the_argument() {
     let (img, k) = ([1.0_f64; 6], [1.0_f64; 9]);
     let mut out = [7.0; 6];
     let mut s = [0.0; 3];
-    let mut f = |im: &[f64], sh, ke: &[f64], ks, o: &mut [f64], sc: &mut [f64]| {
+    let f = |im: &[f64], sh, ke: &[f64], ks, o: &mut [f64], sc: &mut [f64]| {
         named(jet_image_filter(im, sh, ke, ks, o, sc))
     };
     assert_eq!(f(&img, [2, 3], &k, [3, 3], &mut out[..5], &mut s), "out");
