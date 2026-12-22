@@ -189,6 +189,12 @@ fn waveform_errors_name_arguments() {
         );
         assert_eq!(out, [9.0; 2]);
     }
+}
+
+#[test]
+fn waveform_std_dev_errors() {
+    let mut out = [9.0; 2];
+    let mut scratch = [0.0; 12];
     for s in [
         vec![],
         vec![0.1; 3],
@@ -213,6 +219,12 @@ fn waveform_errors_name_arguments() {
             "std_dev"
         );
     }
+}
+
+#[test]
+fn waveform_buffer_errors() {
+    let mut out = [9.0; 2];
+    let mut scratch = [0.0; 12];
     assert_eq!(
         name(
             wiener_deconvolve(
@@ -257,4 +269,107 @@ fn waveform_errors_name_arguments() {
         ),
         "out_std_dev"
     );
+}
+
+#[test]
+fn waveform_truncated_and_nonfinite_spectra_do_not_panic() {
+    for len in [0, 1, 3] {
+        let power = vec![1.0; len];
+        let mut out = [9.0; 2];
+        assert_eq!(
+            name(
+                wiener_deconvolve(
+                    &[1.0; 2],
+                    &[1.0, 0.0],
+                    &power,
+                    &[1.0; 2],
+                    &mut out,
+                    &mut [0.0; 12]
+                )
+                .unwrap_err()
+            ),
+            "noise_power"
+        );
+        assert_eq!(
+            name(
+                wiener_deconvolve(
+                    &[1.0; 2],
+                    &[1.0, 0.0],
+                    &[0.0; 2],
+                    &power,
+                    &mut out,
+                    &mut [0.0; 12]
+                )
+                .unwrap_err()
+            ),
+            "signal_power"
+        );
+        assert_eq!(out, [9.0; 2]);
+    }
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut out = [9.0; 2];
+        assert_eq!(
+            name(
+                wiener_deconvolve(
+                    &[1.0; 2],
+                    &[1.0, 0.0],
+                    &[value, 0.0],
+                    &[1.0; 2],
+                    &mut out,
+                    &mut [0.0; 12]
+                )
+                .unwrap_err()
+            ),
+            "noise_power"
+        );
+        assert_eq!(
+            name(
+                wiener_deconvolve(
+                    &[1.0; 2],
+                    &[1.0, 0.0],
+                    &[0.0; 2],
+                    &[value, 1.0],
+                    &mut out,
+                    &mut [0.0; 12]
+                )
+                .unwrap_err()
+            ),
+            "signal_power"
+        );
+    }
+}
+
+#[test]
+fn asymmetric_spectrum_uses_real_filter_uncertainty() {
+    let data = [1.0, 2.0, 3.0];
+    let response = [1.0, 0.2, 0.1];
+    let noise = [0.1, 0.3, 0.6];
+    let signal = [1.0; 3];
+    let sd = [0.2, 0.3, 0.1];
+    let mut out = [0.0; 3];
+    let mut uncertainty = [0.0; 3];
+    let mut scratch = [0.0; 18];
+    wiener_deconvolve_u(
+        &data,
+        &response,
+        &noise,
+        &signal,
+        &sd,
+        &mut out,
+        &mut uncertainty,
+        &mut scratch,
+    )
+    .unwrap();
+    let mut variance = [0.0; 3];
+    for j in 0..3 {
+        let mut basis = [0.0; 3];
+        basis[j] = 1.0;
+        wiener_deconvolve(&basis, &response, &noise, &signal, &mut out, &mut scratch).unwrap();
+        for k in 0..3 {
+            variance[k] += (out[k] * sd[j]).powi(2);
+        }
+    }
+    for k in 0..3 {
+        assert!((uncertainty[k].powi(2) - variance[k]).abs() < 1e-14);
+    }
 }

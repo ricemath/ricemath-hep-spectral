@@ -155,6 +155,13 @@ fn pulse_errors_name_arguments() {
             want
         );
     }
+}
+
+#[test]
+fn pulse_buffer_errors() {
+    let mut a = [0.0; 2];
+    let mut b = a;
+    let mut work = [0.0; 8];
     assert_eq!(
         name(
             optimal_filter(
@@ -197,6 +204,12 @@ fn pulse_errors_name_arguments() {
         ),
         "work"
     );
+}
+
+#[test]
+fn apply_filter_input_errors() {
+    let a = [0.0; 2];
+    let b = a;
     assert_eq!(
         name(apply_filter(&[1.0], &[], &[1.0]).unwrap_err()),
         "amplitude_weights"
@@ -221,4 +234,96 @@ fn pulse_errors_name_arguments() {
             "std_dev"
         );
     }
+}
+
+#[test]
+fn real_pulse_shift_error_is_second_order() {
+    for n in [4, 9, 12] {
+        let x: Vec<f64> = (0..n)
+            .map(|i| (f64::from(i32::try_from(i).unwrap()) - f64::from(n) / 2.0) * 0.4)
+            .collect();
+        let p: Vec<f64> = x.iter().map(|x| (-x * x / 2.0).exp()).collect();
+        let s: Vec<f64> = x.iter().zip(&p).map(|(x, p)| -x * p).collect();
+        let covariance: Vec<f64> = (0..n * n)
+            .map(|i| if i / n == i % n { 1.0 } else { 0.1 })
+            .collect();
+        let mut a = vec![0.0; p.len()];
+        let mut b = a.clone();
+        optimal_filter(
+            &p,
+            &s,
+            &covariance,
+            &mut a,
+            &mut b,
+            &mut vec![0.0; p.len() * p.len() + 2 * p.len()],
+        )
+        .unwrap();
+        let mut previous = None;
+        for time in [0.02, 0.01, 0.005] {
+            let samples: Vec<f64> = x
+                .iter()
+                .map(|x| 3.0 * (-(x - time).powi(2) / 2.0).exp())
+                .collect();
+            let (amp, t) = apply_filter(&samples, &a, &b).unwrap();
+            let error = (amp - 3.0).abs() + (t - 3.0 * time).abs();
+            assert!(error < 10.0 * time * time);
+            if let Some(before) = previous {
+                assert!(error < 0.3 * before);
+            }
+            previous = Some(error);
+        }
+    }
+}
+
+#[test]
+fn pulse_truncated_and_nonfinite_arguments_do_not_panic() {
+    let p = [1.0, 0.0];
+    let s = [0.0, 1.0];
+    let c = [1.0, 0.0, 0.0, 1.0];
+    for len in 0..4 {
+        let mut a = [9.0; 3];
+        let mut b = a;
+        let mut cov = c.to_vec();
+        cov.resize(len, 0.0);
+        assert_eq!(
+            name(optimal_filter(&p, &s, &cov, &mut a, &mut b, &mut [0.0; 8]).unwrap_err()),
+            "covariance"
+        );
+        assert_eq!(a, [9.0; 3]);
+        assert_eq!(b, [9.0; 3]);
+    }
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut a = [9.0; 2];
+        let mut b = a;
+        assert_eq!(
+            name(optimal_filter(&p, &[value, 1.0], &c, &mut a, &mut b, &mut [0.0; 8]).unwrap_err()),
+            "slope"
+        );
+        assert_eq!(
+            name(
+                optimal_filter(
+                    &p,
+                    &s,
+                    &[value, 0.0, 0.0, 1.0],
+                    &mut a,
+                    &mut b,
+                    &mut [0.0; 8]
+                )
+                .unwrap_err()
+            ),
+            "covariance"
+        );
+        assert_eq!(
+            name(apply_filter(&p, &[value, 0.0], &s).unwrap_err()),
+            "amplitude_weights"
+        );
+        assert_eq!(
+            name(apply_filter(&p, &s, &[value, 0.0]).unwrap_err()),
+            "time_weights"
+        );
+    }
+    assert_eq!(
+        name(apply_filter::<f64>(&[], &[], &[]).unwrap_err()),
+        "samples"
+    );
 }
