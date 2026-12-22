@@ -14,7 +14,7 @@ use crate::{Error, Float};
 const MAX_LEN: usize = 1 << 30;
 
 /// In-place FFT of a power-of-two length. The inverse is not scaled.
-pub(crate) fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
+fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
     let m = re.len().min(im.len());
     let mut j = 0;
     for i in 1..m {
@@ -53,7 +53,7 @@ pub(crate) fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
 }
 
 /// A grid index as `f64` (exact below 2^32).
-pub(crate) fn index_f64(i: usize) -> f64 {
+fn index_f64(i: usize) -> f64 {
     f64::from(u32::try_from(i).unwrap_or(u32::MAX))
 }
 

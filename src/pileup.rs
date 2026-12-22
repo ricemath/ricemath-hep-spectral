@@ -16,8 +16,51 @@
 //! `g`. The errors of the mean and of each probability are independent. The result is not linear
 //! in the inputs, so the variance is a first-order value.
 
-use crate::smear::{fft, index_f64};
 use crate::{Error, Float};
+
+/// In-place FFT of a power-of-two length. The inverse is not scaled.
+fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
+    let m = re.len().min(im.len());
+    let mut j = 0;
+    for i in 1..m {
+        let mut bit = m >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if i < j {
+            re.swap(i, j);
+            im.swap(i, j);
+        }
+    }
+    let sign = if inverse { 1.0 } else { -1.0 };
+    let mut len = 2;
+    while len <= m {
+        let blocks = re.chunks_exact_mut(len).zip(im.chunks_exact_mut(len));
+        for (br, bi) in blocks {
+            let (ar, cr) = br.split_at_mut(len / 2);
+            let (ai, ci) = bi.split_at_mut(len / 2);
+            let items = ar.iter_mut().zip(ai).zip(cr.iter_mut().zip(ci));
+            for (k, ((xr, xi), (yr, yi))) in items.enumerate() {
+                let angle = sign * core::f64::consts::TAU * index_f64(k) / index_f64(len);
+                let (s, c) = T::from_f64(angle).sin_cos();
+                let tr = *yr * c - *yi * s;
+                let ti = *yr * s + *yi * c;
+                *yr = *xr - tr;
+                *yi = *xi - ti;
+                *xr = *xr + tr;
+                *xi = *xi + ti;
+            }
+        }
+        len *= 2;
+    }
+}
+
+/// A grid index as `f64` (exact below 2^32).
+fn index_f64(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap_or(u32::MAX))
+}
 
 /// The strength of the tilt: the wrapped part is at most `exp(-TILT)` of the tail.
 const TILT: f64 = 8.0;
