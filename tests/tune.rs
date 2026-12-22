@@ -144,3 +144,55 @@ fn uncertainty_matches_monte_carlo_and_value_bits() {
     assert_eq!(plain32.to_bits(), value32.to_bits());
     assert!(std32 > 0.0);
 }
+
+#[test]
+fn sample_derivatives_match_finite_differences() {
+    let x = signal::<f64>(47, 0.1932, 0.23);
+    let mut work = vec![0.0; x.len() + 3];
+    let mut sd = vec![0.0; x.len()];
+    for j in [0, 1, 13, 25, 46] {
+        sd.fill(0.0);
+        sd[j] = 1.0;
+        let predicted = beam_tune_u(&x, &sd, &mut work).unwrap().1;
+        let mut plus = x.clone();
+        let mut minus = x.clone();
+        plus[j] += 1e-4;
+        minus[j] -= 1e-4;
+        let derivative =
+            (beam_tune(&plus, &mut work).unwrap() - beam_tune(&minus, &mut work).unwrap()) / 2e-4;
+        assert!(
+            (predicted - derivative.abs()).abs() < 1e-9,
+            "{j}: {predicted} {derivative}"
+        );
+    }
+    let broadcast = beam_tune_u(&x, &[0.03], &mut work).unwrap();
+    let per_sample = beam_tune_u(&x, &vec![0.03; x.len()], &mut work).unwrap();
+    assert_eq!(broadcast, per_sample);
+    assert_eq!(&work[x.len()..], &[0.0; 3]);
+}
+
+#[test]
+fn boundary_lines_and_competing_lines() {
+    for n in [4, 17, 62] {
+        let mut work = vec![0.0; n];
+        let dc = vec![1.0; n];
+        let nyquist: Vec<f64> = (0..n)
+            .map(|j| if j % 2 == 0 { 1.0 } else { -1.0 })
+            .collect();
+        assert!(beam_tune(&dc, &mut work).unwrap() < 1e-8);
+        assert!((beam_tune(&nyquist, &mut work).unwrap() - 0.5).abs() < 1e-8);
+    }
+    let n = 127;
+    let a = signal::<f64>(n, 0.17, 0.2);
+    let b = signal::<f64>(n, 0.39, 0.3);
+    let mix: Vec<f64> = a.iter().zip(b).map(|(a, b)| a + 0.3 * b).collect();
+    assert!((beam_tune(&mix, &mut vec![0.0; mix.len()]).unwrap() - 0.17).abs() < 1e-6);
+    assert_eq!(
+        named(beam_tune_u(&[1.0; 16], &[0.1], &mut [0.0; 16])),
+        "turns"
+    );
+    let mut endpoints = [0.0; 16];
+    endpoints[0] = 1.0;
+    endpoints[15] = 1.0;
+    assert_eq!(named(beam_tune(&endpoints, &mut [0.0; 16])), "turns");
+}

@@ -3,7 +3,7 @@ use crate::pulse::filter_support::bad;
 use crate::{Error, Float, Inverted};
 use core::f64::consts::PI;
 
-/// J_n for n=0 or 1, from the power series and the large-argument expansion.
+/// `J_n` for n=0 or 1, from the power series and the large-argument expansion.
 fn bessel(x: f64, order: u32) -> f64 {
     if x < 12.0 {
         let mut term = if order == 0 { 1.0 } else { x / 2.0 };
@@ -43,7 +43,7 @@ fn bessel(x: f64, order: u32) -> f64 {
     libm::sqrt(2.0 / (PI * x)) * (p * c - q * s)
 }
 
-/// A positive zero of J_0, refined from its large-index expansion.
+/// A positive zero of `J_0`, refined from its large-index expansion.
 fn zero(k: u32) -> f64 {
     let beta = (f64::from(k) - 0.25) * PI;
     let mut z = beta + 1.0 / (8.0 * beta) - 31.0 / (384.0 * beta * beta * beta);
@@ -69,7 +69,7 @@ fn sum<T: Float, F: Fn(T) -> T>(
             break;
         }
         let sh = 0.5 * (libm::exp(t) - libm::exp(-t));
-        let ch = 0.5 * (libm::exp(t) + libm::exp(-t));
+        let ch = f64::midpoint(libm::exp(t), libm::exp(-t));
         let e = libm::exp(-PI * sh);
         let th = (1.0 - e) / (1.0 + e);
         let derivative = th + t * 2.0 * PI * ch * e / ((1.0 + e) * (1.0 + e));

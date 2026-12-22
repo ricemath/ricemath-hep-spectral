@@ -93,11 +93,12 @@ fn peak<T: Float>(windowed: &[T], n: f64) -> f64 {
 /// lower frequency. No mean is removed. A dominant DC line can return zero.
 /// Nearby unresolved lines can move the peak. This is a spectral peak estimate,
 /// not a fit of individual modes. Work takes O(n²) operations and n entries.
-/// `work` may be changed on success. It is unchanged on an input error.
+/// `work` may change, including on a zero-window error. Other input errors
+/// leave it unchanged. Entries beyond the number of turns are unchanged.
 ///
 /// # Errors
 /// Names `turns` for fewer than four samples, non-finite samples, all zero
-/// samples or a length above u32. Names `work` if it has fewer than n entries.
+/// samples, a zero windowed signal or a length above u32. Names `work` if it has fewer than n entries.
 ///
 /// # Examples
 /// ```
