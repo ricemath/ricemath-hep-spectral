@@ -203,3 +203,87 @@ fn uncertainty_matches_fixed_seed_scatter_and_value_bits() {
         }
     }
 }
+
+#[cfg(test)]
+fn laplace_tail(x: f64, sigma: f64, n: u32) -> (f64, f64) {
+    // Independent contour: t = -i*u, u = y^4/x. The finite cutoff is safe
+    // here because x >= 20 and sigma <= 2; its exponent is below -70.
+    let end = 3.0;
+    let h = end / f64::from(n);
+    let mut pdf = 0.0;
+    let mut survival = 0.0;
+    for k in 1..=n {
+        let y = f64::from(k) * h;
+        let u = y.powi(4) / x;
+        let jacobian = 4.0 * y.powi(3) / x;
+        let weight = if k == n {
+            1.0
+        } else if k % 2 == 0 {
+            2.0
+        } else {
+            4.0
+        };
+        let integrand = (-u * u.ln() - x * u + 0.5 * (sigma * u).powi(2)).exp()
+            * (core::f64::consts::PI * u).sin()
+            * jacobian;
+        pdf += weight * integrand;
+        survival += weight * integrand / u;
+    }
+    let factor = h / (3.0 * core::f64::consts::PI);
+    (pdf * factor, 1.0 - survival * factor)
+}
+
+#[test]
+fn tail_accuracy_through_one_thousand() {
+    let mut maximum: f64 = 0.0;
+    for x in [20.0, 50.0, 100.0, 300.0, 1000.0] {
+        for sigma in [0.0, 0.5, 2.0] {
+            let p = Langaus {
+                location: 0.0,
+                width: 1.0,
+                sigma,
+            };
+            let reference = laplace_tail(x, sigma, 8192);
+            let refined = laplace_tail(x, sigma, 16384);
+            assert!((reference.0 / refined.0 - 1.0).abs() < 1e-12);
+            let pdf = langaus_pdf(x, p).unwrap();
+            let error = (pdf / refined.0 - 1.0).abs();
+            maximum = maximum.max(error);
+            assert!(error < 1e-10, "{x} {sigma}: {pdf} {} {error}", refined.0);
+            assert!((langaus_cdf(x, p).unwrap() - refined.1).abs() < 2e-13);
+            let narrow = Langaus {
+                location: 0.0_f32,
+                width: 1.0,
+                sigma: f32::from_f64(sigma),
+            };
+            assert!(
+                (f64::from(langaus_pdf(f32::from_f64(x), narrow).unwrap()) / refined.0 - 1.0).abs()
+                    < 4.0 * f64::from(f32::EPSILON)
+            );
+        }
+    }
+    println!("maximum relative density error, standard x=20..1000: {maximum:e}");
+}
+
+#[test]
+fn report_density_timing_against_laplace_integration() {
+    let p = Langaus {
+        location: 0.0,
+        width: 1.0,
+        sigma: 0.5,
+    };
+    let iterations = 30;
+    let start = std::time::Instant::now();
+    for _ in 0..iterations {
+        std::hint::black_box(langaus_pdf(std::hint::black_box(100.0), p).unwrap());
+    }
+    let density_time = start.elapsed();
+    let start = std::time::Instant::now();
+    for _ in 0..iterations {
+        std::hint::black_box(laplace_tail(std::hint::black_box(100.0), 0.5, 8192));
+    }
+    println!(
+        "{iterations} calls: density {density_time:?}; Laplace integration {:?}",
+        start.elapsed()
+    );
+}
