@@ -54,7 +54,7 @@ fn sum_is_kept_far_from_the_ends() {
         let mut density = vec![0.0; n];
         density[n / 2] = 2.0;
         let mut out = vec![0.0; n];
-        let (step, res) = (0.5, 0.4);
+        let (step, res) = (0.25, 1.0);
         let mut sc = vec![0.0; smear_scratch_len(n, step, res).unwrap()];
         smear(&density, step, res, &mut out, &mut sc).unwrap();
         if n >= 100 {

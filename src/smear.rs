@@ -285,7 +285,8 @@ fn multiply<T: Float>(are: &mut [T], aim: &mut [T], bre: &[T], bim: &[T]) {
 /// padding of at least 8 sigma on each side, so nothing wraps around. `out[..density.len()]` gets
 /// the result. Weight that leaves the grid is lost: the sum of `out` is then smaller than the sum
 /// of `density`. To renormalise, multiply `out` by the sum of `density` over the sum of `out`.
-/// Use [`smear_scratch_len`] for the length of `scratch`.
+/// The spectrum has a cut at the Nyquist frequency: use a `resolution` of at least 2 steps, or the
+/// result has a small ripple. Use [`smear_scratch_len`] for the length of `scratch`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `density` (not finite), `step` or `resolution`;
