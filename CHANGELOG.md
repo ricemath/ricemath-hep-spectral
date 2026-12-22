@@ -13,4 +13,5 @@
 - Add `smear_scratch_len` and `smear_kernel_scratch_len` for buffer lengths.
 - Add `compound_poisson`, `compound_poisson_panjer`, `compound_poisson_u` and `compound_poisson_scratch_len` for pileup energy.
 - Add `density_at`, `distribution_at`, `Inverted` and `InversionLimits` for the inversion of characteristic functions.
+- Add `jet_image_filter`, `jet_image_filter_u` and `fox_wolfram_u` for jet images and the uncertainty of the Fox-Wolfram moments.
 - Seed: `fox_wolfram`, the error type, the fixtures and the gate.

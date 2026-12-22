@@ -25,7 +25,12 @@ fn filter_case<T: Float>(r: &common::Row) -> Case<T> {
     let n = |k: usize| r.args[k].parse::<usize>().unwrap();
     let image = common::list::<f64>(r.args[2]).into_iter().map(T::from_f64);
     let kernel = common::list::<f64>(r.args[5]).into_iter().map(T::from_f64);
-    ([n(0), n(1)], image.collect(), [n(3), n(4)], kernel.collect())
+    (
+        [n(0), n(1)],
+        image.collect(),
+        [n(3), n(4)],
+        kernel.collect(),
+    )
 }
 
 /// The definition, summed in f64.
@@ -92,12 +97,26 @@ fn fox_wolfram_fixtures_still_agree_with_the_u_values() {
 #[test]
 fn filter_matches_the_definition_for_other_sizes() {
     let mut state = 99_u64;
-    for (rows, cols, a, b) in [(1, 1, 1, 1), (2, 3, 3, 5), (4, 2, 5, 3), (3, 7, 1, 7), (6, 5, 7, 1)] {
+    for (rows, cols, a, b) in [
+        (1, 1, 1, 1),
+        (2, 3, 3, 5),
+        (4, 2, 5, 3),
+        (3, 7, 1, 7),
+        (6, 5, 7, 1),
+    ] {
         let image: Vec<f64> = (0..rows * cols).map(|_| next(&mut state)).collect();
         let kernel: Vec<f64> = (0..a * b).map(|_| next(&mut state) - 0.5).collect();
         let mut out = vec![0.0; rows * cols];
         let mut scratch = vec![0.0; cols];
-        jet_image_filter(&image, [rows, cols], &kernel, [a, b], &mut out, &mut scratch).unwrap();
+        jet_image_filter(
+            &image,
+            [rows, cols],
+            &kernel,
+            [a, b],
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap();
         let want = direct(&image, [rows, cols], &kernel, [a, b]);
         assert!(out.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-12));
     }
@@ -175,11 +194,23 @@ fn filter_errors_name_the_argument() {
         named(jet_image_filter(im, sh, ke, ks, o, sc))
     };
     assert_eq!(f(&img, [2, 3], &k, [3, 3], &mut out[..5], &mut s), "out");
-    assert_eq!(f(&img, [2, 3], &k, [3, 3], &mut out, &mut s[..2]), "scratch");
-    assert_eq!(f(&img, [2, 3], &k, [2, 3], &mut out, &mut s), "kernel_shape");
-    assert_eq!(f(&img, [2, 3], &k, [3, 0], &mut out, &mut s), "kernel_shape");
+    assert_eq!(
+        f(&img, [2, 3], &k, [3, 3], &mut out, &mut s[..2]),
+        "scratch"
+    );
+    assert_eq!(
+        f(&img, [2, 3], &k, [2, 3], &mut out, &mut s),
+        "kernel_shape"
+    );
+    assert_eq!(
+        f(&img, [2, 3], &k, [3, 0], &mut out, &mut s),
+        "kernel_shape"
+    );
     assert_eq!(f(&img, [0, 3], &k, [3, 3], &mut out, &mut s), "shape");
-    assert_eq!(f(&img, [usize::MAX, 2], &k, [3, 3], &mut out, &mut s), "shape");
+    assert_eq!(
+        f(&img, [usize::MAX, 2], &k, [3, 3], &mut out, &mut s),
+        "shape"
+    );
     assert_eq!(f(&img[..5], [2, 3], &k, [3, 3], &mut out, &mut s), "image");
     assert_eq!(f(&img, [2, 3], &k[..8], [3, 3], &mut out, &mut s), "kernel");
     let mut nan = img;
@@ -209,11 +240,31 @@ fn u_variances_equal_the_direct_sum_and_values_have_the_same_bits() {
     assert!(v.iter().zip(want).all(|(g, w)| (g * g - w).abs() < 1e-12));
     // One value for all pixels, and zeros.
     let mut v1 = vec![0.0; n];
-    jet_image_filter_u(&image, &[0.5], shape, &kernel, [a, b], &mut o2, &mut v1, &mut s).unwrap();
+    jet_image_filter_u(
+        &image,
+        &[0.5],
+        shape,
+        &kernel,
+        [a, b],
+        &mut o2,
+        &mut v1,
+        &mut s,
+    )
+    .unwrap();
     let all = direct(&vec![0.25; n], shape, &squares, [a, b]);
     assert!(v1.iter().zip(all).all(|(g, w)| (g * g - w).abs() < 1e-12));
     let zeros = vec![0.0; n];
-    jet_image_filter_u(&image, &zeros, shape, &kernel, [a, b], &mut o2, &mut v1, &mut s).unwrap();
+    jet_image_filter_u(
+        &image,
+        &zeros,
+        shape,
+        &kernel,
+        [a, b],
+        &mut o2,
+        &mut v1,
+        &mut s,
+    )
+    .unwrap();
     assert!(v1.iter().all(|x| *x == 0.0));
 }
 
@@ -222,7 +273,16 @@ fn bad_std_dev_is_named() {
     let (img, k) = ([1.0_f64; 6], [1.0_f64; 9]);
     let (mut out, mut sd, mut s) = ([0.0; 6], [9.0; 6], [0.0; 3]);
     let mut f = |std: &[f64]| {
-        named(jet_image_filter_u(&img, std, [2, 3], &k, [3, 3], &mut out, &mut sd, &mut s))
+        named(jet_image_filter_u(
+            &img,
+            std,
+            [2, 3],
+            &k,
+            [3, 3],
+            &mut out,
+            &mut sd,
+            &mut s,
+        ))
     };
     assert_eq!(f(&[-1.0]), "std_dev");
     assert_eq!(f(&[f64::NAN]), "std_dev");
@@ -231,7 +291,16 @@ fn bad_std_dev_is_named() {
     assert_eq!(f(&[]), "std_dev");
     assert_eq!(sd, [9.0; 6]);
     let mut short = [0.0; 5];
-    let e = jet_image_filter_u(&img, &[1.0], [2, 3], &k, [3, 3], &mut out, &mut short, &mut s);
+    let e = jet_image_filter_u(
+        &img,
+        &[1.0],
+        [2, 3],
+        &k,
+        [3, 3],
+        &mut out,
+        &mut short,
+        &mut s,
+    );
     assert_eq!(named(e), "out_std_dev");
 
     let p = [[1.0, 2.0, 3.0], [-3.0, 1.0, 0.5]];
@@ -287,8 +356,11 @@ fn fox_wolfram_u_agrees_with_a_monte_carlo_run() {
         // The sampling error of a standard deviation is about 1 / sqrt(2 N) = 0.5 %.
         let limit = 6.0 * mc / (2.0 * count).sqrt() + 1e-9;
         let second_order = 0.01 * mc;
-        assert!((mc - analytic[l]).abs() <= limit + second_order, "{l}: {mc} {}", analytic[l]);
+        assert!(
+            (mc - analytic[l]).abs() <= limit + second_order,
+            "{l}: {mc} {}",
+            analytic[l]
+        );
     }
     assert!(analytic[2] > 0.0);
 }
-

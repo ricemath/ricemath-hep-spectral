@@ -7,8 +7,8 @@
 mod energy_loss;
 mod error;
 mod float;
-mod image;
 mod fox_wolfram;
+mod image;
 mod inversion;
 mod pileup;
 mod pulse;
