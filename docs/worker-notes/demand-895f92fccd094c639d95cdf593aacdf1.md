@@ -5,3 +5,4 @@ Run focused tests and the project gate; report accuracy and timing evidence.
 - 2026-12-22T18:34:20Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-895f92fccd094c639d95cdf593aacdf1.md.
 Fixture tests now cover both precisions. Added derivative, scale, mode, input-error and fixed-seed uncertainty checks; the initial test run must fail before exports exist.
 - 2026-12-22T18:35:53Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: docs/worker-notes/demand-895f92fccd094c639d95cdf593aacdf1.md, tests/energy_loss.rs.
+Implemented contour quadrature and analytic parameter derivatives. The upper contour handles the thin left tail; the lower ray handles the long right tail. Focused tests are running.

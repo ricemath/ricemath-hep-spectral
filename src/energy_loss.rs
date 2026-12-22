@@ -6,7 +6,7 @@
 //! the negative of the location derivative.
 
 use crate::{Error, Float};
-use core::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4, PI};
+use core::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
 
 /// Location, Landau width, and Gaussian standard deviation in the unit of `x`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,10 +80,11 @@ fn sample(x: f64, s: f64, t: (f64, f64), dt: (f64, f64)) -> Parts {
     let angle = libm::atan2(imag, real);
     let st_re = s * real;
     let st_im = s * imag;
-    let amplitude = libm::exp(-FRAC_PI_2 * real + imag * (log_r + x)
-        + real * angle - 0.5 * (st_re * st_re - st_im * st_im));
-    let phase = -FRAC_PI_2 * imag - real * (log_r + x)
-        + imag * angle - st_re * st_im;
+    let amplitude = libm::exp(
+        -FRAC_PI_2 * real + imag * (log_r + x) + real * angle
+            - 0.5 * (st_re * st_re - st_im * st_im),
+    );
+    let phase = -FRAC_PI_2 * imag - real * (log_r + x) + imag * angle - st_re * st_im;
     let (sin, cos) = libm::sincos(phase);
     let wr = amplitude * (cos * dt.0 - sin * dt.1);
     let wi = amplitude * (sin * dt.0 + cos * dt.1);
@@ -133,7 +134,9 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
     let z = (x.to_f64() - p.location.to_f64()) / p.width.to_f64();
     let s = p.sigma.to_f64() / p.width.to_f64();
     if !(z.is_finite() && s.is_finite()) {
-        return Err(Error::Overflow { function: "langaus" });
+        return Err(Error::Overflow {
+            function: "langaus",
+        });
     }
     Ok(standard(z, s))
 }
@@ -160,7 +163,9 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
 pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
     let value = T::from_f64(evaluate(x, parameters)?.pdf / parameters.width.to_f64());
     if !value.is_finite() {
-        return Err(Error::Overflow { function: "langaus_pdf" });
+        return Err(Error::Overflow {
+            function: "langaus_pdf",
+        });
     }
     Ok(value)
 }
@@ -196,14 +201,26 @@ fn uncertainty<T: Float>(x: T, p: Langaus<T>, sd: Langaus<T>, density: bool) -> 
     let z = (x.to_f64() - p.location.to_f64()) / width;
     let s = p.sigma.to_f64() / width;
     let (location, scale, sigma) = if density {
-        (-q.dx / width / width, -(q.pdf + z * q.dx + s * q.ds) / width / width, q.ds / width / width)
+        (
+            -q.dx / width / width,
+            -(q.pdf + z * q.dx + s * q.ds) / width / width,
+            q.ds / width / width,
+        )
     } else {
-        (-q.pdf / width, -(z * q.pdf + s * q.cs) / width, q.cs / width)
+        (
+            -q.pdf / width,
+            -(z * q.pdf + s * q.cs) / width,
+            q.cs / width,
+        )
     };
-    let value = T::from_f64(libm::hypot(libm::hypot(location * sd.location.to_f64(),
-        scale * sd.width.to_f64()), sigma * sd.sigma.to_f64()));
+    let value = T::from_f64(libm::hypot(
+        libm::hypot(location * sd.location.to_f64(), scale * sd.width.to_f64()),
+        sigma * sd.sigma.to_f64(),
+    ));
     if !value.is_finite() {
-        return Err(Error::Overflow { function: "langaus uncertainty" });
+        return Err(Error::Overflow {
+            function: "langaus uncertainty",
+        });
     }
     Ok(value)
 }
@@ -227,7 +244,11 @@ fn uncertainty<T: Float>(x: T, p: Langaus<T>, sd: Langaus<T>, density: bool) -> 
 /// assert!(langaus_pdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
-pub fn langaus_pdf_u<T: Float>(x: T, parameters: Langaus<T>, std_dev: Langaus<T>) -> Result<(T, T), Error> {
+pub fn langaus_pdf_u<T: Float>(
+    x: T,
+    parameters: Langaus<T>,
+    std_dev: Langaus<T>,
+) -> Result<(T, T), Error> {
     let value = langaus_pdf(x, parameters)?;
     Ok((value, uncertainty(x, parameters, std_dev, true)?))
 }
@@ -245,7 +266,11 @@ pub fn langaus_pdf_u<T: Float>(x: T, parameters: Langaus<T>, std_dev: Langaus<T>
 /// assert!(langaus_cdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
-pub fn langaus_cdf_u<T: Float>(x: T, parameters: Langaus<T>, std_dev: Langaus<T>) -> Result<(T, T), Error> {
+pub fn langaus_cdf_u<T: Float>(
+    x: T,
+    parameters: Langaus<T>,
+    std_dev: Langaus<T>,
+) -> Result<(T, T), Error> {
     let value = langaus_cdf(x, parameters)?;
     Ok((value, uncertainty(x, parameters, std_dev, false)?))
 }
@@ -270,17 +295,26 @@ pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error> {
     check(parameters)?;
     let s = parameters.sigma.to_f64() / parameters.width.to_f64();
     if !s.is_finite() {
-        return Err(Error::Overflow { function: "langaus_mode" });
+        return Err(Error::Overflow {
+            function: "langaus_mode",
+        });
     }
     let mut lo = -1.0;
     let mut hi = 2.0 + libm::log(1.0 + s) * 2.0;
     for _ in 0..48 {
         let mid = lo + (hi - lo) * 0.5;
-        if standard(mid, s).dx > 0.0 { lo = mid; } else { hi = mid; }
+        if standard(mid, s).dx > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
     }
-    let result = T::from_f64(parameters.location.to_f64() + parameters.width.to_f64() * (lo + hi) * 0.5);
+    let result =
+        T::from_f64(parameters.location.to_f64() + parameters.width.to_f64() * (lo + hi) * 0.5);
     if !result.is_finite() {
-        return Err(Error::Overflow { function: "langaus_mode" });
+        return Err(Error::Overflow {
+            function: "langaus_mode",
+        });
     }
     Ok(result)
 }
