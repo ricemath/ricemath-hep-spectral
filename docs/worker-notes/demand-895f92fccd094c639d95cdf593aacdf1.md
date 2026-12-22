@@ -7,3 +7,4 @@ Fixture tests now cover both precisions. Added derivative, scale, mode, input-er
 - 2026-12-22T18:35:53Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: docs/worker-notes/demand-895f92fccd094c639d95cdf593aacdf1.md, tests/energy_loss.rs.
 Implemented contour quadrature and analytic parameter derivatives. The upper contour handles the thin left tail; the lower ray handles the long right tail. Focused tests are running.
 The first run passed mode and Monte Carlo tests but exposed Gaussian oscillation on the pi/4 ray. Changed the ray to pi/8, which gives Gaussian damping; kept the fixture tolerance unchanged.
+- 2026-12-22T18:39:07Z launcher: no commit for 61 s; 407 s elapsed. Files changed so far: docs/worker-notes/demand-895f92fccd094c639d95cdf593aacdf1.md, src/energy_loss.rs, src/lib.rs, tests/energy_loss.rs.
