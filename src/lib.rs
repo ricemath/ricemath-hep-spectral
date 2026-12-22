@@ -8,6 +8,7 @@ mod energy_loss;
 mod error;
 mod float;
 mod fox_wolfram;
+mod pileup;
 mod smear;
 
 pub use energy_loss::{
@@ -16,6 +17,9 @@ pub use energy_loss::{
 pub use error::Error;
 pub use float::Float;
 pub use fox_wolfram::fox_wolfram;
+pub use pileup::{
+    compound_poisson, compound_poisson_panjer, compound_poisson_scratch_len, compound_poisson_u,
+};
 pub use smear::{
     smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len, smear_u,
 };
