@@ -201,8 +201,7 @@ pub extern "C" fn compound_poisson_scratch_len(n: usize, single_len: usize, out:
     run(|| {
         let len = rs::compound_poisson_scratch_len(n, single_len)?;
         // A length is below 2^53 here, so the cast is exact.
-        #[expect(clippy::cast_precision_loss, reason = "lengths are far below 2^53")]
-        put(out, &[len as f64])
+        put(out, &[f64::from(u32::try_from(len).unwrap_or(u32::MAX))])
     })
 }
 /// Compound Poisson by FFT.
@@ -324,8 +323,7 @@ pub extern "C" fn apply_filter_u(
 pub extern "C" fn smear_scratch_len(n: usize, step: f64, resolution: f64, out: *mut f64) -> i32 {
     run(|| {
         let len = rs::smear_scratch_len(n, step, resolution)?;
-        #[expect(clippy::cast_precision_loss, reason = "lengths are far below 2^53")]
-        put(out, &[len as f64])
+        put(out, &[f64::from(u32::try_from(len).unwrap_or(u32::MAX))])
     })
 }
 /// Length of the scratch for `smear_kernel`.
@@ -333,8 +331,7 @@ pub extern "C" fn smear_scratch_len(n: usize, step: f64, resolution: f64, out: *
 pub extern "C" fn smear_kernel_scratch_len(n: usize, kernel_len: usize, out: *mut f64) -> i32 {
     run(|| {
         let len = rs::smear_kernel_scratch_len(n, kernel_len)?;
-        #[expect(clippy::cast_precision_loss, reason = "lengths are far below 2^53")]
-        put(out, &[len as f64])
+        put(out, &[f64::from(u32::try_from(len).unwrap_or(u32::MAX))])
     })
 }
 /// Smear with a Gauss resolution.
