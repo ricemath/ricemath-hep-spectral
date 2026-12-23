@@ -1,6 +1,7 @@
 /* The XLL: registers the UDFs of udf_list.h with Excel and calls the C library of capi/.
  * 64-bit Windows only. */
 #include <stddef.h>
+#include <string.h>
 #include <stdint.h>
 #include <windows.h>
 
