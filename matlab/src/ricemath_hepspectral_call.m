@@ -105,10 +105,12 @@ function err = status_struct(merr)
     end
     kind_name = merr.identifier(numel(prefix) + 1:end);
     status = find(strcmp(kind_name, names));
-    cut = strfind(merr.message, ': ');
+    % Octave puts the name of the MEX file before the text; MATLAB does not.
+    text = regexprep(merr.message, '^ricemath_hepspectral_mex: ', '');
+    cut = strfind(text, ': ');
     if isempty(status) || isempty(cut)
         return
     end
-    err = struct('status', status, 'kind_name', kind_name, 'message', merr.message, ...
-                 'name', merr.message(1:cut(1) - 1), 'reason', merr.message(cut(1) + 2:end));
+    err = struct('status', status, 'kind_name', kind_name, 'message', text, ...
+                 'name', text(1:cut(1) - 1), 'reason', text(cut(1) + 2:end));
 end
