@@ -270,10 +270,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_u(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair64 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair64::from(value));
             }
             Ok(())
         }))
@@ -343,10 +340,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_u(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair64 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair64::from(value));
             }
             Ok(())
         }))
@@ -840,10 +834,7 @@ pub unsafe extern "C" fn rm_hepspectral_density_at(args: DensityAt64, detail: *m
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Inverted64 {
-                    value: value.value,
-                    error: value.error,
-                });
+                args.result.write(Inverted64::from(value));
             }
             Ok(())
         }))
@@ -915,10 +906,7 @@ pub unsafe extern "C" fn rm_hepspectral_distribution_at(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Inverted64 {
-                    value: value.value,
-                    error: value.error,
-                });
+                args.result.write(Inverted64::from(value));
             }
             Ok(())
         }))
@@ -1389,10 +1377,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter(
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair64 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair64::from(value));
             }
             Ok(())
         }))
@@ -1470,10 +1455,7 @@ pub unsafe extern "C" fn rm_hepspectral_apply_filter(
             let value = rust::apply_filter(samples, amplitude_weights, time_weights)?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair64 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair64::from(value));
             }
             Ok(())
         }))
@@ -1556,16 +1538,7 @@ pub unsafe extern "C" fn rm_hepspectral_apply_filter_u(
             let value = rust::apply_filter_u(samples, amplitude_weights, time_weights, std_dev)?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Quad64 {
-                    value: Pair64 {
-                        first: value.0.0,
-                        second: value.0.1,
-                    },
-                    std_dev: Pair64 {
-                        first: value.1.0,
-                        second: value.1.1,
-                    },
-                });
+                args.result.write(Quad64::from(value));
             }
             Ok(())
         }))
@@ -2137,10 +2110,7 @@ pub unsafe extern "C" fn rm_hepspectral_transverse_momentum(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Inverted64 {
-                    value: value.value,
-                    error: value.error,
-                });
+                args.result.write(Inverted64::from(value));
             }
             Ok(())
         }))
@@ -2273,10 +2243,7 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_u(args: BeamTuneU64, detail: *
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair64 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair64::from(value));
             }
             Ok(())
         }))
@@ -2798,10 +2765,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_u_f32(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair32 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair32::from(value));
             }
             Ok(())
         }))
@@ -2871,10 +2835,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_u_f32(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair32 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair32::from(value));
             }
             Ok(())
         }))
@@ -3371,10 +3332,7 @@ pub unsafe extern "C" fn rm_hepspectral_density_at_f32(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Inverted32 {
-                    value: value.value,
-                    error: value.error,
-                });
+                args.result.write(Inverted32::from(value));
             }
             Ok(())
         }))
@@ -3446,10 +3404,7 @@ pub unsafe extern "C" fn rm_hepspectral_distribution_at_f32(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Inverted32 {
-                    value: value.value,
-                    error: value.error,
-                });
+                args.result.write(Inverted32::from(value));
             }
             Ok(())
         }))
@@ -3920,10 +3875,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter_f32(
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair32 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair32::from(value));
             }
             Ok(())
         }))
@@ -4001,10 +3953,7 @@ pub unsafe extern "C" fn rm_hepspectral_apply_filter_f32(
             let value = rust::apply_filter(samples, amplitude_weights, time_weights)?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair32 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair32::from(value));
             }
             Ok(())
         }))
@@ -4087,16 +4036,7 @@ pub unsafe extern "C" fn rm_hepspectral_apply_filter_u_f32(
             let value = rust::apply_filter_u(samples, amplitude_weights, time_weights, std_dev)?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Quad32 {
-                    value: Pair32 {
-                        first: value.0.0,
-                        second: value.0.1,
-                    },
-                    std_dev: Pair32 {
-                        first: value.1.0,
-                        second: value.1.1,
-                    },
-                });
+                args.result.write(Quad32::from(value));
             }
             Ok(())
         }))
@@ -4668,10 +4608,7 @@ pub unsafe extern "C" fn rm_hepspectral_transverse_momentum_f32(
             )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Inverted32 {
-                    value: value.value,
-                    error: value.error,
-                });
+                args.result.write(Inverted32::from(value));
             }
             Ok(())
         }))
@@ -4810,10 +4747,7 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_u_f32(
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
-                args.result.write(Pair32 {
-                    first: value.0,
-                    second: value.1,
-                });
+                args.result.write(Pair32::from(value));
             }
             Ok(())
         }))
@@ -5064,4 +4998,52 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u_f32(
         .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
+}
+impl From<(f64, f64)> for Pair64 {
+    fn from(value: (f64, f64)) -> Self {
+        Self {
+            first: value.0,
+            second: value.1,
+        }
+    }
+}
+impl From<rust::Inverted<f64>> for Inverted64 {
+    fn from(value: rust::Inverted<f64>) -> Self {
+        Self {
+            value: value.value,
+            error: value.error,
+        }
+    }
+}
+impl From<((f64, f64), (f64, f64))> for Quad64 {
+    fn from(value: ((f64, f64), (f64, f64))) -> Self {
+        Self {
+            value: value.0.into(),
+            std_dev: value.1.into(),
+        }
+    }
+}
+impl From<(f32, f32)> for Pair32 {
+    fn from(value: (f32, f32)) -> Self {
+        Self {
+            first: value.0,
+            second: value.1,
+        }
+    }
+}
+impl From<rust::Inverted<f32>> for Inverted32 {
+    fn from(value: rust::Inverted<f32>) -> Self {
+        Self {
+            value: value.value,
+            error: value.error,
+        }
+    }
+}
+impl From<((f32, f32), (f32, f32))> for Quad32 {
+    fn from(value: ((f32, f32), (f32, f32))) -> Self {
+        Self {
+            value: value.0.into(),
+            std_dev: value.1.into(),
+        }
+    }
 }
