@@ -28,7 +28,7 @@ macro_rules! null_case {
     };
     (@setup $args:ident, $field:ident, $scalar:ident, staging) => {
         $args.$field.len = 1;
-        // A leaked reference is unnecessary: this local lives through the export call.
+        // This local keeps the sentinel live through the export call.
         let value: &mut $scalar = &mut 17.0;
         $args.$field.data = value;
     };
@@ -38,8 +38,9 @@ macro_rules! null_case {
         $args.result = value;
     };
     (@check $args:ident, $field:ident, $scalar:ident, staging) => {
+        let expected: $scalar = 17.0;
         // SAFETY: Setup made this a pointer to the live, initialized sentinel above.
-        assert_eq!(unsafe { (*$args.$field.data).to_bits() }, (17.0 as $scalar).to_bits());
+        assert_eq!(unsafe { (*$args.$field.data).to_bits() }, expected.to_bits());
     };
     (@check $args:ident, $field:ident, $scalar:ident, $category:ident) => {};
 }
