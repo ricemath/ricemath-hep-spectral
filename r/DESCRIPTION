@@ -1,0 +1,14 @@
+Package: hepspectral
+Type: Package
+Title: Spectral Recipes for Particle Physics
+Version: 0.1.0
+Description: Smearing of densities, Landau-Gauss energy loss, pileup,
+    inversion of characteristic functions, waveform deconvolution, optimal
+    filters, Fox-Wolfram moments, jet images and beam tune, with
+    uncertainties. It calls the f64 C library of this repository.
+License: MIT + file LICENSE | Apache License 2.0
+Encoding: UTF-8
+Depends: R (>= 4.0.0)
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+NeedsCompilation: yes
