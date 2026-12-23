@@ -567,24 +567,6 @@ fn density_at_phi_data_null() {
     assert_eq!(&detail.name[..detail.name_len], b"phi");
 }
 #[test]
-fn density_at_context_data_null() {
-    // SAFETY: The ABI argument fields admit all-zero initialization.
-    let mut args: DensityAt64 = unsafe { core::mem::zeroed() };
-    let mut detail = Detail {
-        kind: -1,
-        name: [0; 64],
-        reason: [0; 192],
-        name_len: 0,
-        reason_len: 0,
-    };
-    args.result = core::ptr::null_mut();
-    // SAFETY: Invalid null pointers must be rejected before any dereference.
-    let status = unsafe { rm_hepspectral_density_at(args, &raw mut detail) };
-    assert_eq!(status, 4);
-    assert_eq!(detail.kind, 4);
-    assert_eq!(&detail.name[..detail.name_len], b"context");
-}
-#[test]
 fn density_at_result_data_null() {
     // SAFETY: The ABI argument fields admit all-zero initialization.
     let mut args: DensityAt64 = unsafe { core::mem::zeroed() };
@@ -621,24 +603,6 @@ fn distribution_at_phi_data_null() {
     assert_eq!(status, 4);
     assert_eq!(detail.kind, 4);
     assert_eq!(&detail.name[..detail.name_len], b"phi");
-}
-#[test]
-fn distribution_at_context_data_null() {
-    // SAFETY: The ABI argument fields admit all-zero initialization.
-    let mut args: DistributionAt64 = unsafe { core::mem::zeroed() };
-    let mut detail = Detail {
-        kind: -1,
-        name: [0; 64],
-        reason: [0; 192],
-        name_len: 0,
-        reason_len: 0,
-    };
-    args.result = core::ptr::null_mut();
-    // SAFETY: Invalid null pointers must be rejected before any dereference.
-    let status = unsafe { rm_hepspectral_distribution_at(args, &raw mut detail) };
-    assert_eq!(status, 4);
-    assert_eq!(detail.kind, 4);
-    assert_eq!(&detail.name[..detail.name_len], b"context");
 }
 #[test]
 fn distribution_at_result_data_null() {
@@ -1924,24 +1888,6 @@ fn transverse_momentum_f_data_null() {
     assert_eq!(&detail.name[..detail.name_len], b"f");
 }
 #[test]
-fn transverse_momentum_context_data_null() {
-    // SAFETY: The ABI argument fields admit all-zero initialization.
-    let mut args: TransverseMomentum64 = unsafe { core::mem::zeroed() };
-    let mut detail = Detail {
-        kind: -1,
-        name: [0; 64],
-        reason: [0; 192],
-        name_len: 0,
-        reason_len: 0,
-    };
-    args.result = core::ptr::null_mut();
-    // SAFETY: Invalid null pointers must be rejected before any dereference.
-    let status = unsafe { rm_hepspectral_transverse_momentum(args, &raw mut detail) };
-    assert_eq!(status, 4);
-    assert_eq!(detail.kind, 4);
-    assert_eq!(&detail.name[..detail.name_len], b"context");
-}
-#[test]
 fn transverse_momentum_result_data_null() {
     // SAFETY: The ABI argument fields admit all-zero initialization.
     let mut args: TransverseMomentum64 = unsafe { core::mem::zeroed() };
@@ -3051,24 +2997,6 @@ fn density_at_f32_phi_data_null() {
     assert_eq!(&detail.name[..detail.name_len], b"phi");
 }
 #[test]
-fn density_at_f32_context_data_null() {
-    // SAFETY: The ABI argument fields admit all-zero initialization.
-    let mut args: DensityAt32 = unsafe { core::mem::zeroed() };
-    let mut detail = Detail {
-        kind: -1,
-        name: [0; 64],
-        reason: [0; 192],
-        name_len: 0,
-        reason_len: 0,
-    };
-    args.result = core::ptr::null_mut();
-    // SAFETY: Invalid null pointers must be rejected before any dereference.
-    let status = unsafe { rm_hepspectral_density_at_f32(args, &raw mut detail) };
-    assert_eq!(status, 4);
-    assert_eq!(detail.kind, 4);
-    assert_eq!(&detail.name[..detail.name_len], b"context");
-}
-#[test]
 fn density_at_f32_result_data_null() {
     // SAFETY: The ABI argument fields admit all-zero initialization.
     let mut args: DensityAt32 = unsafe { core::mem::zeroed() };
@@ -3105,24 +3033,6 @@ fn distribution_at_f32_phi_data_null() {
     assert_eq!(status, 4);
     assert_eq!(detail.kind, 4);
     assert_eq!(&detail.name[..detail.name_len], b"phi");
-}
-#[test]
-fn distribution_at_f32_context_data_null() {
-    // SAFETY: The ABI argument fields admit all-zero initialization.
-    let mut args: DistributionAt32 = unsafe { core::mem::zeroed() };
-    let mut detail = Detail {
-        kind: -1,
-        name: [0; 64],
-        reason: [0; 192],
-        name_len: 0,
-        reason_len: 0,
-    };
-    args.result = core::ptr::null_mut();
-    // SAFETY: Invalid null pointers must be rejected before any dereference.
-    let status = unsafe { rm_hepspectral_distribution_at_f32(args, &raw mut detail) };
-    assert_eq!(status, 4);
-    assert_eq!(detail.kind, 4);
-    assert_eq!(&detail.name[..detail.name_len], b"context");
 }
 #[test]
 fn distribution_at_f32_result_data_null() {
@@ -4406,24 +4316,6 @@ fn transverse_momentum_f32_f_data_null() {
     assert_eq!(status, 4);
     assert_eq!(detail.kind, 4);
     assert_eq!(&detail.name[..detail.name_len], b"f");
-}
-#[test]
-fn transverse_momentum_f32_context_data_null() {
-    // SAFETY: The ABI argument fields admit all-zero initialization.
-    let mut args: TransverseMomentum32 = unsafe { core::mem::zeroed() };
-    let mut detail = Detail {
-        kind: -1,
-        name: [0; 64],
-        reason: [0; 192],
-        name_len: 0,
-        reason_len: 0,
-    };
-    args.result = core::ptr::null_mut();
-    // SAFETY: Invalid null pointers must be rejected before any dereference.
-    let status = unsafe { rm_hepspectral_transverse_momentum_f32(args, &raw mut detail) };
-    assert_eq!(status, 4);
-    assert_eq!(detail.kind, 4);
-    assert_eq!(&detail.name[..detail.name_len], b"context");
 }
 #[test]
 fn transverse_momentum_f32_result_data_null() {

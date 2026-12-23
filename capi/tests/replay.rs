@@ -783,8 +783,7 @@ fn compound_poisson_u_fixture_bits() {
 #[test]
 fn optimal_filter_fixture_bits() {
     for case in cases::<f64>("optimal_filter") {
-        let pulse = &case.data;
-        let slope = &case.second;
+        let (pulse, slope) = (&case.data, &case.second);
         let covariance = &case.third;
         let mut amplitude_weights = vec![0.0_f64; case.n];
         let mut c_amplitude_weights = amplitude_weights.clone();
@@ -2319,8 +2318,7 @@ fn compound_poisson_u_f32_fixture_bits() {
 #[test]
 fn optimal_filter_f32_fixture_bits() {
     for case in cases::<f32>("optimal_filter") {
-        let pulse = &case.data;
-        let slope = &case.second;
+        let (pulse, slope) = (&case.data, &case.second);
         let covariance = &case.third;
         let mut amplitude_weights = vec![0.0_f32; case.n];
         let mut c_amplitude_weights = amplitude_weights.clone();
