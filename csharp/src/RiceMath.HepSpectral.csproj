@@ -10,6 +10,7 @@
     <PackageId>RiceMath.HepSpectral</PackageId>
     <Description>Detector smearing, energy loss, pileup and pulse filters from particle-physics measurements.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <CargoText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Cargo.toml'))</CargoText>
     <Version>$([System.Text.RegularExpressions.Regex]::Match($(CargoText), 'version = "([^"]+)"').Groups[1].Value)</Version>
     <PackageVersion>$(Version)</PackageVersion>
