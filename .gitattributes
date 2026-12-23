@@ -1,0 +1,18 @@
+* text=auto eol=lf
+*.wasm binary
+*.whl binary
+*.so binary
+*.dylib binary
+*.dll binary
+*.a binary
+*.lib binary
+*.rlib binary
+*.rmeta binary
+*.exe binary
+*.o binary
+*.obj binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
+*.gz binary

@@ -53,7 +53,11 @@ fn text_checkout_uses_lf_and_native_artifacts_stay_binary() {
     let attributes = read(".gitattributes");
     assert_eq!(attributes.lines().next(), Some("* text=auto eol=lf"));
     for extension in ["wasm", "whl", "so", "dylib", "dll", "a", "lib"] {
-        assert!(attributes.lines().any(|line| line == format!("*.{extension} binary")));
+        assert!(
+            attributes
+                .lines()
+                .any(|line| line == format!("*.{extension} binary"))
+        );
     }
 }
 
