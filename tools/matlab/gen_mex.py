@@ -118,6 +118,308 @@ def initializer(structs: dict, f: dict) -> str:
     return build(f["stype"], [])
 
 
+# Rules of the caller buffers (docs/c-api.md and the Rust function documents). A text between
+# two @ signs is a name: L_x is the length of slice x, S_x the value of count x, D_x the value
+# of real x; B is 64 or 32; sfx is the export suffix. A buffer that no rule names has length 0.
+SCRATCH_SMEAR = (
+    "status = rm_hepspectral_smear_scratch_len@sfx@((SmearScratchLen@B@){ @L_density@, "
+    "@D_step@, @D_resolution@, &tmp }, detail);"
+)
+SCRATCH_KERNEL = (
+    "status = rm_hepspectral_smear_kernel_scratch_len@sfx@((SmearKernelScratchLen@B@){ "
+    "@L_density@, @L_kernel@, &tmp }, detail);"
+)
+SCRATCH_POISSON = (
+    "status = rm_hepspectral_compound_poisson_scratch_len@sfx@((CompoundPoissonScratchLen@B@){ "
+    "@S_n@, @L_single@, &tmp }, detail);"
+)
+RULES = {
+    "fox_wolfram": {"extra": ["orders"], "sizes": {"out": "@S_orders@"}},
+    "fox_wolfram_u": {
+        "extra": ["orders"],
+        "sizes": {"out": "@S_orders@", "out_std_dev": "@S_orders@"},
+    },
+    "jet_image_filter": {"sizes": {"out": "@L_image@", "scratch": "@S_shape_2@"}},
+    "jet_image_filter_u": {
+        "sizes": {"out": "@L_image@", "out_std_dev": "@L_image@", "scratch": "@S_shape_2@"}
+    },
+    "compound_poisson": {
+        "extra": ["n"],
+        "pre": SCRATCH_POISSON,
+        "sizes": {"out": "@S_n@", "scratch": "tmp"},
+    },
+    "compound_poisson_panjer": {"extra": ["n"], "sizes": {"out": "@S_n@"}},
+    "compound_poisson_u": {
+        "extra": ["n"],
+        "pre": SCRATCH_POISSON,
+        "sizes": {"out": "@S_n@", "out_std_dev": "@S_n@", "scratch": "tmp"},
+    },
+    "optimal_filter": {
+        "sizes": {
+            "amplitude_weights": "@L_pulse@",
+            "time_weights": "@L_pulse@",
+            "work": "@L_pulse@ * @L_pulse@ + 2U * @L_pulse@",
+        }
+    },
+    "smear": {"pre": SCRATCH_SMEAR, "sizes": {"out": "@L_density@", "scratch": "tmp"}},
+    "smear_u": {
+        "pre": SCRATCH_SMEAR,
+        "sizes": {"out": "@L_density@", "out_std_dev": "@L_density@", "scratch": "tmp"},
+    },
+    "smear_kernel": {"pre": SCRATCH_KERNEL, "sizes": {"out": "@L_density@", "scratch": "tmp"}},
+    "smear_kernel_u": {
+        "pre": SCRATCH_KERNEL,
+        "sizes": {"out": "@L_density@", "out_std_dev": "@L_density@", "scratch": "tmp"},
+    },
+    "beam_tune": {"sizes": {"work": "@L_turns@"}},
+    "beam_tune_u": {"sizes": {"work": "@L_turns@"}},
+    "wiener_deconvolve": {"sizes": {"out": "@L_data@", "scratch": "6U * @L_data@"}},
+    "wiener_deconvolve_u": {
+        "sizes": {"out": "@L_data@", "out_std_dev": "@L_data@", "scratch": "6U * @L_data@"}
+    },
+}
+WORK_BUFFERS = ("scratch", "work")
+RESULT_KINDS = {"Pair": "p", "Quad": "q", "Inverted": "i"}
+RESULT_FIELDS = {"p": ["first", "second"], "q": ["value", "std_dev"], "i": ["value", "error"]}
+CALLBACKS = {"Phi": "phi", "Integrand": "real"}
+ARRAY_RE = re.compile(r"(\w+)\[(\d)\]")
+
+
+def type_kind(ftype: str) -> str:
+    """Return the type name of a header type without pointer and precision suffix."""
+    return re.sub(r"\d+$", "", ftype.rstrip("* ").strip())
+
+
+def vector_layout(structs: dict, short: str, text: str) -> dict | None:
+    """Describe a function with slice, buffer or callback arguments; None if unsupported."""
+    base = short.removesuffix("_f32")
+    stype = dict(FUNC_RE.findall(text))["rm_hepspectral_" + short]
+    args, bufs, res_kind, callback = [], [], "", ""
+
+    def scalars(sname: str, prefix: str, path: tuple) -> bool:
+        for ftype, fname in structs[sname]:
+            count = ARRAY_RE.fullmatch(fname)
+            if ftype in SCALARS:
+                args.append((SCALARS[ftype], prefix + fname, (*path, fname)))
+            elif ftype == "size_t" or ftype not in structs or count:
+                return False
+            elif not scalars(ftype, prefix + fname + "_", (*path, fname)):
+                return False
+        return True
+
+    for ftype, fname in structs[stype]:
+        kind = type_kind(ftype)
+        count = ARRAY_RE.fullmatch(fname)
+        if fname == "result":
+            if kind in RESULT_KINDS:
+                res_kind = RESULT_KINDS[kind]
+            elif kind in ("double", "float"):
+                res_kind = "d"
+            else:
+                return None
+        elif kind == "Input":
+            args.append(("v", fname, (fname,)))
+        elif kind == "Triples":
+            args.append(("t", fname, (fname,)))
+        elif kind == "Output":
+            bufs.append(fname)
+        elif kind in CALLBACKS:
+            callback = CALLBACKS[kind]
+            args.append(("f", "f", (fname,)))
+        elif ftype == "void *":
+            continue
+        elif count and ftype == "size_t":
+            args.extend(("s", f"{count.group(1)}_{i + 1}", (count.group(1), i)) for i in range(int(count.group(2))))
+        elif ftype in SCALARS:
+            args.append((SCALARS[ftype], fname, (fname,)))
+        elif ftype in structs:
+            if not scalars(ftype, "" if fname == "parameters" else fname + "_", (fname,)):
+                return None
+        else:
+            return None
+    rules = RULES.get(base, {})
+    args.extend(("s", extra, (extra,)) for extra in rules.get("extra", []))
+    return {
+        "name": short,
+        "cname": "rm_hepspectral_" + short,
+        "stype": stype,
+        "args": args,
+        "bufs": bufs,
+        "rets": [b for b in bufs if b not in WORK_BUFFERS],
+        "res_kind": res_kind,
+        "callback": callback,
+        "single": short.endswith("_f32"),
+        "rules": rules,
+    }
+
+
+def sub_names(template: str, f: dict) -> str:
+    """Replace the @name@ marks of a buffer rule by C expressions."""
+    names = {"B": "32" if f["single"] else "64", "sfx": "_f32" if f["single"] else ""}
+    isc = isl = 0
+    for kind, name, _ in f["args"]:
+        if kind in "ds":
+            names[f"S_{name}"] = f"(size_t)c->sc[{isc}]"
+            names[f"D_{name}"] = f"(float)c->sc[{isc}]" if f["single"] else f"c->sc[{isc}]"
+            isc += 1
+        elif kind in "vt":
+            names[f"L_{name}"] = f"c->sn[{isl}]"
+            isl += 1
+    return re.sub(r"@(\w+)@", lambda m: names[m.group(1)], template)
+
+
+def vector_initializer(structs: dict, f: dict) -> str:
+    """Build the C braced initializer of an argument struct with slices and buffers."""
+    ctype = "float" if f["single"] else "double"
+    bits = "32" if f["single"] else "64"
+    scalar_at, slice_at = {}, {}
+    isc = isl = 0
+    for kind, name, path in f["args"]:
+        if kind in "ds":
+            scalar_at[path] = (isc, kind)
+            isc += 1
+        elif kind in "vt":
+            slice_at[name] = isl
+            isl += 1
+    buf_at = {name: i for i, name in enumerate(f["bufs"])}
+
+    def scalar(path: tuple) -> str:
+        i, kind = scalar_at[path]
+        if kind == "s":
+            return f"(size_t)c->sc[{i}]"
+        return f"({ctype})c->sc[{i}]" if f["single"] else f"c->sc[{i}]"
+
+    def build(sname: str, path: tuple) -> str:
+        items = []
+        for ftype, fname in structs[sname]:
+            kind = type_kind(ftype)
+            count = ARRAY_RE.fullmatch(fname)
+            if fname == "result":
+                items.append("&result")
+            elif count:
+                parts = [scalar((*path, count.group(1), i)) for i in range(int(count.group(2)))]
+                items.append("{ " + ", ".join(parts) + " }")
+            elif kind == "Input":
+                i = slice_at[fname]
+                items.append(f"{{ (const {ctype} *)c->sl[{i}], c->sn[{i}] }}")
+            elif kind == "Triples":
+                i = slice_at[fname]
+                items.append(f"{{ (const {ctype} (*)[3])c->sl[{i}], c->sn[{i}] / 3U }}")
+            elif kind == "Output":
+                i = buf_at[fname]
+                items.append(f"{{ ({ctype} *)c->buf[{i}], ({ctype} *)c->stage[{i}], c->bn[{i}] }}")
+            elif kind == "Phi":
+                items.append(f"rm_cb_phi{bits}")
+            elif kind == "Integrand":
+                items.append(f"rm_cb_real{bits}")
+            elif ftype == "void *":
+                items.append("c->cb")
+            elif ftype in SCALARS:
+                items.append(scalar((*path, fname)))
+            else:
+                items.append(build(ftype, (*path, fname)))
+        return "{ " + ", ".join(items) + " }"
+
+    return build(f["stype"], ())
+
+
+def vector_text(structs: dict, f: dict) -> list[str]:
+    """Return the C size function and call function of one vector export."""
+    ctype = "float" if f["single"] else "double"
+    bits = "32" if f["single"] else "64"
+    rules = f["rules"]
+    out = [
+        f"static int32_t rv_size_{f['name']}(rv_ctx *c, Detail *detail)",
+        "{",
+        "    int32_t status = RM_HEPSPECTRAL_OK;",
+        "    size_t tmp = 0;",
+    ]
+    if "pre" in rules:
+        out.append("    " + sub_names(rules["pre"], f))
+    else:
+        out.append("    (void)detail;")
+    for i, name in enumerate(f["bufs"]):
+        expr = rules.get("sizes", {}).get(name, "0U")
+        out.append(f"    c->bn[{i}] = {sub_names(expr, f)};")
+    out += ["    (void)tmp;", "    return status;", "}", ""]
+    kind = f["res_kind"]
+    rtype = {"d": ctype, "p": f"Pair{bits}", "q": f"Quad{bits}", "i": f"Inverted{bits}"}.get(kind)
+    out += [f"static int32_t rv_call_{f['name']}(rv_ctx *c, Detail *detail)", "{"]
+    if rtype:
+        zero = {"d": "0", "p": "{ 0, 0 }", "q": "{ { 0, 0 }, { 0, 0 } }", "i": "{ 0, 0 }"}[kind]
+        out.append(f"    {rtype} result = {zero};")
+    out += [
+        f"    {f['stype']} args = {vector_initializer(structs, f)};",
+        f"    const int32_t status = {f['cname']}(args, detail);",
+    ]
+    cast = "(double)" if f["single"] else ""
+    leaves = {
+        "d": ["result"],
+        "p": ["result.first", "result.second"],
+        "i": ["result.value", "result.error"],
+        "q": [
+            "result.value.first",
+            "result.value.second",
+            "result.std_dev.first",
+            "result.std_dev.second",
+        ],
+    }.get(kind, [])
+    out += [f"    c->res[{i}] = {cast}{leaf};" for i, leaf in enumerate(leaves)]
+    return [*out, "    return status;", "}", ""]
+
+
+def vector_table_text(structs: dict, vectors: list) -> list[str]:
+    """Return the C text of the vector types, functions and table."""
+    out = [
+        f"#define RV_MAX_SC {max(sum(a[0] in 'ds' for a in v['args']) for v in vectors)}",
+        f"#define RV_MAX_SL {max(sum(a[0] in 'vt' for a in v['args']) for v in vectors)}",
+        f"#define RV_MAX_BUF {max(len(v['bufs']) for v in vectors)}",
+        "#define RV_MAX_RES 4",
+        "",
+        "typedef struct rv_ctx {",
+        "    double sc[RV_MAX_SC];",
+        "    const void *sl[RV_MAX_SL];",
+        "    size_t sn[RV_MAX_SL];",
+        "    void *buf[RV_MAX_BUF];",
+        "    void *stage[RV_MAX_BUF];",
+        "    size_t bn[RV_MAX_BUF];",
+        "    double res[RV_MAX_RES];",
+        "    void *cb;",
+        "} rv_ctx;",
+        "",
+        "typedef int32_t (*rv_fn)(rv_ctx *c, Detail *detail);",
+        "typedef struct rv_entry {",
+        "    const char *name;",
+        "    int single;",
+        "    const char *args;",
+        "    const char *rets;",
+        "    char res_kind;",
+        "    char callback;",
+        "    int nbuf;",
+        "    rv_fn size;",
+        "    rv_fn call;",
+        "} rv_entry;",
+        "",
+        "Pair64 rm_cb_phi64(double x, void *context);",
+        "Pair32 rm_cb_phi32(float x, void *context);",
+        "double rm_cb_real64(double x, void *context);",
+        "float rm_cb_real32(float x, void *context);",
+        "",
+    ]
+    for v in vectors:
+        out += vector_text(structs, v)
+    out.append("static const rv_entry rv_table[] = {")
+    for v in vectors:
+        args = "".join(a[0] for a in v["args"])
+        rets = "".join("1" if b in v["rets"] else "0" for b in v["bufs"])
+        out.append(
+            f'    {{ "{v["name"]}", {int(v["single"])}, "{args}", "{rets}", '
+            f"'{v['res_kind'] or '0'}', '{v['callback'] and v['callback'][0] or '0'}', "
+            f"{len(v['bufs'])}, rv_size_{v['name']}, rv_call_{v['name']} }},"
+        )
+    return [*out, "};", f"#define RV_TABLE_LEN {len(vectors)}", ""]
+
+
 def zero_of(f: dict) -> str:
     """Return the C zero initializer of the result variable."""
     ctype, fields = f["result"]
