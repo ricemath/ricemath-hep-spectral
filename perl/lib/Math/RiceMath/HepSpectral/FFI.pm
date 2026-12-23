@@ -8,7 +8,7 @@ use warnings;
 
 use File::Spec ();
 use FFI::Platypus 2.00;
-use FFI::Platypus::Record ();
+use FFI::Platypus::Record              ();
 use Math::RiceMath::HepSpectral::Error ();
 
 our $VERSION = '0.0.0';
@@ -37,8 +37,7 @@ sub library_path {
     return $default  if -f $default;
     my $named = defined $from_env && length $from_env ? $from_env : '(unset)';
     Math::RiceMath::HepSpectral::Error::LibraryNotFound->throw(
-        reason => "C library not found: RICEMATH_HEP_SPECTRAL_LIB=$named; default path $default",
-    );
+        reason => "C library not found: RICEMATH_HEP_SPECTRAL_LIB=$named; default path $default", );
     return;
 }
 
@@ -47,9 +46,10 @@ sub record_class {
     my ( $name, @layout ) = @_;
     my $class = __PACKAGE__ . "::Rec::$name";
     return $CLASS_OF{$class} if $CLASS_OF{$class};
-    my $ffi  = ffi();
-    my $made = eval "package $class; FFI::Platypus::Record::record_layout_1( \$ffi, \@layout ); 1";    ## no critic (ProhibitStringyEval) -- record_layout_1 reads the caller package
-    die $@ if !$made;    ## no critic (RequireCarping) -- rethrow the saved error unchanged
+    my $ffi = ffi();
+    my $made
+        = eval "package $class; FFI::Platypus::Record::record_layout_1( \$ffi, \@layout ); 1";    ## no critic (ProhibitStringyEval) -- record_layout_1 reads the caller package
+    die $@ if !$made;                                                                             ## no critic (RequireCarping) -- rethrow the saved error unchanged
     $CLASS_OF{$class} = $class;
     return $class;
 }
@@ -65,11 +65,11 @@ sub detail_class {
     ffi();
     return record_class(
         'Detail',
-        sint32      => 'kind',
+        sint32        => 'kind',
         'string(64)'  => 'name',
         'string(192)' => 'reason',
-        size_t      => 'name_len',
-        size_t      => 'reason_len',
+        size_t        => 'name_len',
+        size_t        => 'reason_len',
     );
 }
 
@@ -86,13 +86,23 @@ sub fields_of {
     my %shape = (
         f    => sub { return ( $float => $name ) },
         n    => sub { return ( size_t => $name ) },
-        lang => sub { return map { ( $float => "${name}_$_" ) } qw(location width sigma) },
-        lim  => sub {
-            return ( $float => "${name}_tolerance", $float => "${name}_t_max", size_t => "${name}_max_panels" );
+        lang => sub {
+            return map { ( $float => "${name}_$_" ) } qw(location width sigma);
+        },
+        lim => sub {
+            return (
+                $float => "${name}_tolerance",
+                $float => "${name}_t_max",
+                size_t => "${name}_max_panels"
+            );
         },
         in  => sub { return ( opaque => "${name}_data", size_t => "${name}_len" ) },
         out => sub {
-            return ( opaque => "${name}_data", opaque => "${name}_staging", size_t => "${name}_len" );
+            return (
+                opaque => "${name}_data",
+                opaque => "${name}_staging",
+                size_t => "${name}_len"
+            );
         },
         cb  => sub { return ( opaque => $name, opaque => 'context' ) },
         res => sub { return ( opaque => 'result' ) },
@@ -106,15 +116,16 @@ sub fields_of {
 sub bind_function {
     my ( $cname, $class ) = @_;
     my $ffi = ffi();
-    return $ffi->function( $cname => [ "record($class)", 'record(' . detail_class() . '*)' ] => 'sint32' );
+    return $ffi->function(
+        $cname => [ "record($class)", 'record(' . detail_class() . '*)' ] => 'sint32' );
 }
 
 # Make a C function pointer from a code ref that returns a pair record.
 sub closure_for {
     my ( $float, $code ) = @_;
-    my $ffi = ffi();
-    my $pair = pair_class($float);
-    my $type = "($float,opaque)->record($pair)";
+    my $ffi     = ffi();
+    my $pair    = pair_class($float);
+    my $type    = "($float,opaque)->record($pair)";
     my $closure = $ffi->closure($code);
     return ( $closure, $ffi->cast( $type => 'opaque', $closure ) );
 }
