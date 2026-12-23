@@ -181,15 +181,19 @@ func inversionIntegrate[T Float](phi func(T) (T, T), kind inversionKind, x T,
 	if a < tMax && tailValue > tolerance {
 		tailValue = math.Max(tailValue, tolerance)
 	}
+	return inversionResult[T](kind, sum, gap+tailValue, rounding), nil
+}
+
+// inversionResult makes the result from the sums of the panels.
+func inversionResult[T Float](kind inversionKind, sum, gapAndTail, rounding float64) Inverted[T] {
 	eps := float64(epsilon[T]())
-	errv := (gap + tailValue + float64(eps*rounding)) / math.Pi
-	part := sum / math.Pi
-	value := part
+	errv := (gapAndTail + float64(eps*rounding)) / math.Pi
+	value := sum / math.Pi
 	if kind == kindDistribution {
-		value = 0.5 - part
+		value = 0.5 - value
 	}
 	errv += float64(eps * math.Abs(value))
-	return Inverted[T]{Value: fromF64[T](value), Error: fromF64[T](errv)}, nil
+	return Inverted[T]{Value: fromF64[T](value), Error: fromF64[T](errv)}
 }
 
 // DensityAt is the Rust function density_at. It gives the density at x of the
