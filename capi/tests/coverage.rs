@@ -14,7 +14,10 @@ fn every_public_function_has_both_exports() {
         include_str!("../../src/tune.rs"),
         include_str!("../../src/waveform.rs"),
     ] {
-        for line in source.lines().filter_map(|line| line.strip_prefix("pub fn ")) {
+        for line in source
+            .lines()
+            .filter_map(|line| line.strip_prefix("pub fn "))
+        {
             let name = line.split(['<', '(']).next().unwrap();
             for suffix in ["", "_f32"] {
                 assert!(exports.contains(&format!("fn rm_hepspectral_{name}{suffix}(")));
