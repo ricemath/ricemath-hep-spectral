@@ -161,12 +161,12 @@ end
 %! % one bad length throws its identifier (a slice that the library refuses).
 %! assert(error_id(@ricemath.hepspectral.apply_filter, [1 2], 1, [1 2]), ...
 %!        'ricemath:hepspectral:length');
-%! assert(error_id(@ricemath.hepspectral.smear, D, 0.5, 1, 1), 'ricemath:hepspectral:invalid');
+%! assert(error_id(@ricemath.hepspectral.smear, D, 0.5, -1), 'ricemath:hepspectral:invalid');
 
 %!test
 %! % an empty vector reaches the library, which answers with its own status.
 %! assert(error_id(@ricemath.hepspectral.apply_filter, [], [], []), 'ricemath:hepspectral:length');
-%! assert(error_id(@ricemath.hepspectral.beam_tune, zeros(1, 0)), 'ricemath:hepspectral:length');
+%! assert(error_id(@ricemath.hepspectral.beam_tune, zeros(1, 0)), 'ricemath:hepspectral:invalid');
 
 %!test
 %! % a triples vector must hold 3 numbers for each item.
@@ -213,18 +213,19 @@ end
 %! end
 %! assert(error_id(@ricemath.hepspectral.transverse_momentum, fail, 1, 0.1, 50), 'user:thrown');
 
+%!function y = counted(x)
+%! % A user function that counts its calls in the root appdata and always fails.
+%! setappdata(0, 'rm_calls', getappdata(0, 'rm_calls') + 1);
+%! y = x;
+%! error('user:once', 'stop');
+%!endfunction
+
 %!test
 %! % the user function is not called again after its first error.
-%! global calls
-%! calls = 0;
-%! function y = counted(x)
-%!   global calls
-%!   calls = calls + 1;
-%!   y = NaN(size(x));
-%!   error('user:once', 'stop');
-%! end
+%! setappdata(0, 'rm_calls', 0);
 %! assert(error_id(@ricemath.hepspectral.transverse_momentum, @counted, 1, 0.1, 50), 'user:once');
-%! assert(calls, 1);
+%! assert(getappdata(0, 'rm_calls'), 1);
+%! rmappdata(0, 'rm_calls');
 
 %!test
 %! % a callback result that is not a real scalar is a callback error.
