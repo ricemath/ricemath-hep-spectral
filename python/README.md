@@ -12,6 +12,7 @@ are required. The builder supports Linux and macOS. It uses no network.
 ```sh
 python3 python/build_backend.py
 python3 -m pip install --no-index python/dist/pyrmathhepspectral-*.whl
+
 ```
 
 You can also run `python3 -m pip wheel --no-deps --no-build-isolation ./python`.
@@ -24,6 +25,7 @@ You can also run `python3 -m pip wheel --no-deps --no-build-isolation ./python`.
 [1.0]
 >>> smear([1.0], step=1.0, resolution=0.0, std_dev=0.2)
 [[1.0], [0.2]]
+
 ```
 
 The package owns all C buffers. Functions return Python numbers and lists.
@@ -33,7 +35,7 @@ Momenta are sequences of three components. Landau-Gauss parameters are
 `[tolerance, t_max, max_panels]`. A characteristic function returns a Python complex.
 
 Errors inherit `ValueError`. Each error has `kind`, `name` and `reason`.
-`HepSpectralOverflow` also inherits `OverflowError`.
+`HepSpectralOverflowError` also inherits `OverflowError`.
 
 ```python
 >>> from pyrmathhepspectral import HepSpectralError
@@ -42,6 +44,7 @@ Errors inherit `ValueError`. Each error has `kind`, `name` and `reason`.
 ... except HepSpectralError as error:
 ...     print(error.name)
 step
+
 ```
 
 ## Functions

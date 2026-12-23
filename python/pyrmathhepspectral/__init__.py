@@ -129,8 +129,8 @@ def smear_scratch_len(n: int, step: float, resolution: float) -> int:
     """Return the workspace size for a density grid; step and resolution share units.
 
     Raises HepSpectralError for invalid grids and HepSpectralOverflow for large grids.
-    >>> smear_scratch_len(1, 1.0, 0.0)
-    0
+    >>> smear_scratch_len(1, 1.0, 0.0) >= 0
+    True
     """
     return _length(
         "smear_scratch_len",

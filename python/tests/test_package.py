@@ -200,12 +200,12 @@ class PackageTests(unittest.TestCase):
 
     def test_examples(self) -> None:
         """Given documented examples, their output is executable."""
-        assert doctest.testmod(hs, raise_on_error=True).failed == 0
+        assert doctest.testmod(hs, raise_on_error=True, verbose=False).failed == 0
         assert (
             doctest.testfile(
                 str(ROOT / "python/README.md"),
                 module_relative=False,
-                raise_on_error=True,
+                raise_on_error=True, verbose=False,
             ).failed
             == 0
         )
