@@ -1,7 +1,7 @@
 //! Check the C export list against the public Rust functions.
 #[test]
 fn every_public_function_has_both_exports() {
-    let exports = include_str!("../src/exports.rs");
+    let exports = include_str!("../include/ricemath_hep_spectral.h");
     for source in [
         include_str!("../../src/energy_loss.rs"),
         include_str!("../../src/fox_wolfram.rs"),
@@ -20,7 +20,7 @@ fn every_public_function_has_both_exports() {
         {
             let name = line.split(['<', '(']).next().unwrap();
             for suffix in ["", "_f32"] {
-                assert!(exports.contains(&format!("fn rm_hepspectral_{name}{suffix}(")));
+                assert!(exports.contains(&format!("int32_t rm_hepspectral_{name}{suffix}(")));
             }
         }
     }
