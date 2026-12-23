@@ -300,10 +300,9 @@ for my $module ( sort keys %ERROR ) {
 }
 
 # A die in the integrand is thrown again unchanged; the call does not unwind.
-my $marker = bless {}, 'My::Marker';
-my $caught = dies {
-    _sub_of( 'transverse_momentum', 0 )->( sub { die $marker }, 1.5, 0.1, 20 )
-};    ## no critic (RequireCarping) -- the test throws an object
+my $marker  = bless {}, 'My::Marker';
+my $thrower = sub { die $marker };                                                        ## no critic (RequireCarping) -- the test throws an object
+my $caught  = dies { _sub_of( 'transverse_momentum', 0 )->( $thrower, 1.5, 0.1, 20 ) };
 ref_is( $caught, $marker, 'integrand exception is thrown again unchanged' );
 
 done_testing;
