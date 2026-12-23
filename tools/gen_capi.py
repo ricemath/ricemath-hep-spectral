@@ -75,6 +75,10 @@ def main() -> None:
     expected = header(export_path.read_text(encoding="utf-8"))
     header_path = ROOT / "capi/include/ricemath_hep_spectral.h"
     if options.check:
+        document = (ROOT / "docs/c-api.md").read_text(encoding="utf-8")
+        example = (ROOT / "capi/examples/basic.c").read_text(encoding="utf-8")
+        if f"```c\n{example}```" not in document:
+            parser.exit(1, "C example differs from docs/c-api.md\n")
         if header_path.read_text(encoding="utf-8") != expected:
             parser.exit(1, "C header differs; run python3 tools/gen_capi.py\n")
     else:

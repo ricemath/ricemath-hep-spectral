@@ -58,3 +58,8 @@ The uncertainty is local to an isolated interior peak. It assumes independent
 sample errors and does not cover a change of the largest line.
 The transverse integral uses positive q. Reduce the step and increase the
 term count to check convergence. Its error estimate is not a general bound.
+
+## C library
+
+The `capi/` workspace member provides static and shared C libraries for both float
+precisions. See [the C API](docs/c-api.md) for buffers, errors, and a full example.

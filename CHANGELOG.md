@@ -18,3 +18,5 @@
 - Add `density_at`, `distribution_at`, `Inverted` and `InversionLimits` for the inversion of characteristic functions.
 - Add `jet_image_filter`, `jet_image_filter_u` and `fox_wolfram_u` for jet images and the uncertainty of the Fox-Wolfram moments.
 - Seed: `fox_wolfram`, the error type, the fixtures and the gate.
+
+- Add the C library, generated C99 header, fixture replay, thread checks, and C API guide.
