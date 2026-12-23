@@ -16,20 +16,7 @@ function varargout = ricemath_hepspectral_call(name, varargin)
     %   success err is []. An error that is not a C status always throws.
     %
     %   Copyright (c) 2026 Kevin J. Rice
-    use_single = false;
-    callback = false;
-    for k = 1:numel(varargin)
-        a = varargin{k};
-        if isa(a, 'function_handle')
-            callback = true;
-            continue
-        end
-        if ~(isnumeric(a) || islogical(a)) || ~isreal(a)
-            error('ricemath:hepspectral:invalid', 'argument %d must be a real numeric array', k);
-        end
-        use_single = use_single || isa(a, 'single');
-        varargin{k} = full(double(a));
-    end
+    [varargin, use_single, callback] = prepare(varargin);
     base = name;
     if use_single
         name = [name '_f32'];
@@ -44,32 +31,56 @@ function varargout = ricemath_hepspectral_call(name, varargin)
         ricemath_hepspectral_guard('clear');
         varargin{1} = ricemath_hepspectral_guard('make', varargin{1}, kind);
     end
+    [values, err] = run_mex(name, varargin, count, error_form, callback);
+    varargout = values;
+    if error_form
+        varargout{nargout} = err;
+    end
+end
+
+function [args, use_single, callback] = prepare(args)
+    % Check the arguments; a numeric argument becomes a full double array.
+    use_single = false;
+    callback = false;
+    for k = 1:numel(args)
+        a = args{k};
+        if isa(a, 'function_handle')
+            callback = true;
+            continue
+        end
+        if ~(isnumeric(a) || islogical(a)) || ~isreal(a)
+            error('ricemath:hepspectral:invalid', 'argument %d must be a real numeric array', k);
+        end
+        use_single = use_single || isa(a, 'single');
+        args{k} = full(double(a));
+    end
+end
+
+function [values, err] = run_mex(name, args, count, error_form, callback)
+    % One gateway call. A callback error is kept and thrown again; a C status is
+    % returned as err in the error form and thrown otherwise.
     values = cell(1, count);
     err = [];
     try
-        [values{1:count}] = ricemath_hepspectral_mex(name, varargin{:});
+        [values{1:count}] = ricemath_hepspectral_mex(name, args{:});
     catch merr
-        if callback
-            kept = ricemath_hepspectral_guard('take');
-            if ~isempty(kept)
-                rethrow(kept);
-            end
-        end
+        rethrow_kept(callback);
         err = status_struct(merr);
         if ~error_form || isempty(err)
             rethrow(merr);
         end
         values = repmat({[]}, 1, count);
     end
+    rethrow_kept(callback);
+end
+
+function rethrow_kept(callback)
+    % Throw again the error that a callback gave, unchanged.
     if callback
         kept = ricemath_hepspectral_guard('take');
         if ~isempty(kept)
             rethrow(kept);
         end
-    end
-    varargout = values;
-    if error_form
-        varargout{nargout} = err;
     end
 end
 
