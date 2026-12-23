@@ -49,7 +49,7 @@ sub throw {
 }
 
 for my $name (qw(status kind kind_name field reason position)) {
-    no strict 'refs';    ## no critic (ProhibitNoStrict) -- accessors are made from one list
+    no strict 'refs';          ## no critic (ProhibitNoStrict) -- accessors are made from one list
     *{ __PACKAGE__ . "::$name" } = sub { my ($self) = @_; return $self->{$name} };
 }
 
