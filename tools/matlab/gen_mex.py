@@ -41,7 +41,7 @@ def parse_structs(text: str) -> dict:
     return structs
 
 
-def flatten(structs: dict, name: str, prefix: str = "") -> object:
+def flatten(structs: dict, name: str, prefix: str = "") -> list | None:
     """Flatten the input scalars of an argument struct; None if not scalar-only."""
     leaves = []
     for ftype, fname in structs[name]:
@@ -71,7 +71,7 @@ def result_info(structs: dict, name: str) -> object:
     return None
 
 
-def bind(text: str) -> object:
+def bind(text: str) -> tuple[list, list]:
     """Return (bound, skipped) lists of function descriptions."""
     structs = parse_structs(text)
     bound, skipped = [], []
