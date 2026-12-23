@@ -1,0 +1,6 @@
+HEPSPECTRAL-MATLAB-3: Octave replay of 78 fixture lines (22 s)
+
+test_replay.m replays every R line through the public wrappers: 0 differences,
+count equals END. Octave step runs in under 1 minute.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
