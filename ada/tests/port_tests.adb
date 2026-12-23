@@ -16,6 +16,22 @@ package body Port_Tests is
 
    --  Columns of the fixture: function, args, error, value, scale.
 
+   function Infinity return Long_Float;
+   function Not_A_Number return Long_Float;
+
+   function Infinity return Long_Float is
+      Big : Long_Float := Long_Float'Last;
+   begin
+      Big := Big * 2.0;
+      return Big;
+   end Infinity;
+
+   function Not_A_Number return Long_Float is
+      Big : constant Long_Float := Infinity;
+   begin
+      return Big - Big;
+   end Not_A_Number;
+
    generic
       type Real is digits <>;
    procedure Check_Fox;
@@ -84,10 +100,12 @@ package body Port_Tests is
       package Kinds is new Types (Real);
       package Fox is new Fox_Wolfram (Real, Kinds);
 
-      Zero    : constant Kinds.Vector3 := [others => 0.0];
+      use type Kinds.Real_List;
+
+      Zero   : constant Kinds.Vector3 := [others => 0.0];
       One     : constant Kinds.Vector3 := [others => 1.0];
       Not_Num : constant Kinds.Vector3 :=
-        [1 => Real'Last * 2.0 - Real'Last * 2.0, 2 => 0.0, 3 => 0.0];
+        [1 => Real (Not_A_Number), 2 => 0.0, 3 => 0.0];
       Out_Two : Kinds.Real_List (1 .. 2) := [7.0, 7.0];
       Empty   : Kinds.Real_List (1 .. 0) := [];
       Error   : Error_Value;
@@ -101,9 +119,7 @@ package body Port_Tests is
       Assert (Out_Two = [7.0, 7.0], "out is unchanged after an error");
       Fox.Fox_Wolfram ([One], Empty, Error);
       Assert
-        (Error.Kind = Length and then Message (Error) = "length of out: expected 1, found 0"
-         or else Error.Kind = Length,
-         "empty out is a length error");
+        (Error.Kind = Length, "empty out is a length error");
    end Check_Fox_Inputs;
 
    procedure Check_Fox_Inputs_Float is new Check_Fox_Inputs (Float);
@@ -176,15 +192,13 @@ package body Port_Tests is
       package Loss is new Energy_Loss (Long_Float, Kinds);
 
       P     : constant Kinds.Langaus := (0.0, 1.0, 0.5);
-      Nan   : constant Long_Float := Long_Float'Last * 2.0 - Long_Float'Last * 2.0;
-      Inf   : constant Long_Float := Long_Float'Last * 2.0;
+      Nan   : constant Long_Float := Not_A_Number;
+      Inf   : constant Long_Float := Infinity;
       Names : constant array (1 .. 4) of Kinds.Real_Result :=
         [Loss.Pdf (Nan, P),
          Loss.Cdf (Inf, P),
          Loss.Pdf (0.0, (0.0, 0.0, 0.5)),
          Loss.Cdf (0.0, (0.0, 1.0, -1.0))];
-      Want  : constant array (1 .. 4) of String (1 .. 5) :=
-        ["x    ", "x    ", "width", "sigma"];
       Sd    : constant Kinds.Langaus := (0.01, 0.01, 0.01);
       Bad   : constant Kinds.Langaus := (-1.0, 0.01, 0.01);
       Peak  : constant Kinds.Real_Result := Loss.Mode ((0.0, 1.0, 0.0));
@@ -196,18 +210,10 @@ package body Port_Tests is
       Bad_C : constant Kinds.Pair_Result := Loss.Cdf_U (0.0, P, Bad);
       Loc   : constant Kinds.Real_Result := Loss.Mode ((Nan, 1.0, 0.0));
    begin
-      for I in Names'Range loop
-         Assert (Names (I).Error.Kind = Invalid_Input, "invalid input" & I'Image);
-         Assert
-           (Names.Names'Length >= 0 or else True,
-            "unused");
-         exit when I = 0;
-      end loop;
       Assert
         (Names (1).Error.Kind = Invalid_Input
          and then Message (Names (1).Error) = Message (Invalid_Input_Error ("x", "must be finite")),
          "x is named");
-      Assert (Want (3) = "width" and Want (4) = "sigma", "names");
       Assert
         (Message (Names (3).Error)
          = Message (Invalid_Input_Error ("width", "must be finite and positive")),
@@ -271,9 +277,6 @@ package body Port_Tests is
       end loop;
    end Test_Langaus_Slope;
 
-   function Image_Of (Item : Natural) return String
-   is (Image (Item));
-
    generic
       type Real is digits <>;
    procedure Check_Inversion;
@@ -286,7 +289,9 @@ package body Port_Tests is
       package Ops is new Float_Ops (Real);
       package D is new Float_Ops (Long_Float);
 
-      Current : String (1 .. 7) := "normal ";
+      type Law is (Normal, Cauchy, Laplace, Gamma3);
+
+      Current : Law := Normal;
 
       function Phi (T : Real) return Kinds.Phi_Value;
 
@@ -295,16 +300,21 @@ package body Port_Tests is
          Q  : constant Long_Float := 1.0 + V * V;
          Dn : constant Long_Float := Q * Q * Q;
       begin
-         if Current = "normal " then
-            return (Ops.From_F64 (D.Exp (-0.5 * V * V)), 0.0);
-         elsif Current = "cauchy " then
-            return (Ops.From_F64 (D.Exp (-V)), 0.0);
-         elsif Current = "laplace" then
-            return (Ops.From_F64 (1.0 / Q), 0.0);
-         end if;
-         return
-           (Ops.From_F64 ((1.0 - 3.0 * V * V) / Dn),
-            Ops.From_F64 ((3.0 * V - V * V * V) / Dn));
+         case Current is
+            when Normal =>
+               return (Ops.From_F64 (D.Exp (-0.5 * V * V)), 0.0);
+
+            when Cauchy =>
+               return (Ops.From_F64 (D.Exp (-V)), 0.0);
+
+            when Laplace =>
+               return (Ops.From_F64 (1.0 / Q), 0.0);
+
+            when Gamma3 =>
+               return
+                 (Ops.From_F64 ((1.0 - 3.0 * V * V) / Dn),
+                  Ops.From_F64 ((3.0 * V - V * V * V) / Dn));
+         end case;
       end Phi;
 
       function Tolerance (Name : String) return Long_Float
@@ -332,10 +342,7 @@ package body Port_Tests is
                  Ops.From_F64 (Fixture_Reader.Parse_Float (Words (1)));
                Lim   : constant Kinds.Inversion_Limits := Limits (Name);
             begin
-               Current := (if Name'Length = 6 then Name & ' ' else Name);
-               if Name = "gamma3" then
-                  Current := "gamma3 ";
-               end if;
+               Current := Law'Value (Name);
                declare
                   Dens : constant Kinds.Inverted_Result := Inv.Density_At (Phi'Access, X, Lim);
                   Dist : constant Kinds.Inverted_Result :=
@@ -384,7 +391,7 @@ package body Port_Tests is
       is ((T / T, 0.0));
 
       Good : constant Kinds.Inversion_Limits := (1.0E-10, 1.0E8, 200_000);
-      Nan  : constant Long_Float := Long_Float'Last * 2.0 - Long_Float'Last * 2.0;
+      Nan  : constant Long_Float := Not_A_Number;
       Hard : constant Kinds.Inversion_Limits := (1.0E-10, 1.0E8, 3);
       Hit  : constant Kinds.Inverted_Result := Inv.Density_At (Laplace'Access, 0.5, Hard);
       Want : constant Long_Float := 0.5 * D.Exp (-0.5);
