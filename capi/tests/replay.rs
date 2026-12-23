@@ -1821,7 +1821,7 @@ fn fox_wolfram_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
+                bits32(&c_out, &out);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -1874,8 +1874,8 @@ fn jet_image_filter_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+                bits32(&c_out, &out);
+                bits32(&c_scratch, &scratch);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -1939,7 +1939,7 @@ fn jet_image_filter_u_f32_fixture_bits() {
             match expected {
                 Ok(()) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
+                    bits32(&c_out, &out);
                     assert_eq!(
                         c_out_std_dev
                             .iter()
@@ -1948,7 +1948,7 @@ fn jet_image_filter_u_f32_fixture_bits() {
                         out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                         "jet_image_filter_u: out_std_dev"
                     );
-                    bits64(&c_scratch, &scratch);
+                    bits32(&c_scratch, &scratch);
                 }
                 Err(error) => {
                     let (kind, name) = match error {
@@ -1997,7 +1997,7 @@ fn fox_wolfram_u_f32_fixture_bits() {
             match expected {
                 Ok(()) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
+                    bits32(&c_out, &out);
                     assert_eq!(
                         c_out_std_dev
                             .iter()
@@ -2186,8 +2186,8 @@ fn compound_poisson_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+                bits32(&c_out, &out);
+                bits32(&c_scratch, &scratch);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -2227,7 +2227,7 @@ fn compound_poisson_panjer_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
+                bits32(&c_out, &out);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -2288,7 +2288,7 @@ fn compound_poisson_u_f32_fixture_bits() {
             match expected {
                 Ok(()) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
+                    bits32(&c_out, &out);
                     assert_eq!(
                         c_out_std_dev
                             .iter()
@@ -2297,7 +2297,7 @@ fn compound_poisson_u_f32_fixture_bits() {
                         out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                         "compound_poisson_u: out_std_dev"
                     );
-                    bits64(&c_scratch, &scratch);
+                    bits32(&c_scratch, &scratch);
                 }
                 Err(error) => {
                     let (kind, name) = match error {
@@ -2381,7 +2381,7 @@ fn optimal_filter_f32_fixture_bits() {
                     time_weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                     "optimal_filter: time_weights"
                 );
-                bits64(&c_work, &work);
+                bits32(&c_work, &work);
                 assert_eq!(c_result.first.to_bits(), value.0.to_bits());
                 assert_eq!(c_result.second.to_bits(), value.1.to_bits());
             }
@@ -2599,8 +2599,8 @@ fn smear_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+                bits32(&c_out, &out);
+                bits32(&c_scratch, &scratch);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -2646,8 +2646,8 @@ fn smear_kernel_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+                bits32(&c_out, &out);
+                bits32(&c_scratch, &scratch);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -2709,7 +2709,7 @@ fn smear_u_f32_fixture_bits() {
             match expected {
                 Ok(()) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
+                    bits32(&c_out, &out);
                     assert_eq!(
                         c_out_std_dev
                             .iter()
@@ -2718,7 +2718,7 @@ fn smear_u_f32_fixture_bits() {
                         out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                         "smear_u: out_std_dev"
                     );
-                    bits64(&c_scratch, &scratch);
+                    bits32(&c_scratch, &scratch);
                 }
                 Err(error) => {
                     let (kind, name) = match error {
@@ -2781,7 +2781,7 @@ fn smear_kernel_u_f32_fixture_bits() {
             match expected {
                 Ok(()) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
+                    bits32(&c_out, &out);
                     assert_eq!(
                         c_out_std_dev
                             .iter()
@@ -2790,7 +2790,7 @@ fn smear_kernel_u_f32_fixture_bits() {
                         out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                         "smear_kernel_u: out_std_dev"
                     );
-                    bits64(&c_scratch, &scratch);
+                    bits32(&c_scratch, &scratch);
                 }
                 Err(error) => {
                     let (kind, name) = match error {
@@ -2875,7 +2875,7 @@ fn beam_tune_f32_fixture_bits() {
         match expected {
             Ok(value) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_work, &work);
+                bits32(&c_work, &work);
                 assert_eq!(c_result.to_bits(), value.to_bits());
             }
             Err(error) => {
@@ -2923,7 +2923,7 @@ fn beam_tune_u_f32_fixture_bits() {
             match expected {
                 Ok(value) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_work, &work);
+                    bits32(&c_work, &work);
                     assert_eq!(c_result.first.to_bits(), value.0.to_bits());
                     assert_eq!(c_result.second.to_bits(), value.1.to_bits());
                 }
@@ -2981,8 +2981,8 @@ fn wiener_deconvolve_f32_fixture_bits() {
         match expected {
             Ok(()) => {
                 assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+                bits32(&c_out, &out);
+                bits32(&c_scratch, &scratch);
             }
             Err(error) => {
                 let (kind, name) = match error {
@@ -3048,7 +3048,7 @@ fn wiener_deconvolve_u_f32_fixture_bits() {
             match expected {
                 Ok(()) => {
                     assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
+                    bits32(&c_out, &out);
                     assert_eq!(
                         c_out_std_dev
                             .iter()
@@ -3057,7 +3057,7 @@ fn wiener_deconvolve_u_f32_fixture_bits() {
                         out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                         "wiener_deconvolve_u: out_std_dev"
                     );
-                    bits64(&c_scratch, &scratch);
+                    bits32(&c_scratch, &scratch);
                 }
                 Err(error) => {
                     let (kind, name) = match error {
