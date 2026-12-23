@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** The calls into the C library. Each call has its own confined arena. */
+@SuppressWarnings("restricted")
 final class Engine {
     private static final String LIB = "ricemath_hep_spectral_capi";
     private static final String PROPERTY = "ricemath.hep-spectral.lib";

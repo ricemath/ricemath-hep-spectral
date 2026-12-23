@@ -216,14 +216,14 @@ public final class HepSpectral {
         return new Limits(l.tolerance(), l.tMax(), l.maxPanels());
     }
 
-    private static Characteristic adapt(CharacteristicF p) {
+    private static Characteristic adaptPhi(CharacteristicF p) {
         return t -> {
             ComplexF c = p.apply((float) t);
             return new Complex(c.re(), c.im());
         };
     }
 
-    private static Integrand adapt(IntegrandF p) {
+    private static Integrand adaptIntegrand(IntegrandF p) {
         return b -> p.apply((float) b);
     }
 
@@ -618,6 +618,7 @@ public final class HepSpectral {
      * @param limits integration limits
      * @return the density and its error estimate
      */
+    @SuppressWarnings("overloads")
     public static Inverted densityAt(Characteristic phi, double x, Limits limits) {
         return Engine.densityAt(false, phi, x, limits);
     }
@@ -630,8 +631,9 @@ public final class HepSpectral {
      * @param limits integration limits
      * @return the density and its error estimate
      */
+    @SuppressWarnings("overloads")
     public static InvertedF densityAt(CharacteristicF phi, float x, LimitsF limits) {
-        return down(Engine.densityAt(true, adapt(phi), (double) x, up(limits)));
+        return down(Engine.densityAt(true, adaptPhi(phi), (double) x, up(limits)));
     }
 
     /**
@@ -642,6 +644,7 @@ public final class HepSpectral {
      * @param limits integration limits
      * @return the probability and its error estimate
      */
+    @SuppressWarnings("overloads")
     public static Inverted distributionAt(Characteristic phi, double x, Limits limits) {
         return Engine.distributionAt(false, phi, x, limits);
     }
@@ -654,8 +657,9 @@ public final class HepSpectral {
      * @param limits integration limits
      * @return the probability and its error estimate
      */
+    @SuppressWarnings("overloads")
     public static InvertedF distributionAt(CharacteristicF phi, float x, LimitsF limits) {
-        return down(Engine.distributionAt(true, adapt(phi), (double) x, up(limits)));
+        return down(Engine.distributionAt(true, adaptPhi(phi), (double) x, up(limits)));
     }
 
     /**
@@ -817,6 +821,7 @@ public final class HepSpectral {
      * @param terms largest number of terms, above 0
      * @return the integral and its truncation error
      */
+    @SuppressWarnings("overloads")
     public static Inverted transverseMomentum(Integrand f, double q, double step, long terms) {
         return Engine.transverseMomentum(false, f, q, step, terms);
     }
@@ -830,8 +835,9 @@ public final class HepSpectral {
      * @param terms largest number of terms, above 0
      * @return the integral and its truncation error
      */
+    @SuppressWarnings("overloads")
     public static InvertedF transverseMomentum(IntegrandF f, float q, float step, long terms) {
-        return down(Engine.transverseMomentum(true, adapt(f), (double) q, (double) step, terms));
+        return down(Engine.transverseMomentum(true, adaptIntegrand(f), (double) q, (double) step, terms));
     }
 
     /**
