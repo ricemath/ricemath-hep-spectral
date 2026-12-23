@@ -335,13 +335,34 @@ static mxArray *rv_result(const rv_entry *e, const double *v)
     return s;
 }
 
+/* Allocate the data and staging buffers; return the number of buffers given to the caller. */
+static size_t rv_buffers(const rv_entry *e, rv_ctx *c, mxArray **kept)
+{
+    const size_t esize = e->single ? sizeof(float) : sizeof(double);
+    size_t given = 0;
+    for (size_t j = 0; j < (size_t)e->nbuf; j++) {
+        if (c->bn[j] > (size_t)RV_MAX_LEN) {
+            rm_fail("length", "a buffer has too many elements");
+        }
+        c->stage[j] = mxCalloc(c->bn[j] + 1U, esize);
+        if (e->rets[j] == '1') {
+            kept[j] = mxCreateNumericMatrix((mwSize)c->bn[j], 1,
+                                            e->single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+            c->buf[j] = mxGetData(kept[j]);
+            given++;
+        } else {
+            c->buf[j] = mxCalloc(c->bn[j] + 1U, esize);
+        }
+    }
+    return given;
+}
+
 static void rv_run(const rv_entry *e, const mxArray *const *args, int nlhs, mxArray **plhs)
 {
     rv_ctx c;
     rv_state st = {NULL, 0};
     Detail detail;
     mxArray *kept[RV_MAX_BUF] = {NULL};
-    const size_t esize = e->single ? sizeof(float) : sizeof(double);
     const size_t nbuf = (size_t)e->nbuf;
     size_t nout = e->res_kind == '0' ? 0U : 1U;
     (void)memset(&c, 0, sizeof c);
@@ -352,20 +373,7 @@ static void rv_run(const rv_entry *e, const mxArray *const *args, int nlhs, mxAr
     if (sized != RM_HEPSPECTRAL_OK) {
         rm_status_error(sized, &detail);
     }
-    for (size_t j = 0; j < nbuf; j++) {
-        if (c.bn[j] > (size_t)RV_MAX_LEN) {
-            rm_fail("length", "a buffer has too many elements");
-        }
-        c.stage[j] = mxCalloc(c.bn[j] + 1U, esize);
-        if (e->rets[j] == '1') {
-            kept[j] = mxCreateNumericMatrix((mwSize)c.bn[j], 1,
-                                            e->single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-            c.buf[j] = mxGetData(kept[j]);
-            nout++;
-        } else {
-            c.buf[j] = mxCalloc(c.bn[j] + 1U, esize);
-        }
-    }
+    nout += rv_buffers(e, &c, kept);
     if ((size_t)nlhs > nout) {
         rm_fail("invalid", "too many outputs");
     }
