@@ -9,7 +9,11 @@ const typescript = require("typescript");
 
 const here = import.meta.dirname;
 const program = typescript.createProgram(
-  [join(here, "src/engine.ts"), join(here, "src/functions.ts"), join(here, "tests/dispatch.test.ts")],
+  [
+    join(here, "src/engine.ts"),
+    join(here, "src/functions.ts"),
+    join(here, "tests/dispatch.test.ts"),
+  ],
   {
     strict: true,
     noEmit: true,
@@ -30,7 +34,7 @@ export default tseslint.config({
   extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
   languageOptions: {
     parserOptions: {
-      projectService: { allowDefaultProject: ["tests/*.ts"] },
+      programs: [program],
       tsconfigRootDir: import.meta.dirname,
     },
   },

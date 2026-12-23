@@ -8,12 +8,12 @@ import * as fn from "../src/functions.ts";
 
 const bits = (x: number): bigint => new BigUint64Array(Float64Array.of(x).buffer)[0] ?? 0n;
 
-test("engine() before setEngine throws", (): void => {
+await test("engine() before setEngine throws", (): void => {
   assert.throws(() => engine(), /setEngine/);
 });
 
 await test("functions equal the wrapper bit for bit", async (): Promise<void> => {
-  const path = process.env["RICEMATH_HEP_SPECTRAL_WASM"];
+  const path = process.env.RICEMATH_HEP_SPECTRAL_WASM;
   assert.ok(path, "RICEMATH_HEP_SPECTRAL_WASM is not set");
   await wrapper.init(readFileSync(path));
   setEngine(wrapper);
