@@ -210,7 +210,7 @@ sub _invoke {
     my $detail = Math::RiceMath::HepSpectral::FFI::detail_class()->new;
     my $status = $fn->call( $class->new( %{ $ctx->{fields} } ), $detail );
 
-    die $ctx->{saved} if defined $ctx->{saved};
+    die $ctx->{saved} if defined $ctx->{saved};    ## no critic (RequireCarping) -- rethrow unchanged
     _throw_status( $status, $detail ) if $status != 0;
     $_->() for @{ $ctx->{post} };
     return _read_result( $ctx, $result_kind, $buf );

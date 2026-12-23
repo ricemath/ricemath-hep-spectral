@@ -49,7 +49,7 @@ sub record_class {
     return $CLASS_OF{$class} if $CLASS_OF{$class};
     my $ffi  = ffi();
     my $made = eval "package $class; FFI::Platypus::Record::record_layout_1( \$ffi, \@layout ); 1";    ## no critic (ProhibitStringyEval) -- record_layout_1 reads the caller package
-    die $@ if !$made;
+    die $@ if !$made;    ## no critic (RequireCarping) -- rethrow the saved error unchanged
     $CLASS_OF{$class} = $class;
     return $class;
 }
@@ -98,7 +98,7 @@ sub fields_of {
         res => sub { return ( opaque => 'result' ) },
     );
     $shape{tri} = $shape{in};
-    my $make = $shape{$kind} or die "unknown argument kind $kind\n";
+    my $make = $shape{$kind} or die "unknown argument kind $kind\n";    ## no critic (RequireCarping) -- table fault
     return $make->();
 }
 
