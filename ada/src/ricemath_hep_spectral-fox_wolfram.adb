@@ -1,6 +1,8 @@
 with Ricemath_Hep_Spectral.Float_Ops;
 
-package body Ricemath_Hep_Spectral.Fox_Wolfram with SPARK_Mode => Off is
+package body Ricemath_Hep_Spectral.Fox_Wolfram
+  with SPARK_Mode => Off
+is
    package Ops is new Ricemath_Hep_Spectral.Float_Ops (Real);
 
    function Length_Of (P : Kinds.Vector3) return Real;

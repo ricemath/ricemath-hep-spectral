@@ -1,7 +1,9 @@
 with Ada.Numerics;
 with Ricemath_Hep_Spectral.Float_Ops;
 
-package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
+package body Ricemath_Hep_Spectral.Inversion
+  with SPARK_Mode => Off
+is
    package Ops is new Ricemath_Hep_Spectral.Float_Ops (Real);
    package D is new Ricemath_Hep_Spectral.Float_Ops (Long_Float);
 
@@ -118,14 +120,12 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
             Tt := Ops.To_F64 (T);
             F :=
               (case Kind is
-                 when Density => C * Re + S * Im,
+                 when Density      => C * Re + S * Im,
                  when Distribution => (C * Im - S * Re) / Tt);
             Weight := N.W * Half;
             Sum := Sum + Weight * F;
-            Size :=
-              D.Hypot (Re, Im) / (if Kind = Density then 1.0 else Tt);
-            Round :=
-              Round + Weight * Size * (4.0 + Tt * abs Ops.To_F64 (X));
+            Size := D.Hypot (Re, Im) / (if Kind = Density then 1.0 else Tt);
+            Round := Round + Weight * Size * (4.0 + Tt * abs Ops.To_F64 (X));
          end loop;
       end loop;
    end Panel;
@@ -166,8 +166,7 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
          Power := F64'Max (D.Ln (Half / Top) / Ln_2, 1.01);
       end if;
       Slow := (if Kind = Density then A / (Power - 1.0) else 1.0 / Power);
-      Fast :=
-        (if Kind = Density then 1.0 / abs X else 1.0 / (A * abs X));
+      Fast := (if Kind = Density then 1.0 / abs X else 1.0 / (A * abs X));
       return 2.0 * Top * (if Fast < Slow then Fast else Slow);
    end Tail;
 
@@ -210,23 +209,26 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       X      : Real;
       Limits : Kinds.Inversion_Limits) return Kinds.Inverted_Result
    is
-      Fail      : constant Error_Value := Check (X, Limits);
-      Nodes     : constant Node_List := Rule;
-      Xf        : constant F64 := Ops.To_F64 (X);
-      T_Max     : constant F64 := Ops.To_F64 (Limits.T_Max);
-      Tolerance : constant F64 := Ops.To_F64 (Limits.Tolerance) * Pi;
-      A         : F64 := 0.0;
-      Sum       : F64 := 0.0;
-      Gap       : F64 := 0.0;
-      Round     : F64 := 0.0;
-      Tail_Val  : F64 := Infinity;
-      Width, B, M : F64;
+      Fail                           : constant Error_Value :=
+        Check (X, Limits);
+      Nodes                          : constant Node_List := Rule;
+      Xf                             : constant F64 := Ops.To_F64 (X);
+      T_Max                          : constant F64 :=
+        Ops.To_F64 (Limits.T_Max);
+      Tolerance                      : constant F64 :=
+        Ops.To_F64 (Limits.Tolerance) * Pi;
+      A                              : F64 := 0.0;
+      Sum                            : F64 := 0.0;
+      Gap                            : F64 := 0.0;
+      Round                          : F64 := 0.0;
+      Tail_Val                       : F64 := Infinity;
+      Width, B, M                    : F64;
       Whole, R0, Left, R1, Right, R2 : F64;
-      Error     : Error_Value;
-      Eps       : F64;
-      Err_Val   : F64;
-      Part      : F64;
-      Value     : F64;
+      Error                          : Error_Value;
+      Eps                            : F64;
+      Err_Val                        : F64;
+      Part                           : F64;
+      Value                          : F64;
    begin
       if Fail.Kind /= Ok then
          return (Error => Fail, Item => (Value => 0.0, Error => 0.0));

@@ -1,15 +1,17 @@
 with Ada.Numerics;
 with Ricemath_Hep_Spectral.Float_Ops;
 
-package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
+package body Ricemath_Hep_Spectral.Energy_Loss
+  with SPARK_Mode => Off
+is
    package Ops is new Ricemath_Hep_Spectral.Float_Ops (Real);
    package D is new Ricemath_Hep_Spectral.Float_Ops (Long_Float);
 
    subtype F64 is Long_Float;
 
-   Pi      : constant F64 := Ada.Numerics.Pi;
-   Pi_2    : constant F64 := Pi / 2.0;
-   Pi_8    : constant F64 := Pi / 8.0;
+   Pi       : constant F64 := Ada.Numerics.Pi;
+   Pi_2     : constant F64 := Pi / 2.0;
+   Pi_8     : constant F64 := Pi / 8.0;
    Ok_Value : constant Error_Value := (Kind => Ok);
 
    type Parts is record
@@ -75,8 +77,7 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       end if;
       Log_A := -X - 1.0;
       if S > 0.0 then
-         Log_A :=
-           F64'Min (Log_A, D.Ln (1.0 - X) - 2.0 * D.Ln (S));
+         Log_A := F64'Min (Log_A, D.Ln (1.0 - X) - 2.0 * D.Ln (S));
       end if;
       for Step in 1 .. 20 loop
          Term := S * D.Exp (Log_A) * S;
@@ -84,28 +85,29 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       end loop;
       A := D.Exp (Log_A);
       return
-        (Dr => 1.0, Di => 0.0, Shift => A,
-         Scale => D.Sqrt (1.0 / A + S * S));
+        (Dr => 1.0, Di => 0.0, Shift => A, Scale => D.Sqrt (1.0 / A + S * S));
    end Contour;
 
    function Sample (X, S, Re, Im, Dt_Re, Dt_Im : F64) return Parts;
 
    function Sample (X, S, Re, Im, Dt_Re, Dt_Im : F64) return Parts is
       --  One log-coordinate quadrature sample with the Jacobian dt/dv.
-      Log_R  : constant F64 := D.Ln (D.Hypot (Re, Im));
-      Angle  : constant F64 := D.Atan2 (Im, Re);
-      St_Re  : constant F64 := S * Re;
-      St_Im  : constant F64 := S * Im;
-      Amp    : constant F64 :=
+      Log_R : constant F64 := D.Ln (D.Hypot (Re, Im));
+      Angle : constant F64 := D.Atan2 (Im, Re);
+      St_Re : constant F64 := S * Re;
+      St_Im : constant F64 := S * Im;
+      Amp   : constant F64 :=
         D.Exp
-          (-Pi_2 * Re + Im * (Log_R + X) + Re * Angle
+          (-Pi_2 * Re
+           + Im * (Log_R + X)
+           + Re * Angle
            - 0.5 * (St_Re * St_Re - St_Im * St_Im));
-      Phase  : constant F64 :=
+      Phase : constant F64 :=
         -Pi_2 * Im - Re * (Log_R + X) + Im * Angle - St_Re * St_Im;
-      SC     : constant D.Pair := D.Sin_Cos (Phase);
-      Wr     : constant F64 := Amp * (SC.Cos * Dt_Re - SC.Sin * Dt_Im);
-      Wi     : constant F64 := Amp * (SC.Sin * Dt_Re + SC.Cos * Dt_Im);
-      Norm   : constant F64 := Re * Re + Im * Im;
+      SC    : constant D.Pair := D.Sin_Cos (Phase);
+      Wr    : constant F64 := Amp * (SC.Cos * Dt_Re - SC.Sin * Dt_Im);
+      Wi    : constant F64 := Amp * (SC.Sin * Dt_Re + SC.Cos * Dt_Im);
+      Norm  : constant F64 := Re * Re + Im * Im;
    begin
       return
         (Pdf => Wr,
@@ -146,8 +148,7 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
          end loop;
       end;
       Result.Pdf := F64'Max (Result.Pdf * H / Pi, 0.0);
-      Result.Cdf :=
-        Result.Cdf * H / Pi + (if X >= 0.0 then 0.625 else 0.0);
+      Result.Cdf := Result.Cdf * H / Pi + (if X >= 0.0 then 0.625 else 0.0);
       Result.Cdf := F64'Min (F64'Max (Result.Cdf, 0.0), 1.0);
       Result.Dx := Result.Dx * (H / Pi);
       Result.Ds := Result.Ds * (H / Pi);
@@ -236,8 +237,7 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
                Value => 0.0);
          end if;
       end loop;
-      if Sd.Location = 0.0 and then Sd.Width = 0.0 and then Sd.Sigma = 0.0
-      then
+      if Sd.Location = 0.0 and then Sd.Width = 0.0 and then Sd.Sigma = 0.0 then
          return (Error => Ok_Value, Value => 0.0);
       end if;
       Evaluate (X, P, Q, Error);
@@ -270,11 +270,9 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       return (Error => Ok_Value, Value => Value);
    end Uncertainty;
 
-   function Pair
-     (Base, Spread : Kinds.Real_Result) return Kinds.Pair_Result;
+   function Pair (Base, Spread : Kinds.Real_Result) return Kinds.Pair_Result;
 
-   function Pair
-     (Base, Spread : Kinds.Real_Result) return Kinds.Pair_Result is
+   function Pair (Base, Spread : Kinds.Real_Result) return Kinds.Pair_Result is
    begin
       if Base.Error.Kind /= Ok then
          return (Error => Base.Error, Value => 0.0, Uncertainty => 0.0);
@@ -329,8 +327,7 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
             Q : constant Parts := Standard (Mid, S);
          begin
             if not Finite (Q) then
-               return
-                 (Error => Overflow_Error ("langaus"), Value => 0.0);
+               return (Error => Overflow_Error ("langaus"), Value => 0.0);
             end if;
             if Q.Dx > 0.0 then
                Lo := Mid;
