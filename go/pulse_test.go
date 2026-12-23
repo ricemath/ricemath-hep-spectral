@@ -22,7 +22,7 @@ func pulseReplay[T Float](t *testing.T) {
 	rep := replayRows(t, "optimal_filter", scaledLimit[T](t, 512), func(r fixtureRow) ([]T, error) {
 		pulse, slope, cov := list[T](t, r.args[0]), list[T](t, r.args[1]), list[T](t, r.args[2])
 		n := len(pulse)
-		a, b := make([]T, n), make([]T, n, 2*n)
+		a, b := make([]T, n, 2*n), make([]T, n)
 		va, vb, err := OptimalFilter(pulse, slope, cov, a, b, make([]T, n*n+2*n))
 		if err != nil {
 			return nil, err
