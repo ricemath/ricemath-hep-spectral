@@ -135,8 +135,9 @@ is
       if Error.Kind = Ok then
          Error := Support.Finite_Check ("slope", Slope);
       end if;
-      if Error.Kind = Ok and then Square + 2 * Long_Long_Integer (N)
-        > Long_Long_Integer (Natural'Last)
+      if Error.Kind = Ok
+        and then Square + 2 * Long_Long_Integer (N)
+                 > Long_Long_Integer (Natural'Last)
       then
          Error := Overflow_Error (Name);
       end if;
@@ -196,7 +197,12 @@ is
       Variance_A := 0.0;
       Variance_B := 0.0;
       Check_Optimal
-        (Pulse, Slope, Covariance, Amplitude_Weights, Time_Weights, Work,
+        (Pulse,
+         Slope,
+         Covariance,
+         Amplitude_Weights,
+         Time_Weights,
+         Work,
          Error);
       if Error.Kind /= Ok then
          return;
@@ -361,15 +367,18 @@ is
    begin
       Amplitude_Std := 0.0;
       Time_Std := 0.0;
-      Check_Samples
-        (Samples, Amplitude_Weights, Time_Weights, Error);
+      Check_Samples (Samples, Amplitude_Weights, Time_Weights, Error);
       if Error.Kind = Ok then
          Error := Support.Deviations_Check (Std_Dev, Samples'Length);
       end if;
       if Error.Kind = Ok then
          Apply_Filter
-           (Samples, Amplitude_Weights, Time_Weights, Amplitude,
-            Amplitude_Time, Error);
+           (Samples,
+            Amplitude_Weights,
+            Time_Weights,
+            Amplitude,
+            Amplitude_Time,
+            Error);
       else
          Amplitude := 0.0;
          Amplitude_Time := 0.0;
@@ -380,8 +389,7 @@ is
       for J in 0 .. Samples'Length - 1 loop
          S := Std_Dev (Std_Dev'First + (if Std_Dev'Length = 1 then 0 else J));
          SA :=
-           Ops.Hypot
-             (SA, Amplitude_Weights (Amplitude_Weights'First + J) * S);
+           Ops.Hypot (SA, Amplitude_Weights (Amplitude_Weights'First + J) * S);
          SB := Ops.Hypot (SB, Time_Weights (Time_Weights'First + J) * S);
       end loop;
       Error := Support.Computed_Check (SA, "apply_filter_u");

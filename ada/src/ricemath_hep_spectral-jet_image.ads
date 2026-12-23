@@ -9,20 +9,19 @@ with Ricemath_Hep_Spectral.Types;
 generic
    type Real is digits <>;
    with package Kinds is new Ricemath_Hep_Spectral.Types (Real);
-   with
-     package Fox is new Ricemath_Hep_Spectral.Fox_Wolfram (Real, Kinds);
+   with package Fox is new Ricemath_Hep_Spectral.Fox_Wolfram (Real, Kinds);
    --  SPARK_Mode is Off: float formal type, no proof on float arithmetic.
 package Ricemath_Hep_Spectral.Jet_Image with SPARK_Mode => Off is
    procedure Jet_Image_Filter
-     (Image        : Kinds.Real_List;
-      Rows         : Natural;
-      Cols         : Natural;
-      Kernel       : Kinds.Real_List;
-      Kernel_Rows  : Natural;
-      Kernel_Cols  : Natural;
-      Output       : in out Kinds.Real_List;
-      Scratch      : in out Kinds.Real_List;
-      Error        : out Error_Value);
+     (Image       : Kinds.Real_List;
+      Rows        : Natural;
+      Cols        : Natural;
+      Kernel      : Kinds.Real_List;
+      Kernel_Rows : Natural;
+      Kernel_Cols : Natural;
+      Output      : in out Kinds.Real_List;
+      Scratch     : in out Kinds.Real_List;
+      Error       : out Error_Value);
    --  out (i, j) = sum over p, q of kernel (p, q) * image (i - (p - a/2),
    --  j - (q - b/2)), with [a, b] the kernel shape. Pixels and kernel have
    --  the same unit as the result. Scratch holds one row: Cols items.
@@ -32,17 +31,17 @@ package Ricemath_Hep_Spectral.Jet_Image with SPARK_Mode => Off is
    --  when a result is not finite. Output is unchanged, except for Overflow.
 
    procedure Jet_Image_Filter_U
-     (Image        : Kinds.Real_List;
-      Std_Dev      : Kinds.Real_List;
-      Rows         : Natural;
-      Cols         : Natural;
-      Kernel       : Kinds.Real_List;
-      Kernel_Rows  : Natural;
-      Kernel_Cols  : Natural;
-      Output       : in out Kinds.Real_List;
-      Output_Std   : in out Kinds.Real_List;
-      Scratch      : in out Kinds.Real_List;
-      Error        : out Error_Value);
+     (Image       : Kinds.Real_List;
+      Std_Dev     : Kinds.Real_List;
+      Rows        : Natural;
+      Cols        : Natural;
+      Kernel      : Kinds.Real_List;
+      Kernel_Rows : Natural;
+      Kernel_Cols : Natural;
+      Output      : in out Kinds.Real_List;
+      Output_Std  : in out Kinds.Real_List;
+      Scratch     : in out Kinds.Real_List;
+      Error       : out Error_Value);
    --  Jet_Image_Filter with an exact uncertainty for each pixel:
    --  sqrt (sum (kernel (p, q) * std_dev) ** 2) for independent pixels.
    --  Std_Dev has one value for each pixel, or one for all. Errors: those

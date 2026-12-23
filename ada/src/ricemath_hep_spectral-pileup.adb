@@ -67,12 +67,12 @@ is
       M       : Natural;
       Inverse : Boolean)
    is
-      Sign  : constant Long_Float := (if Inverse then 1.0 else -1.0);
-      Len   : Natural := 2;
-      Half  : Natural;
-      First : Natural;
-      Count : Natural;
-      Block : Natural;
+      Sign    : constant Long_Float := (if Inverse then 1.0 else -1.0);
+      Len     : Natural := 2;
+      Half    : Natural;
+      First   : Natural;
+      Count   : Natural;
+      Block   : Natural;
       type Table is array (0 .. Twiddles - 1) of Ops.Pair;
       Twiddle : Table;
       X, Y    : Natural;
@@ -89,7 +89,9 @@ is
                Twiddle (Q) :=
                  Ops.Sin_Cos
                    (Ops.From_F64
-                      (Sign * Tau * Long_Float (First + Q)
+                      (Sign
+                       * Tau
+                       * Long_Float (First + Q)
                        / Long_Float (Len)));
             end loop;
             Block := 0;
@@ -144,12 +146,10 @@ is
       end if;
    end Check;
 
-   procedure Padded
-     (N, S : Natural; M : out Natural; Error : out Error_Value);
+   procedure Padded (N, S : Natural; M : out Natural; Error : out Error_Value);
    --  The padded length for N outputs and S probabilities.
 
-   procedure Padded
-     (N, S : Natural; M : out Natural; Error : out Error_Value)
+   procedure Padded (N, S : Natural; M : out Natural; Error : out Error_Value)
    is
       Need : constant Long_Long_Integer :=
         Long_Long_Integer (Natural'Max (N, S)) * 4;
@@ -232,7 +232,8 @@ is
       Scal := 1.0 / Ops.From_F64 (Long_Float (M));
       for K in 0 .. Output'Length - 1 loop
          Output (Output'First + K) :=
-           Scratch (Re0 + K) * Scal
+           Scratch (Re0 + K)
+           * Scal
            * Ops.Exp (Ops.From_F64 (Rate * Long_Float (K)));
       end loop;
    end Compound_Poisson;
@@ -279,8 +280,7 @@ is
       Error      : out Error_Value) is
    begin
       Error := (Kind => Ok);
-      if not (Valid (Std_Mean)
-              and then (for all S of Std_Single => Valid (S)))
+      if not (Valid (Std_Mean) and then (for all S of Std_Single => Valid (S)))
       then
          Error :=
            Invalid_Input_Error ("std_dev", "must be finite and not negative");
@@ -315,7 +315,11 @@ is
       Check (Mean, Single, Output'Length, Error);
       if Error.Kind = Ok then
          Check_Std
-           (Single, Std_Mean, Std_Single, Output'Length, Output_Std'Length,
+           (Single,
+            Std_Mean,
+            Std_Single,
+            Output'Length,
+            Output_Std'Length,
             Error);
       end if;
       if Error.Kind = Ok then

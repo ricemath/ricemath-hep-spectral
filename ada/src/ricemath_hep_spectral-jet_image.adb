@@ -66,19 +66,19 @@ is
       with function Src (K : Natural) return Real;
       with function Weight (K : Natural) return Real;
    procedure Apply
-     (Rows, Cols   : Natural;
-      A, B         : Natural;
-      Output       : in out Kinds.Real_List;
-      Scratch      : in out Kinds.Real_List);
+     (Rows, Cols : Natural;
+      A, B       : Natural;
+      Output     : in out Kinds.Real_List;
+      Scratch    : in out Kinds.Real_List);
    --  Writes out (i, j) = sum over p, q of weight (p, q) * src (i - (p -
    --  a/2), j - (q - b/2)), with zeros outside in eta and a wrap in phi.
    --  Scratch holds one output row at a time.
 
    procedure Apply
-     (Rows, Cols   : Natural;
-      A, B         : Natural;
-      Output       : in out Kinds.Real_List;
-      Scratch      : in out Kinds.Real_List)
+     (Rows, Cols : Natural;
+      A, B       : Natural;
+      Output     : in out Kinds.Real_List;
+      Scratch    : in out Kinds.Real_List)
    is
       H   : constant Natural := A / 2;
       W   : constant Natural := B / 2;
@@ -125,15 +125,15 @@ is
    end Finite_Output;
 
    procedure Jet_Image_Filter
-     (Image        : Kinds.Real_List;
-      Rows         : Natural;
-      Cols         : Natural;
-      Kernel       : Kinds.Real_List;
-      Kernel_Rows  : Natural;
-      Kernel_Cols  : Natural;
-      Output       : in out Kinds.Real_List;
-      Scratch      : in out Kinds.Real_List;
-      Error        : out Error_Value)
+     (Image       : Kinds.Real_List;
+      Rows        : Natural;
+      Cols        : Natural;
+      Kernel      : Kinds.Real_List;
+      Kernel_Rows : Natural;
+      Kernel_Cols : Natural;
+      Output      : in out Kinds.Real_List;
+      Scratch     : in out Kinds.Real_List;
+      Error       : out Error_Value)
    is
       function Pixel (K : Natural) return Real
       is (Image (Image'First + K));
@@ -160,17 +160,17 @@ is
    end Jet_Image_Filter;
 
    procedure Jet_Image_Filter_U
-     (Image        : Kinds.Real_List;
-      Std_Dev      : Kinds.Real_List;
-      Rows         : Natural;
-      Cols         : Natural;
-      Kernel       : Kinds.Real_List;
-      Kernel_Rows  : Natural;
-      Kernel_Cols  : Natural;
-      Output       : in out Kinds.Real_List;
-      Output_Std   : in out Kinds.Real_List;
-      Scratch      : in out Kinds.Real_List;
-      Error        : out Error_Value)
+     (Image       : Kinds.Real_List;
+      Std_Dev     : Kinds.Real_List;
+      Rows        : Natural;
+      Cols        : Natural;
+      Kernel      : Kinds.Real_List;
+      Kernel_Rows : Natural;
+      Kernel_Cols : Natural;
+      Output      : in out Kinds.Real_List;
+      Output_Std  : in out Kinds.Real_List;
+      Scratch     : in out Kinds.Real_List;
+      Error       : out Error_Value)
    is
       function Pixel (K : Natural) return Real
       is (Image (Image'First + K));
@@ -334,19 +334,19 @@ is
    end Gradient;
 
    procedure Check_U
-     (Momenta    : Kinds.Momentum_List;
-      Std_Dev    : Kinds.Momentum_List;
-      Out_Len    : Natural;
-      Std_Len    : Natural;
-      Error      : out Error_Value);
+     (Momenta : Kinds.Momentum_List;
+      Std_Dev : Kinds.Momentum_List;
+      Out_Len : Natural;
+      Std_Len : Natural;
+      Error   : out Error_Value);
    --  The checks of fox_wolfram_u before the moments.
 
    procedure Check_U
-     (Momenta    : Kinds.Momentum_List;
-      Std_Dev    : Kinds.Momentum_List;
-      Out_Len    : Natural;
-      Std_Len    : Natural;
-      Error      : out Error_Value) is
+     (Momenta : Kinds.Momentum_List;
+      Std_Dev : Kinds.Momentum_List;
+      Out_Len : Natural;
+      Std_Len : Natural;
+      Error   : out Error_Value) is
    begin
       Error := (Kind => Ok);
       if Std_Dev'Length /= 1 and then Std_Dev'Length /= Momenta'Length then
