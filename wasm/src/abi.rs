@@ -1,5 +1,6 @@
 //! Memory, error state and pointer helpers.
 use ricemath_hep_spectral::Error;
+use std::alloc::Layout;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Kind, argument name and reason of an error.
@@ -15,16 +16,19 @@ fn last() -> MutexGuard<'static, Last> {
     LAST.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Reserve `bytes` bytes (8-byte aligned) in the module memory. Returns 0 on failure.
+/// Layout of a block: 8-byte aligned, at least 8 bytes.
+fn layout(bytes: usize) -> Option<Layout> {
+    Layout::from_size_align(bytes.max(8), 8).ok()
+}
+
+/// Reserve `bytes` bytes (8-byte aligned, zeroed) in the module memory. Returns 0 on failure.
 #[unsafe(no_mangle)]
 pub extern "C" fn alloc(bytes: usize) -> *mut u8 {
-    let words = bytes.div_ceil(8).max(1);
-    let mut v: Vec<u64> = Vec::new();
-    if v.try_reserve_exact(words).is_err() {
-        return core::ptr::null_mut();
+    match layout(bytes) {
+        // SAFETY: The layout has a nonzero size.
+        Some(l) => unsafe { std::alloc::alloc_zeroed(l) },
+        None => core::ptr::null_mut(),
     }
-    v.resize(words, 0);
-    Box::into_raw(v.into_boxed_slice()).cast::<u8>()
 }
 
 /// Give back a block from `alloc`; `bytes` is the same size.
@@ -33,12 +37,10 @@ pub extern "C" fn alloc(bytes: usize) -> *mut u8 {
 /// `ptr` and `bytes` must come from one call of `alloc`, and the block must not be used after.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn dealloc(ptr: *mut u8, bytes: usize) {
-    if ptr.is_null() {
-        return;
+    if let (false, Some(l)) = (ptr.is_null(), layout(bytes)) {
+        // SAFETY: The caller passes a block from `alloc` with the same size, so the layout is the same.
+        unsafe { std::alloc::dealloc(ptr, l) };
     }
-    let words = bytes.div_ceil(8).max(1);
-    // SAFETY: The caller passes a block from `alloc` with the same size, so this rebuilds the box.
-    drop(unsafe { Box::from_raw(core::ptr::slice_from_raw_parts_mut(ptr.cast::<u64>(), words)) });
 }
 
 /// Kind of the last error (0 when the last call passed).
@@ -69,7 +71,11 @@ pub extern "C" fn error_reason_len() -> usize {
 
 /// Internal error with static text.
 #[derive(Debug)]
-pub(crate) struct Fault(pub(crate) i32, pub(crate) &'static str, pub(crate) &'static str);
+pub(crate) struct Fault(
+    pub(crate) i32,
+    pub(crate) &'static str,
+    pub(crate) &'static str,
+);
 
 impl From<Error> for Fault {
     fn from(error: Error) -> Self {
@@ -137,7 +143,9 @@ pub(crate) fn triples(flat: &[f64]) -> Vec<[f64; 3]> {
 }
 
 /// Call `f` with a scratch buffer; grow the buffer to the size that the library asks for.
-pub(crate) fn with_scratch<R>(f: impl Fn(&mut [f64]) -> Result<R, Error>) -> Result<R, Fault> {
+pub(crate) fn with_scratch<R>(
+    mut f: impl FnMut(&mut [f64]) -> Result<R, Error>,
+) -> Result<R, Fault> {
     let mut buffer: Vec<f64> = Vec::new();
     for _ in 0..3 {
         match f(&mut buffer) {
