@@ -79,16 +79,16 @@ typedef struct Row {
     const char *types;
     const char *name;
     const char *arg_names;
-    const char *help;
+    const char *summary;
     const char *arg_help[3];
     size_t arg_count;
 } Row;
 
 #define ROW_S(cfn, type, id, names, help, hx, hp) \
-    {.procedure = "xll_" #cfn, .types = "QBQ$", .name = "HEPSPECTRAL." id, .arg_names = names, .help = help, \
+    {.procedure = "xll_" #cfn, .types = "QBQ$", .name = "HEPSPECTRAL." id, .arg_names = names, .summary = help, \
      .arg_help = {hx, hp, ""}, .arg_count = 2U},
 #define ROW_P(cfn, type, id, names, help, hx, hp, hs) \
-    {.procedure = "xll_" #cfn, .types = "QBQQ$", .name = "HEPSPECTRAL." id, .arg_names = names, .help = help, \
+    {.procedure = "xll_" #cfn, .types = "QBQQ$", .name = "HEPSPECTRAL." id, .arg_names = names, .summary = help, \
      .arg_help = {hx, hp, hs}, .arg_count = 3U},
 
 static const Row g_rows[] = {XLL_UDF_LIST(ROW_S, ROW_P)};
@@ -102,7 +102,7 @@ static void register_row(const XLOPER12 *module, const Row *row)
     XLOPER12 *pointers[XLL_MAX_ARGS];
     XLOPER12 result;
     const char *texts[XLL_FIRST_HELP] = {"", row->procedure, row->types, row->name, row->arg_names,
-                                         "", "ricemath hepspectral", "", "", row->help};
+                                         "", "ricemath hepspectral", "", "", row->summary};
     size_t count = XLL_FIRST_HELP + row->arg_count;
     if (count > XLL_MAX_ARGS) {
         return;
