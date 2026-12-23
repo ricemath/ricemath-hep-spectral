@@ -35,3 +35,4 @@ Read `PLAN.md` first.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
 5. Do not publish, push or tag. Each language is a directory of this repository.
 6. Write documents in short, simple sentences (ASD-STE100).
+7. In `wasm/`, use `unsafe` only for the pointer arguments of the exports. The gate builds the module, checks the types and replays the fixtures under Node.

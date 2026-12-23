@@ -1,0 +1,17 @@
+[package]
+name = "ricemath-hep-spectral-wasm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "ricemath_hep_spectral_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ricemath-hep-spectral = { path = ".." }
+
+[lints]
+workspace = true
