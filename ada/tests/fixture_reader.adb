@@ -43,14 +43,14 @@ package body Fixture_Reader is
       declare
          Fields : constant String_Vectors.Vector := Split (Line, ASCII.HT);
       begin
-         if Fields.Length /= Item.Columns.Length then
+         if Natural (Fields.Length) /= Natural (Item.Columns.Length) then
             raise Fixture_Error
               with
                 Source & " line " & Image (Number) & ": "
                 & Image (Natural (Fields.Length)) & " fields, expected "
                 & Image (Natural (Item.Columns.Length));
          end if;
-         Item.Rows.Append ((Line => Number, Fields => Fields));
+         Item.Rows.Append (Row'(Line => Number, Fields => Fields));
       end;
    end Add_Line;
 

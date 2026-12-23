@@ -92,9 +92,9 @@ package body Replay_Tests is
       Assert (Bound = 256.0 * Long_Float (Real'Epsilon), "limit");
       Assert (R.Within (1.0, 1.0 + Bound, Bound), "within");
       Assert (not R.Within (1.0, 1.0 + 2.0 * Bound, Bound), "outside");
-      Assert (R.Compare ((1.0, 2.0), "1.0,,2.0", 0.0, Worst), "list with an empty item");
-      Assert (not R.Compare ((1.0, 2.5), "1.0,2.0", 0.1, Worst), "wrong value fails");
-      Assert (not R.Compare ((1.0, 2.0), "1.0", 0.1, Worst), "count differs");
+      Assert (R.Compare ([1.0, 2.0], "1.0,,2.0", 0.0, Worst), "list with an empty item");
+      Assert (not R.Compare ([1.0, 2.5], "1.0,2.0", 0.1, Worst), "wrong value fails");
+      Assert (not R.Compare ([1.0, 2.0], "1.0", 0.1, Worst), "count differs");
       Assert (Worst = 0.0, "worst");
       Assert
         (R.Kind_Matches ("invalid_input", Invalid_Input_Error ("alpha", "bad")),
