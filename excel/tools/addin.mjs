@@ -36,7 +36,8 @@ function typeOf(text) {
 /** The custom functions of one source text, in file order. */
 export function parseFunctions(source, file) {
   const out = [];
-  const re = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\)\s*:\s*([^{]+?)\s*\{/g;
+  const re =
+    /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\)\s*:\s*([^{]+?)\s*\{/g;
   for (const m of source.matchAll(re)) {
     const body = m[1] ?? "";
     if (!body.includes("@customfunction")) continue;
@@ -66,10 +67,11 @@ export function parseFunctions(source, file) {
       const pname = (name ?? "").trim();
       const text = texts.get(pname);
       if (text === undefined) fail(`function ${id}: parameter ${pname} has no @param text`);
-      return { name: pname, description: text, ...typeOf(type ?? ""), };
+      return { name: pname, description: text, ...typeOf(type ?? "") };
     });
     for (const k of texts.keys()) {
-      if (!parameters.some((p) => p.name === k)) fail(`function ${id}: @param ${k} is not a parameter`);
+      if (!parameters.some((p) => p.name === k))
+        fail(`function ${id}: @param ${k} is not a parameter`);
     }
     out.push({
       id,
@@ -164,7 +166,16 @@ function build(out) {
   functionsJson(true);
   execFileSync(
     "tsc",
-    ["-p", join(excelDir, "tsconfig.json"), "--noEmit", "false", "--outDir", dist, "--rootDir", repoDir],
+    [
+      "-p",
+      join(excelDir, "tsconfig.json"),
+      "--noEmit",
+      "false",
+      "--outDir",
+      dist,
+      "--rootDir",
+      repoDir,
+    ],
     { stdio: "inherit" },
   );
   const put = (from, to) => {

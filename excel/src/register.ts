@@ -60,5 +60,7 @@ async function start(): Promise<void> {
 }
 
 if (typeof Office !== "undefined") {
-  await Office.onReady(start);
+  await Office.onReady(() => {
+    void start();
+  });
 }
