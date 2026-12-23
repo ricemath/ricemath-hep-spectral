@@ -1,6 +1,0 @@
-HEPSPECTRAL-MATLAB-3: two-output error form and test_errors.m
-
-Call helper returns [result, err] for a C status; wrappers regenerated
-(gen_mex.py, owner rule R5a) to varargout.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
