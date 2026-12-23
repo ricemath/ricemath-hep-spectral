@@ -277,14 +277,16 @@ static int build_wiener(Call *call, Cursor *cursor, size_t want)
 static int build_optimal(Call *call, Cursor *cursor, size_t want)
 {
     size_t count = 0U;
+    size_t last = 0U;
     for (size_t k = 0; k < 3U; k++) {
-        count = cur_slice(cursor, g_tmp);
-        if (cursor->bad || !put_vec(call, g_tmp, count)) {
+        last = cur_slice(cursor, g_tmp);
+        count = k == 0U ? last : count;
+        if (cursor->bad || !put_vec(call, g_tmp, last)) {
             return 0;
         }
     }
-    return want == 2U * count + 2U && put_num(call, (double)count) && put_num(call, (double)count) &&
-           put_num(call, (double)(count * count + 2U * count));
+    return last == count * count && want == 2U * count + 2U && put_num(call, (double)count) &&
+           put_num(call, (double)count) && put_num(call, (double)(count * count + 2U * count));
 }
 
 static int build_jet(Call *call, Cursor *cursor, size_t want)
