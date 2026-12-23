@@ -1,0 +1,214 @@
+//! Contracts of the Python package library in `python/native/`.
+//! Tests that need Python or git skip with a reason when the tool is missing.
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+const ROOT: &str = env!("CARGO_MANIFEST_DIR");
+
+fn library_name() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "pyrmathhepspectral_native.dll"
+    } else if cfg!(target_os = "macos") {
+        "libpyrmathhepspectral_native.dylib"
+    } else {
+        "libpyrmathhepspectral_native.so"
+    }
+}
+
+fn build_library() -> PathBuf {
+    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).join("python-native");
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let status = Command::new(cargo)
+        .args(["build", "--offline", "--locked", "--release", "-j", "2"])
+        .arg("--manifest-path")
+        .arg(Path::new(ROOT).join("python/native/Cargo.toml"))
+        .arg("--target-dir")
+        .arg(&target)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    target.join("release").join(library_name())
+}
+
+fn python() -> Option<PathBuf> {
+    ["python3", "python"].iter().find_map(|name| {
+        let found = Command::new(name).arg("--version").output().ok()?;
+        found.status.success().then(|| PathBuf::from(name))
+    })
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name();
+        if name == "native" || name == "__pycache__" || name == "build" || name == "dist" {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            copy_dir(&path, &to.join(&name));
+        } else {
+            fs::copy(&path, to.join(&name)).unwrap();
+        }
+    }
+}
+
+const CHECK: &str = r#"
+import math, sys, zipfile
+wheel, out, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+with zipfile.ZipFile(wheel) as z:
+    libs = [n for n in z.namelist() if n.endswith((".so", ".dylib", ".dll"))]
+    assert len(libs) == 1, libs
+    z.extractall(out)
+sys.path.insert(0, out)
+import pyrmathhepspectral as hs
+if mode == "plain":
+    assert hs.smear_scratch_len(1, 1.0, 0.0) >= 0
+    assert hs.smear([1.0], 1.0, 0.0) == [1.0]
+    value = hs.density_at(lambda t: complex(math.exp(-t)), 0.0)[0]
+    assert abs(value - 1 / math.pi) < 1e-6, value
+else:
+    def broken(_):
+        raise LookupError("callback failure")
+    try:
+        hs.density_at(broken, 0.0, [1e-5, 100.0, 100])
+    except LookupError as error:
+        assert "callback failure" in str(error)
+    else:
+        raise SystemExit("no exception")
+"#;
+
+/// Build the wheel from a copy of python/ with the library in _lib/, with no cargo on PATH.
+fn wheel_scenario(mode: &str) {
+    let Some(python) = python() else {
+        eprintln!("SKIPPED: python is not installed; cannot test the wheel");
+        return;
+    };
+    let library = build_library();
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("wheel-{mode}"));
+    let _ = fs::remove_dir_all(&work);
+    let copy = work.join("python");
+    copy_dir(&Path::new(ROOT).join("python"), &copy);
+    fs::create_dir_all(copy.join("pyrmathhepspectral/_lib")).unwrap();
+    fs::copy(
+        &library,
+        copy.join("pyrmathhepspectral/_lib").join(library_name()),
+    )
+    .unwrap();
+    let empty_path = work.join("empty-bin");
+    fs::create_dir_all(&empty_path).unwrap();
+    let wheels = work.join("wheels");
+    let build = "import sys; sys.path.insert(0, '.'); import build_backend as b; print(b.build_wheel(sys.argv[1]))";
+    let built = Command::new(&python)
+        .args(["-c", build])
+        .arg(&wheels)
+        .current_dir(&copy)
+        .env("PATH", &empty_path)
+        .output();
+    let built = match built {
+        Ok(output) => output,
+        Err(_) => {
+            // With an empty PATH a bare name may not resolve; use the absolute path.
+            let found = Command::new("which").arg(&python).output().unwrap();
+            let absolute = String::from_utf8(found.stdout).unwrap();
+            Command::new(absolute.trim())
+                .args(["-c", build])
+                .arg(&wheels)
+                .current_dir(&copy)
+                .env("PATH", &empty_path)
+                .output()
+                .unwrap()
+        }
+    };
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let name = String::from_utf8(built.stdout).unwrap();
+    let unpacked = work.join("unpacked");
+    fs::create_dir_all(&unpacked).unwrap();
+    let script = work.join("check.py");
+    fs::write(&script, CHECK).unwrap();
+    let ran = Command::new(&python)
+        .arg("-I")
+        .arg(&script)
+        .arg(wheels.join(name.trim()))
+        .arg(&unpacked)
+        .arg(mode)
+        .current_dir(&unpacked)
+        .output()
+        .unwrap();
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+}
+
+#[test]
+fn native_library_exports_every_name_that_native_py_uses() {
+    // Given the built python/native library, when names are looked up, then each is exported.
+    let bytes = fs::read(build_library()).unwrap();
+    let header =
+        fs::read_to_string(Path::new(ROOT).join("capi/include/ricemath_hep_spectral.h")).unwrap();
+    let mut names: Vec<String> = header
+        .lines()
+        .filter_map(|line| line.strip_prefix("int32_t "))
+        .filter_map(|rest| rest.split('(').next())
+        .map(str::to_owned)
+        .collect();
+    names.push("rm_hepspectral_python_density_at".into());
+    names.push("rm_hepspectral_python_distribution_at".into());
+    assert!(names.len() > 40);
+    for name in names {
+        let mut needle = name.clone().into_bytes();
+        needle.push(0);
+        assert!(
+            bytes.windows(needle.len()).any(|w| w == needle),
+            "missing export: {name}"
+        );
+    }
+}
+
+#[test]
+fn unpacked_wheel_gives_correct_results_without_cargo() {
+    // Given a copy of python/ with the library in _lib/, when the wheel is built offline,
+    // then no cargo starts, one library is inside, and results are right.
+    wheel_scenario("plain");
+}
+
+#[test]
+fn exception_in_python_callback_comes_back_as_before() {
+    // Given the unpacked wheel, when a callback raises, then the exception returns.
+    wheel_scenario("raise");
+}
+
+#[test]
+fn build_output_is_untracked_and_backend_has_no_posix_spawn() {
+    // Given the repository, when git lists files, then python/build and python/dist are untracked.
+    for script in ["python/build_backend.py", "python/check.py"] {
+        let text = fs::read_to_string(Path::new(ROOT).join(script)).unwrap();
+        assert!(!text.contains("posix_spawn"), "{script}");
+    }
+    let ignore = fs::read_to_string(Path::new(ROOT).join(".gitignore")).unwrap();
+    assert!(ignore.lines().any(|l| l == "/python/build/"));
+    assert!(ignore.lines().any(|l| l == "/python/dist/"));
+    let listed = match Command::new("git")
+        .args(["ls-files", "python/build", "python/dist"])
+        .current_dir(ROOT)
+        .output()
+    {
+        Ok(output) => output,
+        Err(_) => {
+            eprintln!("SKIPPED: git is not installed; cannot list tracked files");
+            return;
+        }
+    };
+    assert!(listed.stdout.is_empty(), "build output is tracked");
+}

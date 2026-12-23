@@ -19,18 +19,19 @@ fn build_and_test_jobs_call_shared_workflows_with_real_package_names() {
         )));
         assert!(text.contains("tags: ['v*']"));
         assert!(text.contains("workflow_dispatch:"));
-        assert!(text.contains("c-library-package: ricemath-hep-spectral-capi"));
         assert!(!text.contains("runs-on:"));
         assert!(!text.contains("publish:"));
         assert!(!text.contains("id-token:"));
     }
+    assert!(release.contains("c-library-package: ricemath-hep-spectral-capi"));
     assert!(release.contains("crate-name: ricemath-hep-spectral"));
     assert!(release.contains("wasm-package: ricemath-hep-spectral-wasm"));
     for input in [
         "python-package: pyrmathhepspectral",
         "package-kind: ctypes",
-        "library-stem: ricemath_hep_spectral_capi",
-        "c-library-dir: capi",
+        "c-library-package: pyrmathhepspectral-native",
+        "library-stem: pyrmathhepspectral_native",
+        "c-library-dir: python/native",
         "replay-package: ricemath-hep-spectral",
         "replay-example: python-reference",
         "replay-results-variable: HEP_SPECTRAL_REFERENCE_BITS",
