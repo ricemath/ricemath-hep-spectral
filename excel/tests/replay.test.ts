@@ -19,6 +19,8 @@ interface Replay {
   got: number[];
   direct: number[];
   limit: number;
+  /** Number of leading results that the fixture holds; the default is all. */
+  held?: number;
 }
 type Runner = (row: FixtureRow) => Replay;
 
@@ -64,6 +66,7 @@ const runners: Record<string, Runner> = {
       got: flat(fn.optimalFilter(col(list(r, 0)), col(list(r, 1)), col(list(r, 2)))),
       direct: [...f.amplitudeWeights, ...f.timeWeights, f.amplitudeVariance, f.timeVariance],
       limit: 512 * EPS,
+      held: 2 * list(r, 0).length,
     };
   },
   jet_image_filter: (r) => {
@@ -120,10 +123,10 @@ await test("every fixture row of a bound function gives the fixture value and th
       continue;
     }
     assert.equal(row.error, "", `${row.fn}: an error row needs a mapped Excel error`);
-    const { got, direct, limit } = run(row);
+    const { got, direct, limit, held = got.length } = run(row);
     assert.deepEqual(got.map(bits), direct.map(bits), `${row.fn}: bits differ from the wrapper`);
-    assert.equal(got.length, row.value.length, `${row.fn}: length`);
-    got.forEach((g, i) => {
+    assert.equal(held, row.value.length, `${row.fn}: length`);
+    got.slice(0, held).forEach((g, i) => {
       const want = row.value[i] ?? Number.NaN;
       assert.ok(
         Math.abs(g - want) <= limit * row.scale,
