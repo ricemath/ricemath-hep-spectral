@@ -2,21 +2,17 @@
 
 generic
    type Real is digits <>;
-package Ricemath_Hep_Spectral.Types with
-    SPARK_Mode => Off  --  Float formal type: no proof on float arithmetic.
-is
+   --  SPARK_Mode is Off: float formal type, no proof on float arithmetic.
+package Ricemath_Hep_Spectral.Types with SPARK_Mode => Off is
    type Langaus is record
-      Location :
-        Real;  --  Location of the standard Landau variable, not the mode.
+      Location : Real;  --  Standard Landau location, not the mode.
       Width    : Real;  --  Positive scale of the Landau variable.
-      Sigma    :
-        Real;  --  Gaussian standard deviation; zero gives pure Landau.
+      Sigma    : Real;  --  Gaussian deviation; zero gives pure Landau.
    end record;
 
    type Inverted is record
       Value : Real;  --  The result.
-      Error :
-        Real;  --  Estimate of the largest absolute error; never negative.
+      Error : Real;  --  Largest absolute error estimate, never negative.
    end record;
 
    type Inversion_Limits is record

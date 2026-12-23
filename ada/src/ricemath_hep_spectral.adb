@@ -1,5 +1,8 @@
 --  SPARK_Mode is Off: bounded strings and concatenation, no proof here.
-package body Ricemath_Hep_Spectral with SPARK_Mode => Off is
+
+package body Ricemath_Hep_Spectral
+  with SPARK_Mode => Off
+is
    function Invalid_Input_Error (Name, Reason : String) return Error_Value
    is (Kind         => Invalid_Input,
        Input_Name   => Names.To_Bounded_String (Name),
