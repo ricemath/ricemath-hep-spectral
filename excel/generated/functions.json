@@ -1,0 +1,716 @@
+{
+  "functions": [
+    {
+      "id": "LANGAUS_PDF",
+      "name": "LANGAUS_PDF",
+      "description": "Landau density convolved with a Gauss resolution.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value of the energy loss, finite, in the unit of location.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "parameters",
+          "description": "One row: location (finite), width (finite, above 0), sigma (finite, 0 or more), in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LANGAUS_CDF",
+      "name": "LANGAUS_CDF",
+      "description": "Cumulative distribution of the Landau density convolved with a Gauss resolution.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value of the energy loss, finite, in the unit of location.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "parameters",
+          "description": "One row: location (finite), width (finite, above 0), sigma (finite, 0 or more), in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LANGAUS_PDF_U",
+      "name": "LANGAUS_PDF_U",
+      "description": "Langaus density with its standard uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value of the energy loss, finite, in the unit of location.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "parameters",
+          "description": "One row: location, width, sigma, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "One row: standard uncertainty of location, width, sigma, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LANGAUS_CDF_U",
+      "name": "LANGAUS_CDF_U",
+      "description": "Langaus cumulative distribution with its standard uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value of the energy loss, finite, in the unit of location.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "parameters",
+          "description": "One row: location, width, sigma, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "One row: standard uncertainty of location, width, sigma, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LANGAUS_MODE",
+      "name": "LANGAUS_MODE",
+      "description": "Mode of the Landau density convolved with a Gauss resolution.",
+      "parameters": [
+        {
+          "name": "parameters",
+          "description": "One row: location (finite), width (finite, above 0), sigma (finite, 0 or more), in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FOX_WOLFRAM",
+      "name": "FOX_WOLFRAM",
+      "description": "Fox-Wolfram moments H0 to H6 of an event.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FOX_WOLFRAM_U",
+      "name": "FOX_WOLFRAM_U",
+      "description": "Fox-Wolfram moments with their standard uncertainty.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COMPOUND_POISSON_SCRATCH_LEN",
+      "name": "COMPOUND_POISSON_SCRATCH_LEN",
+      "description": "Length of the work space of the compound Poisson.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of output probabilities, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "single_len",
+          "description": "Number of probabilities of one pulse, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COMPOUND_POISSON",
+      "name": "COMPOUND_POISSON",
+      "description": "Compound Poisson distribution of the pileup energy by FFT.",
+      "parameters": [
+        {
+          "name": "mean",
+          "description": "Mean number of pulses, finite, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "single",
+          "description": "Probabilities of one pulse, a range, each from 0 to 1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of output probabilities, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COMPOUND_POISSON_PANJER",
+      "name": "COMPOUND_POISSON_PANJER",
+      "description": "Compound Poisson distribution of the pileup energy by the Panjer recursion.",
+      "parameters": [
+        {
+          "name": "mean",
+          "description": "Mean number of pulses, finite, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "single",
+          "description": "Probabilities of one pulse, a range, each from 0 to 1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of output probabilities, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COMPOUND_POISSON_U",
+      "name": "COMPOUND_POISSON_U",
+      "description": "Compound Poisson distribution with its standard uncertainty.",
+      "parameters": [
+        {
+          "name": "mean",
+          "description": "Mean number of pulses, finite, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "single",
+          "description": "Probabilities of one pulse, a range, each from 0 to 1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of output probabilities, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "std_mean",
+          "description": "Standard uncertainty of mean, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "std_single",
+          "description": "Standard uncertainty of single: one cell, or one cell for each probability.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "OPTIMAL_FILTER",
+      "name": "OPTIMAL_FILTER",
+      "description": "Optimal filter weights of a pulse for amplitude and time.",
+      "parameters": [
+        {
+          "name": "pulse",
+          "description": "Pulse shape, one value for each sample, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "slope",
+          "description": "Time derivative of the pulse, same length as pulse, in the unit of pulse per sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "covariance",
+          "description": "Noise covariance, n by n, positive definite, in the unit of pulse squared.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "APPLY_FILTER",
+      "name": "APPLY_FILTER",
+      "description": "Amplitude and time of samples with the filter weights.",
+      "parameters": [
+        {
+          "name": "samples",
+          "description": "Samples of the pulse, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "amplitude_weights",
+          "description": "Amplitude weights, same length as samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "time_weights",
+          "description": "Time weights, same length as samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "APPLY_FILTER_U",
+      "name": "APPLY_FILTER_U",
+      "description": "Amplitude and time of samples with their standard uncertainty.",
+      "parameters": [
+        {
+          "name": "samples",
+          "description": "Samples of the pulse, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "amplitude_weights",
+          "description": "Amplitude weights, same length as samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "time_weights",
+          "description": "Time weights, same length as samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of the samples: one cell, or one cell for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "JET_IMAGE_FILTER",
+      "name": "JET_IMAGE_FILTER",
+      "description": "Convolution of a jet image with a kernel.",
+      "parameters": [
+        {
+          "name": "image",
+          "description": "Image, rows by columns, finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kernel",
+          "description": "Kernel, rows by columns, finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "JET_IMAGE_FILTER_U",
+      "name": "JET_IMAGE_FILTER_U",
+      "description": "Convolution of a jet image with a kernel, with standard uncertainty.",
+      "parameters": [
+        {
+          "name": "image",
+          "description": "Image, rows by columns, finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of the pixels: one cell, or the shape of image.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kernel",
+          "description": "Kernel, rows by columns, finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMEAR_SCRATCH_LEN",
+      "name": "SMEAR_SCRATCH_LEN",
+      "description": "Length of the work space of the Gauss smearing.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of samples, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "step",
+          "description": "Distance between samples, finite, above 0, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "resolution",
+          "description": "Width sigma of the Gauss, finite, 0 or more, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SMEAR_KERNEL_SCRATCH_LEN",
+      "name": "SMEAR_KERNEL_SCRATCH_LEN",
+      "description": "Length of the work space of the smearing with a kernel.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of samples, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kernel_len",
+          "description": "Number of kernel values, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SMEAR",
+      "name": "SMEAR",
+      "description": "Smear a density with a Gauss resolution.",
+      "parameters": [
+        {
+          "name": "density",
+          "description": "Density, one value for each sample, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "step",
+          "description": "Distance between samples, finite, above 0, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "resolution",
+          "description": "Width sigma of the Gauss, finite, 0 or more, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMEAR_KERNEL",
+      "name": "SMEAR_KERNEL",
+      "description": "Smear a density with a kernel.",
+      "parameters": [
+        {
+          "name": "density",
+          "description": "Density, one value for each sample, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kernel",
+          "description": "Kernel values, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMEAR_U",
+      "name": "SMEAR_U",
+      "description": "Smear a density with a Gauss resolution, with standard uncertainty.",
+      "parameters": [
+        {
+          "name": "density",
+          "description": "Density, one value for each sample, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of the density: one cell, or one cell for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "step",
+          "description": "Distance between samples, finite, above 0, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "resolution",
+          "description": "Width sigma of the Gauss, finite, 0 or more, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMEAR_KERNEL_U",
+      "name": "SMEAR_KERNEL_U",
+      "description": "Smear a density with a kernel, with standard uncertainty.",
+      "parameters": [
+        {
+          "name": "density",
+          "description": "Density, one value for each sample, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of the density: one cell, or one cell for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kernel",
+          "description": "Kernel values, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BEAM_TUNE",
+      "name": "BEAM_TUNE",
+      "description": "Tune of a beam from the turn-by-turn signal.",
+      "parameters": [
+        {
+          "name": "turns",
+          "description": "Position at each turn, a range, finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BEAM_TUNE_U",
+      "name": "BEAM_TUNE_U",
+      "description": "Tune of a beam with its standard uncertainty.",
+      "parameters": [
+        {
+          "name": "turns",
+          "description": "Position at each turn, a range, finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of the positions: one cell, or one cell for each turn.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WIENER_DECONVOLVE",
+      "name": "WIENER_DECONVOLVE",
+      "description": "Wiener deconvolution of a signal.",
+      "parameters": [
+        {
+          "name": "data",
+          "description": "Measured samples, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "response",
+          "description": "Response of the system, same length as data.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "noise_power",
+          "description": "Noise power, same length as data, 0 or more.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "signal_power",
+          "description": "Signal power, same length as data, 0 or more.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WIENER_DECONVOLVE_U",
+      "name": "WIENER_DECONVOLVE_U",
+      "description": "Wiener deconvolution with standard uncertainty.",
+      "parameters": [
+        {
+          "name": "data",
+          "description": "Measured samples, a range.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "response",
+          "description": "Response of the system, same length as data.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "noise_power",
+          "description": "Noise power, same length as data, 0 or more.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "signal_power",
+          "description": "Signal power, same length as data, 0 or more.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of data: one cell, or one cell for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
