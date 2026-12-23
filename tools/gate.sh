@@ -80,6 +80,27 @@ else
   echo "SKIPPED: gfortran and fpm are not both installed"
 fi
 
+step "Java: jar with the C library, replay from the jar, pom.xml checks"
+if have java && have javac && have jar; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  JAVA_TMP="$(mktemp -d)"
+  case "$(uname -s)" in Darwin) JOS=macos; JEXT=dylib; JPRE=lib ;; MINGW*|MSYS*|CYGWIN*) JOS=windows; JEXT=dll; JPRE="" ;; *) JOS=linux; JEXT=so; JPRE=lib ;; esac
+  case "$(uname -m)" in arm64|aarch64) JARCH=aarch64 ;; *) JARCH=x86_64 ;; esac
+  mkdir -p "$JAVA_TMP/classes" "$JAVA_TMP/test-classes" "$JAVA_TMP/native/$JOS-$JARCH"
+  cp "target/release/${JPRE}ricemath_hep_spectral_capi.$JEXT" "$JAVA_TMP/native/$JOS-$JARCH/"
+  javac -d "$JAVA_TMP/classes" $(find java/src/main -name '*.java')
+  jar --create --file "$JAVA_TMP/hep.jar" -C "$JAVA_TMP/classes" . -C "$JAVA_TMP" native
+  javac -cp "$JAVA_TMP/hep.jar" -d "$JAVA_TMP/test-classes" $(find java/src/test -name '*.java')
+  env -u RICEMATH_HEP_SPECTRAL_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp "$JAVA_TMP/test-classes:$JAVA_TMP/hep.jar" com.ricemath.hepspectral.Tests
+  rm -rf "$JAVA_TMP"
+  cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+  pom_version=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -1)
+  test "$cargo_version" = "$pom_version"
+  python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' java/pom.xml
+else
+  echo "SKIPPED: java, javac and jar are not all installed"
+fi
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
@@ -171,6 +192,45 @@ fi
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
 
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
+step "Go: build, vet, standard library only (go/)"
+if have_go "no Go build or vet"; then
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod
+  (cd go && go build ./... && go vet ./...)
+fi
+step "Go: gofumpt -l and goimports -l print nothing"
+if have_go "no Go format check"; then
+  for tool in gofumpt goimports; do
+    if have "$tool"; then
+      out=$("$tool" -l go)
+      if [ -n "$out" ]; then printf '%s\n' "$out"; echo "FAILED: $tool -l lists files"; exit 1; fi
+    fi
+  done
+fi
+step "Go: staticcheck and golangci-lint"
+if have_go "no Go lint"; then
+  if have staticcheck; then (cd go && staticcheck ./...); fi
+  if have golangci-lint; then (cd go && golangci-lint run ./...); fi
+fi
+step "Go: tests with the race detector, benchmarks once"
+if have_go "no Go tests"; then
+  if have cc; then
+    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+  else
+    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
+    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+  fi
+fi
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+if have_go "no Go cross builds"; then
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
 MATLAB_T0=$SECONDS
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

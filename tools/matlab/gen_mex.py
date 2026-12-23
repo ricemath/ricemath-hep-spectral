@@ -8,6 +8,7 @@ import difflib
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi" / "include" / "ricemath_hep_spectral.h"
@@ -27,13 +28,13 @@ UNITS = {
 }
 
 
-def parse_structs(text):
+def parse_structs(text: Any) -> dict:
     """Return {name: [(type, field)]} for every struct of the header."""
     structs = {}
     for name, body in STRUCT_RE.findall(text):
         fields = []
-        for line in body.split(";"):
-            line = line.strip()
+        for raw in body.split(";"):
+            line = raw.strip()
             if line:
                 ftype, fname = line.rsplit(None, 1)
                 fields.append((ftype.strip(), fname.strip()))
@@ -41,7 +42,7 @@ def parse_structs(text):
     return structs
 
 
-def flatten(structs, name, prefix=""):
+def flatten(structs: Any, name: Any, prefix: Any = "") -> Any:
     """Flatten the input scalars of an argument struct; None if not scalar-only."""
     leaves = []
     for ftype, fname in structs[name]:
@@ -59,7 +60,7 @@ def flatten(structs, name, prefix=""):
     return leaves
 
 
-def result_info(structs, name):
+def result_info(structs: Any, name: Any) -> Any:
     """Return (C type, field names) of the result pointer, or None."""
     for ftype, fname in structs[name]:
         if fname == "result":
@@ -71,7 +72,7 @@ def result_info(structs, name):
     return None
 
 
-def bind(text):
+def bind(text: Any) -> Any:
     """Return (bound, skipped) lists of function descriptions."""
     structs = parse_structs(text)
     bound, skipped = [], []
@@ -95,16 +96,16 @@ def bind(text):
     return bound, skipped
 
 
-def initializer(structs, f):
+def initializer(structs: Any, f: Any) -> Any:
     """Build the C braced initializer of an argument struct."""
     index = {tuple(p): i for i, (_, _, p) in enumerate(f["leaves"])}
 
-    def expr(i, ftype):
+    def expr(i: Any, ftype: Any) -> str:
         if ftype == "size_t":
             return f"(size_t)in[{i}]"
         return f"(float)in[{i}]" if f["single"] else f"in[{i}]"
 
-    def build(name, path):
+    def build(name: Any, path: Any) -> Any:
         items = []
         for ftype, fname in structs[name]:
             if fname == "result":
@@ -118,7 +119,7 @@ def initializer(structs, f):
     return build(f["stype"], [])
 
 
-def zero_of(f):
+def zero_of(f: Any) -> str:
     """Return the C zero initializer of the result variable."""
     ctype, fields = f["result"]
     if fields:
@@ -126,7 +127,7 @@ def zero_of(f):
     return {"float": "0.0F", "double": "0.0", "size_t": "0"}[ctype]
 
 
-def call_text(structs, f):
+def call_text(structs: Any, f: Any) -> str:
     """Return the C function that unpacks the arguments and calls one export."""
     ctype, fields = f["result"]
     if fields:
@@ -149,7 +150,7 @@ def call_text(structs, f):
     ]
 
 
-def table_text(text, version):
+def table_text(text: Any, version: Any) -> str:
     """Return the text of the gateway table header."""
     structs = parse_structs(text)
     bound, _ = bind(text)
@@ -192,7 +193,7 @@ def table_text(text, version):
     return "\n".join(out)
 
 
-def wrapper_text(f):
+def wrapper_text(f: Any) -> str:
     """Return the text of one wrapper file."""
     names = [n for n, _, _ in f["leaves"]]
     args = ", ".join(names)
@@ -226,7 +227,7 @@ def wrapper_text(f):
     return "\n".join(doc)
 
 
-def simple_wrapper(name, summary):
+def simple_wrapper(name: Any, summary: Any) -> str:
     """Return a wrapper that calls the gateway command of the same name."""
     return "\n".join(
         [
@@ -242,7 +243,7 @@ def simple_wrapper(name, summary):
     )
 
 
-def crate_version():
+def crate_version() -> str:
     """Read the package version of Cargo.toml."""
     match = re.search(
         r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.MULTILINE
@@ -250,7 +251,7 @@ def crate_version():
     return match.group(1)
 
 
-def wrappers(text):
+def wrappers(text: Any) -> dict:
     """Return {relative path: text} of every generated file."""
     bound, _ = bind(text)
     files = {}
@@ -269,7 +270,7 @@ def wrappers(text):
     return files
 
 
-def check(files):
+def check(files: Any) -> int:
     """Print a diff for each changed or stale file; return the problem count."""
     bad = 0
     for rel, new in sorted(files.items()):
@@ -291,7 +292,7 @@ def check(files):
     return bad
 
 
-def main(argv):
+def main(argv: Any) -> int:
     """Entry point."""
     text = HEADER.read_text()
     bound, skipped = bind(text)

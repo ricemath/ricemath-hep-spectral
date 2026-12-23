@@ -70,13 +70,15 @@ final class Engine {
                 return l;
             }
         }
-        try (InputStream in = Engine.class.getResourceAsStream("/com/ricemath/hepspectral/native/" + file)) {
+        String platform = platform(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
+        String resource = "/native/" + platform + "/" + file;
+        try (InputStream in = Engine.class.getResourceAsStream(resource)) {
             if (in != null) {
                 Path dir = Files.createTempDirectory("hepspectral");
                 Path target = dir.resolve(file);
-                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
                 target.toFile().deleteOnExit();
                 dir.toFile().deleteOnExit();
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
                 SymbolLookup l = tryPath(target);
                 if (l != null) {
                     return l;
@@ -88,9 +90,26 @@ final class Engine {
         try {
             return SymbolLookup.libraryLookup(file, Arena.global());
         } catch (IllegalArgumentException ignored) {
-            throw new UnsatisfiedLinkError("cannot load the native library " + file + ": set the system property "
-                    + PROPERTY + " or the environment variable " + ENVIRONMENT + " to the path of " + file);
+            throw new UnsatisfiedLinkError(missingMessage(platform, file));
         }
+    }
+
+    /** The platform name of the jar folder: os and arch, for example linux-x86_64. */
+    static String platform(String osName, String osArch) {
+        String n = osName.toLowerCase(java.util.Locale.ROOT);
+        String os = n.contains("win") ? "windows" : n.contains("mac") || n.contains("darwin") ? "macos"
+                : n.contains("linux") ? "linux" : n.replace(' ', '_');
+        String a = osArch.toLowerCase(java.util.Locale.ROOT);
+        String arch = a.equals("amd64") || a.equals("x86_64") ? "x86_64"
+                : a.equals("aarch64") || a.equals("arm64") ? "aarch64" : a;
+        return os + "-" + arch;
+    }
+
+    /** The error text when no library is found for a platform. */
+    static String missingMessage(String platform, String file) {
+        return "cannot load the native library " + file + " for the platform " + platform
+                + ": the jar holds no native/" + platform + "/" + file + "; set the system property "
+                + PROPERTY + " or the environment variable " + ENVIRONMENT + " to the path of " + file;
     }
 
     private static SymbolLookup tryPath(Path p) {
