@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Add prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) with checksums.
 - Fortran binding in `fortran/` (iso_c_binding module, fpm package, fixture replay; not published).
 
 - Add the typed ctypes Python package, offline wheel builder, and fixture replay.
