@@ -5,6 +5,7 @@
 ## Unreleased
 
 - The FFT of `smear` and `compound_poisson` computes the sine and cosine once per stage. The output bits do not change; see docs/benchmarks.md.
+- Add prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) with checksums.
 - Fortran binding in `fortran/` (iso_c_binding module, fpm package, fixture replay; not published).
 
 - Add the typed ctypes Python package, offline wheel builder, and fixture replay.

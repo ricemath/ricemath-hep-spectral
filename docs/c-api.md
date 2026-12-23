@@ -130,6 +130,33 @@ is returned. The detail is not written, so an aliased output stays unchanged.
 Length errors use the reason `incorrect length`. The Rust error's expected and
 found counts are not part of this ABI.
 
+## Prebuilt archives
+
+You do not need a Rust toolchain. Each tag that starts with `v` or `c-v` makes a
+release with one archive for each platform and a `SHA256SUMS` file.
+
+Platforms:
+
+- Linux x86_64 and aarch64 (`tar.gz`)
+- macOS x86_64 and aarch64 (`tar.gz`)
+- Windows x86_64 and aarch64 (`zip`)
+
+Each archive holds `include/ricemath_hep_spectral.h`, the shared and the static
+library in `lib/`, and the licence files. On Windows, `lib/` also holds the import
+library `ricemath_hep_spectral_capi.dll.lib`.
+
+Steps:
+
+1. Download the archive of your platform and `SHA256SUMS` from the release.
+2. Check it: `sha256sum -c --ignore-missing SHA256SUMS`.
+3. Unpack it: `tar -xzf <archive>.tar.gz` (on Windows, unpack the `zip`).
+4. Compile and link on Linux or macOS:
+   `cc -std=c99 -I <dir>/include prog.c -L <dir>/lib -lricemath_hep_spectral_capi -lm -o prog`.
+   Add `-ldl -lpthread` on Linux. Pass the `.a` file instead of `-l` to link the static library.
+5. On Windows, link `ricemath_hep_spectral_capi.dll.lib` and put the DLL next to the program.
+
+A manual start of the workflow builds and tests the archives but publishes nothing.
+
 ## Complete example
 
 This is `capi/examples/basic.c`. The gate checks the source and its output.

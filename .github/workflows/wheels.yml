@@ -1,0 +1,25 @@
+name: Python wheels
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      python-package: pyrmathhepspectral
+      c-library-package: pyrmathhepspectral-native
+      c-library-dir: python/native
+      library-stem: pyrmathhepspectral_native
+      package-kind: ctypes
+      replay-package: ricemath-hep-spectral
+      replay-example: python-reference
+      replay-results-variable: HEP_SPECTRAL_REFERENCE_BITS
+      test-command: >-
+        HEP_SPECTRAL_REFERENCE_BITS="$(cargo run --release --locked -j 2 -p ricemath-hep-spectral --example python-reference)"
+        python -m unittest discover -s python/tests -v

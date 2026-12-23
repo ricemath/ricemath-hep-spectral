@@ -1,4 +1,4 @@
-"""Offline PEP 517 wheel builder using the standard library, Cargo and a C compiler."""
+"""Offline PEP 517 wheel builder using the standard library and, when needed, Cargo."""
 
 import base64
 import csv
@@ -6,9 +6,8 @@ import hashlib
 import io
 import os
 import re
-import shlex
 import shutil
-import sys
+import subprocess
 import sysconfig
 import zipfile
 from pathlib import Path
@@ -27,11 +26,50 @@ def _command(arguments: list[str]) -> None:
     executable = shutil.which(arguments[0])
     if executable is None:
         raise FileNotFoundError(arguments[0])
-    pid = os.posix_spawn(executable, arguments, dict(os.environ))
-    _, status = os.waitpid(pid, 0)
-    if os.waitstatus_to_exitcode(status):
-        message = f"build tool failed: {arguments[0]} (status {status})"
-        raise ChildProcessError(message)
+    subprocess.run([executable, *arguments[1:]], check=True)
+
+
+_SUFFIXES = (".so", ".dylib", ".dll")
+
+
+def _shipped_libraries() -> list[Path]:
+    """List the native libraries that a workflow put in the _lib folder."""
+    folder = HERE / NAME / "_lib"
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.iterdir() if p.suffix in _SUFFIXES)
+
+
+def _built_library() -> Path:
+    """Build python/native with Cargo and return the library file."""
+    manifest = HERE / "native/Cargo.toml"
+    target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
+    if not target.is_absolute():
+        target = ROOT / target
+    _command(
+        [
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "--release",
+            "-j",
+            "2",
+            "--manifest-path",
+            str(manifest),
+            "--target-dir",
+            str(target),
+        ],
+    )
+    for name in (
+        "libpyrmathhepspectral_native.so",
+        "libpyrmathhepspectral_native.dylib",
+        "pyrmathhepspectral_native.dll",
+    ):
+        if (target / "release" / name).is_file():
+            return target / "release" / name
+    message = "Cargo did not produce the native library"
+    raise FileNotFoundError(message)
 
 
 def get_requires_for_build_wheel(config_settings: dict | None = None) -> list[str]:
@@ -77,70 +115,19 @@ def build_wheel(
     config_settings: dict | None = None,
     metadata_directory: str | None = None,
 ) -> str:
-    """Build the native library and bundle it in a platform wheel."""
+    """Bundle the native library in a platform wheel."""
     del config_settings, metadata_directory
-    cargo_version = re.search(
-        r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.MULTILINE
-    )[1]
-    if cargo_version != VERSION:
-        message = "Python and Cargo package versions differ"
-        raise ValueError(message)
-    _command(
-        [
-            "cargo",
-            "build",
-            "--offline",
-            "--locked",
-            "--release",
-            "-j",
-            "2",
-            "--manifest-path",
-            str(ROOT / "capi/Cargo.toml"),
-        ],
-    )
-    target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
-    if not target.is_absolute():
-        target = ROOT / target
-    archive = target / "release/libricemath_hep_spectral_capi.a"
-    build = HERE / "build"
-    build.mkdir(exist_ok=True)
-    compiler = shlex.split(os.environ.get("CC", "cc"))
-    common = [
-        "-std=c99",
-        "-Wall",
-        "-Wextra",
-        "-Wpedantic",
-        "-Werror",
-        "-O2",
-        "-fPIC",
-        "-I",
-        str(ROOT / "capi/include"),
-        str(HERE / "callback.c"),
-    ]
-    if sys.platform == "darwin":
-        library = build / "_hepspectral.dylib"
-        link = ["-dynamiclib", "-Wl,-force_load," + str(archive)]
-    elif sys.platform.startswith("linux"):
-        library = build / "_hepspectral.so"
-        link = [
-            "-shared",
-            "-Wl,--whole-archive",
-            str(archive),
-            "-Wl,--no-whole-archive",
-            "-ldl",
-            "-lpthread",
-            "-lm",
-        ]
-    else:
-        message = "The wheel builder currently supports Linux and macOS"
+    shipped = _shipped_libraries()
+    if len(shipped) > 1:
+        message = "the _lib folder must hold exactly one native library"
         raise RuntimeError(message)
-    _command([*compiler, *common, *link, "-o", str(library)])
+    library = shipped[0] if shipped else _built_library()
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
-        if p.suffix == ".py" or p.name == "py.typed"
+        if p.is_file() and (p.suffix == ".py" or p.name == "py.typed")
     }
-    entries[f"{NAME}/{library.name}"] = library.read_bytes()
+    entries[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     entries[f"{DIST_INFO}/METADATA"] = _metadata().encode()
     entries[f"{DIST_INFO}/WHEEL"] = _wheel().encode()
     for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
