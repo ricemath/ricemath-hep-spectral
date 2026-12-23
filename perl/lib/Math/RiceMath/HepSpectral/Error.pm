@@ -45,7 +45,7 @@ sub new {
 
 sub throw {
     my ( $class, %args ) = @_;
-    die $class->new(%args);
+    die $class->new(%args);    ## no critic (RequireCarping) -- the object is the exception
 }
 
 for my $name (qw(status kind kind_name field reason position)) {
