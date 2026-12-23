@@ -18,8 +18,11 @@ public final class HepSpectralException extends RuntimeException {
         INTERNAL
     }
 
+    /** The error kind. */
     private final Kind kind;
+    /** The name of the argument that the library rejected. */
     private final String argument;
+    /** The reason that the library gave. */
     private final String reason;
 
     /**

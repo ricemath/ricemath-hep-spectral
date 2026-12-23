@@ -81,24 +81,41 @@ else
 fi
 
 step "Java: jar with the C library, replay from the jar, pom.xml checks"
-if have java && have javac && have jar; then
+if have java && have javac && have jar && have javadoc; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   JAVA_TMP="$(mktemp -d)"
   case "$(uname -s)" in Darwin) JOS=macos; JEXT=dylib; JPRE=lib ;; MINGW*|MSYS*|CYGWIN*) JOS=windows; JEXT=dll; JPRE="" ;; *) JOS=linux; JEXT=so; JPRE=lib ;; esac
   case "$(uname -m)" in arm64|aarch64) JARCH=aarch64 ;; *) JARCH=x86_64 ;; esac
   mkdir -p "$JAVA_TMP/classes" "$JAVA_TMP/test-classes" "$JAVA_TMP/native/$JOS-$JARCH"
   cp "target/release/${JPRE}ricemath_hep_spectral_capi.$JEXT" "$JAVA_TMP/native/$JOS-$JARCH/"
-  javac -d "$JAVA_TMP/classes" $(find java/src/main -name '*.java')
+  javac --release 22 -Xlint:all -Werror -d "$JAVA_TMP/classes" $(find java/src/main -name '*.java')
   jar --create --file "$JAVA_TMP/hep.jar" -C "$JAVA_TMP/classes" . -C "$JAVA_TMP" native
-  javac -cp "$JAVA_TMP/hep.jar" -d "$JAVA_TMP/test-classes" $(find java/src/test -name '*.java')
+  javac --release 22 -Xlint:all -Werror -cp "$JAVA_TMP/hep.jar" -d "$JAVA_TMP/test-classes" $(find java/src/test -name '*.java')
   env -u RICEMATH_HEP_SPECTRAL_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp "$JAVA_TMP/test-classes:$JAVA_TMP/hep.jar" com.ricemath.hepspectral.Tests
+  mkdir -p "$JAVA_TMP/doc"
+  javadoc -Xdoclint:all -Xwerror -quiet -d "$JAVA_TMP/doc" $(find java/src/main -name "*.java")
   rm -rf "$JAVA_TMP"
   cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
   pom_version=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -1)
   test "$cargo_version" = "$pom_version"
   python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' java/pom.xml
 else
-  echo "SKIPPED: java, javac and jar are not all installed"
+  echo "SKIPPED: java, javac, jar and javadoc are not all installed"
+fi
+
+step "C#: build without a package source, format check, replay tests (csharp/)"
+if have dotnet; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  for cs_proj in csharp/src/RiceMath.HepSpectral.csproj csharp/tests/RiceMath.HepSpectral.Tests.csproj; do
+    dotnet build "$cs_proj" -c Release --configfile csharp/NuGet.config
+    dotnet format "$cs_proj" --verify-no-changes --no-restore
+  done
+  case "$(uname -s)" in Darwin) CSEXT=dylib; CSPRE=lib ;; MINGW*|MSYS*|CYGWIN*) CSEXT=dll; CSPRE="" ;; *) CSEXT=so; CSPRE=lib ;; esac
+  RICEMATH_HEP_SPECTRAL_LIB="$PWD/target/release/${CSPRE}ricemath_hep_spectral_capi.$CSEXT" \
+    dotnet target/csharp/RiceMath.HepSpectral.Tests/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
+else
+  echo "STOP: dotnet is not installed; the C# step cannot run" >&2
+  exit 1
 fi
 
 step "shell lint v1"
@@ -192,6 +209,41 @@ fi
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
 
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_ready() {
+  have "$XLL_CC" || return 1
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "SKIPPED: rust target $XLL_TARGET is not installed"; return 1; }
+}
+XLL_WARN="-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
+XLL_FLAGS="-std=c11 -O2 $XLL_WARN -Werror -Icapi/include -Iexcel-xll/src"
+XLL_LIB="target/$XLL_TARGET/release/libricemath_hep_spectral_capi.a"
+step "XLL: capi static library (windows-gnu)"
+if xll_ready; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-hep-spectral-capi
+fi
+step "XLL: cross build with -Werror"
+if xll_ready; then
+  mkdir -p target/xll
+  XLL_NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-hep-spectral-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/^note: native-static-libs: //p' | tail -n 1)
+  XLL_NATIVE=${XLL_NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+  # shellcheck disable=SC2086
+  $XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_hepspectral.xll
+  # shellcheck disable=SC2086
+  $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
+fi
+step "XLL: clang-tidy and cppcheck"
+if xll_ready; then
+  XLL_MINGW_INC=/usr/x86_64-w64-mingw32/include
+  if have clang-tidy; then clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- -std=c11 --target=x86_64-w64-mingw32 -isystem "$XLL_MINGW_INC" -Icapi/include -Iexcel-xll/src; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --platform=win64 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c; fi
+fi
+step "XLL: UDF harness under wine"
+if xll_ready && have wine; then
+  cargo run --offline --locked $J --quiet -p ricemath-hep-spectral-wasm --example fixture_results > target/xll/fixture_results.tsv
+  mkdir -p target/xll/wine target/xll/runtime
+  XDG_RUNTIME_DIR="$PWD/target/xll/runtime" TMPDIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_hepspectral.xll target/xll/fixture_results.tsv tests/fixtures
+fi
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
