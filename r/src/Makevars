@@ -1,0 +1,5 @@
+# The C library is built first by cargo (tools/gate.sh does it). HEP_SPECTRAL_LIB_DIR names the
+# folder of libricemath_hep_spectral_capi.a; the default is target/release of this repository.
+HEP_SPECTRAL_LIB_DIR ?= ../../target/release
+PKG_CPPFLAGS = -I../../capi/include
+PKG_LIBS = $(HEP_SPECTRAL_LIB_DIR)/libricemath_hep_spectral_capi.a -ldl -lpthread -lm
