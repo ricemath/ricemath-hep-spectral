@@ -1,10 +1,21 @@
+package main;
+
 use strict;
 use warnings;
 use Test2::V0;
 use File::Find;
 use File::Spec;
 
-my $root = -d 'perl' ? 'perl' : '.';
+my $root = -d 'perl' ? 'perl' : q{.};
+
+sub read_lines {
+    my ($path) = @_;
+    open my $fh, '<', $path or bail_out("cannot open $path: $!");
+    my @lines = <$fh>;
+    close $fh or bail_out("cannot close $path: $!");
+    chomp @lines;
+    return @lines;
+}
 
 my %on_disk;
 find(
@@ -15,23 +26,19 @@ find(
     },
     $root
 );
-open my $mh, '<', "$root/MANIFEST" or die "MANIFEST: $!";
-my %listed = map { chomp; ( $_ => 1 ) } grep {/\S/} <$mh>;
-close $mh;
+my %listed = map { ( $_ => 1 ) } grep { length } read_lines("$root/MANIFEST");
 
 is( [ grep { !$listed{$_} } sort keys %on_disk ], [], 'every file of perl/ is in MANIFEST' );
 is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );
 
-my $cargo = q{};
-open my $ch, '<', "$root/../Cargo.toml" or die "Cargo.toml: $!";
-while (<$ch>) {
-    if (/^version\s*=\s*"([^"]+)"/) { $cargo = $1; last }
-}
-close $ch;
+my ($version_line) = grep { m{\A version \s* = \s* "}xms } read_lines("$root/../Cargo.toml");
+my ($cargo) = ( $version_line // q{} ) =~ m{"([^"]+)"}xms;
 
 require Math::RiceMath::HepSpectral;
-ok( length $cargo, 'Cargo.toml has a version' );
+ok( defined $cargo, 'Cargo.toml has a version' );
 is( $Math::RiceMath::HepSpectral::VERSION, $cargo, 'VERSION equals Cargo.toml' );
 ok( Math::RiceMath::HepSpectral->can('import'), 'the module loads' );
 
 done_testing;
+
+1;
