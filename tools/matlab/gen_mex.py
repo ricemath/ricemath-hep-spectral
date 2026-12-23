@@ -318,7 +318,7 @@ def vector_initializer(structs: dict, f: dict) -> str:
                 items.append(f"{{ (const {ctype} *)c->sl[{i}], c->sn[{i}] }}")
             elif kind == "Triples":
                 i = slice_at[fname]
-                items.append(f"{{ (const {ctype} (*)[3])c->sl[{i}], c->sn[{i}] / 3U }}")
+                items.append(f"{{ triples{i}, c->sn[{i}] / 3U }}")
             elif kind == "Output":
                 i = buf_at[fname]
                 items.append(f"{{ ({ctype} *)c->buf[{i}], ({ctype} *)c->stage[{i}], c->bn[{i}] }}")
@@ -355,13 +355,21 @@ def vector_text(structs: dict, f: dict) -> list[str]:
     for i, name in enumerate(f["bufs"]):
         expr = rules.get("sizes", {}).get(name, "0U")
         out.append(f"    c->bn[{i}] = {sub_names(expr, f)};")
-    out += ["    (void)tmp;", "    return status;", "}", ""]
+    out += ["    (void)tmp;", "    (void)c;", "    return status;", "}", ""]
     kind = f["res_kind"]
     rtype = {"d": ctype, "p": f"Pair{bits}", "q": f"Quad{bits}", "i": f"Inverted{bits}"}.get(kind)
     out += [f"static int32_t rv_call_{f['name']}(rv_ctx *c, Detail *detail)", "{"]
     if rtype:
         zero = {"d": "0", "p": "{ 0, 0 }", "q": "{ { 0, 0 }, { 0, 0 } }", "i": "{ 0, 0 }"}[kind]
         out.append(f"    {rtype} result = {zero};")
+    isl = 0
+    for kind_arg, _, _ in f["args"]:
+        if kind_arg == "t":
+            out += [
+                f"    const {ctype} (*triples{isl})[3] = NULL;",
+                f"    (void)memcpy(&triples{isl}, &c->sl[{isl}], sizeof triples{isl});",
+            ]
+        isl += kind_arg in "vt"
     out += [
         f"    {f['stype']} args = {vector_initializer(structs, f)};",
         f"    const int32_t status = {f['cname']}(args, detail);",

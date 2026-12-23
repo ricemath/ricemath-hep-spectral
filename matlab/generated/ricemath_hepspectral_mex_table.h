@@ -229,12 +229,15 @@ static int32_t rv_size_fox_wolfram(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = (size_t)c->sc[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
 static int32_t rv_call_fox_wolfram(rv_ctx *c, Detail *detail)
 {
-    FoxWolfram64 args = { { (const double (*)[3])c->sl[0], c->sn[0] / 3U }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] } };
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    FoxWolfram64 args = { { triples0, c->sn[0] / 3U }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] } };
     const int32_t status = rm_hepspectral_fox_wolfram(args, detail);
     return status;
 }
@@ -247,6 +250,7 @@ static int32_t rv_size_jet_image_filter(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = (size_t)c->sc[1];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -266,6 +270,7 @@ static int32_t rv_size_jet_image_filter_u(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = (size_t)c->sc[1];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -284,12 +289,17 @@ static int32_t rv_size_fox_wolfram_u(rv_ctx *c, Detail *detail)
     c->bn[0] = (size_t)c->sc[0];
     c->bn[1] = (size_t)c->sc[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
 static int32_t rv_call_fox_wolfram_u(rv_ctx *c, Detail *detail)
 {
-    FoxWolframU64 args = { { (const double (*)[3])c->sl[0], c->sn[0] / 3U }, { (const double (*)[3])c->sl[1], c->sn[1] / 3U }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const double (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    FoxWolframU64 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
     const int32_t status = rm_hepspectral_fox_wolfram_u(args, detail);
     return status;
 }
@@ -300,6 +310,7 @@ static int32_t rv_size_density_at(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -319,6 +330,7 @@ static int32_t rv_size_distribution_at(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -340,6 +352,7 @@ static int32_t rv_size_compound_poisson(rv_ctx *c, Detail *detail)
     c->bn[0] = (size_t)c->sc[1];
     c->bn[1] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -357,6 +370,7 @@ static int32_t rv_size_compound_poisson_panjer(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = (size_t)c->sc[1];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -376,6 +390,7 @@ static int32_t rv_size_compound_poisson_u(rv_ctx *c, Detail *detail)
     c->bn[1] = (size_t)c->sc[2];
     c->bn[2] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -395,6 +410,7 @@ static int32_t rv_size_optimal_filter(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = c->sn[0] * c->sn[0] + 2U * c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -414,6 +430,7 @@ static int32_t rv_size_apply_filter(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -433,6 +450,7 @@ static int32_t rv_size_apply_filter_u(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -456,6 +474,7 @@ static int32_t rv_size_smear(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -474,6 +493,7 @@ static int32_t rv_size_smear_kernel(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -493,6 +513,7 @@ static int32_t rv_size_smear_u(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -512,6 +533,7 @@ static int32_t rv_size_smear_kernel_u(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -528,6 +550,7 @@ static int32_t rv_size_transverse_momentum(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -548,6 +571,7 @@ static int32_t rv_size_beam_tune(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -567,6 +591,7 @@ static int32_t rv_size_beam_tune_u(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -588,6 +613,7 @@ static int32_t rv_size_wiener_deconvolve(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = 6U * c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -607,6 +633,7 @@ static int32_t rv_size_wiener_deconvolve_u(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = 6U * c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -624,12 +651,15 @@ static int32_t rv_size_fox_wolfram_f32(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = (size_t)c->sc[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
 static int32_t rv_call_fox_wolfram_f32(rv_ctx *c, Detail *detail)
 {
-    FoxWolfram32 args = { { (const float (*)[3])c->sl[0], c->sn[0] / 3U }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] } };
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    FoxWolfram32 args = { { triples0, c->sn[0] / 3U }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] } };
     const int32_t status = rm_hepspectral_fox_wolfram_f32(args, detail);
     return status;
 }
@@ -642,6 +672,7 @@ static int32_t rv_size_jet_image_filter_f32(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = (size_t)c->sc[1];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -661,6 +692,7 @@ static int32_t rv_size_jet_image_filter_u_f32(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = (size_t)c->sc[1];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -679,12 +711,17 @@ static int32_t rv_size_fox_wolfram_u_f32(rv_ctx *c, Detail *detail)
     c->bn[0] = (size_t)c->sc[0];
     c->bn[1] = (size_t)c->sc[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
 static int32_t rv_call_fox_wolfram_u_f32(rv_ctx *c, Detail *detail)
 {
-    FoxWolframU32 args = { { (const float (*)[3])c->sl[0], c->sn[0] / 3U }, { (const float (*)[3])c->sl[1], c->sn[1] / 3U }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const float (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    FoxWolframU32 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
     const int32_t status = rm_hepspectral_fox_wolfram_u_f32(args, detail);
     return status;
 }
@@ -695,6 +732,7 @@ static int32_t rv_size_density_at_f32(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -714,6 +752,7 @@ static int32_t rv_size_distribution_at_f32(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -735,6 +774,7 @@ static int32_t rv_size_compound_poisson_f32(rv_ctx *c, Detail *detail)
     c->bn[0] = (size_t)c->sc[1];
     c->bn[1] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -752,6 +792,7 @@ static int32_t rv_size_compound_poisson_panjer_f32(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = (size_t)c->sc[1];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -771,6 +812,7 @@ static int32_t rv_size_compound_poisson_u_f32(rv_ctx *c, Detail *detail)
     c->bn[1] = (size_t)c->sc[2];
     c->bn[2] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -790,6 +832,7 @@ static int32_t rv_size_optimal_filter_f32(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = c->sn[0] * c->sn[0] + 2U * c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -809,6 +852,7 @@ static int32_t rv_size_apply_filter_f32(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -828,6 +872,7 @@ static int32_t rv_size_apply_filter_u_f32(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -851,6 +896,7 @@ static int32_t rv_size_smear_f32(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -869,6 +915,7 @@ static int32_t rv_size_smear_kernel_f32(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -888,6 +935,7 @@ static int32_t rv_size_smear_u_f32(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -907,6 +955,7 @@ static int32_t rv_size_smear_kernel_u_f32(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = tmp;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -923,6 +972,7 @@ static int32_t rv_size_transverse_momentum_f32(rv_ctx *c, Detail *detail)
     size_t tmp = 0;
     (void)detail;
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -943,6 +993,7 @@ static int32_t rv_size_beam_tune_f32(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -962,6 +1013,7 @@ static int32_t rv_size_beam_tune_u_f32(rv_ctx *c, Detail *detail)
     (void)detail;
     c->bn[0] = c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -983,6 +1035,7 @@ static int32_t rv_size_wiener_deconvolve_f32(rv_ctx *c, Detail *detail)
     c->bn[0] = c->sn[0];
     c->bn[1] = 6U * c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
@@ -1002,6 +1055,7 @@ static int32_t rv_size_wiener_deconvolve_u_f32(rv_ctx *c, Detail *detail)
     c->bn[1] = c->sn[0];
     c->bn[2] = 6U * c->sn[0];
     (void)tmp;
+    (void)c;
     return status;
 }
 
