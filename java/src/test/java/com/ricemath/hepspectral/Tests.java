@@ -105,6 +105,14 @@ public final class Tests {
      * @throws Exception when a test fails
      */
     public static void main(String[] args) throws Exception {
+        test("missing platform error names platform and property", () -> {
+            String p = Engine.platform("Plan 9", "sparc");
+            String m = Engine.missingMessage(p, "x.so");
+            check(m.contains("plan_9-sparc") && m.contains("ricemath.hep-spectral.lib"), m);
+            check(Engine.platform("Linux", "amd64").equals("linux-x86_64"), "linux");
+            check(Engine.platform("Mac OS X", "aarch64").equals("macos-aarch64"), "macos");
+            check(Engine.platform("Windows 11", "amd64").equals("windows-x86_64"), "windows");
+        });
         test("fox_wolfram fixtures", () -> {
             for (Row r : rows("fox_wolfram")) {
                 double[] want = list(r.value());
