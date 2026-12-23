@@ -5,7 +5,7 @@ use warnings;
 
 use Carp ();
 use Exporter 'import';
-use FFI::Platypus::Buffer qw(scalar_to_pointer);
+use FFI::Platypus::Buffer              qw(scalar_to_pointer);
 use Math::RiceMath::HepSpectral::Error ();
 use Math::RiceMath::HepSpectral::FFI   ();
 
@@ -16,24 +16,24 @@ our @EXPORT_OK = ();
 # Argument kinds: f float, n size_t, lang Langaus, lim limits, in array,
 # tri array of triples, out array that the call fills, cb callback.
 my @TABLE = (
-    [ 'langaus_pdf',                  'x:f parameters:lang',                                  'f' ],
-    [ 'langaus_cdf',                  'x:f parameters:lang',                                  'f' ],
-    [ 'langaus_pdf_u',                'x:f parameters:lang std_dev:lang',                     'pair' ],
-    [ 'langaus_cdf_u',                'x:f parameters:lang std_dev:lang',                     'pair' ],
-    [ 'langaus_mode',                 'parameters:lang',                                      'f' ],
-    [ 'fox_wolfram',                  'momenta:tri out:out',                                  'out' ],
-    [ 'density_at',                   'phi:cb x:f limits:lim',                                'inv' ],
-    [ 'distribution_at',              'phi:cb x:f limits:lim',                                'inv' ],
-    [ 'compound_poisson_scratch_len', 'n:n single_len:n',                                     'n' ],
-    [ 'compound_poisson',             'mean:f single:in out:out scratch:out',                 'out' ],
-    [ 'compound_poisson_panjer',      'mean:f single:in out:out',                             'out' ],
+    [ 'langaus_pdf',                  'x:f parameters:lang',                  'f' ],
+    [ 'langaus_cdf',                  'x:f parameters:lang',                  'f' ],
+    [ 'langaus_pdf_u',                'x:f parameters:lang std_dev:lang',     'pair' ],
+    [ 'langaus_cdf_u',                'x:f parameters:lang std_dev:lang',     'pair' ],
+    [ 'langaus_mode',                 'parameters:lang',                      'f' ],
+    [ 'fox_wolfram',                  'momenta:tri out:out',                  'out' ],
+    [ 'density_at',                   'phi:cb x:f limits:lim',                'inv' ],
+    [ 'distribution_at',              'phi:cb x:f limits:lim',                'inv' ],
+    [ 'compound_poisson_scratch_len', 'n:n single_len:n',                     'n' ],
+    [ 'compound_poisson',             'mean:f single:in out:out scratch:out', 'out' ],
+    [ 'compound_poisson_panjer',      'mean:f single:in out:out',             'out' ],
     [   'compound_poisson_u',
         'mean:f single:in std_mean:f std_single:in out:out out_std_dev:out scratch:out', 'out'
     ],
     [   'optimal_filter',
         'pulse:in slope:in covariance:in amplitude_weights:out time_weights:out work:out', 'pair'
     ],
-    [ 'apply_filter',   'samples:in amplitude_weights:in time_weights:in',          'pair' ],
+    [ 'apply_filter',   'samples:in amplitude_weights:in time_weights:in',            'pair' ],
     [ 'apply_filter_u', 'samples:in amplitude_weights:in time_weights:in std_dev:in', 'quad' ],
 );
 
@@ -41,7 +41,14 @@ my %PACK = ( double => [ 'd', 8 ], float => [ 'f', 4 ] );
 
 sub _call_context {
     my ($float) = @_;
-    return { float => $float, fmt => $PACK{$float}[0], fields => {}, keep => [], post => [], out => [] };
+    return {
+        float  => $float,
+        fmt    => $PACK{$float}[0],
+        fields => {},
+        keep   => [],
+        post   => [],
+        out    => []
+    };
 }
 
 sub _zero_buffer {
@@ -83,7 +90,7 @@ sub _put_in {
     my ( $ctx, $name, $value, $width ) = @_;
     _need( $name, $value, 'ARRAY' );
     my @flat = $width ? map { @{ _need( $name, $_, 'ARRAY' ) } } @{$value} : @{$value};
-    my $buf = pack( "$ctx->{fmt}*", @flat );
+    my $buf  = pack( "$ctx->{fmt}*", @flat );
     push @{ $ctx->{keep} }, \$buf;
     $ctx->{fields}{"${name}_data"} = _pointer_of( $ctx, \$buf );
     $ctx->{fields}{"${name}_len"}  = scalar @{$value};
@@ -99,7 +106,7 @@ sub _put_out {
     $ctx->{fields}{"${name}_data"}    = _pointer_of( $ctx, $data );
     $ctx->{fields}{"${name}_staging"} = _pointer_of( $ctx, $staging );
     $ctx->{fields}{"${name}_len"}     = $count;
-    push @{ $ctx->{out} }, $value;
+    push @{ $ctx->{out} },  $value;
     push @{ $ctx->{post} }, sub { @{$value} = unpack( "$ctx->{fmt}*", ${$data} ) };
     return;
 }
@@ -119,12 +126,13 @@ sub _put_callback {
             $ctx->{saved} = $@ if !$ok;
             $ok;
         };
-        return $pair->new( first => $nan, second => $nan ) if !$done || @pair != 2;
+        return $pair->new( first => $nan,     second => $nan ) if !$done || @pair != 2;
         return $pair->new( first => $pair[0], second => $pair[1] );
     };
-    my ( $closure, $address ) = Math::RiceMath::HepSpectral::FFI::closure_for( $ctx->{float}, $code );
+    my ( $closure, $address )
+        = Math::RiceMath::HepSpectral::FFI::closure_for( $ctx->{float}, $code );
     push @{ $ctx->{keep} }, $closure;
-    $ctx->{fields}{$name}    = $address;
+    $ctx->{fields}{$name} = $address;
     $ctx->{fields}{context} = 0;
     return;
 }
@@ -154,12 +162,12 @@ sub _result_buffer {
 
 sub _read_result {
     my ( $ctx, $kind, $buf ) = @_;
-    return $ctx->{out}[0] if $kind eq 'out';
+    return $ctx->{out}[0]         if $kind eq 'out';
     return unpack( 'J', ${$buf} ) if $kind eq 'n';
     my @v = unpack( "$ctx->{fmt}*", ${$buf} );
     return $v[0] if $kind eq 'f';
     return { first => $v[0], second => $v[1] } if $kind eq 'pair';
-    return { value => $v[0], error => $v[1] } if $kind eq 'inv';
+    return { value => $v[0], error  => $v[1] } if $kind eq 'inv';
     return {
         value   => { first => $v[0], second => $v[1] },
         std_dev => { first => $v[2], second => $v[3] },
@@ -188,7 +196,7 @@ sub _throw_status {
 }
 
 sub _invoke {
-    my ( $spec, $float, $args ) = @_;
+    my ( $spec, $float,   $args )        = @_;
     my ( $name, $argspec, $result_kind ) = @{$spec};
     my @arg_defs = map { [ split /:/xms ] } split q{ }, $argspec;
     Carp::croak( "$name needs " . scalar(@arg_defs) . ' arguments' ) if @{$args} != @arg_defs;
@@ -210,7 +218,7 @@ sub _invoke {
     my $detail = Math::RiceMath::HepSpectral::FFI::detail_class()->new;
     my $status = $fn->call( $class->new( %{ $ctx->{fields} } ), $detail );
 
-    die $ctx->{saved} if defined $ctx->{saved};    ## no critic (RequireCarping) -- rethrow unchanged
+    die $ctx->{saved}                 if defined $ctx->{saved};    ## no critic (RequireCarping) -- rethrow unchanged
     _throw_status( $status, $detail ) if $status != 0;
     $_->() for @{ $ctx->{post} };
     return _read_result( $ctx, $result_kind, $buf );
