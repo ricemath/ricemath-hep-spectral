@@ -167,7 +167,7 @@ is
       end if;
    end Check_Optimal;
 
-   procedure Optimal_Filter
+   procedure Optimal_Core
      (Pulse             : Kinds.Real_List;
       Slope             : Kinds.Real_List;
       Covariance        : Kinds.Real_List;
@@ -196,17 +196,6 @@ is
    begin
       Variance_A := 0.0;
       Variance_B := 0.0;
-      Check_Optimal
-        (Pulse,
-         Slope,
-         Covariance,
-         Amplitude_Weights,
-         Time_Weights,
-         Work,
-         Error);
-      if Error.Kind /= Ok then
-         return;
-      end if;
       Cholesky (Covariance, Work, N, Error);
       if Error.Kind /= Ok then
          return;
@@ -285,6 +274,42 @@ is
          Time_Weights (Time_Weights'First + K) :=
            Cross * U (U'First + K) - Variance_B * V (V'First + K);
       end loop;
+   end Optimal_Core;
+
+   procedure Optimal_Filter
+     (Pulse             : Kinds.Real_List;
+      Slope             : Kinds.Real_List;
+      Covariance        : Kinds.Real_List;
+      Amplitude_Weights : in out Kinds.Real_List;
+      Time_Weights      : in out Kinds.Real_List;
+      Work              : in out Kinds.Real_List;
+      Variance_A        : out Real;
+      Variance_B        : out Real;
+      Error             : out Error_Value) is
+   begin
+      Variance_A := 0.0;
+      Variance_B := 0.0;
+      Check_Optimal
+        (Pulse,
+         Slope,
+         Covariance,
+         Amplitude_Weights,
+         Time_Weights,
+         Work,
+         Error);
+      if Error.Kind /= Ok then
+         return;
+      end if;
+      Optimal_Core
+        (Pulse,
+         Slope,
+         Covariance,
+         Amplitude_Weights,
+         Time_Weights,
+         Work,
+         Variance_A,
+         Variance_B,
+         Error);
    end Optimal_Filter;
 
    procedure Check_Samples
