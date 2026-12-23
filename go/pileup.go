@@ -59,14 +59,14 @@ func pileupEmpty(name string) error { return &LengthError{Name: name, Expected: 
 
 // pileupCheck checks the mean, the probabilities and the length of out.
 func pileupCheck[T Float](mean T, single []T, outLen int) error {
-	if !(isFinite(mean) && mean >= 0) {
+	if !isFinite(mean) || mean < 0 {
 		return &InvalidInputError{Name: "mean", Reason: "must be finite and not negative"}
 	}
 	if len(single) == 0 {
 		return pileupEmpty("single")
 	}
 	for _, p := range single {
-		if !(isFinite(p) && p >= 0) {
+		if !isFinite(p) || p < 0 {
 			return &InvalidInputError{Name: "single", Reason: "must be finite and not negative"}
 		}
 	}

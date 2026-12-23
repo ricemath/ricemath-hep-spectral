@@ -319,8 +319,11 @@ func TestFoxWolframUBadStdDevIsNamed(t *testing.T) {
 	p := [][3]float64{{1, 2, 3}, {-3, 1, 0.5}}
 	h, v := make([]float64, 3), make([]float64, 3)
 	cases := [][][3]float64{
-		{{0.1, -0.1, 0.1}}, {{0.1, math.NaN(), 0.1}}, {{math.Inf(1), math.Inf(1), math.Inf(1)}},
-		{{0.1, 0.1, 0.1}, {0.1, 0.1, 0.1}, {0.1, 0.1, 0.1}}, nil,
+		{{0.1, -0.1, 0.1}},
+		{{0.1, math.NaN(), 0.1}},
+		{{math.Inf(1), math.Inf(1), math.Inf(1)}},
+		{{0.1, 0.1, 0.1}, {0.1, 0.1, 0.1}, {0.1, 0.1, 0.1}},
+		nil,
 	}
 	for i, std := range cases {
 		if err := FoxWolframU(p, std, h, v); pulseName(err) != "std_dev" {
@@ -343,8 +346,12 @@ func TestFoxWolframUBadStdDevIsNamed(t *testing.T) {
 
 func TestFoxWolframUAgreesWithAMonteCarloRun(t *testing.T) {
 	base := [][3]float64{
-		{-23.3125, 7.3125, 37.25}, {20.625, 34.3125, -31.625}, {12, -15.5, 8.25},
-		{-4, -30, -12.5}, {18.5, 3, 21}, {-9, 14, -27},
+		{-23.3125, 7.3125, 37.25},
+		{20.625, 34.3125, -31.625},
+		{12, -15.5, 8.25},
+		{-4, -30, -12.5},
+		{18.5, 3, 21},
+		{-9, 14, -27},
 	}
 	sigma := [3]float64{0.1, 0.2, 0.15}
 	h, analytic := make([]float64, 5), make([]float64, 5)

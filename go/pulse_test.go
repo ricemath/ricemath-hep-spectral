@@ -22,7 +22,7 @@ func pulseReplay[T Float](t *testing.T) {
 	rep := replayRows(t, "optimal_filter", scaledLimit[T](t, 512), func(r fixtureRow) ([]T, error) {
 		pulse, slope, cov := list[T](t, r.args[0]), list[T](t, r.args[1]), list[T](t, r.args[2])
 		n := len(pulse)
-		a, b := make([]T, n), make([]T, n)
+		a, b := make([]T, n), make([]T, n, 2*n)
 		va, vb, err := OptimalFilter(pulse, slope, cov, a, b, make([]T, n*n+2*n))
 		if err != nil {
 			return nil, err
@@ -202,7 +202,7 @@ func TestApplyFilterRealPulseShiftErrorIsSecondOrder(t *testing.T) {
 		for _, tm := range []float64{0.02, 0.01, 0.005} {
 			samples := make([]float64, n)
 			for i := range samples {
-				samples[i] = 3 * math.Exp(-math.Pow(x[i]-tm, 2)/2)
+				samples[i] = 3 * math.Exp(-(x[i]-tm)*(x[i]-tm)/2)
 			}
 			amp, got, err := ApplyFilter(samples, a, b)
 			if err != nil {
