@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+[ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -314,5 +315,26 @@ else
   echo "SKIPPED: octave or mkoctfile is not installed"
 fi
 echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
+
+# Ada steps. Every Ada tool is required: a missing tool fails the gate with its name.
+ADA_BUILD="$PWD/target/ada"
+require_tool() { command -v "$1" >/dev/null 2>&1 || { echo "STOP: $1 is not installed; the Ada steps cannot run" >&2; exit 1; }; }
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove gprls; do require_tool "$tool"; done
+if ! gprls -P ada/tests/ricemath_hep_spectral_tests.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" >/dev/null 2>&1; then
+  echo "STOP: AUnit is not installed; the Ada steps cannot run" >&2; exit 1
+fi
+step "Ada: build with warnings as errors (Float and Long_Float instances)"
+gprbuild -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
+step "Ada: gnatcheck"
+gnatcheck -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules"
+step "Ada: gnatprove level 2, silver, on the SPARK units"
+gnatprove -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" --level=2 --mode=silver --warnings=continue -j2
+step "Ada: AUnit tests, and Version equals Cargo.toml"
+gprbuild -q -P ada/tests/ricemath_hep_spectral_tests.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
+"$ADA_BUILD/tests/run_tests" | tee "$ADA_BUILD/tests/out.txt"
+! grep -qE 'FAIL|ERROR' "$ADA_BUILD/tests/out.txt"
+test "$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)" = "$(sed -n 's/^ *Version : constant String := "\([^"]*\)";/\1/p' ada/src/ricemath_hep_spectral.ads)"
 
 printf '\nGATE GREEN\n'
