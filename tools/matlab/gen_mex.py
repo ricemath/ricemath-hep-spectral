@@ -194,7 +194,6 @@ RULES = {
 }
 WORK_BUFFERS = ("scratch", "work")
 RESULT_KINDS = {"Pair": "p", "Quad": "q", "Inverted": "i"}
-RESULT_FIELDS = {"p": ["first", "second"], "q": ["value", "std_dev"], "i": ["value", "error"]}
 CALLBACKS = {"Phi": "phi", "Integrand": "real"}
 ARRAY_RE = re.compile(r"(\w+)\[(\d)\]")
 
@@ -204,53 +203,69 @@ def type_kind(ftype: str) -> str:
     return re.sub(r"\d+$", "", ftype.rstrip("* ").strip())
 
 
+def scalar_leaves(structs: dict, sname: str, prefix: str, path: tuple) -> list | None:
+    """Return the scalar arguments of a nested struct, or None if it holds anything else."""
+    leaves = []
+    for ftype, fname in structs[sname]:
+        if ftype in SCALARS:
+            leaves.append((SCALARS[ftype], prefix + fname, (*path, fname)))
+        elif ftype in structs:
+            sub = scalar_leaves(structs, ftype, prefix + fname + "_", (*path, fname))
+            if sub is None:
+                return None
+            leaves.extend(sub)
+        else:
+            return None
+    return leaves
+
+
+def layout_field(structs: dict, ftype: str, fname: str) -> tuple | None:
+    """Classify one field of an argument struct as (what, value); None if unsupported."""
+    kind = type_kind(ftype)
+    count = ARRAY_RE.fullmatch(fname)
+    plain = {"Input": "v", "Triples": "t"}
+    if fname == "result":
+        res = RESULT_KINDS.get(kind, "d" if kind in ("double", "float") else "")
+        return ("result", res) if res else None
+    if kind in plain:
+        return ("args", [(plain[kind], fname, (fname,))])
+    if kind in CALLBACKS:
+        return ("callback", CALLBACKS[kind])
+    if kind == "Output":
+        return ("buf", fname)
+    if ftype == "void *":
+        return ("skip", None)
+    if count and ftype == "size_t":
+        name = count.group(1)
+        return ("args", [("s", f"{name}_{i + 1}", (name, i)) for i in range(int(count.group(2)))])
+    if ftype in SCALARS:
+        return ("args", [(SCALARS[ftype], fname, (fname,))])
+    if ftype in structs:
+        prefix = "" if fname == "parameters" else fname + "_"
+        leaves = scalar_leaves(structs, ftype, prefix, (fname,))
+        return None if leaves is None else ("args", leaves)
+    return None
+
+
 def vector_layout(structs: dict, short: str, text: str) -> dict | None:
     """Describe a function with slice, buffer or callback arguments; None if unsupported."""
     base = short.removesuffix("_f32")
     stype = dict(FUNC_RE.findall(text))["rm_hepspectral_" + short]
     args, bufs, res_kind, callback = [], [], "", ""
-
-    def scalars(sname: str, prefix: str, path: tuple) -> bool:
-        for ftype, fname in structs[sname]:
-            count = ARRAY_RE.fullmatch(fname)
-            if ftype in SCALARS:
-                args.append((SCALARS[ftype], prefix + fname, (*path, fname)))
-            elif ftype == "size_t" or ftype not in structs or count:
-                return False
-            elif not scalars(ftype, prefix + fname + "_", (*path, fname)):
-                return False
-        return True
-
     for ftype, fname in structs[stype]:
-        kind = type_kind(ftype)
-        count = ARRAY_RE.fullmatch(fname)
-        if fname == "result":
-            if kind in RESULT_KINDS:
-                res_kind = RESULT_KINDS[kind]
-            elif kind in ("double", "float"):
-                res_kind = "d"
-            else:
-                return None
-        elif kind == "Input":
-            args.append(("v", fname, (fname,)))
-        elif kind == "Triples":
-            args.append(("t", fname, (fname,)))
-        elif kind == "Output":
-            bufs.append(fname)
-        elif kind in CALLBACKS:
-            callback = CALLBACKS[kind]
-            args.append(("f", "f", (fname,)))
-        elif ftype == "void *":
-            continue
-        elif count and ftype == "size_t":
-            args.extend(("s", f"{count.group(1)}_{i + 1}", (count.group(1), i)) for i in range(int(count.group(2))))
-        elif ftype in SCALARS:
-            args.append((SCALARS[ftype], fname, (fname,)))
-        elif ftype in structs:
-            if not scalars(ftype, "" if fname == "parameters" else fname + "_", (fname,)):
-                return None
-        else:
+        got = layout_field(structs, ftype, fname)
+        if got is None:
             return None
+        what, value = got
+        if what == "args":
+            args.extend(value)
+        elif what == "buf":
+            bufs.append(value)
+        elif what == "result":
+            res_kind = value
+        elif what == "callback":
+            callback = value
+            args.append(("f", "f", (fname,)))
     rules = RULES.get(base, {})
     args.extend(("s", extra, (extra,)) for extra in rules.get("extra", []))
     return {
@@ -282,10 +297,46 @@ def sub_names(template: str, f: dict) -> str:
     return re.sub(r"@(\w+)@", lambda m: names[m.group(1)], template)
 
 
-def vector_initializer(structs: dict, f: dict) -> str:
-    """Build the C braced initializer of an argument struct with slices and buffers."""
+def init_item(f: dict, tables: tuple, ftype: str, fname: str, path: tuple) -> str | None:
+    """Return the C initializer of one field; None for a nested struct."""
     ctype = "float" if f["single"] else "double"
     bits = "32" if f["single"] else "64"
+    scalar_at, slice_at, buf_at = tables
+    kind = type_kind(ftype)
+    count = ARRAY_RE.fullmatch(fname)
+
+    def scalar(where: tuple) -> str:
+        i, how = scalar_at[where]
+        if how == "s":
+            return f"(size_t)c->sc[{i}]"
+        return f"({ctype})c->sc[{i}]" if f["single"] else f"c->sc[{i}]"
+
+    if fname == "result":
+        return "&result"
+    if count:
+        parts = [scalar((*path, count.group(1), i)) for i in range(int(count.group(2)))]
+        return "{ " + ", ".join(parts) + " }"
+    fixed = {
+        "Input": lambda: (
+            f"{{ (const {ctype} *)c->sl[{slice_at.get(fname)}], c->sn[{slice_at.get(fname)}] }}"
+        ),
+        "Triples": lambda: f"{{ triples{slice_at.get(fname)}, c->sn[{slice_at.get(fname)}] / 3U }}",
+        "Output": lambda: (
+            f"{{ ({ctype} *)c->buf[{buf_at.get(fname)}], "
+            f"({ctype} *)c->stage[{buf_at.get(fname)}], c->bn[{buf_at.get(fname)}] }}"
+        ),
+        "Phi": lambda: f"rm_cb_phi{bits}",
+        "Integrand": lambda: f"rm_cb_real{bits}",
+    }
+    if kind in fixed:
+        return fixed[kind]()
+    if ftype == "void *":
+        return "c->cb"
+    return scalar((*path, fname)) if ftype in SCALARS else None
+
+
+def vector_initializer(structs: dict, f: dict) -> str:
+    """Build the C braced initializer of an argument struct with slices and buffers."""
     scalar_at, slice_at = {}, {}
     isc = isl = 0
     for kind, name, path in f["args"]:
@@ -295,43 +346,13 @@ def vector_initializer(structs: dict, f: dict) -> str:
         elif kind in "vt":
             slice_at[name] = isl
             isl += 1
-    buf_at = {name: i for i, name in enumerate(f["bufs"])}
-
-    def scalar(path: tuple) -> str:
-        i, kind = scalar_at[path]
-        if kind == "s":
-            return f"(size_t)c->sc[{i}]"
-        return f"({ctype})c->sc[{i}]" if f["single"] else f"c->sc[{i}]"
+    tables = (scalar_at, slice_at, {name: i for i, name in enumerate(f["bufs"])})
 
     def build(sname: str, path: tuple) -> str:
         items = []
         for ftype, fname in structs[sname]:
-            kind = type_kind(ftype)
-            count = ARRAY_RE.fullmatch(fname)
-            if fname == "result":
-                items.append("&result")
-            elif count:
-                parts = [scalar((*path, count.group(1), i)) for i in range(int(count.group(2)))]
-                items.append("{ " + ", ".join(parts) + " }")
-            elif kind == "Input":
-                i = slice_at[fname]
-                items.append(f"{{ (const {ctype} *)c->sl[{i}], c->sn[{i}] }}")
-            elif kind == "Triples":
-                i = slice_at[fname]
-                items.append(f"{{ triples{i}, c->sn[{i}] / 3U }}")
-            elif kind == "Output":
-                i = buf_at[fname]
-                items.append(f"{{ ({ctype} *)c->buf[{i}], ({ctype} *)c->stage[{i}], c->bn[{i}] }}")
-            elif kind == "Phi":
-                items.append(f"rm_cb_phi{bits}")
-            elif kind == "Integrand":
-                items.append(f"rm_cb_real{bits}")
-            elif ftype == "void *":
-                items.append("c->cb")
-            elif ftype in SCALARS:
-                items.append(scalar((*path, fname)))
-            else:
-                items.append(build(ftype, (*path, fname)))
+            item = init_item(f, tables, ftype, fname, path)
+            items.append(build(ftype, (*path, fname)) if item is None else item)
         return "{ " + ", ".join(items) + " }"
 
     return build(f["stype"], ())
@@ -436,7 +457,7 @@ def vector_table_text(structs: dict, vectors: list) -> list[str]:
         rets = "".join("1" if b in v["rets"] else "0" for b in v["bufs"])
         out.append(
             f'    {{ "{v["name"]}", {int(v["single"])}, "{args}", "{rets}", '
-            f"'{v['res_kind'] or '0'}', '{v['callback'] and v['callback'][0] or '0'}', "
+            f"'{v['res_kind'] or '0'}', '{(v['callback'] or '0')[0]}', "
             f"{len(v['bufs'])}, rv_size_{v['name']}, rv_call_{v['name']} }},"
         )
     return [*out, "};", f"#define RV_TABLE_LEN {len(vectors)}", ""]
