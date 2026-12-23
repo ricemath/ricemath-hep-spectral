@@ -135,9 +135,6 @@ final class Engine {
             return add('p', s);
         }
 
-        Req align8() {
-            return add('a', null);
-        }
 
         Req vec(double[] v) {
             MemorySegment s = arena.allocate((long) Math.max(v.length, 1) * es(), 8);
@@ -177,7 +174,7 @@ final class Engine {
         }
 
         Req limits(HepSpectral.Limits l) {
-            return align8().e(l.tolerance()).e(l.tMax()).z(count("limits", l.maxPanels()));
+            return add('l', new double[] {l.tolerance(), l.tMax(), count("limits", l.maxPanels())});
         }
 
         Out out(long n) {
@@ -208,8 +205,17 @@ final class Engine {
             return f32 ? s.getAtIndex(ValueLayout.JAVA_FLOAT, index) : s.getAtIndex(ValueLayout.JAVA_DOUBLE, index);
         }
 
-        private long sizeOf(char type) {
+        private long alignOf(char type) {
             return type == 'e' ? es() : 8;
+        }
+
+        private long sizeOf(char type) {
+            return type == 'l' ? (f32 ? 16 : 24) : alignOf(type);
+        }
+
+        private MemoryLayout limitsLayout() {
+            MemoryLayout e = f32 ? ValueLayout.JAVA_FLOAT : ValueLayout.JAVA_DOUBLE;
+            return MemoryLayout.structLayout(e, e, ValueLayout.JAVA_LONG);
         }
 
         MemoryLayout layout() {
@@ -218,23 +224,20 @@ final class Engine {
             long maxAlign = 1;
             for (Object[] item : items) {
                 char type = (Character) item[0];
-                long size = sizeOf(type);
-                long pad = (size - offset % size) % size;
+                long align = alignOf(type);
+                long pad = (align - offset % align) % align;
                 if (pad > 0) {
                     parts.add(MemoryLayout.paddingLayout(pad));
                     offset += pad;
                 }
-                if (type == 'a') {
-                    maxAlign = 8;
-                    continue;
-                }
-                maxAlign = Math.max(maxAlign, size);
+                maxAlign = Math.max(maxAlign, align);
                 parts.add(switch (type) {
                     case 'e' -> f32 ? ValueLayout.JAVA_FLOAT : ValueLayout.JAVA_DOUBLE;
                     case 'z' -> ValueLayout.JAVA_LONG;
+                    case 'l' -> limitsLayout();
                     default -> ValueLayout.ADDRESS;
                 });
-                offset += size;
+                offset += sizeOf(type);
             }
             long tail = (maxAlign - offset % maxAlign) % maxAlign;
             if (tail > 0) {
@@ -248,8 +251,8 @@ final class Engine {
             long offset = 0;
             for (Object[] item : items) {
                 char type = (Character) item[0];
-                long size = sizeOf(type);
-                offset += (size - offset % size) % size;
+                long align = alignOf(type);
+                offset += (align - offset % align) % align;
                 switch (type) {
                     case 'e' -> {
                         if (f32) {
@@ -259,12 +262,21 @@ final class Engine {
                         }
                     }
                     case 'z' -> s.set(ValueLayout.JAVA_LONG, offset, (Long) item[1]);
-                    case 'p' -> s.set(ValueLayout.ADDRESS, offset, (MemorySegment) item[1]);
-                    default -> {
-                        continue;
+                    case 'l' -> {
+                        double[] v = (double[]) item[1];
+                        long step = f32 ? 4 : 8;
+                        if (f32) {
+                            s.set(ValueLayout.JAVA_FLOAT, offset, (float) v[0]);
+                            s.set(ValueLayout.JAVA_FLOAT, offset + step, (float) v[1]);
+                        } else {
+                            s.set(ValueLayout.JAVA_DOUBLE, offset, v[0]);
+                            s.set(ValueLayout.JAVA_DOUBLE, offset + step, v[1]);
+                        }
+                        s.set(ValueLayout.JAVA_LONG, offset + 2 * step, (long) v[2]);
                     }
+                    default -> s.set(ValueLayout.ADDRESS, offset, (MemorySegment) item[1]);
                 }
-                offset += size;
+                offset += sizeOf(type);
             }
             return s;
         }

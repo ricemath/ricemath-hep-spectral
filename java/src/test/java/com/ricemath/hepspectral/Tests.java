@@ -207,7 +207,7 @@ public final class Tests {
             double pdf = HepSpectral.langausPdf(1.0, new double[] {0, 1, 0.5});
             float pdf32 = HepSpectral.langausPdf(1.0f, new float[] {0, 1, 0.5f});
             check(Math.abs(pdf - pdf32) < 1e-5, "langaus f32");
-            HepSpectral.Inverted i32 = HepSpectral.densityAt(t -> new HepSpectral.ComplexF((float) Math.exp(-t), 0),
+            HepSpectral.InvertedF i32 =HepSpectral.densityAt(t -> new HepSpectral.ComplexF((float) Math.exp(-t), 0),
                     0.0f, new HepSpectral.LimitsF(1e-4f, 1e4f, 20000));
             check(Math.abs(i32.value() - 1 / Math.PI) < 1e-3, "density f32 " + i32.value());
             HepSpectral.UncertainF u = HepSpectral.smearU(f, new float[] {0.01f}, 1.0f, 0.7f);
