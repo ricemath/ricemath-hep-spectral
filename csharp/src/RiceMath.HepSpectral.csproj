@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>RiceMath.HepSpectral</RootNamespace>
+    <AssemblyName>RiceMath.HepSpectral</AssemblyName>
+    <PackageId>RiceMath.HepSpectral</PackageId>
+    <Description>Detector smearing, energy loss, pileup and pulse filters from particle-physics measurements.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RiceMath.HepSpectral.Tests" />
+  </ItemGroup>
+</Project>

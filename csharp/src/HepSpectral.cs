@@ -66,4 +66,48 @@ public static unsafe partial class HepSpectral
     }
 
     private static nuint Dim(string name, int v) => (nuint)Count(name, v);
+
+    private static (nuint, nuint) ShapeOf(string name, (int Rows, int Columns) s) => (Dim(name, s.Rows), Dim(name, s.Columns));
+
+    /// <summary>The scratch length that <c>SmearKernel</c> needs (the same for double and float).</summary>
+    public static long SmearKernelScratchLen(int n, int kernelLen)
+    {
+        nuint r = 0;
+        Detail d = default;
+        var args = new SmearKernelScratchLen64 { N = Dim("n", n), KernelLen = Dim("kernel_len", kernelLen), Result = &r };
+        Check(Native.SmearKernelScratchLen(args, &d), &d);
+        return (long)r;
+    }
+
+    /// <summary>The scratch length that <c>CompoundPoisson</c> needs (the same for double and float).</summary>
+    public static long CompoundPoissonScratchLen(int n, int singleLen)
+    {
+        nuint r = 0;
+        Detail d = default;
+        var args = new CompoundPoissonScratchLen64 { N = Dim("n", n), SingleLen = Dim("single_len", singleLen), Result = &r };
+        Check(Native.CompoundPoissonScratchLen(args, &d), &d);
+        return (long)r;
+    }
+
+    private static (nuint, nuint) ShapeOf(string name, (int Rows, int Columns) s) => (Dim(name, s.Rows), Dim(name, s.Columns));
+
+    /// <summary>The scratch length that <c>SmearKernel</c> needs (the same for double and float).</summary>
+    public static long SmearKernelScratchLen(int n, int kernelLen)
+    {
+        nuint r = 0;
+        Detail d = default;
+        var args = new SmearKernelScratchLen64 { N = Dim("n", n), KernelLen = Dim("kernel_len", kernelLen), Result = &r };
+        Check(Native.SmearKernelScratchLen(args, &d), &d);
+        return (long)r;
+    }
+
+    /// <summary>The scratch length that <c>CompoundPoisson</c> needs (the same for double and float).</summary>
+    public static long CompoundPoissonScratchLen(int n, int singleLen)
+    {
+        nuint r = 0;
+        Detail d = default;
+        var args = new CompoundPoissonScratchLen64 { N = Dim("n", n), SingleLen = Dim("single_len", singleLen), Result = &r };
+        Check(Native.CompoundPoissonScratchLen(args, &d), &d);
+        return (long)r;
+    }
 }
