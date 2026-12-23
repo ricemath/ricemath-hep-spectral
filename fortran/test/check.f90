@@ -187,7 +187,7 @@ contains
 
   subroutine test_fixtures()
     character(len=:), allocatable :: path
-    character(len=200000) :: line
+    character(len=200000), save :: line
     character(len=1024) :: env
     integer :: u, ios, np, rows, n
     type(str), allocatable :: f(:)
@@ -227,7 +227,7 @@ contains
     p = [0.0_dp, 1.0_dp, 0.5_dp]
     s3 = 0.01_dp
     do i = 1, 32
-      turns(i) = [1.0_dp, 0.0_dp, -1.0_dp, 0.0_dp](mod(i - 1, 4) + 1)
+      turns(i) = real(nint(cos(0.5_dp * acos(-1.0_dp) * real(i - 1, dp))), dp)
     end do
 
     call hs_smear_scratch_len(4, 1.0_dp, 0.5_dp, sl, err)
@@ -314,7 +314,7 @@ contains
 
 end module check_support
 
-program check
+program run_checks
   use check_support
   implicit none
   call test_fixtures()
@@ -322,4 +322,4 @@ program check
   call test_errors()
   print '(a,i0,a,i0,a)', 'hepspectral fortran: ', checks - failures, ' of ', checks, ' checks passed'
   if (failures /= 0) error stop 1
-end program check
+end program run_checks

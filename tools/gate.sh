@@ -72,6 +72,14 @@ else
   echo "SKIPPED: R with testthat is not installed"
 fi
 
+step "Fortran binding: fpm build, tests replay the fixtures"
+if have gfortran && have fpm; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  (cd fortran && HEP_SPECTRAL_FIXTURES="$OLDPWD/tests/fixtures/values.tsv" fpm test --link-flag "-L$OLDPWD/target/release")
+else
+  echo "SKIPPED: gfortran and fpm are not both installed"
+fi
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
