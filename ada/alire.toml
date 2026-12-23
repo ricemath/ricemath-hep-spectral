@@ -1,0 +1,5 @@
+name = "ricemath_hep_spectral"
+description = "Spectral and detector-response functions for high energy physics"
+version = "0.0.0"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_hep_spectral.gpr"]
