@@ -1,0 +1,5 @@
+HEPSPECTRAL-MATLAB-3: replayed 78 lines, Octave step 48 s, gate green
+
+Split the call helper to meet the miss_hit metric limit and wrap long lines.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
