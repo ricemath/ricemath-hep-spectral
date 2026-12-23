@@ -1,0 +1,182 @@
+name: Maven
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-hep-spectral-capi
+  LIB_CAPI_FILE: ricemath_hep_spectral_capi
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            shared: so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            shared: so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            shared: dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            shared: dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            shared: dll
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            platform: windows-aarch64
+            shared: dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Build the C library
+        run: |
+          cargo fetch --locked --target "$TARGET"
+          cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library for the jar
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=""; else prefix="lib"; fi
+          mkdir -p "java/native-libs/${{ matrix.platform }}"
+          cp "target/$TARGET/release/${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}" "java/native-libs/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: java/native-libs/
+          if-no-files-found: error
+
+  jar:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/native-libs
+      - name: Check the version and build the jar
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          pom=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -1)
+          test "$version" = "$pom"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then test "${GITHUB_REF_NAME#v}" = "$version"; fi
+          for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+            test "$(ls java/native-libs/$p | wc -l)" -eq 1
+          done
+          mvn -B -f java/pom.xml -DskipTests package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maven-jar
+          path: java/target/*.jar
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-2025
+          - os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maven-jar
+          path: jarout
+      - name: Replay the fixtures from the jar with no library property
+        run: |
+          jar=$(ls jarout/ricemath-hep-spectral-*[0-9].jar | head -1)
+          mkdir -p testclasses
+          javac -cp "$jar" -d testclasses $(find java/src/test -name '*.java')
+          sep=:; if [[ "$RUNNER_OS" == Windows ]]; then sep=';'; fi
+          java --enable-native-access=ALL-UNNAMED -cp "testclasses${sep}${jar}" com.ricemath.hepspectral.Tests
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    permissions:
+      contents: read
+    env:
+      MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stop when the secrets are not set
+        run: |
+          for name in MAVEN_USERNAME MAVEN_PASSWORD GPG_PRIVATE_KEY GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret for $name is not set in the environment maven-central. Nothing is published."
+              exit 1
+            fi
+          done
+      - name: Stop when the version is already on Maven Central
+        id: exists
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          url="https://repo1.maven.org/maven2/com/ricemath/ricemath-hep-spectral/$version/ricemath-hep-spectral-$version.pom"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+          if [ "$code" = 200 ]; then
+            echo "Version $version is already on Maven Central. Nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.exists.outputs.skip != 'true'
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/native-libs
+      - name: Sign and deploy
+        if: steps.exists.outputs.skip != 'true'
+        run: |
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          mvn -B -f java/pom.xml -DskipTests -Dgpg.passphrase="$GPG_PASSPHRASE" \
+            org.apache.maven.plugins:maven-gpg-plugin:3.2.7:sign \
+            deploy
