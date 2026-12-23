@@ -1,4 +1,4 @@
-//! Repository workflow contracts. These checks need neither Python nor git.
+//! Repository workflow contracts. The ignore check skips if git is absent.
 
 use std::{fs, path::Path};
 
@@ -76,4 +76,26 @@ fn all_workflow_calls_are_pinned_and_runners_are_current() {
             assert!(pin.bytes().all(|byte| byte.is_ascii_hexdigit()));
         }
     }
+}
+
+#[test]
+fn generated_python_build_output_is_ignored() {
+    // Given generated Python files, when git checks them, then checkout rules ignore them.
+    let output = match std::process::Command::new("git")
+        .args(["check-ignore", "--no-index", "python/build/generated.whl"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+    {
+        Ok(output) => output,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("SKIPPED: git is not installed; cannot check generated file rules");
+            return;
+        }
+        Err(error) => panic!("cannot run git: {error}"),
+    };
+    assert!(
+        output.status.success(),
+        "generated Python output must be ignored"
+    );
+    assert_eq!(output.stdout, b"python/build/generated.whl\n");
 }
