@@ -1,6 +1,6 @@
 function test_errors()
     % TEST_ERRORS Octave tests of the two error forms: throw, or [result, err].
-    %   Run with test('matlab/tests/test_errors.m'). The values/ fixtures hold no
+    %   Run with test('matlab/tests/test_errors.m'). The fixtures hold no
     %   error row, so each kind below comes from a call that the C library refuses.
     %
     %   Copyright (c) 2026 Kevin J. Rice
@@ -60,7 +60,8 @@ end
 %! [r, a, t, err] = ricemath.hepspectral.optimal_filter([1 2], [1 2 3], [1 0 0 1]);
 %! assert([r, a, t], [[], [], []]);
 %! assert(err.kind_name, 'length');
-%! [r, a, t, err] = ricemath.hepspectral.optimal_filter([0.1 0.5 1], [0.2 0.6 0], [1 0 0 0 2 0 0 0 1]);
+%! cov = [1 0 0 0 2 0 0 0 1];
+%! [r, a, t, err] = ricemath.hepspectral.optimal_filter([0.1 0.5 1], [0.2 0.6 0], cov);
 %! assert(err, []);
 %! assert(isstruct(r));
 

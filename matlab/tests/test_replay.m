@@ -11,7 +11,8 @@ end
 %!function path = results_path()
 %!  path = getenv('RICEMATH_HEP_SPECTRAL_RESULTS');
 %!  if isempty(path)
-%!    error('replay:unset', 'RICEMATH_HEP_SPECTRAL_RESULTS is not set: it names the fixture results file');
+%!    error('replay:unset', ...
+%!          'RICEMATH_HEP_SPECTRAL_RESULTS is not set: it names the fixture results file');
 %!  end
 %!endfunction
 
@@ -204,7 +205,8 @@ end
 %!  elseif ~strcmp(detail, f{8})
 %!    res.diffs{end + 1} = sprintf('%s: detail %s, want %s', where, detail, f{8});
 %!  elseif status == 0 && ~isequal(bits, want)
-%!    res.diffs{end + 1} = sprintf('%s: result bits differ: %s, want %s', where, strjoin(bits, ','), f{6});
+%!    got_text = strjoin(bits, ',');
+%!    res.diffs{end + 1} = sprintf('%s: result bits differ: %s, want %s', where, got_text, f{6});
 %!  end
 %!endfunction
 

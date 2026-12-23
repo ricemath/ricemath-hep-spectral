@@ -87,7 +87,8 @@ function n = value_count(name)
     here = fileparts(mfilename('fullpath'));
     file = fullfile(here, '..', 'generated', '+ricemath', '+hepspectral', [name '.m']);
     if exist(file, 'file') == 2
-        tok = regexp(fileread(file), '%\s+\[?([^=\]]*?)\]?\s*=\s*ricemath\.hepspectral\.', 'tokens', 'once');
+        pattern = '%\s+\[?([^=\]]*?)\]?\s*=\s*ricemath\.hepspectral\.';
+        tok = regexp(fileread(file), pattern, 'tokens', 'once');
         if ~isempty(tok)
             n = max(numel(strfind(tok{1}, ',')) + 1, 1);
         end
