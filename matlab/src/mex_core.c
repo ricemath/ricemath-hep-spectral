@@ -113,9 +113,15 @@ static void rm_run(const rm_entry *entry, const mxArray *const *args, int nlhs, 
     mxArray *outs[RM_MAX_OUT] = {NULL, NULL};
     if (nlhs > 1) {
         rm_fail("invalid", "at most one output is available");
+        return;
+    }
+    const size_t nout = (size_t)entry->nout;
+    if (nout > (size_t)RM_MAX_OUT || (size_t)entry->nin > (size_t)RM_MAX_ARGS) {
+        rm_fail("internal", "the gateway table is inconsistent");
+        return;
     }
     rm_check_counts(entry, args);
-    for (size_t j = 0; j < (size_t)entry->nout; j++) {
+    for (size_t j = 0; j < nout; j++) {
         outs[j] = rm_make_output(entry, shape);
     }
     for (size_t i = 0; i < n; i++) {
@@ -130,7 +136,7 @@ static void rm_run(const rm_entry *entry, const mxArray *const *args, int nlhs, 
         if (status != RM_HEPSPECTRAL_OK) {
             rm_status_error(status, &detail);
         }
-        for (size_t j = 0; j < (size_t)entry->nout; j++) {
+        for (size_t j = 0; j < nout; j++) {
             rm_store(entry, outs[j], i, out[j]);
         }
     }
@@ -157,6 +163,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     char name[96];
     if (nrhs < 1 || !mxIsChar(prhs[0]) || mxGetString(prhs[0], name, sizeof name) != 0) {
         rm_fail("invalid", "the first argument must be a function name");
+        return;
     }
     if (strcmp(name, "version") == 0) {
         plhs[0] = mxCreateString(RM_VERSION);
@@ -166,9 +173,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         const rm_entry *entry = rm_find(name);
         if (entry == NULL) {
             rm_fail("invalid", "unknown function name");
+            return;
         }
         if (nrhs - 1 != entry->nin) {
             rm_fail("invalid", "wrong number of arguments");
+            return;
         }
         rm_run(entry, &prhs[1], nlhs, plhs);
     }
