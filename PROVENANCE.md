@@ -20,3 +20,4 @@ ROOT and RooFit (LGPL), FFTW and `mcfit` (GPL), and the CERNLIB programs: do not
 | mpmath | BSD-3-Clause | called by the fixture generator |
 | numpy | BSD-3-Clause | called by the fixture generator |
 | https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-23 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/LICENSE-MIT | 2026-12-23 | 0bd5d5f2e4e53871dd4be9c73492530b5d39f1ab32877d38420b9bef0d645527 | docs/sources/ci-template/LICENSE-MIT |
