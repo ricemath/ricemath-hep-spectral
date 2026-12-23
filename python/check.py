@@ -34,12 +34,12 @@ def main() -> None:
                 "-j",
                 "2",
                 "--manifest-path",
-                str(HERE / "tests/Cargo.toml"),
-                "--target-dir",
+                str(ROOT / "Cargo.toml"),
+                "--example", "python-reference", "--locked", "--target-dir",
                 str(target),
             ]
         )
-        reference = target / "release/reference"
+        reference = target / "release/examples/python-reference"
         read_fd, write_fd = os.pipe()
         pid = os.posix_spawn(
             str(reference),
