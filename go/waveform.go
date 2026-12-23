@@ -21,8 +21,8 @@ func waveformTransform[T Float](re, im, tr, ti []T, inverse bool) {
 	if inverse {
 		scale := fromF64[T](float64(n))
 		for i := range re {
-			re[i] = re[i] / scale
-			im[i] = im[i] / scale
+			re[i] /= scale
+			im[i] /= scale
 		}
 	}
 }
@@ -41,8 +41,8 @@ func waveformRadix[T Float](re, im []T, sign float64) {
 				i := T(T(re[y]*s) + T(im[y]*c))
 				re[y] = re[x] - r
 				im[y] = im[x] - i
-				re[x] = re[x] + r
-				im[x] = im[x] + i
+				re[x] += r
+				im[x] += i
 			}
 		}
 	}
@@ -123,7 +123,7 @@ func waveformGain[T Float](kr, ki, noise, signal []T) error {
 		if d <= 0 {
 			return filterBad("response", "filter denominator must be positive")
 		}
-		kr[i] = kr[i] / d
+		kr[i] /= d
 		ki[i] = -ki[i] / d
 	}
 	return nil

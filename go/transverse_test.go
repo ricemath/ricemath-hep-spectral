@@ -55,7 +55,7 @@ func TestTransverseOtherScalesAndTermCounts(t *testing.T) {
 }
 
 func TestTransverseInvalidArgumentsAndExtremesDoNotPanic(t *testing.T) {
-	one := func(b float64) float64 { return 1 }
+	one := func(float64) float64 { return 1 }
 	cases := []struct {
 		q, step float64
 		terms   int

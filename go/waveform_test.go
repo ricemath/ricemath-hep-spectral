@@ -151,7 +151,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"wiener_deconvolve_u": WienerDeconvolveU[float64], "transverse_momentum": TransverseMomentum[float64],
 		"beam_tune": BeamTune[float64], "beam_tune_u": BeamTuneU[float64],
 	}
-	var want, got []string
+	want, got := make([]string, 0, len(names)), make([]string, 0, len(ports))
 	for n := range names {
 		want = append(want, n)
 	}

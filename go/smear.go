@@ -43,8 +43,8 @@ func smearStage[T Float](re, im []T, length int, sign float64) {
 				ti := T(T(re[y]*s) + T(im[y]*c))
 				re[y] = re[x] - tr
 				im[y] = im[x] - ti
-				re[x] = re[x] + tr
-				im[x] = im[x] + ti
+				re[x] += tr
+				im[x] += ti
 			}
 		}
 		first += count
@@ -96,10 +96,10 @@ func smearPadded(need float64) (int, error) {
 // smearGaussLen is the padded length for a Gauss kernel: room for 8 sigma on
 // each side.
 func smearGaussLen[T Float](n int, step, resolution T) (int, error) {
-	if !(isFinite(step) && step > 0) {
+	if !isFinite(step) || step <= 0 {
 		return 0, smearBad("step", "must be finite and positive")
 	}
-	if !(isFinite(resolution) && resolution >= 0) {
+	if !isFinite(resolution) || resolution < 0 {
 		return 0, smearBad("resolution", "must be finite and not negative")
 	}
 	pad := 16.0 * float64(resolution) / float64(step)

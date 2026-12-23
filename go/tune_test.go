@@ -2,7 +2,6 @@ package hepspectral
 
 import (
 	"math"
-	"math/rand"
 	"strconv"
 	"testing"
 )
@@ -97,13 +96,13 @@ func TestBeamTuneUncertaintyMatchesMonteCarloAndValueBits(t *testing.T) {
 	if err != nil || val != plain || u <= 0 {
 		t.Fatalf("%g %g %g %v", val, plain, u, err)
 	}
-	rng := rand.New(rand.NewSource(7))
+	seed := uint64(7)
 	var s, s2 float64
 	const runs = 400
 	for r := 0; r < runs; r++ {
 		y := make([]float64, n)
 		for i := range y {
-			y[i] = x[i] + sd*rng.NormFloat64()
+			y[i] = x[i] + sd*gaussian(&seed)
 		}
 		v, _ := BeamTune(y, w)
 		s += v
@@ -147,4 +146,15 @@ func TestBeamTuneUNeedsAnInteriorPeak(t *testing.T) {
 	}
 	_, _, err := BeamTuneU(x, []float64{0.1}, make([]float64, 16))
 	wantKind(t, err, "invalid_input:turns")
+}
+
+// gaussian gives an approximate standard normal value: the sum of 12 uniform
+// values of a fixed-seed generator minus 6.
+func gaussian(seed *uint64) float64 {
+	sum := -6.0
+	for i := 0; i < 12; i++ {
+		*seed = *seed*6364136223846793005 + 1442695040888963407
+		sum += float64(*seed>>11) / float64(1<<53)
+	}
+	return sum
 }
