@@ -46,7 +46,7 @@ def main() -> None:
         reference = target / "release/examples/python-reference"
         if sys.platform == "win32":
             reference = reference.with_suffix(".exe")
-        bits = subprocess.run(  # noqa: S603
+        bits = subprocess.run(
             [str(reference)], check=True, capture_output=True, text=True
         ).stdout
         env = dict(
@@ -54,7 +54,7 @@ def main() -> None:
             PYTHONPATH=str(dest / "installed"),
             HEP_SPECTRAL_REFERENCE_BITS=bits,
         )
-        subprocess.run(  # noqa: S603
+        subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", str(HERE / "tests"), "-v"],
             check=True,
             env=env,

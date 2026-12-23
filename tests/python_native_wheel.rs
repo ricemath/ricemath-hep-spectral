@@ -36,8 +36,12 @@ fn build_library() -> PathBuf {
 
 fn python() -> Option<PathBuf> {
     ["python3", "python"].iter().find_map(|name| {
-        let found = Command::new(name).arg("--version").output().ok()?;
-        found.status.success().then(|| PathBuf::from(name))
+        let found = Command::new(name)
+            .args(["-c", "import sys; print(sys.executable)"])
+            .output()
+            .ok()?;
+        let text = String::from_utf8(found.stdout).ok()?;
+        found.status.success().then(|| PathBuf::from(text.trim()))
     })
 }
 
@@ -103,34 +107,20 @@ fn wheel_scenario(mode: &str) {
     let empty_path = work.join("empty-bin");
     fs::create_dir_all(&empty_path).unwrap();
     let wheels = work.join("wheels");
-    let build = "import sys; sys.path.insert(0, '.'); import build_backend as b; print(b.build_wheel(sys.argv[1]))";
-    let built = Command::new(&python)
-        .args(["-c", build])
+    let script_text = "import sys; sys.path.insert(0, '.'); import build_backend as b; print(b.build_wheel(sys.argv[1]))";
+    let output = Command::new(&python)
+        .args(["-c", script_text])
         .arg(&wheels)
         .current_dir(&copy)
         .env("PATH", &empty_path)
-        .output();
-    let built = match built {
-        Ok(output) => output,
-        Err(_) => {
-            // With an empty PATH a bare name may not resolve; use the absolute path.
-            let found = Command::new("which").arg(&python).output().unwrap();
-            let absolute = String::from_utf8(found.stdout).unwrap();
-            Command::new(absolute.trim())
-                .args(["-c", build])
-                .arg(&wheels)
-                .current_dir(&copy)
-                .env("PATH", &empty_path)
-                .output()
-                .unwrap()
-        }
-    };
+        .output()
+        .unwrap();
     assert!(
-        built.status.success(),
+        output.status.success(),
         "{}",
-        String::from_utf8_lossy(&built.stderr)
+        String::from_utf8_lossy(&output.stderr)
     );
-    let name = String::from_utf8(built.stdout).unwrap();
+    let wheel_name = String::from_utf8(output.stdout).unwrap();
     let unpacked = work.join("unpacked");
     fs::create_dir_all(&unpacked).unwrap();
     let script = work.join("check.py");
@@ -138,7 +128,7 @@ fn wheel_scenario(mode: &str) {
     let ran = Command::new(&python)
         .arg("-I")
         .arg(&script)
-        .arg(wheels.join(name.trim()))
+        .arg(wheels.join(wheel_name.trim()))
         .arg(&unpacked)
         .arg(mode)
         .current_dir(&unpacked)
@@ -199,16 +189,13 @@ fn build_output_is_untracked_and_backend_has_no_posix_spawn() {
     let ignore = fs::read_to_string(Path::new(ROOT).join(".gitignore")).unwrap();
     assert!(ignore.lines().any(|l| l == "/python/build/"));
     assert!(ignore.lines().any(|l| l == "/python/dist/"));
-    let listed = match Command::new("git")
+    let Ok(listed) = Command::new("git")
         .args(["ls-files", "python/build", "python/dist"])
         .current_dir(ROOT)
         .output()
-    {
-        Ok(output) => output,
-        Err(_) => {
-            eprintln!("SKIPPED: git is not installed; cannot list tracked files");
-            return;
-        }
+    else {
+        eprintln!("SKIPPED: git is not installed; cannot list tracked files");
+        return;
     };
     assert!(listed.stdout.is_empty(), "build output is tracked");
 }

@@ -13,5 +13,5 @@ crate-type = ["cdylib"]
 [dependencies]
 ricemath-hep-spectral-capi = { path = "../../capi" }
 
-# This crate is its own workspace, like a stand-alone build of the wheel library.
-[workspace]
+[lints]
+workspace = true

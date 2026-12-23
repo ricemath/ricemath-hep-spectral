@@ -27,7 +27,7 @@ def _command(arguments: list[str]) -> None:
     executable = shutil.which(arguments[0])
     if executable is None:
         raise FileNotFoundError(arguments[0])
-    subprocess.run([executable, *arguments[1:]], check=True)  # noqa: S603
+    subprocess.run([executable, *arguments[1:]], check=True)
 
 
 _SUFFIXES = (".so", ".dylib", ".dll")
@@ -44,9 +44,9 @@ def _shipped_libraries() -> list[Path]:
 def _built_library() -> Path:
     """Build python/native with Cargo and return the library file."""
     manifest = HERE / "native/Cargo.toml"
-    target = Path(os.environ.get("CARGO_TARGET_DIR", HERE / "native/target"))
+    target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     if not target.is_absolute():
-        target = HERE / target
+        target = ROOT / target
     _command(
         [
             "cargo",
