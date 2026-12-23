@@ -9,7 +9,7 @@ import math
 from collections.abc import Callable, Sequence
 
 from . import _native as native
-from ._native import HepSpectralError, HepSpectralOverflow
+from ._native import HepSpectralError, HepSpectralOverflowError as HepSpectralOverflowError
 
 __version__ = "0.0.0"
 Vector = Sequence[float]
@@ -72,14 +72,14 @@ def _vector(name: str, fields: list[Field], size: int, scratch: int | None = Non
 
 def _scalar(name: str, fields: list[Field], *, pair: bool = False) -> ScalarResult:
     result = native.Pair() if pair else native.D()
-    fields.append(("result", c.POINTER(type(result)), c.byref(result)))
+    fields.append(("result", c.POINTER(type(result)), c.pointer(result)))
     _run(name, fields)
     return [result.first, result.second] if isinstance(result, native.Pair) else result.value
 
 
 def _length(name: str, fields: list[Field]) -> int:
     result = native.Z()
-    _run(name, [*fields, ("result", c.POINTER(native.Z), c.byref(result))])
+    _run(name, [*fields, ("result", c.POINTER(native.Z), c.pointer(result))])
     return result.value
 
 
@@ -386,7 +386,7 @@ def optimal_filter(pulse: Vector, slope: Vector, covariance: Vector) -> list[lis
     _run("optimal_filter", [_input("pulse", pulse), _input("slope", slope),
          _input("covariance", covariance), ("amplitude_weights", native.Output, aw),
          ("time_weights", native.Output, tw), ("work", native.Output, native.output(size * size + 2 * size)),
-         ("result", c.POINTER(native.Pair), c.byref(result))])
+         ("result", c.POINTER(native.Pair), c.pointer(result))])
     return [native.values(aw), native.values(tw), [result.first, result.second]]
 
 
@@ -403,11 +403,11 @@ def apply_filter(samples: Vector, amplitude_weights: Vector, time_weights: Vecto
               _input("time_weights", time_weights)]
     if std_dev is None:
         result = native.Pair()
-        _run("apply_filter", [*fields, ("result", c.POINTER(native.Pair), c.byref(result))])
+        _run("apply_filter", [*fields, ("result", c.POINTER(native.Pair), c.pointer(result))])
         return [result.first, result.second]
     fields.append(_sd(std_dev))
     quad = native.Quad()
-    _run("apply_filter_u", [*fields, ("result", c.POINTER(native.Quad), c.byref(quad))])
+    _run("apply_filter_u", [*fields, ("result", c.POINTER(native.Quad), c.pointer(quad))])
     return [[quad.value.first, quad.value.second], [quad.std_dev.first, quad.std_dev.second]]
 
 
@@ -466,14 +466,17 @@ def _inversion(name: str, phi: Callable[[float], complex], x: float,
             value = complex(phi(t))
             out[0], out[1] = value.real, value.imag
         except BaseException as error:
+            # Python exceptions must not cross a native callback frame.
             errors.append(error)
+            if not errors:
+                raise
             out[0], out[1] = math.nan, math.nan
 
     result = native.Pair()
     try:
         _run("python_" + name, [("phi", native.Phi, native.Phi(callback)),
              ("context", c.c_void_p, None), ("x", native.D, x), ("limits", native.Limits, native_limits),
-             ("result", c.POINTER(native.Pair), c.byref(result))])
+             ("result", c.POINTER(native.Pair), c.pointer(result))])
     finally:
         if errors:
             raise errors[0]
@@ -521,7 +524,10 @@ def transverse_momentum(f: Callable[[float], float], q: float, step: float,
         try:
             return f(b)
         except BaseException as error:
+            # Python exceptions must not cross a native callback frame.
             errors.append(error)
+            if not errors:
+                raise
             return math.nan
 
     result = native.Pair()
@@ -529,7 +535,7 @@ def transverse_momentum(f: Callable[[float], float], q: float, step: float,
         _run("transverse_momentum", [("f", native.Integrand, native.Integrand(callback)),
              ("context", c.c_void_p, None), ("q", native.D, q), ("step", native.D, step),
              ("terms", native.Z, native.count("terms", terms)),
-             ("result", c.POINTER(native.Pair), c.byref(result))])
+             ("result", c.POINTER(native.Pair), c.pointer(result))])
     finally:
         if errors:
             raise errors[0]

@@ -15,7 +15,7 @@ class HepSpectralError(ValueError):
         super().__init__(f"{name}: {reason}")
 
 
-class HepSpectralOverflow(HepSpectralError, OverflowError):
+class HepSpectralOverflowError(HepSpectralError, OverflowError):
     """A native result or intermediate value does not fit."""
 
 
@@ -78,7 +78,7 @@ def count(name: str, value: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise HepSpectralError(1, name, "must be a nonnegative integer")
     if value > _SIZE_LIMIT:
-        raise HepSpectralOverflow(3, name, "does not fit size_t")
+        raise HepSpectralOverflowError(3, name, "does not fit size_t")
     return value
 
 
@@ -86,7 +86,7 @@ def allocate(n: int) -> c.Array[c.c_double]:
     """Bound wrapper allocations before allocating native buffers."""
     count("n", n)
     if n > _BUFFER_LIMIT:
-        raise HepSpectralOverflow(3, "n", "exceeds the buffer limit")
+        raise HepSpectralOverflowError(3, "n", "exceeds the buffer limit")
     return (D * n)()
 
 
@@ -105,19 +105,18 @@ def values(out: Output) -> list[float]:
     return list(out.data[:out.len])
 
 
-_LIB: c.CDLL | None = None
+_LIBRARIES: list[c.CDLL] = []
 
 
 def library() -> c.CDLL:
     """Load only the library shipped beside this module."""
-    global _LIB
-    if _LIB is None:
+    if not _LIBRARIES:
         candidates = list(Path(__file__).parent.glob("_hepspectral.*"))
         if len(candidates) != 1:
             message = "build the wheel from python/ before importing the native functions"
             raise ImportError(message)
-        _LIB = c.CDLL(str(candidates[0]))
-    return _LIB
+        _LIBRARIES.append(c.CDLL(str(candidates[0])))
+    return _LIBRARIES[0]
 
 
 def call(name: str, fields: list[tuple[str, type]], args: list[object]) -> None:
@@ -129,6 +128,6 @@ def call(name: str, fields: list[tuple[str, type]], args: list[object]) -> None:
     detail = Detail()
     code = function(record(*args), c.byref(detail))
     if code:
-        cls = HepSpectralOverflow if code == 3 else HepSpectralError
+        cls = HepSpectralOverflowError if code == 3 else HepSpectralError
         raise cls(detail.kind, bytes(detail.name[:detail.name_len]).decode(),
                   bytes(detail.reason[:detail.reason_len]).decode())
