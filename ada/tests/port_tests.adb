@@ -435,6 +435,536 @@ package body Port_Tests is
          "phi is named");
    end Test_Inversion_Rules;
 
+   generic
+      type Real is digits <>;
+      with package Kinds is new Types (Real);
+   function Parse_List (Text : String) return Kinds.Real_List;
+   --  A list with commas as values of Real, through the f64 value.
+
+   function Parse_List (Text : String) return Kinds.Real_List is
+      package Ops is new Float_Ops (Real);
+      Words  : constant Fixture_Reader.String_Vectors.Vector :=
+        Fixture_Reader.Split (Text, ',');
+      Result : Kinds.Real_List (1 .. Natural (Words.Length));
+   begin
+      for K in Result'Range loop
+         Result (K) :=
+           Ops.From_F64 (Fixture_Reader.Parse_Float (Words (K - 1)));
+      end loop;
+      return Result;
+   end Parse_List;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Pileup;
+   --  Replay of compound_poisson and the Rust tests of the module.
+
+   procedure Check_Pileup is
+      package Kinds is new Types (Real);
+      package Pile is new Pileup (Real, Kinds);
+      package R is new Replay (Real);
+      package Ops is new Float_Ops (Real);
+      function List is new Parse_List (Real, Kinds);
+
+      Item  : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Worst : Long_Float := 0.0;
+      Rows  : Natural := 0;
+      Error : Error_Value;
+      Size  : Natural;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "compound_poisson" then
+            Rows := Rows + 1;
+            declare
+               Args   : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               Mean   : constant Real :=
+                 Ops.From_F64 (Fixture_Reader.Parse_Float (Args (0)));
+               Single : constant Kinds.Real_List := List (Args (1));
+               Count  : constant Natural :=
+                 Natural (Fixture_Reader.Split (Row.Fields (3), ',').Length);
+               Output : Kinds.Real_List (1 .. Count) := [others => 0.0];
+               Got    : R.Value_List (1 .. Count);
+               Bound  : constant Long_Float := R.Limit (256.0, Row.Fields (4));
+            begin
+               Pile.Compound_Poisson_Scratch_Len
+                 (Count, Single'Length, Size, Error);
+               Assert (Error.Kind = Ok, "scratch length");
+               declare
+                  Scratch : Kinds.Real_List (1 .. Size) := [others => 0.0];
+               begin
+                  Pile.Compound_Poisson (Mean, Single, Output, Scratch, Error);
+               end;
+               Assert (Error.Kind = Ok, "fft: no error");
+               for K in Got'Range loop
+                  Got (K) := Ops.To_F64 (Output (K));
+               end loop;
+               Assert
+                 (R.Compare (Got, Row.Fields (3), Bound, Worst),
+                  "fft row at line " & Image (Row.Line));
+               Pile.Compound_Poisson_Panjer (Mean, Single, Output, Error);
+               Assert (Error.Kind = Ok, "panjer: no error");
+               for K in Got'Range loop
+                  Got (K) := Ops.To_F64 (Output (K));
+               end loop;
+               Assert
+                 (R.Compare (Got, Row.Fields (3), Bound, Worst),
+                  "panjer row at line " & Image (Row.Line));
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 6, "all compound_poisson rows replayed");
+   end Check_Pileup;
+
+   procedure Check_Pileup_Float is new Check_Pileup (Float);
+   procedure Check_Pileup_Long is new Check_Pileup (Long_Float);
+
+   procedure Test_Pileup (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Pileup_Float;
+      Check_Pileup_Long;
+   end Test_Pileup;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Pileup_Rules;
+
+   procedure Check_Pileup_Rules is
+      package Kinds is new Types (Real);
+      package Pile is new Pileup (Real, Kinds);
+
+      use type Kinds.Real_List;
+
+      Two    : constant Kinds.Real_List := [0.0, 1.0];
+      Out3   : Kinds.Real_List (1 .. 3) := [others => 7.0];
+      Sd3    : Kinds.Real_List (1 .. 3) := [others => 7.0];
+      Empty  : Kinds.Real_List (1 .. 0) := [];
+      Short  : Kinds.Real_List (1 .. 4) := [others => 0.0];
+      Size   : Natural;
+      Error  : Error_Value;
+      Scale  : Kinds.Real_List (1 .. 16) := [others => 0.0];
+      Tol    : constant Real := 1.0E-5;
+      Minus1 : constant Real := -1.0;
+   begin
+      Pile.Compound_Poisson_Scratch_Len (40, 4, Size, Error);
+      Assert (Error.Kind = Ok and then Size = 2 * 256, "scratch length 512");
+      Pile.Compound_Poisson_Scratch_Len (0, 4, Size, Error);
+      Assert (Message (Error) = "out: length 0, expected 1", "empty out");
+      Pile.Compound_Poisson_Scratch_Len (4, 0, Size, Error);
+      Assert (Message (Error) = "single: length 0, expected 1", "empty single");
+      Pile.Compound_Poisson_Scratch_Len (2**29, 1, Size, Error);
+      Assert (Error.Kind = Overflow, "a grid above 2**30 overflows");
+      Pile.Compound_Poisson (1.0, Two, Out3, Scale, Error);
+      Assert (Error.Kind = Ok, "the example runs");
+      Assert (abs (Out3 (2) - Real (0.36787944117144233)) < Tol, "Poisson (1)");
+      Pile.Compound_Poisson (-1.0, Two, Out3, Scale, Error);
+      Assert
+        (Message (Error) = "mean: must be finite and not negative", "mean");
+      Pile.Compound_Poisson (Minus1 / 0.0, Two, Out3, Scale, Error);
+      Assert (Error.Kind = Invalid_Input, "mean is infinite");
+      Pile.Compound_Poisson (1.0, Empty, Out3, Scale, Error);
+      Assert (Message (Error) = "single: length 0, expected 1", "single");
+      Pile.Compound_Poisson (1.0, [0.5, -0.5], Out3, Scale, Error);
+      Assert
+        (Message (Error) = "single: must be finite and not negative",
+         "single value");
+      Pile.Compound_Poisson (1.0, Two, Empty, Scale, Error);
+      Assert (Message (Error) = "out: length 0, expected 1", "out");
+      Out3 := [others => 7.0];
+      Pile.Compound_Poisson (1.0, Two, Out3, Short, Error);
+      Assert
+        (Message (Error) = "scratch: length 4, expected 16", "scratch short");
+      Assert (Out3 = [7.0, 7.0, 7.0], "out is unchanged after an error");
+      Pile.Compound_Poisson_Panjer (1.0, Two, Out3, Error);
+      Assert (Error.Kind = Ok, "panjer example");
+      Assert
+        (abs (Out3 (3) - Real (0.18393972058572117)) < Tol, "panjer k = 2");
+      Pile.Compound_Poisson_U
+        (1.0, Two, 0.0, [0.0], Out3, Sd3, Scale, Error);
+      Assert (Error.Kind = Ok, "u example");
+      Assert (Sd3 = [0.0, 0.0, 0.0], "zero uncertainty gives zero");
+      Pile.Compound_Poisson_U
+        (1.0, Two, 0.1, [0.1], Out3, Sd3, Scale, Error);
+      Assert (Error.Kind = Ok and then Sd3 (1) > 0.0, "a mean error counts");
+      Pile.Compound_Poisson_U
+        (1.0, Two, -0.1, [0.1], Out3, Sd3, Scale, Error);
+      Assert
+        (Message (Error) = "std_dev: must be finite and not negative",
+         "negative std_mean");
+      Pile.Compound_Poisson_U
+        (1.0, Two, 0.1, [0.1, 0.1, 0.1], Out3, Sd3, Scale, Error);
+      Assert
+        (Message (Error) = "std_dev: length 3, expected 2", "std_single length");
+      Pile.Compound_Poisson_U
+        (1.0, Two, 0.1, [0.1], Out3, Short (1 .. 2), Scale, Error);
+      Assert
+        (Message (Error) = "out_std_dev: length 2, expected 3",
+         "out_std_dev short");
+   end Check_Pileup_Rules;
+
+   procedure Check_Pileup_Rules_Float is new Check_Pileup_Rules (Float);
+   procedure Check_Pileup_Rules_Long is new Check_Pileup_Rules (Long_Float);
+
+   procedure Test_Pileup_Rules (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Pileup_Rules_Float;
+      Check_Pileup_Rules_Long;
+   end Test_Pileup_Rules;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Pulse;
+   --  Replay of optimal_filter and the Rust tests of the module.
+
+   procedure Check_Pulse is
+      package Kinds is new Types (Real);
+      package Filter is new Pulse (Real, Kinds);
+      package R is new Replay (Real);
+      package Ops is new Float_Ops (Real);
+      function List is new Parse_List (Real, Kinds);
+
+      Item  : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Worst : Long_Float := 0.0;
+      Rows  : Natural := 0;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "optimal_filter" then
+            Rows := Rows + 1;
+            declare
+               Args  : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               P     : constant Kinds.Real_List := List (Args (0));
+               S     : constant Kinds.Real_List := List (Args (1));
+               C     : constant Kinds.Real_List := List (Args (2));
+               N     : constant Natural := P'Length;
+               A     : Kinds.Real_List (1 .. N) := [others => 0.0];
+               B     : Kinds.Real_List (1 .. N) := [others => 0.0];
+               Work  : Kinds.Real_List (1 .. N * N + 2 * N) := [others => 0.0];
+               Got   : R.Value_List (1 .. 2 * N);
+               Bound : constant Long_Float := R.Limit (512.0, Row.Fields (4));
+               Va    : Real;
+               Vb    : Real;
+               Error : Error_Value;
+               Direct : Real;
+            begin
+               Filter.Optimal_Filter (P, S, C, A, B, Work, Va, Vb, Error);
+               Assert (Error.Kind = Ok, "row " & Image (Row.Line) & ": no error");
+               for K in 1 .. N loop
+                  Got (K) := Ops.To_F64 (A (K));
+                  Got (N + K) := Ops.To_F64 (B (K));
+               end loop;
+               Assert
+                 (R.Compare (Got, Row.Fields (3), Bound, Worst),
+                  "row at line " & Image (Row.Line) & " is within the bound");
+               Direct := 0.0;
+               for I in 1 .. N loop
+                  for J in 1 .. N loop
+                     Direct := Direct + A (I) * C ((I - 1) * N + J) * A (J);
+                  end loop;
+               end loop;
+               Assert
+                 (R.Within (Ops.To_F64 (Direct), Ops.To_F64 (Va), Bound),
+                  "a.C.a is the variance");
+               Direct := 0.0;
+               for I in 1 .. N loop
+                  for J in 1 .. N loop
+                     Direct := Direct + B (I) * C ((I - 1) * N + J) * B (J);
+                  end loop;
+               end loop;
+               Assert
+                 (R.Within (Ops.To_F64 (Direct), Ops.To_F64 (Vb), Bound),
+                  "b.C.b is the variance");
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 3, "all optimal_filter rows replayed");
+   end Check_Pulse;
+
+   procedure Check_Pulse_Float is new Check_Pulse (Float);
+   procedure Check_Pulse_Long is new Check_Pulse (Long_Float);
+
+   procedure Test_Pulse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Pulse_Float;
+      Check_Pulse_Long;
+   end Test_Pulse;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Pulse_Rules;
+
+   procedure Check_Pulse_Rules is
+      package Kinds is new Types (Real);
+      package Filter is new Pulse (Real, Kinds);
+
+      use type Kinds.Real_List;
+
+      A, B   : Kinds.Real_List (1 .. 2) := [others => 7.0];
+      Work   : Kinds.Real_List (1 .. 8) := [others => 0.0];
+      Short  : Kinds.Real_List (1 .. 3) := [others => 0.0];
+      Va, Vb : Real;
+      Amp    : Real;
+      Amp_T  : Real;
+      Sa, Sb : Real;
+      Error  : Error_Value;
+      Tol    : constant Real := 1.0E-5;
+      Cov    : constant Kinds.Real_List := [1.0, 0.0, 0.0, 4.0];
+   begin
+      Filter.Optimal_Filter
+        ([1.0, 0.0], [0.0, 1.0], Cov, A, B, Work, Va, Vb, Error);
+      Assert (Error.Kind = Ok, "example runs");
+      Assert (Va = 1.0 and then Vb = 4.0, "variances (1, 4)");
+      Filter.Apply_Filter ([3.0, -0.6], A, B, Amp, Amp_T, Error);
+      Assert (Error.Kind = Ok and then Amp = 3.0, "amplitude 3");
+      Assert (abs (Amp_T - 0.6) < Tol, "amplitude times time 0.6");
+      Filter.Apply_Filter ([2.0, -0.5], [1.0, 0.0], [0.0, -1.0], Amp, Amp_T, Error);
+      Assert (Amp = 2.0 and then Amp_T = 0.5, "apply_filter example");
+      Filter.Apply_Filter_U
+        ([2.0, -0.5], [1.0, 0.0], [0.0, -1.0], [0.2], Amp, Amp_T, Sa, Sb,
+         Error);
+      Assert (Error.Kind = Ok, "apply_filter_u example");
+      Assert (Sa = 0.2 and then Sb = 0.2, "uncertainties (0.2, 0.2)");
+      A := [7.0, 7.0];
+      Filter.Optimal_Filter ([1.0], [1.0], [1.0], A, B, Work, Va, Vb, Error);
+      Assert (Message (Error) = "pulse: length 1, expected 2", "short pulse");
+      Filter.Optimal_Filter
+        ([1.0, 2.0], [1.0], Cov, A, B, Work, Va, Vb, Error);
+      Assert (Message (Error) = "slope: length 1, expected 2", "slope length");
+      Filter.Optimal_Filter
+        ([1.0, 2.0], [1.0, 2.0], Cov, A, B, Work, Va, Vb, Error);
+      Assert
+        (Message (Error) = "slope: templates must be independent",
+         "dependent templates");
+      Filter.Optimal_Filter
+        ([1.0, 0.0], [0.0, 1.0], [1.0, 0.5, 0.0, 4.0], A, B, Work, Va, Vb,
+         Error);
+      Assert
+        (Message (Error) = "covariance: must be symmetric", "not symmetric");
+      Filter.Optimal_Filter
+        ([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, -4.0], A, B, Work, Va, Vb,
+         Error);
+      Assert
+        (Message (Error) = "covariance: must be positive definite",
+         "not positive definite");
+      Filter.Optimal_Filter
+        ([1.0, 0.0], [0.0, 1.0], Cov, A, B, Short, Va, Vb, Error);
+      Assert (Message (Error) = "work: length 3, expected 8", "short work");
+      Filter.Optimal_Filter
+        ([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, Real'Last], A, B, Work, Va,
+         Vb, Error);
+      Assert (Error.Kind = Ok, "a large covariance is fine");
+      A := [7.0, 7.0];
+      Filter.Optimal_Filter
+        ([1.0, Real'Last], [0.0, 1.0], Cov, A, B, Work, Va, Vb, Error);
+      Assert (Error.Kind = Overflow, "overflow in the products");
+      Assert (A = [7.0, 7.0], "weights are unchanged after an error");
+      Filter.Apply_Filter ([1.0], [1.0, 2.0], [1.0], Amp, Amp_T, Error);
+      Assert
+        (Message (Error) = "amplitude_weights: length 2, expected 1",
+         "weights length");
+      Filter.Apply_Filter ([Real'Last, Real'Last], [2.0, 2.0], [1.0, 1.0],
+                           Amp, Amp_T, Error);
+      Assert (Error.Kind = Overflow, "apply_filter overflow");
+      Filter.Apply_Filter_U
+        ([1.0], [1.0], [1.0], [-1.0], Amp, Amp_T, Sa, Sb, Error);
+      Assert
+        (Message (Error) = "std_dev: must be finite and not negative",
+         "negative std_dev");
+   end Check_Pulse_Rules;
+
+   procedure Check_Pulse_Rules_Float is new Check_Pulse_Rules (Float);
+   procedure Check_Pulse_Rules_Long is new Check_Pulse_Rules (Long_Float);
+
+   procedure Test_Pulse_Rules (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Pulse_Rules_Float;
+      Check_Pulse_Rules_Long;
+   end Test_Pulse_Rules;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Jet_Image;
+   --  Replay of jet_image_filter.
+
+   procedure Check_Jet_Image is
+      package Kinds is new Types (Real);
+      package Fox is new Fox_Wolfram (Real, Kinds);
+      package Jet is new Jet_Image (Real, Kinds, Fox);
+      package R is new Replay (Real);
+      package Ops is new Float_Ops (Real);
+      function List is new Parse_List (Real, Kinds);
+
+      Item  : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Worst : Long_Float := 0.0;
+      Rows  : Natural := 0;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "jet_image_filter" then
+            Rows := Rows + 1;
+            declare
+               Args   : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               Height : constant Natural := Natural'Value (Args (0));
+               Width  : constant Natural := Natural'Value (Args (1));
+               Pix    : constant Kinds.Real_List := List (Args (2));
+               Tap    : constant Kinds.Real_List := List (Args (5));
+               Output : Kinds.Real_List (1 .. Height * Width) := [others => 0.0];
+               Line   : Kinds.Real_List (1 .. Width) := [others => 0.0];
+               Got    : R.Value_List (Output'Range);
+               Error  : Error_Value;
+            begin
+               Jet.Jet_Image_Filter
+                 (Pix, Height, Width, Tap, Natural'Value (Args (3)),
+                  Natural'Value (Args (4)), Output, Line, Error);
+               Assert (Error.Kind = Ok, "row " & Image (Row.Line) & ": no error");
+               for K in Got'Range loop
+                  Got (K) := Ops.To_F64 (Output (K));
+               end loop;
+               Assert
+                 (R.Compare
+                    (Got, Row.Fields (3), R.Limit (64.0, Row.Fields (4)), Worst),
+                  "row at line " & Image (Row.Line) & " is within the bound");
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 2, "all jet_image_filter rows replayed");
+   end Check_Jet_Image;
+
+   procedure Check_Jet_Image_Float is new Check_Jet_Image (Float);
+   procedure Check_Jet_Image_Long is new Check_Jet_Image (Long_Float);
+
+   procedure Test_Jet_Image (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Jet_Image_Float;
+      Check_Jet_Image_Long;
+   end Test_Jet_Image;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Jet_Rules;
+   --  The Rust tests of src/image.rs: the examples and the input rules.
+
+   procedure Check_Jet_Rules is
+      package Kinds is new Types (Real);
+      package Fox is new Fox_Wolfram (Real, Kinds);
+      package Jet is new Jet_Image (Real, Kinds, Fox);
+
+      use type Kinds.Real_List;
+
+      Pix    : constant Kinds.Real_List := [1.0, 2.0, 3.0, 4.0];
+      Copy   : constant Kinds.Real_List :=
+        [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0];
+      Out4   : Kinds.Real_List (1 .. 4) := [others => 7.0];
+      Sd4    : Kinds.Real_List (1 .. 4) := [others => 7.0];
+      Line   : Kinds.Real_List (1 .. 4) := [others => 0.0];
+      Out3   : Kinds.Real_List (1 .. 3) := [others => 0.0];
+      Sd3    : Kinds.Real_List (1 .. 3) := [others => 0.0];
+      Error  : Error_Value;
+      Tol    : constant Real := 1.0E-5;
+      Big    : constant Kinds.Real_List := [Real'Last, Real'Last];
+      Mom    : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+      H3     : Kinds.Real_List (1 .. 3) := [others => 0.0];
+      Hu     : Kinds.Real_List (1 .. 3) := [others => 0.0];
+      Std    : Kinds.Real_List (1 .. 3) := [others => 1.0];
+   begin
+      Jet.Jet_Image_Filter (Pix, 2, 2, Copy, 3, 3, Out4, Line, Error);
+      Assert (Error.Kind = Ok and then Out4 = Pix, "the middle kernel copies");
+      Out4 := [others => 7.0];
+      Jet.Jet_Image_Filter (Pix, 0, 2, Copy, 3, 3, Out4, Line, Error);
+      Assert (Message (Error) = "shape: must not be 0", "shape 0");
+      Jet.Jet_Image_Filter (Pix, 2, 2, Copy, 4, 3, Out4, Line, Error);
+      Assert
+        (Message (Error) = "kernel_shape: must be odd in both sizes",
+         "even kernel");
+      Jet.Jet_Image_Filter (Pix, 2, 3, Copy, 3, 3, Out4, Line, Error);
+      Assert (Message (Error) = "image: length 4, expected 6", "image length");
+      Jet.Jet_Image_Filter (Pix, 2, 2, Copy (1 .. 8), 3, 3, Out4, Line, Error);
+      Assert
+        (Message (Error) = "kernel: length 8, expected 9", "kernel length");
+      Jet.Jet_Image_Filter
+        ([1.0, Real'Last * 2.0, 3.0, 4.0], 2, 2, Copy, 3, 3, Out4, Line,
+         Error);
+      Assert
+        (Message (Error) = "image: must be finite", "image is not finite");
+      Jet.Jet_Image_Filter (Pix, 2, 2, Copy, 3, 3, Out4 (1 .. 3), Line, Error);
+      Assert (Message (Error) = "out: length 3, expected 4", "out short");
+      Jet.Jet_Image_Filter (Pix, 2, 2, Copy, 3, 3, Out4, Line (1 .. 1), Error);
+      Assert
+        (Message (Error) = "scratch: length 1, expected 2", "scratch short");
+      Assert (Out4 = [7.0, 7.0, 7.0, 7.0], "out is unchanged after an error");
+      Jet.Jet_Image_Filter
+        (Big, 1, 2, [2.0, 2.0, 2.0], 1, 3, Out4, Line, Error);
+      Assert (Error.Kind = Overflow, "overflow");
+      Jet.Jet_Image_Filter_U
+        ([1.0, 1.0, 1.0], [2.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, Out3, Sd3,
+         Line (1 .. 3), Error);
+      Assert (Error.Kind = Ok, "u example");
+      Assert (Out3 = [1.5, 1.5, 1.5], "values 1.5");
+      Assert (abs (Sd3 (1) - Real (1.7320508075688772)) < Tol, "sd sqrt 3");
+      Jet.Jet_Image_Filter_U
+        ([1.0, 1.0, 1.0], [-2.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, Out3, Sd3,
+         Line (1 .. 3), Error);
+      Assert
+        (Message (Error) = "std_dev: must be finite and not negative",
+         "negative std_dev");
+      Jet.Jet_Image_Filter_U
+        ([1.0, 1.0, 1.0], [1.0, 1.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, Out3, Sd3,
+         Line (1 .. 3), Error);
+      Assert
+        (Message (Error) = "std_dev: length 2, expected 3", "std_dev length");
+      Jet.Jet_Image_Filter_U
+        ([1.0, 1.0, 1.0], [1.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, Out3,
+         Sd3 (1 .. 2), Line (1 .. 3), Error);
+      Assert
+        (Message (Error) = "out_std_dev: length 2, expected 3",
+         "out_std_dev short");
+      Jet.Jet_Image_Filter_U
+        ([1.0, 1.0, 1.0], [Real'Last], 1, 3, [2.0, 2.0, 2.0], 1, 3, Out3, Sd3,
+         Line (1 .. 3), Error);
+      Assert (Error.Kind = Overflow, "variance overflow");
+      Assert (Out3 = [1.5, 1.5, 1.5], "out is unchanged after variance overflow");
+      Fox.Fox_Wolfram (Mom, H3, Error);
+      Jet.Fox_Wolfram_U (Mom, [[0.5, 0.5, 0.5]], Hu, Sd3, Error);
+      Assert (Error.Kind = Ok, "fox_wolfram_u example");
+      Assert (Hu = H3, "the same values as fox_wolfram");
+      Assert (Hu = [1.0, 0.0, 1.0] and then Sd3 (1) = 0.0, "back to back");
+      Jet.Fox_Wolfram_U (Mom, [[0.0, 0.0, 0.0]], Hu, Sd3, Error);
+      Assert (Sd3 = [0.0, 0.0, 0.0], "zero std_dev gives zero");
+      Jet.Fox_Wolfram_U
+        ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 1.0]],
+         [[0.1, 0.1, 0.1]], Hu, Sd3, Error);
+      Assert (Error.Kind = Ok and then Sd3 (2) > 0.0, "a spread is found");
+      Jet.Fox_Wolfram_U
+        (Mom, [[0.5, 0.5, 0.5], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0]], Hu, Sd3,
+         Error);
+      Assert
+        (Message (Error) = "std_dev: length 3, expected 2", "std_dev count");
+      Jet.Fox_Wolfram_U (Mom, [[-0.5, 0.5, 0.5]], Hu, Sd3, Error);
+      Assert
+        (Message (Error) = "std_dev: must be finite and not negative",
+         "negative component");
+      Jet.Fox_Wolfram_U (Mom, [[0.5, 0.5, 0.5]], Hu, Sd3 (1 .. 2), Error);
+      Assert
+        (Message (Error) = "out_std_dev: length 2, expected 3",
+         "out_std_dev shorter than out");
+   end Check_Jet_Rules;
+
+   procedure Check_Jet_Rules_Float is new Check_Jet_Rules (Float);
+   procedure Check_Jet_Rules_Long is new Check_Jet_Rules (Long_Float);
+
+   procedure Test_Jet_Rules (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Jet_Rules_Float;
+      Check_Jet_Rules_Long;
+   end Test_Jet_Rules;
+
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
