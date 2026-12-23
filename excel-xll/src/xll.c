@@ -85,10 +85,10 @@ typedef struct Row {
 } Row;
 
 #define ROW_S(cfn, type, id, names, help, hx, hp) \
-    {.procedure = "xll_" #cfn, .types = "QBQ$", .name = "HEPSPECTRAL." id, .arg_names = names, .summary = help, \
+    {.procedure = "xll_" #cfn, .types = "QBQ$", .name = "HEPSPECTRAL." id, .arg_names = (names), .summary = (help), \
      .arg_help = {hx, hp, ""}, .arg_count = 2U},
 #define ROW_P(cfn, type, id, names, help, hx, hp, hs) \
-    {.procedure = "xll_" #cfn, .types = "QBQQ$", .name = "HEPSPECTRAL." id, .arg_names = names, .summary = help, \
+    {.procedure = "xll_" #cfn, .types = "QBQQ$", .name = "HEPSPECTRAL." id, .arg_names = (names), .summary = (help), \
      .arg_help = {hx, hp, hs}, .arg_count = 3U},
 
 static const Row g_rows[] = {XLL_UDF_LIST(ROW_S, ROW_P)};
