@@ -1,5 +1,5 @@
 //! Concrete C exports. Declared in the C header.
-use crate::boundary::{Detail, Fault, Region, finish, input, stage, validate};
+use crate::boundary::{Detail, Fault, Region, commit, finish, input, stage, validate};
 use ricemath_hep_spectral as rust;
 /// Arguments or values for `Input64`.
 #[repr(C)]
@@ -464,7 +464,7 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram(
             rust::fox_wolfram(momenta, out)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             Ok(())
         }))
@@ -541,15 +541,11 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter(
             rust::jet_image_filter(image, args.shape, kernel, args.kernel_shape, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -652,11 +648,11 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_u(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -664,11 +660,7 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_u(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -746,11 +738,11 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram_u(
             rust::fox_wolfram_u(momenta, std_dev, out, out_std_dev)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -1024,15 +1016,11 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson(
             rust::compound_poisson(args.mean, single, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -1095,7 +1083,7 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_panjer(
             rust::compound_poisson_panjer(args.mean, single, out)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             Ok(())
         }))
@@ -1197,11 +1185,11 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_u(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -1209,11 +1197,7 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_u(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -1323,7 +1307,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.amplitude_weights.staging,
                     args.amplitude_weights.data,
                     args.amplitude_weights.len,
@@ -1331,7 +1315,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.time_weights.staging,
                     args.time_weights.data,
                     args.time_weights.len,
@@ -1339,7 +1323,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.work.staging, args.work.data, args.work.len);
+                commit(args.work.staging, args.work.data, args.work.len);
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
@@ -1691,15 +1675,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear(args: Smear64, detail: *mut Detail
             rust::smear(density, args.step, args.resolution, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -1772,15 +1752,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel(
             rust::smear_kernel(density, kernel, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -1874,11 +1850,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_u(args: SmearU64, detail: *mut Det
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -1886,11 +1862,7 @@ pub unsafe extern "C" fn rm_hepspectral_smear_u(args: SmearU64, detail: *mut Det
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -1980,11 +1952,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_u(
             rust::smear_kernel_u(density, std_dev, kernel, out, out_std_dev, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -1992,11 +1964,7 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_u(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -2126,7 +2094,7 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune(args: BeamTune64, detail: *mut
             let value = rust::beam_tune(turns, work)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.work.staging, args.work.data, args.work.len);
+                commit(args.work.staging, args.work.data, args.work.len);
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
@@ -2196,7 +2164,7 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_u(args: BeamTuneU64, detail: *
             let value = rust::beam_tune_u(turns, std_dev, work)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.work.staging, args.work.data, args.work.len);
+                commit(args.work.staging, args.work.data, args.work.len);
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
@@ -2293,15 +2261,11 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve(
             rust::wiener_deconvolve(data, response, noise_power, signal_power, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -2420,11 +2384,11 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -2432,11 +2396,7 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -2908,7 +2868,7 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram_f32(
             rust::fox_wolfram(momenta, out)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             Ok(())
         }))
@@ -2985,15 +2945,11 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_f32(
             rust::jet_image_filter(image, args.shape, kernel, args.kernel_shape, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -3096,11 +3052,11 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_u_f32(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -3108,11 +3064,7 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_u_f32(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -3190,11 +3142,11 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram_u_f32(
             rust::fox_wolfram_u(momenta, std_dev, out, out_std_dev)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -3471,15 +3423,11 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_f32(
             rust::compound_poisson(args.mean, single, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -3542,7 +3490,7 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_panjer_f32(
             rust::compound_poisson_panjer(args.mean, single, out)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             Ok(())
         }))
@@ -3644,11 +3592,11 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_u_f32(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -3656,11 +3604,7 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_u_f32(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -3770,7 +3714,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter_f32(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.amplitude_weights.staging,
                     args.amplitude_weights.data,
                     args.amplitude_weights.len,
@@ -3778,7 +3722,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter_f32(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.time_weights.staging,
                     args.time_weights.data,
                     args.time_weights.len,
@@ -3786,7 +3730,7 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter_f32(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.work.staging, args.work.data, args.work.len);
+                commit(args.work.staging, args.work.data, args.work.len);
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
@@ -4138,15 +4082,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_f32(args: Smear32, detail: *mut De
             rust::smear(density, args.step, args.resolution, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -4219,15 +4159,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_f32(
             rust::smear_kernel(density, kernel, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -4321,11 +4257,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_u_f32(args: SmearU32, detail: *mut
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -4333,11 +4269,7 @@ pub unsafe extern "C" fn rm_hepspectral_smear_u_f32(args: SmearU32, detail: *mut
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -4427,11 +4359,11 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_u_f32(
             rust::smear_kernel_u(density, std_dev, kernel, out, out_std_dev, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -4439,11 +4371,7 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_u_f32(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -4576,7 +4504,7 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_f32(
             let value = rust::beam_tune(turns, work)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.work.staging, args.work.data, args.work.len);
+                commit(args.work.staging, args.work.data, args.work.len);
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
@@ -4649,7 +4577,7 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_u_f32(
             let value = rust::beam_tune_u(turns, std_dev, work)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.work.staging, args.work.data, args.work.len);
+                commit(args.work.staging, args.work.data, args.work.len);
             }
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
@@ -4746,15 +4674,11 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_f32(
             rust::wiener_deconvolve(data, response, noise_power, signal_power, out, scratch)?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))
@@ -4873,11 +4797,11 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u_f32(
             )?;
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(args.out.staging, args.out.data, args.out.len);
+                commit(args.out.staging, args.out.data, args.out.len);
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
+                commit(
                     args.out_std_dev.staging,
                     args.out_std_dev.data,
                     args.out_std_dev.len,
@@ -4885,11 +4809,7 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u_f32(
             }
             // SAFETY: The validated destination and staging ranges are disjoint and live.
             unsafe {
-                core::ptr::copy_nonoverlapping(
-                    args.scratch.staging,
-                    args.scratch.data,
-                    args.scratch.len,
-                );
+                commit(args.scratch.staging, args.scratch.data, args.scratch.len);
             }
             Ok(())
         }))

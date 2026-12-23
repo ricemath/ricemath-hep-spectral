@@ -169,3 +169,13 @@ pub(crate) unsafe fn validate(
     }
     Ok(())
 }
+
+/// Copy a successful staged result; empty slices can use null pointers.
+pub(crate) unsafe fn commit<T: Copy>(source: *const T, destination: *mut T, n: usize) {
+    if n != 0 {
+        // SAFETY: Nonempty ranges passed the live, alignment, size, and overlap checks.
+        unsafe {
+            ptr::copy_nonoverlapping(source, destination, n);
+        }
+    }
+}
