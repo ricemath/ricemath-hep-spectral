@@ -18,7 +18,7 @@ package Ricemath_Hep_Spectral.Types with SPARK_Mode => Off is
    type Inversion_Limits is record
       Tolerance  : Real;      --  Tail estimate at which the integration stops.
       T_Max      : Real;      --  The largest t of the integral.
-      Max_Panels : Positive;  --  The largest number of panels.
+      Max_Panels : Natural;   --  The largest number of panels; 0 is an error.
    end record;
 
    type Vector3 is array (1 .. 3) of Real;  --  [px, py, pz]
