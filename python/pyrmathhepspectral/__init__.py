@@ -32,8 +32,12 @@ class _CallbackState:
     def __enter__(self) -> None:
         return
 
-    def __exit__(self, _kind: type[BaseException] | None, error: BaseException | None,
-                 _traceback: TracebackType | None) -> bool:
+    def __exit__(
+        self,
+        _kind: type[BaseException] | None,
+        error: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> bool:
         if error is not None:
             self.error = error
         return True
