@@ -114,7 +114,7 @@ sub _put_callback {
         return $pair->new( first => $nan, second => $nan ) if defined $ctx->{saved};
         my @pair;
         my $done = do {
-            local $@;
+            local $@ = undef;
             my $ok = eval { @pair = $value->($t); 1 };
             $ctx->{saved} = $@ if !$ok;
             $ok;
