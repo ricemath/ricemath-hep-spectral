@@ -95,8 +95,8 @@ int __stdcall MdCallBack12(int function, int count, XLOPER12 **arguments, XLOPER
 }
 
 typedef int(__stdcall *OpenFn)(void);
-typedef XLOPER12 *(*ScalarUdf)(double, const XLOPER12 *);
-typedef XLOPER12 *(*PairUdf)(double, const XLOPER12 *, const XLOPER12 *);
+typedef XLOPER12 *(*ScalarUdf)(double, XLOPER12 *);
+typedef XLOPER12 *(*PairUdf)(double, XLOPER12 *, const XLOPER12 *);
 
 static void set_row(XLOPER12 *cells, XLOPER12 *array, const double *values, int32_t count)
 {
@@ -150,7 +150,7 @@ static void fill_inputs(Inputs *in)
 }
 
 static void check_scalar(HMODULE xll, const char *procedure, const char *id,
-                         int32_t (*direct)(const Langaus64 *, double, double *), const Inputs *in)
+                         int32_t (*direct)(const Langaus64 *, double, double *), Inputs *in)
 {
     ScalarUdf udf = (ScalarUdf)(void (*)(void))GetProcAddress(xll, procedure);
     Langaus64 p = {k_valid[0], k_valid[1], k_valid[2]};
@@ -172,7 +172,7 @@ static void check_scalar(HMODULE xll, const char *procedure, const char *id,
 }
 
 static void check_pair(HMODULE xll, const char *procedure, const char *id,
-                       int32_t (*direct)(const Langaus64 *, const Langaus64 *, double, Pair64 *), const Inputs *in)
+                       int32_t (*direct)(const Langaus64 *, const Langaus64 *, double, Pair64 *), Inputs *in)
 {
     PairUdf udf = (PairUdf)(void (*)(void))GetProcAddress(xll, procedure);
     Langaus64 p = {k_valid[0], k_valid[1], k_valid[2]};

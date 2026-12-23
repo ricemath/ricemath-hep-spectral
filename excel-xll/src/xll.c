@@ -220,7 +220,7 @@ static int read_array(const XLOPER12 *array, Langaus64 *out)
 }
 
 /* Reads one row of three numbers. A reference is coerced to an array first. */
-static int read_triple(const XLOPER12 *input, Langaus64 *out)
+static int read_triple(XLOPER12 *input, Langaus64 *out)
 {
     XLOPER12 coerced;
     XLOPER12 target;
@@ -235,7 +235,7 @@ static int read_triple(const XLOPER12 *input, Langaus64 *out)
     set_nil(&coerced);
     target.xltype = xltypeInt;
     target.val.w = xltypeMulti;
-    arguments[0] = (XLOPER12 *)(uintptr_t)input; /* NOLINT(performance-no-int-to-ptr): the API takes a non-const pointer */
+    arguments[0] = input;
     arguments[1] = &target;
     if (excel12v(xlCoerce, &coerced, 2, arguments) != xlretSuccess) {
         return 0;
@@ -270,7 +270,7 @@ static XLOPER12 *result_pair(Pair64 pair)
 typedef int32_t (*ScalarCall)(double, const Langaus64 *, double *, Detail *);
 typedef int32_t (*PairCall)(double, const Langaus64 *, const Langaus64 *, Pair64 *, Detail *);
 
-static XLOPER12 *run_scalar(ScalarCall call, double x, const XLOPER12 *parameters)
+static XLOPER12 *run_scalar(ScalarCall call, double x, XLOPER12 *parameters)
 {
     Langaus64 p = {0.0, 0.0, 0.0};
     double value = 0.0;
@@ -283,7 +283,7 @@ static XLOPER12 *run_scalar(ScalarCall call, double x, const XLOPER12 *parameter
     return status == RM_HEPSPECTRAL_OK ? result_number(value) : status_error(status);
 }
 
-static XLOPER12 *run_pair(PairCall call, double x, const XLOPER12 *parameters, const XLOPER12 *std_dev)
+static XLOPER12 *run_pair(PairCall call, double x, XLOPER12 *parameters, XLOPER12 *std_dev)
 {
     Langaus64 p = {0.0, 0.0, 0.0};
     Langaus64 s = {0.0, 0.0, 0.0};
@@ -303,8 +303,8 @@ static XLOPER12 *run_pair(PairCall call, double x, const XLOPER12 *parameters, c
         type args = {x, *p, out}; \
         return rm_hepspectral_##cfn(args, detail); \
     } \
-    XLL_EXPORT XLOPER12 *xll_##cfn(double x, const XLOPER12 *parameters); \
-    XLOPER12 *xll_##cfn(double x, const XLOPER12 *parameters) \
+    XLL_EXPORT XLOPER12 *xll_##cfn(double x, XLOPER12 *parameters); \
+    XLOPER12 *xll_##cfn(double x, XLOPER12 *parameters) \
     { \
         return run_scalar(call_##cfn, x, parameters); \
     }
@@ -315,8 +315,8 @@ static XLOPER12 *run_pair(PairCall call, double x, const XLOPER12 *parameters, c
         type args = {x, *p, *s, out}; \
         return rm_hepspectral_##cfn(args, detail); \
     } \
-    XLL_EXPORT XLOPER12 *xll_##cfn(double x, const XLOPER12 *parameters, const XLOPER12 *std_dev); \
-    XLOPER12 *xll_##cfn(double x, const XLOPER12 *parameters, const XLOPER12 *std_dev) \
+    XLL_EXPORT XLOPER12 *xll_##cfn(double x, XLOPER12 *parameters, XLOPER12 *std_dev); \
+    XLOPER12 *xll_##cfn(double x, XLOPER12 *parameters, XLOPER12 *std_dev) \
     { \
         return run_pair(call_##cfn, x, parameters, std_dev); \
     }
