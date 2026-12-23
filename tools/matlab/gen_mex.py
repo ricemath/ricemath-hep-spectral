@@ -8,7 +8,6 @@ import difflib
 import re
 import sys
 from pathlib import Path
-from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi" / "include" / "ricemath_hep_spectral.h"
@@ -28,7 +27,7 @@ UNITS = {
 }
 
 
-def parse_structs(text: Any) -> dict:
+def parse_structs(text: str) -> dict:
     """Return {name: [(type, field)]} for every struct of the header."""
     structs = {}
     for name, body in STRUCT_RE.findall(text):
@@ -42,7 +41,7 @@ def parse_structs(text: Any) -> dict:
     return structs
 
 
-def flatten(structs: Any, name: Any, prefix: Any = "") -> Any:
+def flatten(structs: object, name: str, prefix: str = "") -> object:
     """Flatten the input scalars of an argument struct; None if not scalar-only."""
     leaves = []
     for ftype, fname in structs[name]:
@@ -60,7 +59,7 @@ def flatten(structs: Any, name: Any, prefix: Any = "") -> Any:
     return leaves
 
 
-def result_info(structs: Any, name: Any) -> Any:
+def result_info(structs: object, name: str) -> object:
     """Return (C type, field names) of the result pointer, or None."""
     for ftype, fname in structs[name]:
         if fname == "result":
@@ -72,7 +71,7 @@ def result_info(structs: Any, name: Any) -> Any:
     return None
 
 
-def bind(text: Any) -> Any:
+def bind(text: str) -> object:
     """Return (bound, skipped) lists of function descriptions."""
     structs = parse_structs(text)
     bound, skipped = [], []
@@ -96,16 +95,16 @@ def bind(text: Any) -> Any:
     return bound, skipped
 
 
-def initializer(structs: Any, f: Any) -> Any:
+def initializer(structs: object, f: object) -> object:
     """Build the C braced initializer of an argument struct."""
     index = {tuple(p): i for i, (_, _, p) in enumerate(f["leaves"])}
 
-    def expr(i: Any, ftype: Any) -> str:
+    def expr(i: object, ftype: str) -> str:
         if ftype == "size_t":
             return f"(size_t)in[{i}]"
         return f"(float)in[{i}]" if f["single"] else f"in[{i}]"
 
-    def build(name: Any, path: Any) -> Any:
+    def build(name: str, path: str) -> object:
         items = []
         for ftype, fname in structs[name]:
             if fname == "result":
@@ -119,7 +118,7 @@ def initializer(structs: Any, f: Any) -> Any:
     return build(f["stype"], [])
 
 
-def zero_of(f: Any) -> str:
+def zero_of(f: object) -> str:
     """Return the C zero initializer of the result variable."""
     ctype, fields = f["result"]
     if fields:
@@ -127,7 +126,7 @@ def zero_of(f: Any) -> str:
     return {"float": "0.0F", "double": "0.0", "size_t": "0"}[ctype]
 
 
-def call_text(structs: Any, f: Any) -> str:
+def call_text(structs: object, f: object) -> str:
     """Return the C function that unpacks the arguments and calls one export."""
     ctype, fields = f["result"]
     if fields:
@@ -150,7 +149,7 @@ def call_text(structs: Any, f: Any) -> str:
     ]
 
 
-def table_text(text: Any, version: Any) -> str:
+def table_text(text: str, version: str) -> str:
     """Return the text of the gateway table header."""
     structs = parse_structs(text)
     bound, _ = bind(text)
@@ -193,14 +192,12 @@ def table_text(text: Any, version: Any) -> str:
     return "\n".join(out)
 
 
-def wrapper_text(f: Any) -> str:
+def wrapper_text(f: object) -> str:
     """Return the text of one wrapper file."""
     names = [n for n, _, _ in f["leaves"]]
     args = ", ".join(names)
     what = (
-        "a struct with fields first and second"
-        if f["result"][1]
-        else "an array of the input shape"
+        "a struct with fields first and second" if f["result"][1] else "an array of the input shape"
     )
     doc = [
         f"function result = {f['name']}({args})",
@@ -210,9 +207,7 @@ def wrapper_text(f: Any) -> str:
         "%   Inputs: real arrays; scalars broadcast; the input shape is kept.",
     ]
     for n, t, _ in f["leaves"]:
-        unit = UNITS.get(
-            n, "count" if t == "size_t" else "coordinate units, see docs/c-api.md"
-        )
+        unit = UNITS.get(n, "count" if t == "size_t" else "coordinate units, see docs/c-api.md")
         doc.append(f"%     {n}: {unit}")
     doc += [
         "%   A single input calls the _f32 export and gives single.",
@@ -227,7 +222,7 @@ def wrapper_text(f: Any) -> str:
     return "\n".join(doc)
 
 
-def simple_wrapper(name: Any, summary: Any) -> str:
+def simple_wrapper(name: str, summary: str) -> str:
     """Return a wrapper that calls the gateway command of the same name."""
     return "\n".join(
         [
@@ -245,13 +240,11 @@ def simple_wrapper(name: Any, summary: Any) -> str:
 
 def crate_version() -> str:
     """Read the package version of Cargo.toml."""
-    match = re.search(
-        r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.MULTILINE
-    )
+    match = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.MULTILINE)
     return match.group(1)
 
 
-def wrappers(text: Any) -> dict:
+def wrappers(text: str) -> dict:
     """Return {relative path: text} of every generated file."""
     bound, _ = bind(text)
     files = {}
@@ -259,18 +252,14 @@ def wrappers(text: Any) -> dict:
         if not f["single"]:
             files[f"+ricemath/+hepspectral/{f['name']}.m"] = wrapper_text(f)
     pkg = "+ricemath/+hepspectral/"
-    files[pkg + "version.m"] = simple_wrapper(
-        "version", "Version of the C library as text."
-    )
-    files[pkg + "functions.m"] = simple_wrapper(
-        "functions", "Names of the bound functions."
-    )
+    files[pkg + "version.m"] = simple_wrapper("version", "Version of the C library as text.")
+    files[pkg + "functions.m"] = simple_wrapper("functions", "Names of the bound functions.")
     files["miss_hit.cfg"] = "enable: false\n"
     files["ricemath_hepspectral_mex_table.h"] = table_text(text, crate_version())
     return files
 
 
-def check(files: Any) -> int:
+def check(files: object) -> int:
     """Print a diff for each changed or stale file; return the problem count."""
     bad = 0
     for rel, new in sorted(files.items()):
@@ -280,7 +269,10 @@ def check(files: Any) -> int:
             bad += 1
             sys.stdout.writelines(
                 difflib.unified_diff(
-                    old.splitlines(True), new.splitlines(True), f"a/{rel}", f"b/{rel}"
+                    old.splitlines(keepends=True),
+                    new.splitlines(keepends=True),
+                    f"a/{rel}",
+                    f"b/{rel}",
                 )
             )
     for path in sorted((OUT / "+ricemath" / "+hepspectral").glob("*.m")):
@@ -292,7 +284,7 @@ def check(files: Any) -> int:
     return bad
 
 
-def main(argv: Any) -> int:
+def main(argv: object) -> int:
     """Entry point."""
     text = HEADER.read_text()
     bound, skipped = bind(text)
