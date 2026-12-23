@@ -239,7 +239,7 @@ if grep -rnE 'mh:ignore_style[[:space:]]*$|mh:ignore_style[[:space:]]*[^-[:space
   echo "FAILED: a lint exception has no reason"; exit 1
 fi
 for mh in mh_style mh_lint mh_metric; do
-  if have "$mh"; then "$mh" --ci matlab; else echo "SKIPPED: $mh is not installed"; fi
+  if have "$mh"; then if [ "$mh" = mh_metric ]; then "$mh" --ci matlab; else "$mh" matlab; fi; else echo "SKIPPED: $mh is not installed"; fi
 done
 step "MATLAB: MEX gateway C lint"
 if have mkoctfile; then
