@@ -11,7 +11,7 @@
 #include "udf_list.h"
 #include "xll_abi.h"
 
-#define MAX_REG 32U
+#define MAX_REG 64U
 #define TEXT_CAP 256U
 
 typedef struct Registered {
@@ -224,7 +224,9 @@ typedef struct Expect {
 #define EXPECT_S(cfn, type, id, names, help, hx, hp) {"xll_" #cfn, "QBQ$", "HEPSPECTRAL." id},
 #define EXPECT_P(cfn, type, id, names, help, hx, hp, hs) {"xll_" #cfn, "QBQQ$", "HEPSPECTRAL." id},
 
-static const Expect k_expect[] = {XLL_UDF_LIST(EXPECT_S, EXPECT_P)};
+#define EXPECT_X(cfn, id, sig, names, help, ...) {"xll_" #cfn, (sig), "HEPSPECTRAL." id},
+
+static const Expect k_expect[] = {XLL_UDF_LIST(EXPECT_S, EXPECT_P) XLL_UDF_EXTRA(EXPECT_X)};
 
 static void check_registration(void)
 {
@@ -243,24 +245,89 @@ static void check_registration(void)
     }
 }
 
-/* The results file must end with an END line. Part 1 does not replay the rows. */
-static void check_results_file(const char *path)
+
+/* Every C export of this part (no callback) needs a UDF row. A missing one fails and names the export.
+ * density_at, distribution_at and transverse_momentum belong to a later part of the XLL. */
+#define XLL_EXPORTS(X) \
+    X(langaus_pdf) X(langaus_cdf) X(langaus_pdf_u) X(langaus_cdf_u) X(langaus_mode) X(fox_wolfram) \
+    X(fox_wolfram_u) X(compound_poisson_scratch_len) X(compound_poisson) X(compound_poisson_panjer) \
+    X(compound_poisson_u) X(optimal_filter) X(apply_filter) X(apply_filter_u) X(jet_image_filter) \
+    X(jet_image_filter_u) X(smear_scratch_len) X(smear_kernel_scratch_len) X(smear) X(smear_kernel) \
+    X(smear_u) X(smear_kernel_u) X(beam_tune) X(beam_tune_u) X(wiener_deconvolve) X(wiener_deconvolve_u)
+
+static void check_export_rows(void)
 {
-    char line[4096];
-    int last_is_end = 0;
-    FILE *file = fopen(path, "r");
-    check(file != NULL, "fixture results file opens");
-    if (file == NULL) {
+    static const char *const names[] = {
+#define EXPORT_NAME(cfn) #cfn,
+        XLL_EXPORTS(EXPORT_NAME)
+#undef EXPORT_NAME
+    };
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+        char wanted[TEXT_CAP];
+        size_t seen = 0;
+        (void)snprintf(wanted, sizeof wanted, "xll_%s", names[i]);
+        for (size_t j = 0; j < g_reg_count; j++) {
+            seen += strcmp(g_reg[j].procedure, wanted) == 0 ? 1U : 0U;
+        }
+        if (seen != 1U) {
+            (void)printf("missing UDF row for export rm_hepspectral_%s\n", names[i]);
+        }
+        check(seen == 1U, names[i]);
+    }
+}
+
+typedef XLOPER12 *(*NumUdf2)(double, double);
+typedef XLOPER12 *(*NumUdf3)(double, double, double);
+
+/* The C bits for one valid input of the length UDFs and of the mode. */
+static void check_direct_bits(HMODULE xll, Inputs *in)
+{
+    Detail detail;
+    size_t want = 0U;
+    const XLOPER12 *got;
+    NumUdf2 cp = (NumUdf2)(void (*)(void))GetProcAddress(xll, "xll_compound_poisson_scratch_len");
+    NumUdf2 sk = (NumUdf2)(void (*)(void))GetProcAddress(xll, "xll_smear_kernel_scratch_len");
+    NumUdf3 sm = (NumUdf3)(void (*)(void))GetProcAddress(xll, "xll_smear_scratch_len");
+    PairUdf mode = (PairUdf)(void (*)(void))GetProcAddress(xll, "xll_langaus_mode");
+    check(cp != NULL && sk != NULL && sm != NULL && mode != NULL, "length UDFs are exported");
+    if (cp == NULL || sk == NULL || sm == NULL || mode == NULL) {
         return;
     }
-    while (fgets(line, (int)sizeof line, file) != NULL) {
-        if (line[0] != '\n' && line[0] != '\0') {
-            last_is_end = strncmp(line, "END", 3) == 0;
-        }
+    {
+        CompoundPoissonScratchLen64 args = {16U, 4U, &want};
+        check(rm_hepspectral_compound_poisson_scratch_len(args, &detail) == RM_HEPSPECTRAL_OK, "scratch len C call");
+        got = cp(16.0, 4.0);
+        check(got->xltype == xltypeNum && bits(got->val.num) == bits((double)want), "compound_poisson_scratch_len bits");
+        got = cp(-1.0, 4.0);
+        check(got->xltype == xltypeErr, "compound_poisson_scratch_len rejects a negative count");
     }
-    (void)fclose(file);
-    check(last_is_end, "fixture results file ends with END");
+    {
+        SmearKernelScratchLen64 args = {16U, 5U, &want};
+        check(rm_hepspectral_smear_kernel_scratch_len(args, &detail) == RM_HEPSPECTRAL_OK, "kernel len C call");
+        got = sk(16.0, 5.0);
+        check(got->xltype == xltypeNum && bits(got->val.num) == bits((double)want), "smear_kernel_scratch_len bits");
+    }
+    {
+        SmearScratchLen64 args = {16U, 0.5, 0.25, &want};
+        check(rm_hepspectral_smear_scratch_len(args, &detail) == RM_HEPSPECTRAL_OK, "smear len C call");
+        got = sm(16.0, 0.5, 0.25);
+        check(got->xltype == xltypeNum && bits(got->val.num) == bits((double)want), "smear_scratch_len bits");
+    }
+    {
+        double value = 0.0;
+        LangausMode64 args = {{k_valid[0], k_valid[1], k_valid[2]}, &value};
+        XLOPER12 *(*one)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *)) (void (*)(void)) mode;
+        check(rm_hepspectral_langaus_mode(args, &detail) == RM_HEPSPECTRAL_OK, "mode C call");
+        got = one(&in->valid_p);
+        check(got->xltype == xltypeNum && bits(got->val.num) == bits(value), "langaus_mode bits");
+        got = one(&in->bad_p);
+        check(is_error(got, xlerrNum), "langaus_mode invalid input");
+    }
 }
+
+/* One unit with the harness: the gate compiles the harness as one file. */
+// NOLINTNEXTLINE(bugprone-suspicious-include)
+#include "replay.c"
 
 int main(int argc, char **argv)
 {
@@ -288,10 +355,12 @@ int main(int argc, char **argv)
     if (open_fn != NULL) {
         check(open_fn() == 1, "xlAutoOpen returns 1");
         check_registration();
+        check_export_rows();
+        check_direct_bits(xll, &in);
         check(g_free_count >= 1U, "xlFree called");
         XLL_UDF_LIST(CALL_S, CALL_P)
     }
-    check_results_file(argv[2]);
+    replay_results(xll, argv[2]);
     (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
