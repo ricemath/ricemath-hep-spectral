@@ -145,7 +145,7 @@ await test("an invalid input gives the mapped Excel error", async (): Promise<vo
   assert.throws(() => fn.jetImageFilter([[1, 2], [3]], [[1]]), /^Error: #VALUE! image/);
 });
 
-await test("every wrapper function has one custom function", async (): Promise<void> => {
+await test("every wrapper function has one custom function", (): void => {
   const exported = new Set(Object.keys(fn));
   const missing = Object.keys(wrapper).filter(
     (name) => !NO_CUSTOM_FUNCTION.has(name) && !exported.has(name),
