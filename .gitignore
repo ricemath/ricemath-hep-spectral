@@ -7,3 +7,5 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
+/r/src/*.o
+/r/src/*.so
