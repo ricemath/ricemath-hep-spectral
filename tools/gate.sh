@@ -171,4 +171,36 @@ fi
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
 
+MATLAB_T0=$SECONDS
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+if grep -rnE 'mh:ignore_style[[:space:]]*$|mh:ignore_style[[:space:]]*[^-[:space:]]|pragma Justify\([^,]*,[^,]*\)|pragma Justify\([^,)]*\)' matlab --include='*.m' --exclude-dir=generated; then
+  echo "FAILED: a lint exception has no reason"; exit 1
+fi
+for mh in mh_style mh_lint mh_metric; do
+  if have "$mh"; then "$mh" --ci matlab; else echo "SKIPPED: $mh is not installed"; fi
+done
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  OCT_INC=$(mkoctfile -p OCTINCLUDEDIR)
+  M_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $OCT_INC"
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_FLAGS -c matlab/src/mex_core.c -o /dev/null
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_FLAGS; else echo "SKIPPED: clang-tidy is not installed"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_FLAGS matlab/src/mex_core.c; else echo "SKIPPED: cppcheck is not installed"; fi
+else
+  echo "SKIPPED: mkoctfile is not installed"
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-hep-spectral-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_hep_spectral_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_hepspectral_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-hep-spectral-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_HEP_SPECTRAL_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+else
+  echo "SKIPPED: octave or mkoctfile is not installed"
+fi
+echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
+
 printf '\nGATE GREEN\n'
