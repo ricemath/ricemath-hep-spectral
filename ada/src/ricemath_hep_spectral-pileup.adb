@@ -89,7 +89,8 @@ is
                Twiddle (Q) :=
                  Ops.Sin_Cos
                    (Ops.From_F64
-                      (Sign * Tau * Long_Float (First + Q) / Long_Float (Len)));
+                      (Sign * Tau * Long_Float (First + Q)
+                       / Long_Float (Len)));
             end loop;
             Block := 0;
             while Block < M loop

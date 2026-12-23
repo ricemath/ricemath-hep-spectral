@@ -31,7 +31,8 @@ is
       for I in 0 .. N - 1 loop
          for J in 0 .. I loop
             if Covariance (C0 + I * N + J) /= Covariance (C0 + J * N + I) then
-               Error := Invalid_Input_Error ("covariance", "must be symmetric");
+               Error :=
+                 Invalid_Input_Error ("covariance", "must be symmetric");
                return;
             end if;
             Value := Covariance (C0 + I * N + J);
@@ -155,7 +156,8 @@ is
       end if;
       if Error.Kind = Ok then
          Error :=
-           Support.Length_Check ("time_weights", Time_Weights'Length, N, False);
+           Support.Length_Check
+             ("time_weights", Time_Weights'Length, N, False);
       end if;
       if Error.Kind = Ok then
          Error :=
@@ -229,7 +231,8 @@ is
          return;
       end if;
       if PP <= 0.0 or else SS <= 0.0 then
-         Error := Invalid_Input_Error ("slope", "templates must be independent");
+         Error :=
+           Invalid_Input_Error ("slope", "templates must be independent");
          return;
       end if;
       --  Normalize before the determinant: no square of a large norm.
@@ -238,7 +241,8 @@ is
       Corr := (PS / NP) / NS;
       Det := 1.0 - Corr * Corr;
       if not Ops.Is_Finite (Det) or else Det <= Ops.Epsilon then
-         Error := Invalid_Input_Error ("slope", "templates must be independent");
+         Error :=
+           Invalid_Input_Error ("slope", "templates must be independent");
          return;
       end if;
       Variance_A := (1.0 / PP) / Det;
@@ -375,7 +379,9 @@ is
       end if;
       for J in 0 .. Samples'Length - 1 loop
          S := Std_Dev (Std_Dev'First + (if Std_Dev'Length = 1 then 0 else J));
-         SA := Ops.Hypot (SA, Amplitude_Weights (Amplitude_Weights'First + J) * S);
+         SA :=
+           Ops.Hypot
+             (SA, Amplitude_Weights (Amplitude_Weights'First + J) * S);
          SB := Ops.Hypot (SB, Time_Weights (Time_Weights'First + J) * S);
       end loop;
       Error := Support.Computed_Check (SA, "apply_filter_u");
