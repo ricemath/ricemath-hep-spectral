@@ -190,3 +190,35 @@ Run `python3 tools/gen_capi.py` after an export changes. Run
 `python3 tools/gen_capi.py --check` to check the committed header.
 Run `tools/gate.sh` for fixture replay, C99 smoke, four-thread checks, the
 example, both Rust precision variants, and the project checks.
+
+## Fixture results file
+
+The program `wasm/examples/fixture_results.rs` prints the results of the Rust core for every
+row of `tests/fixtures/values.tsv`. Run it from the repository root:
+
+```sh
+cargo run --offline --locked --quiet -p ricemath-hep-spectral-wasm --example fixture_results
+```
+
+The replay rows of other languages compare their result bits with this file. The output has
+no random numbers, no time and no paths.
+
+Each `R` line has eight fields that tabs separate:
+`R`, type, function number, `name:case`, arguments, results, status, detail.
+
+- Type is `f64`, `f32`, or `text` (a function with text or integers only).
+- Function number is the position of the function name in the sorted list of the names in the
+  fixture file, from 0.
+- `name:case` is the function name, a colon, and the fixture case. The fixture file has no case
+  names, so the case is the line number of the fixture row.
+- Arguments and results are lists that commas separate. A floating-point number is its bits
+  as 16 (f64) or 8 (f32) hexadecimal digits. An integer is `i` and its decimal digits. A text
+  is `t` and its UTF-8 bytes as hexadecimal digits. A complex number is two numbers. A slice
+  argument is `n` and its length, then its elements. An empty list is `-`.
+- Status is the C status number. 0 is success.
+- Detail is the content of the `name` field of the C `Detail`, or `-` when the status is 0.
+
+The last line is `END` and the number of `R` lines. The program also checks each result against
+the fixture value at the tolerance of the Rust tests, and ends with a failure status when one
+does not agree. A fixture row that no public Rust function can run goes in the constant
+`EXCEPTIONS` with its reason. The list is empty now.
