@@ -133,7 +133,7 @@ found counts are not part of this ABI.
 ## Prebuilt archives
 
 You do not need a Rust toolchain. Each tag that starts with `v` or `c-v` makes a
-release with one archive for each platform and a `SHA256SUMS.txt` file.
+release with one archive for each platform and a `SHA256SUMS` file.
 
 Platforms:
 
@@ -147,8 +147,8 @@ library `ricemath_hep_spectral_capi.dll.lib`.
 
 Steps:
 
-1. Download the archive of your platform and `SHA256SUMS.txt` from the release.
-2. Check it: `sha256sum -c --ignore-missing SHA256SUMS.txt`.
+1. Download the archive of your platform and `SHA256SUMS` from the release.
+2. Check it: `sha256sum -c --ignore-missing SHA256SUMS`.
 3. Unpack it: `tar -xzf <archive>.tar.gz` (on Windows, unpack the `zip`).
 4. Compile and link on Linux or macOS:
    `cc -std=c99 -I <dir>/include prog.c -L <dir>/lib -lricemath_hep_spectral_capi -lm -o prog`.

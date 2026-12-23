@@ -66,5 +66,6 @@ fn only_a_tag_publishes() {
     ] {
         assert!(text.contains(target), "{target}");
     }
-    assert!(text.contains("SHA256SUMS"));
+    assert!(text.contains("> SHA256SUMS\n"));
+    assert!(!text.contains("SHA256SUMS.txt"));
 }
