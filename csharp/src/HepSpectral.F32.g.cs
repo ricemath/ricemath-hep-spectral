@@ -27,7 +27,7 @@ public static unsafe partial class HepSpectral
         return new Triples32 { Data = p, Len = (nuint)(v.Length / 3) };
     }
 
-    private static Output32 Out(Arena a, long n)
+    private static Output32 Out32(Arena a, long n)
     {
         Count("n", n);
         if (n > BufferLimit)
@@ -44,8 +44,6 @@ public static unsafe partial class HepSpectral
 
     private static Pair<float> Pr(Pair32 p) => new(p.First, p.Second);
 
-    private static (nuint, nuint) Shape(string name, (int Rows, int Columns) s) => (Dim(name, s.Rows), Dim(name, s.Columns));
-
     public static long SmearScratchLen(int n, float step, float resolution)
     {
         nuint r = 0;
@@ -55,31 +53,13 @@ public static unsafe partial class HepSpectral
         return (long)r;
     }
 
-    public static long SmearKernelScratchLen(int n, int kernelLen)
-    {
-        nuint r = 0;
-        Detail d = default;
-        var args = new SmearKernelScratchLen32 { N = Dim("n", n), KernelLen = Dim("kernel_len", kernelLen), Result = &r };
-        Check(Native.SmearKernelScratchLenF32(args, &d), &d);
-        return (long)r;
-    }
-
-    public static long CompoundPoissonScratchLen(int n, int singleLen)
-    {
-        nuint r = 0;
-        Detail d = default;
-        var args = new CompoundPoissonScratchLen32 { N = Dim("n", n), SingleLen = Dim("single_len", singleLen), Result = &r };
-        Check(Native.CompoundPoissonScratchLenF32(args, &d), &d);
-        return (long)r;
-    }
-
     public static float[] Smear(ReadOnlySpan<float> density, float step, float resolution)
     {
         long scratch = SmearScratchLen(density.Length, step, resolution);
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, density.Length);
-        var args = new Smear32 { Density = In(a, density), Step = step, Resolution = resolution, Out = o, Scratch = Out(a, scratch) };
+        var o = Out32(a, density.Length);
+        var args = new Smear32 { Density = In(a, density), Step = step, Resolution = resolution, Out = o, Scratch = Out32(a, scratch) };
         Check(Native.SmearF32(args, &d), &d);
         return Read(o);
     }
@@ -89,9 +69,9 @@ public static unsafe partial class HepSpectral
         long scratch = SmearScratchLen(density.Length, step, resolution);
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, density.Length);
-        var e = Out(a, density.Length);
-        var args = new SmearU32 { Density = In(a, density), StdDev = In(a, stdDev), Step = step, Resolution = resolution, Out = o, OutStdDev = e, Scratch = Out(a, scratch) };
+        var o = Out32(a, density.Length);
+        var e = Out32(a, density.Length);
+        var args = new SmearU32 { Density = In(a, density), StdDev = In(a, stdDev), Step = step, Resolution = resolution, Out = o, OutStdDev = e, Scratch = Out32(a, scratch) };
         Check(Native.SmearUF32(args, &d), &d);
         return new(Read(o), Read(e));
     }
@@ -101,8 +81,8 @@ public static unsafe partial class HepSpectral
         long scratch = SmearKernelScratchLen(density.Length, kernel.Length);
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, density.Length);
-        var args = new SmearKernel32 { Density = In(a, density), Kernel = In(a, kernel), Out = o, Scratch = Out(a, scratch) };
+        var o = Out32(a, density.Length);
+        var args = new SmearKernel32 { Density = In(a, density), Kernel = In(a, kernel), Out = o, Scratch = Out32(a, scratch) };
         Check(Native.SmearKernelF32(args, &d), &d);
         return Read(o);
     }
@@ -112,9 +92,9 @@ public static unsafe partial class HepSpectral
         long scratch = SmearKernelScratchLen(density.Length, kernel.Length);
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, density.Length);
-        var e = Out(a, density.Length);
-        var args = new SmearKernelU32 { Density = In(a, density), StdDev = In(a, stdDev), Kernel = In(a, kernel), Out = o, OutStdDev = e, Scratch = Out(a, scratch) };
+        var o = Out32(a, density.Length);
+        var e = Out32(a, density.Length);
+        var args = new SmearKernelU32 { Density = In(a, density), StdDev = In(a, stdDev), Kernel = In(a, kernel), Out = o, OutStdDev = e, Scratch = Out32(a, scratch) };
         Check(Native.SmearKernelUF32(args, &d), &d);
         return new(Read(o), Read(e));
     }
@@ -168,7 +148,7 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, moments);
+        var o = Out32(a, moments);
         var args = new FoxWolfram32 { Momenta = Tri(a, "momenta", momenta), Out = o };
         Check(Native.FoxWolframF32(args, &d), &d);
         return Read(o);
@@ -178,8 +158,8 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, moments);
-        var e = Out(a, moments);
+        var o = Out32(a, moments);
+        var e = Out32(a, moments);
         var args = new FoxWolframU32 { Momenta = Tri(a, "momenta", momenta), StdDev = Tri(a, "std_dev", stdDev), Out = o, OutStdDev = e };
         Check(Native.FoxWolframUF32(args, &d), &d);
         return new(Read(o), Read(e));
@@ -189,10 +169,10 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var (s0, s1) = Shape("shape", shape);
-        var (k0, k1) = Shape("kernel_shape", kernelShape);
-        var o = Out(a, image.Length);
-        var args = new JetImageFilter32 { Image = In(a, image), Shape0 = s0, Shape1 = s1, Kernel = In(a, kernel), KernelShape0 = k0, KernelShape1 = k1, Out = o, Scratch = Out(a, shape.Columns) };
+        var (s0, s1) = ShapeOf("shape", shape);
+        var (k0, k1) = ShapeOf("kernel_shape", kernelShape);
+        var o = Out32(a, image.Length);
+        var args = new JetImageFilter32 { Image = In(a, image), Shape0 = s0, Shape1 = s1, Kernel = In(a, kernel), KernelShape0 = k0, KernelShape1 = k1, Out = o, Scratch = Out32(a, shape.Columns) };
         Check(Native.JetImageFilterF32(args, &d), &d);
         return Read(o);
     }
@@ -201,11 +181,11 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var (s0, s1) = Shape("shape", shape);
-        var (k0, k1) = Shape("kernel_shape", kernelShape);
-        var o = Out(a, image.Length);
-        var e = Out(a, image.Length);
-        var args = new JetImageFilterU32 { Image = In(a, image), StdDev = In(a, stdDev), Shape0 = s0, Shape1 = s1, Kernel = In(a, kernel), KernelShape0 = k0, KernelShape1 = k1, Out = o, OutStdDev = e, Scratch = Out(a, shape.Columns) };
+        var (s0, s1) = ShapeOf("shape", shape);
+        var (k0, k1) = ShapeOf("kernel_shape", kernelShape);
+        var o = Out32(a, image.Length);
+        var e = Out32(a, image.Length);
+        var args = new JetImageFilterU32 { Image = In(a, image), StdDev = In(a, stdDev), Shape0 = s0, Shape1 = s1, Kernel = In(a, kernel), KernelShape0 = k0, KernelShape1 = k1, Out = o, OutStdDev = e, Scratch = Out32(a, shape.Columns) };
         Check(Native.JetImageFilterUF32(args, &d), &d);
         return new(Read(o), Read(e));
     }
@@ -312,8 +292,8 @@ public static unsafe partial class HepSpectral
         long scratch = CompoundPoissonScratchLen(n, single.Length);
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, n);
-        var args = new CompoundPoisson32 { Mean = mean, Single = In(a, single), Out = o, Scratch = Out(a, scratch) };
+        var o = Out32(a, n);
+        var args = new CompoundPoisson32 { Mean = mean, Single = In(a, single), Out = o, Scratch = Out32(a, scratch) };
         Check(Native.CompoundPoissonF32(args, &d), &d);
         return Read(o);
     }
@@ -322,7 +302,7 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, n);
+        var o = Out32(a, n);
         var args = new CompoundPoissonPanjer32 { Mean = mean, Single = In(a, single), Out = o };
         Check(Native.CompoundPoissonPanjerF32(args, &d), &d);
         return Read(o);
@@ -333,9 +313,9 @@ public static unsafe partial class HepSpectral
         long scratch = CompoundPoissonScratchLen(n, single.Length);
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, n);
-        var e = Out(a, n);
-        var args = new CompoundPoissonU32 { Mean = mean, Single = In(a, single), StdMean = stdMean, StdSingle = In(a, stdSingle), Out = o, OutStdDev = e, Scratch = Out(a, scratch) };
+        var o = Out32(a, n);
+        var e = Out32(a, n);
+        var args = new CompoundPoissonU32 { Mean = mean, Single = In(a, single), StdMean = stdMean, StdSingle = In(a, stdSingle), Out = o, OutStdDev = e, Scratch = Out32(a, scratch) };
         Check(Native.CompoundPoissonUF32(args, &d), &d);
         return new(Read(o), Read(e));
     }
@@ -346,9 +326,9 @@ public static unsafe partial class HepSpectral
         using var a = new Arena();
         Detail d = default;
         Pair32 r = default;
-        var aw = Out(a, size);
-        var tw = Out(a, size);
-        var args = new OptimalFilter32 { Pulse = In(a, pulse), Slope = In(a, slope), Covariance = In(a, covariance), AmplitudeWeights = aw, TimeWeights = tw, Work = Out(a, (size * size) + (2 * size)), Result = &r };
+        var aw = Out32(a, size);
+        var tw = Out32(a, size);
+        var args = new OptimalFilter32 { Pulse = In(a, pulse), Slope = In(a, slope), Covariance = In(a, covariance), AmplitudeWeights = aw, TimeWeights = tw, Work = Out32(a, (size * size) + (2 * size)), Result = &r };
         Check(Native.OptimalFilterF32(args, &d), &d);
         return new(Read(aw), Read(tw), r.First, r.Second);
     }
@@ -378,7 +358,7 @@ public static unsafe partial class HepSpectral
         using var a = new Arena();
         Detail d = default;
         float r = 0;
-        var args = new BeamTune32 { Turns = In(a, turns), Work = Out(a, turns.Length), Result = &r };
+        var args = new BeamTune32 { Turns = In(a, turns), Work = Out32(a, turns.Length), Result = &r };
         Check(Native.BeamTuneF32(args, &d), &d);
         return r;
     }
@@ -388,7 +368,7 @@ public static unsafe partial class HepSpectral
         using var a = new Arena();
         Detail d = default;
         Pair32 r = default;
-        var args = new BeamTuneU32 { Turns = In(a, turns), StdDev = In(a, stdDev), Work = Out(a, turns.Length), Result = &r };
+        var args = new BeamTuneU32 { Turns = In(a, turns), StdDev = In(a, stdDev), Work = Out32(a, turns.Length), Result = &r };
         Check(Native.BeamTuneUF32(args, &d), &d);
         return Pr(r);
     }
@@ -397,8 +377,8 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, data.Length);
-        var args = new WienerDeconvolve32 { Data = In(a, data), Response = In(a, response), NoisePower = In(a, noisePower), SignalPower = In(a, signalPower), Out = o, Scratch = Out(a, 6L * data.Length) };
+        var o = Out32(a, data.Length);
+        var args = new WienerDeconvolve32 { Data = In(a, data), Response = In(a, response), NoisePower = In(a, noisePower), SignalPower = In(a, signalPower), Out = o, Scratch = Out32(a, 6L * data.Length) };
         Check(Native.WienerDeconvolveF32(args, &d), &d);
         return Read(o);
     }
@@ -407,9 +387,9 @@ public static unsafe partial class HepSpectral
     {
         using var a = new Arena();
         Detail d = default;
-        var o = Out(a, data.Length);
-        var e = Out(a, data.Length);
-        var args = new WienerDeconvolveU32 { Data = In(a, data), Response = In(a, response), NoisePower = In(a, noisePower), SignalPower = In(a, signalPower), StdDev = In(a, stdDev), Out = o, OutStdDev = e, Scratch = Out(a, 6L * data.Length) };
+        var o = Out32(a, data.Length);
+        var e = Out32(a, data.Length);
+        var args = new WienerDeconvolveU32 { Data = In(a, data), Response = In(a, response), NoisePower = In(a, noisePower), SignalPower = In(a, signalPower), StdDev = In(a, stdDev), Out = o, OutStdDev = e, Scratch = Out32(a, 6L * data.Length) };
         Check(Native.WienerDeconvolveUF32(args, &d), &d);
         return new(Read(o), Read(e));
     }
