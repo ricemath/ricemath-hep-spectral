@@ -128,7 +128,7 @@ if have dotnet; then
   test -f "target/nuget-pkg/RiceMath.HepSpectral.$CS_VER.nupkg"
   python3 -I csharp/tools/check_nupkg.py "target/nuget-pkg/RiceMath.HepSpectral.$CS_VER.nupkg" "$CS_VER" "$CS_RID"
   printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/target/nuget-pkg" > target/nuget-pkg-source.config
-  NUGET_PACKAGES="$PWD/target/nuget-cache" dotnet build csharp/tests/RiceMath.HepSpectral.Tests.csproj -c Release --configfile target/nuget-pkg-source.config -p:PackageVersion="$CS_VER" -p:RepoTarget="$PWD/target/csharp-pkg/"
+  NUGET_PACKAGES="$PWD/target/nuget-cache" dotnet build csharp/tests/RiceMath.HepSpectral.Tests.csproj -c Release --configfile target/nuget-pkg-source.config -p:ReplayPackageVersion="$CS_VER" -p:RepoTarget="$PWD/target/csharp-pkg/"
   env -u RICEMATH_HEP_SPECTRAL_LIB dotnet target/csharp-pkg/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
 else
   echo "STOP: dotnet is not installed; the C# step cannot run" >&2

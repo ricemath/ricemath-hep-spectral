@@ -114,7 +114,7 @@ jobs:
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
           printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/nupkg" > nuget-local.config
           unset RICEMATH_HEP_SPECTRAL_LIB
-          dotnet build csharp/tests/RiceMath.HepSpectral.Tests.csproj -c Release --configfile nuget-local.config -p:PackageVersion="$version" -p:RepoTarget="$PWD/target/csharp-pkg/"
+          dotnet build csharp/tests/RiceMath.HepSpectral.Tests.csproj -c Release --configfile nuget-local.config -p:ReplayPackageVersion="$version" -p:RepoTarget="$PWD/target/csharp-pkg/"
           dotnet target/csharp-pkg/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
 
   publish:
