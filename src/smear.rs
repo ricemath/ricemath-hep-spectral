@@ -13,6 +13,9 @@ use crate::{Error, Float};
 /// The largest padded length: 2^30 points.
 const MAX_LEN: usize = 1 << 30;
 
+/// The most twiddles that one stage keeps on the stack.
+const TWIDDLES: usize = 64;
+
 /// In-place FFT of a power-of-two length. The inverse is not scaled.
 fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
     let m = re.len().min(im.len());
@@ -32,21 +35,34 @@ fn fft<T: Float>(re: &mut [T], im: &mut [T], inverse: bool) {
     let sign = if inverse { 1.0 } else { -1.0 };
     let mut len = 2;
     while len <= m {
-        let blocks = re.chunks_exact_mut(len).zip(im.chunks_exact_mut(len));
-        for (br, bi) in blocks {
-            let (ar, cr) = br.split_at_mut(len / 2);
-            let (ai, ci) = bi.split_at_mut(len / 2);
-            let items = ar.iter_mut().zip(ai).zip(cr.iter_mut().zip(ci));
-            for (k, ((xr, xi), (yr, yi))) in items.enumerate() {
-                let angle = sign * core::f64::consts::TAU * index_f64(k) / index_f64(len);
+        let half = len / 2;
+        let mut first = 0;
+        while first < half {
+            // Up to TWIDDLES twiddles of this stage, computed once on the stack and then used by
+            // every block of the stage. The values are those of the butterfly with the same k.
+            let count = (half - first).min(TWIDDLES);
+            let mut twiddle = [(T::ZERO, T::ZERO); TWIDDLES];
+            for (q, slot) in twiddle.iter_mut().take(count).enumerate() {
+                let angle = sign * core::f64::consts::TAU * index_f64(first + q) / index_f64(len);
                 let (s, c) = T::from_f64(angle).sin_cos();
-                let tr = *yr * c - *yi * s;
-                let ti = *yr * s + *yi * c;
-                *yr = *xr - tr;
-                *yi = *xi - ti;
-                *xr = *xr + tr;
-                *xi = *xi + ti;
+                *slot = (c, s);
             }
+            let blocks = re.chunks_exact_mut(len).zip(im.chunks_exact_mut(len));
+            for (br, bi) in blocks {
+                let (ar, cr) = br.split_at_mut(half);
+                let (ai, ci) = bi.split_at_mut(half);
+                let xs = ar.iter_mut().skip(first).zip(ai.iter_mut().skip(first));
+                let ys = cr.iter_mut().skip(first).zip(ci.iter_mut().skip(first));
+                for (((xr, xi), (yr, yi)), &(c, s)) in xs.zip(ys).zip(twiddle.iter()).take(count) {
+                    let tr = *yr * c - *yi * s;
+                    let ti = *yr * s + *yi * c;
+                    *yr = *xr - tr;
+                    *yi = *xi - ti;
+                    *xr = *xr + tr;
+                    *xi = *xi + ti;
+                }
+            }
+            first += count;
         }
         len *= 2;
     }

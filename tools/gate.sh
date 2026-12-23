@@ -120,4 +120,116 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
+PERL_PM=$(find perl -type f -name '*.pm' | sort)
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+for f in $PERL_PM; do
+  out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$out"; exit 1; }
+  if printf '%s\n' "$out" | grep -qE '^\*\*\* (ERROR|WARNING)'; then echo "$out"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if have perlcritic; then
+  for f in $PERL_FILES; do perlcritic --profile perl/.perlcriticrc "$f"; done
+fi
+if grep -rnE '##[[:space:]]*no critic' perl | grep -vE '## no critic \([A-Za-z:]+\) -- .+'; then
+  echo "FAIL: a no critic line needs a named policy and a reason"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+fi
+
+step "Perl: tests under prove"
+if ! perl -MFFI::Platypus=2.00 -e1 >/dev/null 2>&1; then
+  echo "SKIPPED: Perl module FFI::Platypus 2.00 is not installed"
+elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
+  echo "SKIPPED: Perl module Test2::V0 is not installed"
+else
+  cargo build --offline --locked $J --release -p ricemath-hep-spectral-capi
+  mkdir -p target/perl
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-hep-spectral-wasm --example fixture_results > target/perl/fixture_results.tsv
+  else
+    : > target/perl/fixture_results.tsv
+  fi
+  RICEMATH_HEP_SPECTRAL_LIB="$PWD/target/release/libricemath_hep_spectral_capi.so" RICEMATH_HEP_SPECTRAL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
+
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc -p excel/tsconfig.json --noEmit --types node --typeRoots "$JS_TOOLS/node_modules/@types"
+  fi
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+if [ -n "$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+' || true)" ]; then
+  grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+'
+  echo "FAILED: eslint-disable without a rule and a reason"; exit 1
+fi
+if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+else
+  echo "SKIPPED: eslint or typescript-eslint is not installed"
+fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
+step "Excel: custom functions under Node over the wasm module"
+if have node && [ -f target/wasm32-unknown-unknown/release/ricemath_hep_spectral_wasm.wasm ]; then
+  RICEMATH_HEP_SPECTRAL_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_hep_spectral_wasm.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
+else
+  echo "SKIPPED: node or the wasm module is missing"
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
+step "Go: build, vet, standard library only (go/)"
+if have_go "no Go build or vet"; then
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod
+  (cd go && go build ./... && go vet ./...)
+fi
+step "Go: gofumpt -l and goimports -l print nothing"
+if have_go "no Go format check"; then
+  for tool in gofumpt goimports; do
+    if have "$tool"; then
+      out=$("$tool" -l go)
+      if [ -n "$out" ]; then printf '%s\n' "$out"; echo "FAILED: $tool -l lists files"; exit 1; fi
+    fi
+  done
+fi
+step "Go: staticcheck and golangci-lint"
+if have_go "no Go lint"; then
+  if have staticcheck; then (cd go && staticcheck ./...); fi
+  if have golangci-lint; then (cd go && golangci-lint run ./...); fi
+fi
+step "Go: tests with the race detector, benchmarks once"
+if have_go "no Go tests"; then
+  if have cc; then
+    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+  else
+    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
+    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+  fi
+fi
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+if have_go "no Go cross builds"; then
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+
 printf '\nGATE GREEN\n'
