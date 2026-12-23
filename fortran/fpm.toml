@@ -1,0 +1,18 @@
+name = "hepspectral"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+description = "Fortran binding of the hepspectral C library (iso_c_binding)"
+homepage = "https://github.com/ricemath/ricemath-hep-spectral/tree/main/fortran"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = true
+# The C library is built by cargo first: cargo build --release --manifest-path capi/Cargo.toml
+# Give its folder with: fpm test --link-flag "-L<repository>/target/release"
+link = ["ricemath_hep_spectral_capi", "dl", "pthread", "m"]
+
+[[test]]
+name = "check"
+source-dir = "test"
+main = "check.f90"
