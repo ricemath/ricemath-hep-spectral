@@ -102,12 +102,14 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := []string{"LangausPdf", "LangausCdf", "LangausPdfU", "LangausCdfU", "LangausMode",
+	names := []string{
+		"LangausPdf", "LangausCdf", "LangausPdfU", "LangausCdfU", "LangausMode",
 		"FoxWolfram", "FoxWolframU", "JetImageFilter", "JetImageFilterU", "DensityAt", "DistributionAt",
 		"CompoundPoisson", "CompoundPoissonPanjer", "CompoundPoissonScratchLen", "CompoundPoissonU",
 		"Smear", "SmearKernel", "SmearKernelScratchLen", "SmearKernelU", "SmearScratchLen", "SmearU",
 		"ApplyFilter", "ApplyFilterU", "OptimalFilter", "WienerDeconvolve", "WienerDeconvolveU",
-		"TransverseMomentum", "BeamTune", "BeamTuneU"}
+		"TransverseMomentum", "BeamTune", "BeamTuneU",
+	}
 	if len(names) != 29 {
 		t.Fatalf("%d names, want 29", len(names))
 	}
