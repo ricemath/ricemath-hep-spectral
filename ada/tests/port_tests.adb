@@ -543,9 +543,8 @@ package body Port_Tests is
       Short  : Kinds.Real_List (1 .. 4) := [others => 0.0];
       Size   : Natural;
       Error  : Error_Value;
-      Scale  : Kinds.Real_List (1 .. 16) := [others => 0.0];
+      Scale  : Kinds.Real_List (1 .. 32) := [others => 0.0];
       Tol    : constant Real := 1.0E-5;
-      Minus1 : constant Real := -1.0;
    begin
       Pile.Compound_Poisson_Scratch_Len (40, 4, Size, Error);
       Assert (Error.Kind = Ok and then Size = 2 * 256, "scratch length 512");
@@ -561,7 +560,7 @@ package body Port_Tests is
       Pile.Compound_Poisson (-1.0, Two, Out3, Scale, Error);
       Assert
         (Message (Error) = "mean: must be finite and not negative", "mean");
-      Pile.Compound_Poisson (Minus1 / 0.0, Two, Out3, Scale, Error);
+      Pile.Compound_Poisson (Real (Infinity), Two, Out3, Scale, Error);
       Assert (Error.Kind = Invalid_Input, "mean is infinite");
       Pile.Compound_Poisson (1.0, Empty, Out3, Scale, Error);
       Assert (Message (Error) = "single: length 0, expected 1", "single");
@@ -574,7 +573,7 @@ package body Port_Tests is
       Out3 := [others => 7.0];
       Pile.Compound_Poisson (1.0, Two, Out3, Short, Error);
       Assert
-        (Message (Error) = "scratch: length 4, expected 16", "scratch short");
+        (Message (Error) = "scratch: length 4, expected 32", "scratch short");
       Assert (Out3 = [7.0, 7.0, 7.0], "out is unchanged after an error");
       Pile.Compound_Poisson_Panjer (1.0, Two, Out3, Error);
       Assert (Error.Kind = Ok, "panjer example");
@@ -860,7 +859,6 @@ package body Port_Tests is
       Copy   : constant Kinds.Real_List :=
         [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0];
       Out4   : Kinds.Real_List (1 .. 4) := [others => 7.0];
-      Sd4    : Kinds.Real_List (1 .. 4) := [others => 7.0];
       Line   : Kinds.Real_List (1 .. 4) := [others => 0.0];
       Out3   : Kinds.Real_List (1 .. 3) := [others => 0.0];
       Sd3    : Kinds.Real_List (1 .. 3) := [others => 0.0];
@@ -871,7 +869,6 @@ package body Port_Tests is
         [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
       H3     : Kinds.Real_List (1 .. 3) := [others => 0.0];
       Hu     : Kinds.Real_List (1 .. 3) := [others => 0.0];
-      Std    : Kinds.Real_List (1 .. 3) := [others => 1.0];
    begin
       Jet.Jet_Image_Filter (Pix, 2, 2, Copy, 3, 3, Out4, Line, Error);
       Assert (Error.Kind = Ok and then Out4 = Pix, "the middle kernel copies");
@@ -888,7 +885,7 @@ package body Port_Tests is
       Assert
         (Message (Error) = "kernel: length 8, expected 9", "kernel length");
       Jet.Jet_Image_Filter
-        ([1.0, Real'Last * 2.0, 3.0, 4.0], 2, 2, Copy, 3, 3, Out4, Line,
+        ([1.0, Real (Infinity), 3.0, 4.0], 2, 2, Copy, 3, 3, Out4, Line,
          Error);
       Assert
         (Message (Error) = "image: must be finite", "image is not finite");
@@ -975,6 +972,12 @@ package body Port_Tests is
       Register_Routine (T, Test_Langaus_Slope'Access, "cdf slope is pdf and scales");
       Register_Routine (T, Test_Inversion'Access, "inversion replays the fixtures in f64 and f32");
       Register_Routine (T, Test_Inversion_Rules'Access, "inversion error value and input rules");
+      Register_Routine (T, Test_Pileup'Access, "compound_poisson replays the fixtures in f64 and f32");
+      Register_Routine (T, Test_Pileup_Rules'Access, "compound_poisson rules and uncertainty");
+      Register_Routine (T, Test_Pulse'Access, "optimal_filter replays the fixtures in f64 and f32");
+      Register_Routine (T, Test_Pulse_Rules'Access, "pulse filter rules and examples");
+      Register_Routine (T, Test_Jet_Image'Access, "jet_image_filter replays the fixtures in f64 and f32");
+      Register_Routine (T, Test_Jet_Rules'Access, "jet image and fox_wolfram_u rules");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
