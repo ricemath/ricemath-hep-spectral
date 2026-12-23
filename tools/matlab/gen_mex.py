@@ -558,9 +558,10 @@ def wrapper_text(f: dict) -> str:
         "a struct with fields first and second" if f["result"][1] else "an array of the input shape"
     )
     doc = [
-        f"function result = {f['name']}({args})",
+        f"function varargout = {f['name']}({args})",
         f"%{f['name'].upper()} Call C export {f['cname']} for each element.",
         f"%   result = ricemath.hepspectral.{f['name']}({args})",
+        f"%   [result, err] = ricemath.hepspectral.{f['name']}({args})",
         "%",
         "%   Inputs: real arrays; scalars broadcast; the input shape is kept.",
     ]
@@ -570,10 +571,12 @@ def wrapper_text(f: dict) -> str:
     doc += [
         "%   A single input calls the _f32 export and gives single.",
         f"%   Output: {what}.",
-        "%   Errors: ricemath:hepspectral:<kind> with the error detail text.",
+        "%   Errors: ricemath:hepspectral:<kind> with the error detail text. With the",
+        "%   second output err, a C status does not throw: result is [] and err has the",
+        "%   fields status, kind_name, message, name and reason; err is [] on success.",
         "%",
         f"%   {COPYRIGHT}",
-        f"result = ricemath_hepspectral_call('{f['name']}', {args});",
+        f"[varargout{{1:max(nargout, 1)}}] = ricemath_hepspectral_call('{f['name']}', {args});",
         "end",
         "",
     ]
@@ -606,7 +609,9 @@ def vector_wrapper_text(f: dict) -> str:
         f"%   Output: {', '.join(outs)}. A buffer is a column vector; a result with",
         "%   several parts is a struct. The buffer length follows docs/c-api.md.",
         "%   Errors: ricemath:hepspectral:<kind> with the error detail text. An error in a",
-        "%   callback reaches the caller unchanged after the C call.",
+        "%   callback reaches the caller unchanged after the C call. One output more than",
+        "%   the listed outputs is err: a C status does not throw, the outputs are [] and",
+        "%   err has the fields status, kind_name, message, name and reason.",
         "%",
         f"%   {COPYRIGHT}",
         f"[varargout{{1:max(nargout, 1)}}] = ricemath_hepspectral_call('{f['name']}', {args});",

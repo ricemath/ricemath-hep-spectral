@@ -13,7 +13,9 @@ function varargout = density_at(f, x, limits_tolerance, limits_t_max, limits_max
 %   Output: result. A buffer is a column vector; a result with
 %   several parts is a struct. The buffer length follows docs/c-api.md.
 %   Errors: ricemath:hepspectral:<kind> with the error detail text. An error in a
-%   callback reaches the caller unchanged after the C call.
+%   callback reaches the caller unchanged after the C call. One output more than
+%   the listed outputs is err: a C status does not throw, the outputs are [] and
+%   err has the fields status, kind_name, message, name and reason.
 %
 %   Copyright (c) 2026 Kevin J. Rice
 [varargout{1:max(nargout, 1)}] = ricemath_hepspectral_call('density_at', f, x, limits_tolerance, limits_t_max, limits_max_panels);
