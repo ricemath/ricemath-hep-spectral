@@ -34,7 +34,9 @@ await test("functions equal the wrapper bit for bit", async (): Promise<void> =>
 });
 
 await test("an invalid input throws #NUM! naming the input", (): void => {
-  setErrorFactory((code: ExcelErrorCode, message: string): Error => new Error(`${code} ${message}`));
+  setErrorFactory(
+    (code: ExcelErrorCode, message: string): Error => new Error(`${code} ${message}`),
+  );
   assert.throws(() => fn.langausPdf(0, [[0, -1, 0]]), /^Error: #NUM! width/);
   assert.throws(() => fn.langausCdf(Number.NaN, [[0, 1, 0]]), /^Error: #NUM! x/);
 });

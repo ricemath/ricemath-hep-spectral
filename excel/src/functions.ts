@@ -1,7 +1,10 @@
 import { call, engine } from "./engine.ts";
 
 /** One row of a range: the three Langaus parameters in the order location, width, sigma. */
-function triple(name: string, range: number[][]): { location: number; width: number; sigma: number } {
+function triple(
+  name: string,
+  range: number[][],
+): { location: number; width: number; sigma: number } {
   const row = range[0];
   const [location, width, sigma] = row ?? [];
   if (

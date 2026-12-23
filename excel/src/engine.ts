@@ -1,10 +1,7 @@
 import type * as Wasm from "../../wasm/js/index.js";
 
 /** The wrapper functions that the Excel functions call. */
-export type Engine = Pick<
-  typeof Wasm,
-  "langausPdf" | "langausCdf" | "langausPdfU" | "langausCdfU"
->;
+export type Engine = Pick<typeof Wasm, "langausPdf" | "langausCdf" | "langausPdfU" | "langausCdfU">;
 
 /** The Excel error codes of the custom functions. */
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
