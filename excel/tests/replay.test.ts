@@ -67,12 +67,7 @@ const runners: Record<string, Runner> = {
     };
   },
   jet_image_filter: (r) => {
-    const [rows, cols, krows, kcols] = [0, 1, 3, 4].map((k) => num(r, k)) as [
-      number,
-      number,
-      number,
-      number,
-    ];
+    const [rows, cols, krows, kcols] = [num(r, 0), num(r, 1), num(r, 3), num(r, 4)];
     return {
       got: flat(fn.jetImageFilter(rowsOf(list(r, 2), cols), rowsOf(list(r, 5), kcols))),
       direct: flat(wrapper.jetImageFilter(list(r, 2), [rows, cols], list(r, 5), [krows, kcols])),
@@ -130,7 +125,10 @@ await test("every fixture row of a bound function gives the fixture value and th
     assert.equal(got.length, row.value.length, `${row.fn}: length`);
     got.forEach((g, i) => {
       const want = row.value[i] ?? Number.NaN;
-      assert.ok(Math.abs(g - want) <= limit * row.scale, `${row.fn}[${String(i)}]: ${String(g)} ${String(want)}`);
+      assert.ok(
+        Math.abs(g - want) <= limit * row.scale,
+        `${row.fn}[${String(i)}]: ${String(g)} ${String(want)}`,
+      );
     });
     replayed += 1;
   }

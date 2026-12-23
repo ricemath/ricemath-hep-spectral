@@ -16,7 +16,10 @@ export interface FixtureRow {
 
 /** A list with commas as numbers. */
 export function numbers(text: string | undefined): number[] {
-  return (text ?? "").split(",").filter((t) => t !== "").map(Number);
+  return (text ?? "")
+    .split(",")
+    .filter((t) => t !== "")
+    .map(Number);
 }
 
 /** The rows of the fixture file: `#` lines and the header are skipped. */
