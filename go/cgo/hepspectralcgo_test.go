@@ -208,13 +208,15 @@ func fixtureCases[T hepspectral.Float]() []fixtureCase[T] {
 			}, list[T](t, r.args[1])[0], T(0.001), 4096)
 			return []T{got.Value}, err
 		}},
-		{"fox_wolfram", func(testing.TB, fixtureRow) float64 { return 64 * epsilon[T]() },
+		{
+			"fox_wolfram", func(testing.TB, fixtureRow) float64 { return 64 * epsilon[T]() },
 			func(t testing.TB, r fixtureRow, useC bool) ([]T, error) {
 				fw := sel[T](useC, hepspectral.FoxWolfram[T], FoxWolfram, FoxWolframF32)
 				out := make([]T, 7)
 				err := fw(triples(list[T](t, r.args[0])), out)
 				return out, err
-			}},
+			},
+		},
 		{"jet_image_filter", scaled[T](64), func(t testing.TB, r fixtureRow, useC bool) ([]T, error) {
 			jf := sel[T](useC, hepspectral.JetImageFilter[T], JetImageFilter, JetImageFilterF32)
 			n := func(k int) int { return int(number(t, r.args[k])) }
@@ -476,7 +478,7 @@ func TestCgoInvalidInputsGiveTheErrorTypeAndNameOfPackageHepspectral(t *testing.
 	}
 	var goLen, cLen *hepspectral.LengthError
 	goErr = hepspectral.FoxWolfram[float64](nil, make([]float64, 7))
-	cErr = FoxWolfram[float64](nil, make([]float64, 7))
+	cErr = FoxWolfram(nil, make([]float64, 7))
 	if !errors.As(goErr, &goLen) || !errors.As(cErr, &cLen) || goLen.Name != cLen.Name {
 		t.Errorf("length: pure Go %v, cgo %v", goErr, cErr)
 	}
