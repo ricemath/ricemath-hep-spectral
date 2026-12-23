@@ -224,27 +224,28 @@ def layout_field(structs: dict, ftype: str, fname: str) -> tuple | None:
     kind = type_kind(ftype)
     count = ARRAY_RE.fullmatch(fname)
     plain = {"Input": "v", "Triples": "t"}
+    found = None
     if fname == "result":
         res = RESULT_KINDS.get(kind, "d" if kind in ("double", "float") else "")
-        return ("result", res) if res else None
-    if kind in plain:
-        return ("args", [(plain[kind], fname, (fname,))])
-    if kind in CALLBACKS:
-        return ("callback", CALLBACKS[kind])
-    if kind == "Output":
-        return ("buf", fname)
-    if ftype == "void *":
-        return ("skip", None)
-    if count and ftype == "size_t":
+        found = ("result", res) if res else None
+    elif kind in plain:
+        found = ("args", [(plain[kind], fname, (fname,))])
+    elif kind in CALLBACKS:
+        found = ("callback", CALLBACKS[kind])
+    elif kind == "Output":
+        found = ("buf", fname)
+    elif ftype == "void *":
+        found = ("skip", None)
+    elif count and ftype == "size_t":
         name = count.group(1)
-        return ("args", [("s", f"{name}_{i + 1}", (name, i)) for i in range(int(count.group(2)))])
-    if ftype in SCALARS:
-        return ("args", [(SCALARS[ftype], fname, (fname,))])
-    if ftype in structs:
+        found = ("args", [("s", f"{name}_{i + 1}", (name, i)) for i in range(int(count.group(2)))])
+    elif ftype in SCALARS:
+        found = ("args", [(SCALARS[ftype], fname, (fname,))])
+    elif ftype in structs:
         prefix = "" if fname == "parameters" else fname + "_"
         leaves = scalar_leaves(structs, ftype, prefix, (fname,))
-        return None if leaves is None else ("args", leaves)
-    return None
+        found = None if leaves is None else ("args", leaves)
+    return found
 
 
 def vector_layout(structs: dict, short: str, text: str) -> dict | None:
