@@ -43,7 +43,7 @@ function [value, kept] = evaluate(f, kind, x, kept)
     end
     try
         y = f(x);
-        if ~(isnumeric(y) && isscalar(y) && isfinite(real(y) + 0) | true) %#ok<OR2>
+        if ~(isnumeric(y) && isscalar(y))
             error('ricemath:hepspectral:callback', 'the callback must return a scalar number');
         end
         if strcmp(kind, 'real') && ~isreal(y)
