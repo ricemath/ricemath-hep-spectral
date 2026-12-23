@@ -6,8 +6,10 @@ licences. This package is not published.
 
 ## Install
 
-Build from the repository. Rust, a C compiler and the cached Cargo dependencies
-are required. The builder supports Linux and macOS. It uses no network.
+Build from the repository. Rust and the cached Cargo dependencies are required. No C compiler is
+needed. The builder supports Linux, macOS and Windows. It uses no network.
+It uses the library in `pyrmathhepspectral/_lib/` when it is there. Else it
+builds `python/native/` with Cargo.
 
 ```sh
 python3 python/build_backend.py

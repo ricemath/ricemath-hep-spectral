@@ -116,9 +116,14 @@ _LIBRARIES: list[c.CDLL] = []
 
 
 def library() -> c.CDLL:
-    """Load only the library shipped beside this module."""
+    """Load the one native library from the _lib folder beside this module."""
     if not _LIBRARIES:
-        candidates = list(Path(__file__).parent.glob("_hepspectral.*"))
+        folder = Path(__file__).parent / "_lib"
+        candidates = (
+            [p for p in folder.iterdir() if p.suffix in (".so", ".dylib", ".dll")]
+            if folder.is_dir()
+            else []
+        )
         if len(candidates) != 1:
             message = (
                 "build the wheel from python/ before importing the native functions"
