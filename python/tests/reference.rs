@@ -18,7 +18,7 @@ fn emit(name: &str, values: &[f64], errors: &[f64]) -> Result<(), std::io::Error
     writeln!(stdout)
 }
 
-fn main() -> Result<(), Box<dyn core::error::Error>> {
+fn sampled() -> Result<(), Box<dyn core::error::Error>> {
     let x = [1.0_f64, 2.0, 3.0, 2.0];
     let mut out = [0.0; 4];
     let mut sd = [0.0; 4];
@@ -57,6 +57,12 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         &mut [0.0; 2],
     )?;
     emit("jet_image_filter", &out, &sd)?;
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn core::error::Error>> {
+    sampled()?;
+    let x = [1.0_f64, 2.0, 3.0, 2.0];
     let mut moments = [0.0; 7];
     let mut errors = [0.0; 7];
     fox_wolfram_u(

@@ -1,5 +1,7 @@
 """Private ctypes records and calls for the C ABI."""
 
+from __future__ import annotations
+
 import ctypes as c
 from pathlib import Path
 
