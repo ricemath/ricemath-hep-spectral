@@ -80,6 +80,27 @@ else
   echo "SKIPPED: gfortran and fpm are not both installed"
 fi
 
+step "Java: jar with the C library, replay from the jar, pom.xml checks"
+if have java && have javac && have jar; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  JAVA_TMP="$(mktemp -d)"
+  case "$(uname -s)" in Darwin) JOS=macos; JEXT=dylib; JPRE=lib ;; MINGW*|MSYS*|CYGWIN*) JOS=windows; JEXT=dll; JPRE="" ;; *) JOS=linux; JEXT=so; JPRE=lib ;; esac
+  case "$(uname -m)" in arm64|aarch64) JARCH=aarch64 ;; *) JARCH=x86_64 ;; esac
+  mkdir -p "$JAVA_TMP/classes" "$JAVA_TMP/test-classes" "$JAVA_TMP/native/$JOS-$JARCH"
+  cp "target/release/${JPRE}ricemath_hep_spectral_capi.$JEXT" "$JAVA_TMP/native/$JOS-$JARCH/"
+  javac -d "$JAVA_TMP/classes" $(find java/src/main -name '*.java')
+  jar --create --file "$JAVA_TMP/hep.jar" -C "$JAVA_TMP/classes" . -C "$JAVA_TMP" native
+  javac -cp "$JAVA_TMP/hep.jar" -d "$JAVA_TMP/test-classes" $(find java/src/test -name '*.java')
+  env -u RICEMATH_HEP_SPECTRAL_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp "$JAVA_TMP/test-classes:$JAVA_TMP/hep.jar" com.ricemath.hepspectral.Tests
+  rm -rf "$JAVA_TMP"
+  cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+  pom_version=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -1)
+  test "$cargo_version" = "$pom_version"
+  python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' java/pom.xml
+else
+  echo "SKIPPED: java, javac and jar are not all installed"
+fi
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
