@@ -8,6 +8,7 @@ import difflib
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi" / "include" / "ricemath_hep_spectral.h"
@@ -41,7 +42,7 @@ def parse_structs(text: str) -> dict:
     return structs
 
 
-def flatten(structs: object, name: str, prefix: str = "") -> object:
+def flatten(structs: Any, name: str, prefix: str = "") -> Any:
     """Flatten the input scalars of an argument struct; None if not scalar-only."""
     leaves = []
     for ftype, fname in structs[name]:
@@ -59,7 +60,7 @@ def flatten(structs: object, name: str, prefix: str = "") -> object:
     return leaves
 
 
-def result_info(structs: object, name: str) -> object:
+def result_info(structs: Any, name: str) -> Any:
     """Return (C type, field names) of the result pointer, or None."""
     for ftype, fname in structs[name]:
         if fname == "result":
@@ -71,7 +72,7 @@ def result_info(structs: object, name: str) -> object:
     return None
 
 
-def bind(text: str) -> object:
+def bind(text: str) -> Any:
     """Return (bound, skipped) lists of function descriptions."""
     structs = parse_structs(text)
     bound, skipped = [], []
@@ -95,7 +96,7 @@ def bind(text: str) -> object:
     return bound, skipped
 
 
-def initializer(structs: object, f: object) -> str:
+def initializer(structs: Any, f: Any) -> str:
     """Build the C braced initializer of an argument struct."""
     index = {tuple(p): i for i, (_, _, p) in enumerate(f["leaves"])}
 
@@ -118,7 +119,7 @@ def initializer(structs: object, f: object) -> str:
     return build(f["stype"], [])
 
 
-def zero_of(f: object) -> str:
+def zero_of(f: Any) -> str:
     """Return the C zero initializer of the result variable."""
     ctype, fields = f["result"]
     if fields:
@@ -126,7 +127,7 @@ def zero_of(f: object) -> str:
     return {"float": "0.0F", "double": "0.0", "size_t": "0"}[ctype]
 
 
-def call_text(structs: object, f: object) -> list[str]:
+def call_text(structs: Any, f: Any) -> list[str]:
     """Return the C function that unpacks the arguments and calls one export."""
     ctype, fields = f["result"]
     if fields:
@@ -194,7 +195,7 @@ def table_text(text: str, version: str) -> str:
     return "\n".join(out)
 
 
-def wrapper_text(f: object) -> str:
+def wrapper_text(f: Any) -> str:
     """Return the text of one wrapper file."""
     names = [n for n, _, _ in f["leaves"]]
     args = ", ".join(names)
