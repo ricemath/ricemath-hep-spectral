@@ -29,7 +29,7 @@ func ExampleCompoundPoissonScratchLen() {
 	}
 	fmt.Printf("scratch length: %d\n", length)
 	// Output:
-	// scratch length: 256
+	// scratch length: 512
 }
 
 func ExampleSmearScratchLen() {
