@@ -127,7 +127,7 @@ static double from_bits(uint64_t value)
     return out;
 }
 
-/* The tokens of one field: kind h (16 hex digits), i (integer), n (slice length). */
+/* The tokens of one field: kind h (16 hex digits), i (integer), n (slice length), t (text). */
 typedef struct Tokens {
     uint64_t value[RP_TOKENS];
     char kind[RP_TOKENS];
@@ -141,6 +141,12 @@ static double g_tmp[RP_TOKENS];
 static int parse_token(const char *text, char *kind, uint64_t *value)
 {
     char *end = NULL;
+    if (text[0] == 't') {
+        /* A text: its bytes as hexadecimal digits. No UDF takes a text, so only the form is checked. */
+        *kind = 't';
+        *value = 0U;
+        return strspn(text + 1, "0123456789abcdef") == strlen(text + 1);
+    }
     if (text[0] == 'i' || text[0] == 'n') {
         *kind = text[0];
         *value = strtoull(text + 1, &end, 10);
