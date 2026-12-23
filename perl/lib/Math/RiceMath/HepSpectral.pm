@@ -3,10 +3,237 @@ package Math::RiceMath::HepSpectral;
 use strict;
 use warnings;
 
+use Carp ();
 use Exporter 'import';
+use FFI::Platypus::Buffer              qw(scalar_to_pointer);
+use Math::RiceMath::HepSpectral::Error ();
+use Math::RiceMath::HepSpectral::FFI   ();
 
 our $VERSION   = '0.0.0';
 our @EXPORT_OK = ();
+
+# One line for each public function: name, argument kinds, kind of result.
+# Argument kinds: f float, n size_t, lang Langaus, lim limits, in array,
+# tri array of triples, out array that the call fills, cb callback.
+my @TABLE = (
+    [ 'langaus_pdf',                  'x:f parameters:lang',                  'f' ],
+    [ 'langaus_cdf',                  'x:f parameters:lang',                  'f' ],
+    [ 'langaus_pdf_u',                'x:f parameters:lang std_dev:lang',     'pair' ],
+    [ 'langaus_cdf_u',                'x:f parameters:lang std_dev:lang',     'pair' ],
+    [ 'langaus_mode',                 'parameters:lang',                      'f' ],
+    [ 'fox_wolfram',                  'momenta:tri out:out',                  'out' ],
+    [ 'density_at',                   'phi:cb x:f limits:lim',                'inv' ],
+    [ 'distribution_at',              'phi:cb x:f limits:lim',                'inv' ],
+    [ 'compound_poisson_scratch_len', 'n:n single_len:n',                     'n' ],
+    [ 'compound_poisson',             'mean:f single:in out:out scratch:out', 'out' ],
+    [ 'compound_poisson_panjer',      'mean:f single:in out:out',             'out' ],
+    [   'compound_poisson_u',
+        'mean:f single:in std_mean:f std_single:in out:out out_std_dev:out scratch:out', 'out'
+    ],
+    [   'optimal_filter',
+        'pulse:in slope:in covariance:in amplitude_weights:out time_weights:out work:out', 'pair'
+    ],
+    [ 'apply_filter',   'samples:in amplitude_weights:in time_weights:in',            'pair' ],
+    [ 'apply_filter_u', 'samples:in amplitude_weights:in time_weights:in std_dev:in', 'quad' ],
+);
+
+my %PACK = ( double => [ 'd', 8 ], float => [ 'f', 4 ] );
+
+sub _call_context {
+    my ($float) = @_;
+    return {
+        float  => $float,
+        fmt    => $PACK{$float}[0],
+        fields => {},
+        keep   => [],
+        post   => [],
+        out    => []
+    };
+}
+
+sub _zero_buffer {
+    my ( $ctx, $count ) = @_;
+    my $buf = pack( "$ctx->{fmt}*", (0) x $count );
+    push @{ $ctx->{keep} }, \$buf;
+    return \$buf;
+}
+
+sub _pointer_of {
+    my ( $ctx, $buffer ) = @_;
+    return 0 if !length ${$buffer};
+    return scalar_to_pointer( ${$buffer} );
+}
+
+sub _need {
+    my ( $name, $value, $type ) = @_;
+    Carp::croak("argument $name must be a $type") if ref $value ne $type;
+    return $value;
+}
+
+sub _put_float {
+    my ( $ctx, $name, $value ) = @_;
+    Carp::croak("argument $name must be a number") if !defined $value || ref $value;
+    $ctx->{fields}{$name} = $value;
+    return;
+}
+
+sub _put_hash {
+    my ( $ctx, $name, $value, @keys ) = @_;
+    _need( $name, $value, 'HASH' );
+    for my $key (@keys) {
+        _put_float( $ctx, "${name}_$key", $value->{$key} );
+    }
+    return;
+}
+
+sub _put_in {
+    my ( $ctx, $name, $value, $width ) = @_;
+    _need( $name, $value, 'ARRAY' );
+    my @flat = $width ? map { @{ _need( $name, $_, 'ARRAY' ) } } @{$value} : @{$value};
+    my $buf  = pack( "$ctx->{fmt}*", @flat );
+    push @{ $ctx->{keep} }, \$buf;
+    $ctx->{fields}{"${name}_data"} = _pointer_of( $ctx, \$buf );
+    $ctx->{fields}{"${name}_len"}  = scalar @{$value};
+    return;
+}
+
+sub _put_out {
+    my ( $ctx, $name, $value ) = @_;
+    _need( $name, $value, 'ARRAY' );
+    my $count   = scalar @{$value};
+    my $data    = _zero_buffer( $ctx, $count );
+    my $staging = _zero_buffer( $ctx, $count );
+    $ctx->{fields}{"${name}_data"}    = _pointer_of( $ctx, $data );
+    $ctx->{fields}{"${name}_staging"} = _pointer_of( $ctx, $staging );
+    $ctx->{fields}{"${name}_len"}     = $count;
+    push @{ $ctx->{out} },  $value;
+    push @{ $ctx->{post} }, sub { @{$value} = unpack( "$ctx->{fmt}*", ${$data} ) };
+    return;
+}
+
+sub _put_callback {
+    my ( $ctx, $name, $value ) = @_;
+    _need( $name, $value, 'CODE' );
+    my $pair = Math::RiceMath::HepSpectral::FFI::pair_class( $ctx->{float} );
+    my $nan  = 9**9**9 - 9**9**9;
+    my $code = sub {
+        my ($t) = @_;
+        return $pair->new( first => $nan, second => $nan ) if defined $ctx->{saved};
+        my @pair;
+        my $done = do {
+            local $@ = undef;
+            my $ok = eval { @pair = $value->($t); 1 };
+            $ctx->{saved} = $@ if !$ok;
+            $ok;
+        };
+        return $pair->new( first => $nan,     second => $nan ) if !$done || @pair != 2;
+        return $pair->new( first => $pair[0], second => $pair[1] );
+    };
+    my ( $closure, $address )
+        = Math::RiceMath::HepSpectral::FFI::closure_for( $ctx->{float}, $code );
+    push @{ $ctx->{keep} }, $closure;
+    $ctx->{fields}{$name} = $address;
+    $ctx->{fields}{context} = 0;
+    return;
+}
+
+my %PUT = (
+    f    => \&_put_float,
+    n    => \&_put_float,
+    lang => sub { _put_hash( @_[ 0 .. 2 ], qw(location width sigma) ) },
+    lim  => sub { _put_hash( @_[ 0 .. 2 ], qw(tolerance t_max max_panels) ) },
+    in   => sub { _put_in( @_[ 0 .. 2 ], 0 ) },
+    tri  => sub { _put_in( @_[ 0 .. 2 ], 1 ) },
+    out  => \&_put_out,
+    cb   => \&_put_callback,
+);
+
+# Result buffer sizes in units of the float size, and how to read them.
+sub _result_buffer {
+    my ( $ctx, $kind ) = @_;
+    return if $kind eq 'out';
+    my %count = ( f => 1, pair => 2, inv => 2, quad => 4, n => 0 );
+    my $bytes = $kind eq 'n' ? 8 : $count{$kind} * $PACK{ $ctx->{float} }[1];
+    my $buf   = "\0" x $bytes;
+    push @{ $ctx->{keep} }, \$buf;
+    $ctx->{fields}{result} = scalar_to_pointer($buf);
+    return \$buf;
+}
+
+sub _read_result {
+    my ( $ctx, $kind, $buf ) = @_;
+    return $ctx->{out}[0]         if $kind eq 'out';
+    return unpack( 'J', ${$buf} ) if $kind eq 'n';
+    my @v = unpack( "$ctx->{fmt}*", ${$buf} );
+    return $v[0] if $kind eq 'f';
+    return { first => $v[0], second => $v[1] } if $kind eq 'pair';
+    return { value => $v[0], error  => $v[1] } if $kind eq 'inv';
+    return {
+        value   => { first => $v[0], second => $v[1] },
+        std_dev => { first => $v[2], second => $v[3] },
+    };
+}
+
+sub _text {
+    my ($raw) = @_;
+    $raw //= q{};
+    $raw =~ s/\0.*//xms;
+    return $raw;
+}
+
+sub _throw_status {
+    my ( $status, $detail ) = @_;
+    my $class = Math::RiceMath::HepSpectral::Error->class_of_status($status);
+    $class->throw(
+        status     => $status,
+        kind       => $detail->kind,
+        field      => _text( $detail->name ),
+        reason     => _text( $detail->reason ),
+        name_len   => $detail->name_len,
+        reason_len => $detail->reason_len,
+    );
+    return;
+}
+
+sub _invoke {
+    my ( $spec, $float,   $args )        = @_;
+    my ( $name, $argspec, $result_kind ) = @{$spec};
+    my @arg_defs = map { [ split /:/xms ] } split q{ }, $argspec;
+    Carp::croak( "$name needs " . scalar(@arg_defs) . ' arguments' ) if @{$args} != @arg_defs;
+
+    my $ctx = _call_context($float);
+    my @layout;
+    for my $i ( 0 .. $#arg_defs ) {
+        my ( $arg, $kind ) = @{ $arg_defs[$i] };
+        $PUT{$kind}->( $ctx, $arg, $args->[$i] );
+        push @layout, Math::RiceMath::HepSpectral::FFI::fields_of( $kind, $arg, $float );
+    }
+    my $buf = _result_buffer( $ctx, $result_kind );
+    push @layout, Math::RiceMath::HepSpectral::FFI::fields_of( 'res', 'result', $float ) if $buf;
+
+    my $suffix = $float eq 'float' ? '_f32' : q{};
+    my $cname  = "rm_hepspectral_$name$suffix";
+    my $class  = Math::RiceMath::HepSpectral::FFI::record_class( "$name$suffix", @layout );
+    my $fn     = Math::RiceMath::HepSpectral::FFI::bind_function( $cname, $class );
+    my $detail = Math::RiceMath::HepSpectral::FFI::detail_class()->new;
+    my $status = $fn->call( $class->new( %{ $ctx->{fields} } ), $detail );
+
+    die $ctx->{saved}                 if defined $ctx->{saved};    ## no critic (RequireCarping) -- rethrow unchanged
+    _throw_status( $status, $detail ) if $status != 0;
+    $_->() for @{ $ctx->{post} };
+    return _read_result( $ctx, $result_kind, $buf );
+}
+
+for my $spec (@TABLE) {
+    for my $float (qw(double float)) {
+        my $public = $spec->[0] . ( $float eq 'float' ? '_f32' : q{} );
+        my $entry  = $spec;
+        my $type   = $float;
+        no strict 'refs';    ## no critic (ProhibitNoStrict) -- the public subs come from one table
+        *{$public} = sub { return _invoke( $entry, $type, [@_] ) };
+        push @EXPORT_OK, $public;
+    }
+}
 
 1;
 
@@ -18,13 +245,147 @@ Math::RiceMath::HepSpectral - Perl binding of the hep-spectral C library
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::HepSpectral ();
-    print $Math::RiceMath::HepSpectral::VERSION, "\n";
+    use Math::RiceMath::HepSpectral qw(langaus_mode);
+    my $mode = langaus_mode( { location => 0, width => 1, sigma => 0.5 } );
 
 =head1 DESCRIPTION
 
 This module binds the C library of the hep-spectral crate with L<FFI::Platypus>.
-This version exports no function. Later versions add them.
+Each function has an C<_f32> twin that uses C<float>. A result struct is a hash ref.
+An array that the C library writes is an array ref: the call fills it in place.
+
+=head1 FUNCTIONS
+
+=over
+
+=item langaus_pdf(x, parameters)
+
+Returns the Landau-Gauss density at C<x> (a number). C<parameters> is a hash ref with C<location>, C<width> and C<sigma>.
+
+=item langaus_pdf_f32(x, parameters)
+
+The C<float> form of C<langaus_pdf>.
+
+=item langaus_cdf(x, parameters)
+
+Returns the Landau-Gauss distribution at C<x>.
+
+=item langaus_cdf_f32(x, parameters)
+
+The C<float> form of C<langaus_cdf>.
+
+=item langaus_pdf_u(x, parameters, std_dev)
+
+Returns the density with its standard uncertainty. C<std_dev> is a hash ref like C<parameters>. It returns a hash ref with C<first> (value) and C<second> (uncertainty).
+
+=item langaus_pdf_u_f32(x, parameters, std_dev)
+
+The C<float> form of C<langaus_pdf_u>.
+
+=item langaus_cdf_u(x, parameters, std_dev)
+
+Returns the distribution with its standard uncertainty, as C<langaus_pdf_u>.
+
+=item langaus_cdf_u_f32(x, parameters, std_dev)
+
+The C<float> form of C<langaus_cdf_u>.
+
+=item langaus_mode(parameters)
+
+Returns the coordinate of the density maximum.
+
+=item langaus_mode_f32(parameters)
+
+The C<float> form of C<langaus_mode>.
+
+=item fox_wolfram(momenta, out)
+
+Returns the normalized Fox-Wolfram moments. C<momenta> is an array ref of C<[px, py, pz]> triples. C<out> is an array ref that the call fills in place; its length is the number of moments. It returns C<out>.
+
+=item fox_wolfram_f32(momenta, out)
+
+The C<float> form of C<fox_wolfram>.
+
+=item density_at(phi, x, limits)
+
+Returns the density at C<x> by Fourier inversion. C<phi> is a code ref: it takes C<t> and returns the list C<(re, im)> of the characteristic function. C<limits> is a hash ref with C<tolerance>, C<t_max> and C<max_panels>. It returns a hash ref with C<value> and C<error>. When C<phi> dies, the exception is thrown again after the C call.
+
+=item density_at_f32(phi, x, limits)
+
+The C<float> form of C<density_at>.
+
+=item distribution_at(phi, x, limits)
+
+Returns the distribution at C<x>, as C<density_at>.
+
+=item distribution_at_f32(phi, x, limits)
+
+The C<float> form of C<distribution_at>.
+
+=item compound_poisson_scratch_len(n, single_len)
+
+Returns the number of scratch elements that C<compound_poisson> needs.
+
+=item compound_poisson_scratch_len_f32(n, single_len)
+
+The C<float> form of C<compound_poisson_scratch_len>.
+
+=item compound_poisson(mean, single, out, scratch)
+
+Returns the compound Poisson distribution by FFT. C<single>, C<out> and C<scratch> are array refs; the call fills C<out> in place and returns it.
+
+=item compound_poisson_f32(mean, single, out, scratch)
+
+The C<float> form of C<compound_poisson>.
+
+=item compound_poisson_panjer(mean, single, out)
+
+Returns the compound Poisson distribution by the Panjer recursion. The call fills C<out> in place and returns it.
+
+=item compound_poisson_panjer_f32(mean, single, out)
+
+The C<float> form of C<compound_poisson_panjer>.
+
+=item compound_poisson_u(mean, single, std_mean, std_single, out, out_std_dev, scratch)
+
+Returns as C<compound_poisson> with standard uncertainties. The call fills C<out> and C<out_std_dev> in place.
+
+=item compound_poisson_u_f32(mean, single, std_mean, std_single, out, out_std_dev, scratch)
+
+The C<float> form of C<compound_poisson_u>.
+
+=item optimal_filter(pulse, slope, covariance, amplitude_weights, time_weights, work)
+
+Returns the optimal filter weights. The call fills C<amplitude_weights> and C<time_weights> in place and returns a hash ref with C<first> and C<second>.
+
+=item optimal_filter_f32(pulse, slope, covariance, amplitude_weights, time_weights, work)
+
+The C<float> form of C<optimal_filter>.
+
+=item apply_filter(samples, amplitude_weights, time_weights)
+
+Returns the amplitude and the time shift of C<samples>, as a hash ref with C<first> and C<second>.
+
+=item apply_filter_f32(samples, amplitude_weights, time_weights)
+
+The C<float> form of C<apply_filter>.
+
+=item apply_filter_u(samples, amplitude_weights, time_weights, std_dev)
+
+Returns as C<apply_filter> with uncertainties. It returns a hash ref with C<value> and C<std_dev>, each a hash ref with C<first> and C<second>.
+
+=item apply_filter_u_f32(samples, amplitude_weights, time_weights, std_dev)
+
+The C<float> form of C<apply_filter_u>.
+
+=back
+
+=head1 ERRORS
+
+A function throws an object of a class below C<Math::RiceMath::HepSpectral::Error>
+when the C library returns a non-zero status. The classes are C<Invalid>, C<Length>,
+C<Overflow>, C<Null> and C<Internal>. The object has C<status>, C<kind>, C<kind_name>,
+C<field> and C<reason>. When the C library is missing, the class is C<LibraryNotFound>.
 
 =head1 LICENSE
 
