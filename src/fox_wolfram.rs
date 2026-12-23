@@ -2,11 +2,20 @@
 
 use crate::{Error, Float};
 
+/// Measures how the momenta of one collision event are spread in angle. Use it to tell a pencil-like
+/// event from a round one.
+///
 /// Writes the normalised Fox-Wolfram moments `H_0, H_1, ...` of the momenta of an event:
 /// `H_l = sum over i and j of |p_i| |p_j| P_l(cos angle(i, j)) / (sum of |p_i|)^2`.
 ///
 /// `momenta` are `[px, py, pz]` in one unit, for example `GeV`; the result has no unit. `H_0` is 1.
 /// `H_1` is 0 when the momenta have the sum 0. The method is the direct sum over the pairs.
+///
+/// # How it fits
+///
+/// Use [`fox_wolfram_u`](crate::fox_wolfram_u) when you also need uncertainties. The moments use the angle between each
+/// pair of momenta. The [Legendre polynomials](https://en.wikipedia.org/wiki/Legendre_polynomials)
+/// are the weights. See also [`jet_image_filter`](crate::jet_image_filter) for a different view of the same kind of event.
 ///
 /// # Errors
 /// [`Error::Length`] when `momenta` or `out` is empty or `out` has more than 65535 items;

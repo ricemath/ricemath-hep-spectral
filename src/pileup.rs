@@ -113,7 +113,15 @@ fn padded(n: usize, s: usize) -> Result<usize, Error> {
     Ok(m)
 }
 
+/// Tells how long the `scratch` buffer of [`compound_poisson`] and [`compound_poisson_u`] must be.
+/// Call it before you allocate the buffer.
+///
 /// The length of `scratch` that [`compound_poisson`] and [`compound_poisson_u`] need.
+///
+/// # How it fits
+///
+/// Pass its result as the length of `scratch` in [`compound_poisson`] or [`compound_poisson_u`].
+/// [`compound_poisson_panjer`] needs no buffer.
 ///
 /// # Errors
 /// [`Error::Length`] when `n` is 0 or `single_len` is 0; [`Error::Overflow`] when the padded grid
@@ -135,12 +143,22 @@ pub fn compound_poisson_scratch_len(n: usize, single_len: usize) -> Result<usize
     Ok(2 * padded(n, single_len)?)
 }
 
+/// Gives the probabilities of each total energy when a random, Poisson-distributed number of
+/// particles each deposit energy. Use it to model pileup.
+///
 /// The law of the sum of a Poisson number of deposits, by FFT with a tilt.
 ///
 /// `out[k]` is the probability that the sum is `k`. The result above `out.len()` is not returned.
 /// The error from the wrap is at most `exp(-8)` times the probability above the padded length.
 /// `mean` is finite and not negative; `single` is not empty, finite and not negative (it need not
 /// sum to 1; the result is then the transform `exp(mean (phi - 1))`).
+///
+/// # How it fits
+///
+/// Use [`compound_poisson_scratch_len`] to size `scratch`. [`compound_poisson_panjer`] gives the same
+/// law by a recursion that needs no buffer. [`compound_poisson_u`] adds uncertainties. The law is a
+/// [compound Poisson distribution](https://en.wikipedia.org/wiki/Compound_Poisson_distribution). The
+/// code uses the [fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `mean` or `single`; [`Error::Length`] naming `out` (empty),
@@ -193,11 +211,19 @@ pub fn compound_poisson<T: Float>(
     Ok(())
 }
 
+/// Gives the probabilities of each total energy when a random, Poisson-distributed number of
+/// particles each deposit energy. This version needs no buffer.
+///
 /// The law of the sum of a Poisson number of deposits, by the recursion of Panjer.
 ///
 /// `g_0 = exp(mean (p_0 - 1))` and `g_k = (mean / k) * sum over j of j p_j g_(k-j)`. The recursion
 /// is exact in order and needs no scratch. It starts with `exp(mean (p_0 - 1))`, so when this
 /// underflows (a `mean` above about 700) use [`compound_poisson`].
+///
+/// # How it fits
+///
+/// It computes the same law as [`compound_poisson`]. Use [`compound_poisson`] when the mean is above
+/// about 700. The method is the [Panjer recursion](https://en.wikipedia.org/wiki/Panjer_recursion).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `mean` or `single`; [`Error::Length`] naming `out` or `single`
@@ -235,12 +261,21 @@ pub fn compound_poisson_panjer<T: Float>(
     Ok(())
 }
 
+/// Gives the pileup probabilities of [`compound_poisson`] and an uncertainty for each one. Use it
+/// when the mean or the single-deposit probabilities have errors.
+///
 /// [`compound_poisson`] with the standard uncertainty of each output.
 ///
 /// `std_mean` is the standard uncertainty of `mean`. `std_single` has one value for each
 /// probability, or one value for all. The errors are independent. The variance is a first-order
 /// value from the derivatives (see the module text). `out` has the same bits as from
 /// [`compound_poisson`]. A `std_dev` of zeros gives zero.
+///
+/// # How it fits
+///
+/// The values are the same as from [`compound_poisson`]. Use [`compound_poisson_scratch_len`] to size
+/// `scratch`. The uncertainty is a first-order [propagation of
+/// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
 /// # Errors
 /// As [`compound_poisson`], and [`Error::InvalidInput`] or [`Error::Length`] naming `std_dev` when

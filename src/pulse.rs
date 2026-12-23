@@ -61,6 +61,9 @@ fn solve<T: Float>(lower: &[T], values: &mut [T], n: usize) -> Result<(), Error>
     Ok(())
 }
 
+/// Builds the best weights to read the height and the arrival time of a pulse in noisy samples. Use
+/// it once for each detector channel.
+///
 /// Builds amplitude and time weights with the smallest covariance variance.
 ///
 /// For `p = pulse` and `s = slope`, the constraints are `a.p = 1`, `a.s = 0`,
@@ -72,6 +75,14 @@ fn solve<T: Float>(lower: &[T], values: &mut [T], n: usize) -> Result<(), Error>
 /// covariance variances. The templates and covariance are treated as exact.
 /// Both output buffers need `n` entries. `work` needs `n*n + 2*n` entries.
 /// Extra buffer entries are unchanged. The method takes O(n^3) operations.
+///
+/// # How it fits
+///
+/// Pass the weights to [`apply_filter`] or [`apply_filter_u`] for each measured waveform. The weights
+/// have the smallest variance for the given noise covariance. The method uses a [Cholesky
+/// decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition) of the [covariance
+/// matrix](https://en.wikipedia.org/wiki/Covariance_matrix). The idea is close to a [matched
+/// filter](https://en.wikipedia.org/wiki/Matched_filter).
 ///
 /// # Errors
 /// Input errors name non-finite `pulse`, `slope` or `covariance`, a covariance
@@ -169,11 +180,19 @@ fn check<T: Float>(samples: &[T], a: &[T], b: &[T]) -> Result<(), Error> {
     finite("time_weights", b)
 }
 
+/// Reads the height and the arrival time of a pulse from measured samples with weights that you
+/// already have. Use it for each waveform.
+///
 /// Applies fixed amplitude and time weights to measured samples.
 ///
 /// Returns `(a.samples, b.samples)`. Both estimates are linear in `samples`.
 /// With weights from [`optimal_filter`], the second is amplitude times time.
 /// All three slices have the same nonzero length. Weights are treated as exact.
+///
+/// # How it fits
+///
+/// Get the weights from [`optimal_filter`]. Use [`apply_filter_u`] for uncertainties. The result is
+/// the amplitude and the amplitude times the time shift.
 ///
 /// # Errors
 /// Input errors name the non-finite argument. Length errors name an empty
@@ -199,6 +218,9 @@ pub fn apply_filter<T: Float>(
     ))
 }
 
+/// Reads the height and the time of a pulse like [`apply_filter`] and gives the uncertainty of each.
+/// Use it when each sample has its own error.
+///
 /// Applies fixed weights and returns exact independent sample uncertainties.
 ///
 /// Returns `((amplitude, amplitude_times_time), (amplitude_std, time_std))`.
@@ -207,6 +229,12 @@ pub fn apply_filter<T: Float>(
 /// `sum_j (weight_j * std_dev_j)^2`. Weights are treated as exact.
 /// The values have the same bits as [`apply_filter`]. For a full covariance,
 /// use the variances returned by [`optimal_filter`] instead of this diagonal rule.
+///
+/// # How it fits
+///
+/// The values are the same as from [`apply_filter`]. The weights come from [`optimal_filter`]. This
+/// function treats the sample errors as independent; for a full covariance use the variances that
+/// [`optimal_filter`] returns.
 ///
 /// # Errors
 /// Errors from [`apply_filter`], invalid `std_dev`, or arithmetic overflow.

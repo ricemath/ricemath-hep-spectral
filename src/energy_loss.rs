@@ -156,6 +156,9 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
     finite(standard(z, s))
 }
 
+/// Gives the probability density of the energy that a charged particle loses in a thin layer, after
+/// the detector blurs it. Use it as the shape to fit to such data.
+///
 /// Density of `location + width * Landau + sigma * Normal(0,1)`.
 ///
 /// The standard characteristic function for positive `t` is
@@ -165,6 +168,16 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
 /// `x = 20, 50, 100, 300, 1000`, `sigma/width = 0, 0.5, 2` in f64.
 /// In f32 the tested bound is four machine epsilons.
 /// The location is not the mode; see [`langaus_mode`].
+///
+/// # How it fits
+///
+/// Use [`langaus_cdf`] for the probability below a value and [`langaus_mode`] for the peak position.
+/// Use [`langaus_pdf_u`] for an uncertainty. The shape is the [Landau
+/// distribution](https://en.wikipedia.org/wiki/Landau_distribution) convolved with a [normal
+/// distribution](https://en.wikipedia.org/wiki/Normal_distribution). The code finds the density from
+/// its [characteristic
+/// function](https://en.wikipedia.org/wiki/Characteristic_function_(probability_theory)), as
+/// [`density_at`](crate::density_at) does for any law.
 ///
 /// # Errors
 /// Names `x` or `location` when not finite, `width` when not finite or positive,
@@ -188,7 +201,15 @@ pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
     Ok(value)
 }
 
+/// Gives the probability that the energy loss is below a value, after the detector blurs it. Use it
+/// for cuts and efficiencies.
+///
 /// Distribution of Landau with Gaussian resolution, with the rules of [`langaus_pdf`].
+///
+/// # How it fits
+///
+/// It is the integral of [`langaus_pdf`]. Use [`langaus_cdf_u`] for an uncertainty. See [cumulative
+/// distribution function](https://en.wikipedia.org/wiki/Cumulative_distribution_function).
 ///
 /// # Errors
 /// The input and standardization errors are those of [`langaus_pdf`].
@@ -243,12 +264,21 @@ fn uncertainty<T: Float>(x: T, p: Langaus<T>, sd: Langaus<T>, density: bool) -> 
     Ok(value)
 }
 
+/// Gives the density of [`langaus_pdf`] and how much it can change when the three parameters are
+/// uncertain. Use it to draw an error band around a fit.
+///
 /// Density and first-order standard uncertainty of independent parameters.
 ///
 /// `std_dev` holds the errors of location, width and sigma in their own units.
 /// `x` is exact. The value has the same bits as [`langaus_pdf`]. Zero errors
 /// give zero uncertainty. The derivative with respect to `x` is the negative
 /// of that with respect to location. No list or buffer is used.
+///
+/// # How it fits
+///
+/// The value is the same as from [`langaus_pdf`]. The uncertainty is a first-order [propagation of
+/// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty). Use [`langaus_cdf_u`] for
+/// the distribution.
 ///
 /// # Errors
 /// The errors of [`langaus_pdf`], or an error naming `std_dev` for a negative
@@ -271,7 +301,14 @@ pub fn langaus_pdf_u<T: Float>(
     Ok((value, uncertainty(x, parameters, std_dev, true)?))
 }
 
+/// Gives the probability below a value and how much it can change when the three parameters are
+/// uncertain.
+///
 /// Distribution and first-order uncertainty with the rules of [`langaus_pdf_u`].
+///
+/// # How it fits
+///
+/// The value is the same as from [`langaus_cdf`]. See [`langaus_pdf_u`] for the density.
 ///
 /// # Errors
 /// The errors of [`langaus_cdf`] and [`langaus_pdf_u`].
@@ -293,10 +330,20 @@ pub fn langaus_cdf_u<T: Float>(
     Ok((value, uncertainty(x, parameters, std_dev, false)?))
 }
 
+/// Gives the most probable energy loss: the position of the peak of the curve. Use it when you need
+/// the peak, not the location parameter.
+///
 /// Most probable value, in the unit of `location`.
 ///
 /// Finds the zero of the density derivative by bisection. The standard pure
 /// Landau mode lies below zero. Gaussian resolution changes the mode.
+///
+/// # How it fits
+///
+/// The parameter `location` is not the peak, so use this function for the peak. The code finds the
+/// peak with the [bisection method](https://en.wikipedia.org/wiki/Bisection_method) on the derivative
+/// of [`langaus_pdf`]. The peak is the [mode](https://en.wikipedia.org/wiki/Mode_(statistics)) of the
+/// law.
 ///
 /// # Errors
 /// The parameter errors of [`langaus_pdf`], or [`Error::Overflow`] if the

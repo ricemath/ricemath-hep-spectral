@@ -96,6 +96,10 @@ fn sum<T: Float, F: Fn(T) -> T>(
     Ok((value, absolute, tail))
 }
 
+/// Computes the integral that turns a function of impact distance b into a function of transverse
+/// momentum q (an order-zero Hankel transform), with an error estimate. Use it in transverse-momentum
+/// resummation.
+///
 /// Computes `integral_0^infinity b f(b) J_0(q b) db` with Ogata's rule.
 ///
 /// `q` and `step` must be finite and positive; `terms` is a positive u32-sized
@@ -106,6 +110,13 @@ fn sum<T: Float, F: Fn(T) -> T>(
 /// last eight terms and a rounding term. This is not a bound for arbitrary
 /// callbacks. Check convergence with more terms and smaller steps.
 /// Work is in f64; callback arguments and results use T. No buffer is needed.
+///
+/// # How it fits
+///
+/// The error estimate is not a bound. Check convergence with a smaller `step` and more `terms`. The
+/// method is Ogata's rule for the [Hankel transform](https://en.wikipedia.org/wiki/Hankel_transform)
+/// of [Bessel functions](https://en.wikipedia.org/wiki/Bessel_function). Compare with [`density_at`](crate::density_at)
+/// for an inversion from a characteristic function.
 ///
 /// # Errors
 /// Names `q`, `step`, `terms` or `f` when its rule fails. Arithmetic that does
