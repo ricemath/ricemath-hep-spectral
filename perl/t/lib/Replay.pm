@@ -11,7 +11,7 @@ our $VERSION = '0.0.0';
 
 # The bits of a double as 16 hexadecimal digits, and back.
 sub bits_of { my ($x) = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $x }
-sub from_bits { my ($h) = @_; return unpack 'd<', pack 'Q<', hex $h }
+sub from_bits { my ($h) = @_; return unpack 'd<', scalar reverse pack 'H*', $h }
 
 # The same for a float with 8 digits.
 sub bits32_of { my ($x) = @_; return sprintf '%08x', unpack 'L<', pack 'f<', $x }
