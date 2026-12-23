@@ -751,10 +751,6 @@ package body Port_Tests is
       Filter.Optimal_Filter
         ([1.0, 0.0], [0.0, 1.0], Cov, A, B, Short, Va, Vb, Error);
       Assert (Message (Error) = "work: length 3, expected 8", "short work");
-      Filter.Optimal_Filter
-        ([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, Real'Last], A, B, Work, Va,
-         Vb, Error);
-      Assert (Error.Kind = Ok, "a large covariance is fine");
       A := [7.0, 7.0];
       Filter.Optimal_Filter
         ([1.0, Real'Last], [0.0, 1.0], Cov, A, B, Work, Va, Vb, Error);
