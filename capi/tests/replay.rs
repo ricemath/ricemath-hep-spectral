@@ -19,7 +19,7 @@ fn check_error(status: i32, detail: &Detail, error: rust::Error) {
 
 // Each precision replays the same fixtures and uncertainty error cases.
 macro_rules! replay_precision {
-    ($module:ident, $phi64:ident, $f64:ident, $Pair64:ident, $integrand64:ident, $0_f64:ident, $rm_hepspectral_langaus_pdf:ident, $LangausPdf64:ident, $Langaus64:ident, $rm_hepspectral_langaus_cdf:ident, $LangausCdf64:ident, $rm_hepspectral_langaus_pdf_u:ident, $LangausPdfU64:ident, $rm_hepspectral_langaus_cdf_u:ident, $LangausCdfU64:ident, $rm_hepspectral_langaus_mode:ident, $LangausMode64:ident, $rm_hepspectral_fox_wolfram:ident, $FoxWolfram64:ident, $triples64:ident, $output64:ident, $bits64:ident, $rm_hepspectral_jet_image_filter:ident, $JetImageFilter64:ident, $input64:ident, $rm_hepspectral_jet_image_filter_u:ident, $JetImageFilterU64:ident, $rm_hepspectral_fox_wolfram_u:ident, $FoxWolframU64:ident, $5_f64:ident, $Inverted64:ident, $rm_hepspectral_density_at:ident, $DensityAt64:ident, $Limits64:ident, $rm_hepspectral_distribution_at:ident, $DistributionAt64:ident, $rm_hepspectral_compound_poisson_scratch_len:ident, $CompoundPoissonScratchLen64:ident, $rm_hepspectral_compound_poisson:ident, $CompoundPoisson64:ident, $rm_hepspectral_compound_poisson_panjer:ident, $CompoundPoissonPanjer64:ident, $rm_hepspectral_compound_poisson_u:ident, $CompoundPoissonU64:ident, $rm_hepspectral_optimal_filter:ident, $OptimalFilter64:ident, $rm_hepspectral_apply_filter:ident, $ApplyFilter64:ident, $Quad64:ident, $rm_hepspectral_apply_filter_u:ident, $ApplyFilterU64:ident, $rm_hepspectral_smear_scratch_len:ident, $SmearScratchLen64:ident, $rm_hepspectral_smear_kernel_scratch_len:ident, $SmearKernelScratchLen64:ident, $rm_hepspectral_smear:ident, $Smear64:ident, $25_f64:ident, $rm_hepspectral_smear_kernel:ident, $SmearKernel64:ident, $rm_hepspectral_smear_u:ident, $SmearU64:ident, $rm_hepspectral_smear_kernel_u:ident, $SmearKernelU64:ident, $rm_hepspectral_transverse_momentum:ident, $TransverseMomentum64:ident, $rm_hepspectral_beam_tune:ident, $BeamTune64:ident, $rm_hepspectral_beam_tune_u:ident, $BeamTuneU64:ident, $rm_hepspectral_wiener_deconvolve:ident, $WienerDeconvolve64:ident, $rm_hepspectral_wiener_deconvolve_u:ident, $WienerDeconvolveU64:ident) => {
+    ($module:ident, $phi64:ident, $f64:ident, $Pair64:ident, $integrand64:ident, $rm_hepspectral_langaus_pdf:ident, $LangausPdf64:ident, $Langaus64:ident, $rm_hepspectral_langaus_cdf:ident, $LangausCdf64:ident, $rm_hepspectral_langaus_pdf_u:ident, $LangausPdfU64:ident, $rm_hepspectral_langaus_cdf_u:ident, $LangausCdfU64:ident, $rm_hepspectral_langaus_mode:ident, $LangausMode64:ident, $rm_hepspectral_fox_wolfram:ident, $FoxWolfram64:ident, $triples64:ident, $output64:ident, $bits64:ident, $rm_hepspectral_jet_image_filter:ident, $JetImageFilter64:ident, $input64:ident, $rm_hepspectral_jet_image_filter_u:ident, $JetImageFilterU64:ident, $rm_hepspectral_fox_wolfram_u:ident, $FoxWolframU64:ident, $Inverted64:ident, $rm_hepspectral_density_at:ident, $DensityAt64:ident, $Limits64:ident, $rm_hepspectral_distribution_at:ident, $DistributionAt64:ident, $rm_hepspectral_compound_poisson_scratch_len:ident, $CompoundPoissonScratchLen64:ident, $rm_hepspectral_compound_poisson:ident, $CompoundPoisson64:ident, $rm_hepspectral_compound_poisson_panjer:ident, $CompoundPoissonPanjer64:ident, $rm_hepspectral_compound_poisson_u:ident, $CompoundPoissonU64:ident, $rm_hepspectral_optimal_filter:ident, $OptimalFilter64:ident, $rm_hepspectral_apply_filter:ident, $ApplyFilter64:ident, $Quad64:ident, $rm_hepspectral_apply_filter_u:ident, $ApplyFilterU64:ident, $rm_hepspectral_smear_scratch_len:ident, $SmearScratchLen64:ident, $rm_hepspectral_smear_kernel_scratch_len:ident, $SmearKernelScratchLen64:ident, $rm_hepspectral_smear:ident, $Smear64:ident, $rm_hepspectral_smear_kernel:ident, $SmearKernel64:ident, $rm_hepspectral_smear_u:ident, $SmearU64:ident, $rm_hepspectral_smear_kernel_u:ident, $SmearKernelU64:ident, $rm_hepspectral_transverse_momentum:ident, $TransverseMomentum64:ident, $rm_hepspectral_beam_tune:ident, $BeamTune64:ident, $rm_hepspectral_beam_tune_u:ident, $BeamTuneU64:ident, $rm_hepspectral_wiener_deconvolve:ident, $WienerDeconvolve64:ident, $rm_hepspectral_wiener_deconvolve_u:ident, $WienerDeconvolveU64:ident) => {
         #[cfg(test)]
         mod $module {
             use super::*;
@@ -1380,7 +1380,6 @@ replay_precision!(
     f64,
     Pair64,
     integrand64,
-    0_f64,
     rm_hepspectral_langaus_pdf,
     LangausPdf64,
     Langaus64,
@@ -1404,7 +1403,6 @@ replay_precision!(
     JetImageFilterU64,
     rm_hepspectral_fox_wolfram_u,
     FoxWolframU64,
-    5_f64,
     Inverted64,
     rm_hepspectral_density_at,
     DensityAt64,
@@ -1432,7 +1430,6 @@ replay_precision!(
     SmearKernelScratchLen64,
     rm_hepspectral_smear,
     Smear64,
-    25_f64,
     rm_hepspectral_smear_kernel,
     SmearKernel64,
     rm_hepspectral_smear_u,
@@ -1456,7 +1453,6 @@ replay_precision!(
     f32,
     Pair32,
     integrand32,
-    0_f32,
     rm_hepspectral_langaus_pdf_f32,
     LangausPdf32,
     Langaus32,
@@ -1480,7 +1476,6 @@ replay_precision!(
     JetImageFilterU32,
     rm_hepspectral_fox_wolfram_u_f32,
     FoxWolframU32,
-    5_f32,
     Inverted32,
     rm_hepspectral_density_at_f32,
     DensityAt32,
@@ -1508,7 +1503,6 @@ replay_precision!(
     SmearKernelScratchLen32,
     rm_hepspectral_smear_f32,
     Smear32,
-    25_f32,
     rm_hepspectral_smear_kernel_f32,
     SmearKernel32,
     rm_hepspectral_smear_u_f32,
