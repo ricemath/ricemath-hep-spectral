@@ -12,7 +12,6 @@ func dedent(lines []string) string {
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		out[i] = strings.TrimPrefix(l, "\t")
-		out[i] = strings.TrimLeft(out[i], "\t")
 	}
 	return strings.Join(out, "\n")
 }
