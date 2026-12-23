@@ -477,9 +477,11 @@ static void replay_results(HMODULE xll, const char *path)
         replay_line(xll, line, &stats);
     }
     (void)fclose(file);
-    (void)printf("replay: %zu R lines, %zu UDF calls replayed, %zu lines or calls without a registered UDF, "
-                 "%zu lines of other types, %zu differences\n",
-                 stats.lines, stats.replayed, stats.not_registered, stats.other_type, stats.differences);
+    (void)printf("replay: %llu R lines, %llu UDF calls replayed, %llu lines or calls without a registered UDF, "
+                 "%llu lines of other types, %llu differences\n",
+                 (unsigned long long)stats.lines, (unsigned long long)stats.replayed,
+                 (unsigned long long)stats.not_registered, (unsigned long long)stats.other_type,
+                 (unsigned long long)stats.differences);
     check(stats.has_end, "fixture results file ends with END");
     check(stats.end_count == stats.lines + stats.other_type, "END count equals the R lines");
     check(stats.replayed > 0U, "some lines are replayed");
