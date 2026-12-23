@@ -22,10 +22,8 @@ static void *thread_check(void *context)
     return NULL;
 }
 
-int main(void)
+static void check_exports_0(void)
 {
-    pthread_t threads[4];
-    size_t i;
     { const LangausPdf64 args = {0}; assert(rm_hepspectral_langaus_pdf(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const LangausCdf64 args = {0}; assert(rm_hepspectral_langaus_cdf(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const LangausPdfU64 args = {0}; assert(rm_hepspectral_langaus_pdf_u(args, NULL) != RM_HEPSPECTRAL_OK); }
@@ -36,6 +34,10 @@ int main(void)
     { const JetImageFilterU64 args = {0}; assert(rm_hepspectral_jet_image_filter_u(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const FoxWolframU64 args = {0}; assert(rm_hepspectral_fox_wolfram_u(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const DensityAt64 args = {0}; assert(rm_hepspectral_density_at(args, NULL) != RM_HEPSPECTRAL_OK); }
+}
+
+static void check_exports_1(void)
+{
     { const DistributionAt64 args = {0}; assert(rm_hepspectral_distribution_at(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const CompoundPoissonScratchLen64 args = {0}; assert(rm_hepspectral_compound_poisson_scratch_len(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const CompoundPoisson64 args = {0}; assert(rm_hepspectral_compound_poisson(args, NULL) != RM_HEPSPECTRAL_OK); }
@@ -46,6 +48,10 @@ int main(void)
     { const ApplyFilterU64 args = {0}; assert(rm_hepspectral_apply_filter_u(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearScratchLen64 args = {0}; assert(rm_hepspectral_smear_scratch_len(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearKernelScratchLen64 args = {0}; assert(rm_hepspectral_smear_kernel_scratch_len(args, NULL) != RM_HEPSPECTRAL_OK); }
+}
+
+static void check_exports_2(void)
+{
     { const Smear64 args = {0}; assert(rm_hepspectral_smear(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearKernel64 args = {0}; assert(rm_hepspectral_smear_kernel(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearU64 args = {0}; assert(rm_hepspectral_smear_u(args, NULL) != RM_HEPSPECTRAL_OK); }
@@ -56,6 +62,10 @@ int main(void)
     { const WienerDeconvolve64 args = {0}; assert(rm_hepspectral_wiener_deconvolve(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const WienerDeconvolveU64 args = {0}; assert(rm_hepspectral_wiener_deconvolve_u(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const LangausPdf32 args = {0}; assert(rm_hepspectral_langaus_pdf_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
+}
+
+static void check_exports_3(void)
+{
     { const LangausCdf32 args = {0}; assert(rm_hepspectral_langaus_cdf_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const LangausPdfU32 args = {0}; assert(rm_hepspectral_langaus_pdf_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const LangausCdfU32 args = {0}; assert(rm_hepspectral_langaus_cdf_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
@@ -66,6 +76,10 @@ int main(void)
     { const FoxWolframU32 args = {0}; assert(rm_hepspectral_fox_wolfram_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const DensityAt32 args = {0}; assert(rm_hepspectral_density_at_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const DistributionAt32 args = {0}; assert(rm_hepspectral_distribution_at_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
+}
+
+static void check_exports_4(void)
+{
     { const CompoundPoissonScratchLen32 args = {0}; assert(rm_hepspectral_compound_poisson_scratch_len_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const CompoundPoisson32 args = {0}; assert(rm_hepspectral_compound_poisson_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const CompoundPoissonPanjer32 args = {0}; assert(rm_hepspectral_compound_poisson_panjer_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
@@ -76,6 +90,10 @@ int main(void)
     { const SmearScratchLen32 args = {0}; assert(rm_hepspectral_smear_scratch_len_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearKernelScratchLen32 args = {0}; assert(rm_hepspectral_smear_kernel_scratch_len_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const Smear32 args = {0}; assert(rm_hepspectral_smear_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
+}
+
+static void check_exports_5(void)
+{
     { const SmearKernel32 args = {0}; assert(rm_hepspectral_smear_kernel_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearU32 args = {0}; assert(rm_hepspectral_smear_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const SmearKernelU32 args = {0}; assert(rm_hepspectral_smear_kernel_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
@@ -84,6 +102,18 @@ int main(void)
     { const BeamTuneU32 args = {0}; assert(rm_hepspectral_beam_tune_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const WienerDeconvolve32 args = {0}; assert(rm_hepspectral_wiener_deconvolve_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
     { const WienerDeconvolveU32 args = {0}; assert(rm_hepspectral_wiener_deconvolve_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
+}
+
+int main(void)
+{
+    check_exports_0();
+    check_exports_1();
+    check_exports_2();
+    check_exports_3();
+    check_exports_4();
+    check_exports_5();
+    pthread_t threads[4];
+    size_t i;
     for (i = 0; i < 4; ++i) { assert(pthread_create(&threads[i], NULL, thread_check, NULL) == 0); }
     for (i = 0; i < 4; ++i) { assert(pthread_join(threads[i], NULL) == 0); }
     return 0;
