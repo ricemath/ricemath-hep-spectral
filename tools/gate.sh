@@ -99,6 +99,46 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
+PERL_PM=$(find perl -type f -name '*.pm' | sort)
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+for f in $PERL_PM; do
+  out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$out"; exit 1; }
+  if printf '%s\n' "$out" | grep -qE '^\*\*\* (ERROR|WARNING)'; then echo "$out"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if have perlcritic; then
+  for f in $PERL_FILES; do perlcritic --profile perl/.perlcriticrc "$f"; done
+fi
+if grep -rnE '##[[:space:]]*no critic' perl | grep -vE '## no critic \([A-Za-z:]+\) -- .+'; then
+  echo "FAIL: a no critic line needs a named policy and a reason"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+fi
+
+step "Perl: tests under prove"
+if ! perl -MFFI::Platypus=2.00 -e1 >/dev/null 2>&1; then
+  echo "SKIPPED: Perl module FFI::Platypus 2.00 is not installed"
+elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
+  echo "SKIPPED: Perl module Test2::V0 is not installed"
+else
+  cargo build --offline --locked $J --release -p ricemath-hep-spectral-capi
+  mkdir -p target/perl
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-hep-spectral-wasm --example fixture_results > target/perl/fixture_results.tsv
+  else
+    : > target/perl/fixture_results.tsv
+  fi
+  RICEMATH_HEP_SPECTRAL_LIB="$PWD/target/release/libricemath_hep_spectral_capi.so" RICEMATH_HEP_SPECTRAL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
+
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
