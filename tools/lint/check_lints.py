@@ -156,7 +156,7 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     paths = [
         str(path.relative_to(root))
         for path in files(root)
-        if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
+        if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests", "python"}
     ]
     executable = shutil.which("ruff")
     if executable is None:
