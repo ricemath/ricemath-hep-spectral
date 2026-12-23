@@ -4,8 +4,6 @@ Sample errors are independent. Linear uncertainty propagation is exact.
 Nonlinear uncertainties use first derivatives. All calculations use the C library.
 """
 
-from __future__ import annotations
-
 import ctypes as c
 import math
 from collections.abc import Callable, Sequence
@@ -636,7 +634,7 @@ def _inversion(
     )
     state = _CallbackState()
 
-    def callback(t: float, _context: object, out: c._Pointer[c.c_double]) -> None:
+    def callback(t: float, _context: object, out: "c._Pointer[c.c_double]") -> None:
         if state.error is not None:
             out[0], out[1] = math.nan, math.nan
             return
