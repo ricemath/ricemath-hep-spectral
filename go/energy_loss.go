@@ -22,10 +22,10 @@ func langausCheck[T Float](p Langaus[T]) error {
 	if !isFinite(p.Location) {
 		return langausBad("location", "must be finite")
 	}
-	if !(isFinite(p.Width) && p.Width > 0) {
+	if !isFinite(p.Width) || p.Width <= 0 {
 		return langausBad("width", "must be finite and positive")
 	}
-	if !(isFinite(p.Sigma) && p.Sigma >= 0) {
+	if !isFinite(p.Sigma) || p.Sigma < 0 {
 		return langausBad("sigma", "must be finite and not negative")
 	}
 	return nil
@@ -172,7 +172,7 @@ func LangausCdf[T Float](x T, parameters Langaus[T]) (T, error) {
 
 func langausUncertainty[T Float](x T, p, sd Langaus[T], density bool) (T, error) {
 	for _, v := range [3]T{sd.Location, sd.Width, sd.Sigma} {
-		if !(isFinite(v) && v >= 0) {
+		if !isFinite(v) || v < 0 {
 			return 0, langausBad("std_dev", "each field must be finite and not negative")
 		}
 	}

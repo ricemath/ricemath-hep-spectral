@@ -21,7 +21,7 @@ func FoxWolfram[T Float](momenta [][3]T, out []T) error {
 	for i := range momenta {
 		total += foxLength(momenta[i])
 	}
-	if !(isFinite(total) && total > 0) {
+	if !isFinite(total) || total <= 0 {
 		return &InvalidInputError{Name: "momenta", Reason: "must be finite and not all zero"}
 	}
 	clear(out)

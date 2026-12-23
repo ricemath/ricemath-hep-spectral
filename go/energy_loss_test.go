@@ -190,7 +190,7 @@ func laplaceTail(x, sigma float64, n int) (pdf, cdf float64) {
 	for k := 1; k <= n; k++ {
 		y := float64(k) * h
 		u := math.Pow(y, 4) / x
-		jacobian := 4.0 * math.Pow(y, 3) / x
+		jacobian := 4.0 * y * y * y / x
 		weight := 4.0
 		switch {
 		case k == n:
@@ -198,7 +198,7 @@ func laplaceTail(x, sigma float64, n int) (pdf, cdf float64) {
 		case k%2 == 0:
 			weight = 2.0
 		}
-		integrand := math.Exp(-u*math.Log(u)-x*u+0.5*math.Pow(sigma*u, 2)) * math.Sin(math.Pi*u) * jacobian
+		integrand := math.Exp(-u*math.Log(u)-x*u+0.5*sigma*u*sigma*u) * math.Sin(math.Pi*u) * jacobian
 		pdf += weight * integrand
 		survival += weight * integrand / u
 	}

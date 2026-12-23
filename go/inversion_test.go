@@ -19,7 +19,8 @@ func invPhi[T Float](name string, tv T) (T, T) {
 	case "laplace":
 		re = 1.0 / (1.0 + t*t)
 	default: // (1 - i t)^-3 = (1 + i t)^3 / (1 + t^2)^3
-		d := math.Pow(1.0+t*t, 3)
+		q := 1.0 + t*t
+		d := q * q * q
 		re, im = (1.0-3.0*t*t)/d, (3.0*t-t*t*t)/d
 	}
 	return fromF64[T](re), fromF64[T](im)
@@ -67,7 +68,7 @@ func inversionReplay[T Float](t *testing.T) {
 		if err != nil {
 			return nil, err
 		}
-		if !(d.Error >= 0 && isFinite(d.Error) && c.Error >= 0 && isFinite(c.Error)) {
+		if d.Error < 0 || !isFinite(d.Error) || c.Error < 0 || !isFinite(c.Error) {
 			t.Errorf("%s %g: error value %v %v", name, x, d.Error, c.Error)
 		}
 		return []T{d.Value, c.Value}, nil
@@ -179,7 +180,7 @@ func TestInversionLimitsBadInputsNameTheArgument(t *testing.T) {
 	}
 }
 
-func TestDistributionAtExtremeArgumentsDoNotPanic(t *testing.T) {
+func TestDistributionAtExtremeArgumentsDoNotPanic(_ *testing.T) {
 	lim := InversionLimits[float64]{Tolerance: 1e-6, TMax: 50, MaxPanels: 500}
 	for _, x := range []float64{1e300, -1e300, 1e-300, 1e15} {
 		_, _ = DensityAt(func(tv float64) (float64, float64) { return invPhi("normal", tv) }, x, &lim)
