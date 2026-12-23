@@ -441,7 +441,12 @@ static void replay_line(HMODULE xll, char *line, Stats *stats)
     char *fields[RP_FIELDS];
     char *colon;
     size_t handled = 0U;
-    line[strcspn(line, "\r\n")] = '\0';
+    {
+        char *eol = strpbrk(line, "\r\n");
+        if (eol != NULL) {
+            *eol = '\0';
+        }
+    }
     if (strncmp(line, "END", 3) == 0) {
         stats->has_end = 1;
         stats->end_count = (size_t)strtoul(line + 3, NULL, 10);
