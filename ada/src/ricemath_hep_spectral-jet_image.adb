@@ -1,7 +1,7 @@
 with Ricemath_Hep_Spectral.Filter_Support;
 with Ricemath_Hep_Spectral.Float_Ops;
 
-package body Ricemath_Hep_Spectral.Image
+package body Ricemath_Hep_Spectral.Jet_Image
   with SPARK_Mode => Off
 is
    package Ops is new Ricemath_Hep_Spectral.Float_Ops (Real);
@@ -46,7 +46,8 @@ is
       end if;
       if Error.Kind = Ok then
          Error :=
-           Support.Length_Check ("image", Image'Length, Natural (Pixels), True);
+           Support.Length_Check
+             ("image", Image'Length, Natural (Pixels), True);
       end if;
       if Error.Kind = Ok then
          Error :=
@@ -100,7 +101,8 @@ is
             Scratch (Scratch'First + J) := Sum;
          end loop;
          for J in 0 .. Cols - 1 loop
-            Output (Output'First + I * Cols + J) := Scratch (Scratch'First + J);
+            Output (Output'First + I * Cols + J) :=
+              Scratch (Scratch'First + J);
          end loop;
       end loop;
    end Apply;
@@ -143,10 +145,12 @@ is
    begin
       Check (Image, Rows, Cols, Kernel, Kernel_Rows, Kernel_Cols, Error);
       if Error.Kind = Ok then
-         Error := Support.Length_Check ("out", Output'Length, Rows * Cols, False);
+         Error :=
+           Support.Length_Check ("out", Output'Length, Rows * Cols, False);
       end if;
       if Error.Kind = Ok then
-         Error := Support.Length_Check ("scratch", Scratch'Length, Cols, False);
+         Error :=
+           Support.Length_Check ("scratch", Scratch'Length, Cols, False);
       end if;
       if Error.Kind /= Ok then
          return;
@@ -201,7 +205,8 @@ is
            Support.Length_Check ("out_std_dev", Output_Std'Length, N, False);
       end if;
       if Error.Kind = Ok then
-         Error := Support.Length_Check ("scratch", Scratch'Length, Cols, False);
+         Error :=
+           Support.Length_Check ("scratch", Scratch'Length, Cols, False);
       end if;
       if Error.Kind /= Ok then
          return;
@@ -316,7 +321,8 @@ is
             for K in 1 .. 3 loop
                V (K) := Momenta (J) (K) / Mj;
                D (K) :=
-                 D (K) + 2.0 * Mj * (U (K) * Value + Slope * (V (K) - C * U (K)));
+                 D (K)
+                 + 2.0 * Mj * (U (K) * Value + Slope * (V (K) - C * U (K)));
             end loop;
          end if;
       end loop;

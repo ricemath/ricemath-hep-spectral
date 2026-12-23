@@ -12,7 +12,7 @@ generic
    with
      package Fox is new Ricemath_Hep_Spectral.Fox_Wolfram (Real, Kinds);
    --  SPARK_Mode is Off: float formal type, no proof on float arithmetic.
-package Ricemath_Hep_Spectral.Image with SPARK_Mode => Off is
+package Ricemath_Hep_Spectral.Jet_Image with SPARK_Mode => Off is
    procedure Jet_Image_Filter
      (Image        : Kinds.Real_List;
       Rows         : Natural;
@@ -60,4 +60,4 @@ package Ricemath_Hep_Spectral.Image with SPARK_Mode => Off is
    --  momentum, or one entry for all. Momenta and uncertainties have one
    --  unit. Errors: those of Fox_Wolfram, Length or Invalid_Input
    --  "std_dev", Length "out_std_dev", Overflow "fox_wolfram_u".
-end Ricemath_Hep_Spectral.Image;
+end Ricemath_Hep_Spectral.Jet_Image;
