@@ -100,8 +100,9 @@ pub struct LangausPdf64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -163,8 +164,9 @@ pub struct LangausCdf64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -228,8 +230,9 @@ pub struct LangausPdfU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -298,8 +301,9 @@ pub struct LangausCdfU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -364,8 +368,9 @@ pub struct LangausMode64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -422,8 +427,9 @@ pub struct FoxWolfram64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -490,8 +496,9 @@ pub struct JetImageFilter64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -578,8 +585,9 @@ pub struct JetImageFilterU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -688,8 +696,9 @@ pub struct FoxWolframU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -775,8 +784,9 @@ pub struct DensityAt64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -844,8 +854,9 @@ pub struct DistributionAt64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -912,8 +923,9 @@ pub struct CompoundPoissonScratchLen64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -970,8 +982,9 @@ pub struct CompoundPoisson64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1045,8 +1058,9 @@ pub struct CompoundPoissonPanjer64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1115,8 +1129,9 @@ pub struct CompoundPoissonU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1232,8 +1247,9 @@ pub struct OptimalFilter64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1355,8 +1371,9 @@ pub struct ApplyFilter64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1435,8 +1452,9 @@ pub struct ApplyFilterU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1516,8 +1534,9 @@ pub struct SmearScratchLen64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1572,8 +1591,9 @@ pub struct SmearKernelScratchLen64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1632,8 +1652,9 @@ pub struct Smear64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1706,8 +1727,9 @@ pub struct SmearKernel64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1792,8 +1814,9 @@ pub struct SmearU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -1899,8 +1922,9 @@ pub struct SmearKernelU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2004,8 +2028,9 @@ pub struct TransverseMomentum64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2066,8 +2091,9 @@ pub struct BeamTune64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2132,8 +2158,9 @@ pub struct BeamTuneU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2205,8 +2232,9 @@ pub struct WienerDeconvolve64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2309,8 +2337,9 @@ pub struct WienerDeconvolveU64 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2515,8 +2544,9 @@ pub struct LangausPdf32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2578,8 +2608,9 @@ pub struct LangausCdf32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2643,8 +2674,9 @@ pub struct LangausPdfU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2713,8 +2745,9 @@ pub struct LangausCdfU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2779,8 +2812,9 @@ pub struct LangausMode32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2837,8 +2871,9 @@ pub struct FoxWolfram32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2905,8 +2940,9 @@ pub struct JetImageFilter32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -2993,8 +3029,9 @@ pub struct JetImageFilterU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3103,8 +3140,9 @@ pub struct FoxWolframU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3190,8 +3228,9 @@ pub struct DensityAt32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3262,8 +3301,9 @@ pub struct DistributionAt32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3330,8 +3370,9 @@ pub struct CompoundPoissonScratchLen32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3388,8 +3429,9 @@ pub struct CompoundPoisson32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3463,8 +3505,9 @@ pub struct CompoundPoissonPanjer32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3533,8 +3576,9 @@ pub struct CompoundPoissonU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3650,8 +3694,9 @@ pub struct OptimalFilter32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3773,8 +3818,9 @@ pub struct ApplyFilter32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3853,8 +3899,9 @@ pub struct ApplyFilterU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3934,8 +3981,9 @@ pub struct SmearScratchLen32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -3990,8 +4038,9 @@ pub struct SmearKernelScratchLen32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4050,8 +4099,9 @@ pub struct Smear32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4124,8 +4174,9 @@ pub struct SmearKernel32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4210,8 +4261,9 @@ pub struct SmearU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4317,8 +4369,9 @@ pub struct SmearKernelU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4422,8 +4475,9 @@ pub struct TransverseMomentum32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4484,8 +4538,9 @@ pub struct BeamTune32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4553,8 +4608,9 @@ pub struct BeamTuneU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4629,8 +4685,9 @@ pub struct WienerDeconvolve32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```
@@ -4733,8 +4790,9 @@ pub struct WienerDeconvolveU32 {
 /// Returns the status kind. Output buffers change only on success.
 ///
 /// # Safety
-/// All pointer ranges must be live, aligned, and initialized. Writable ranges
-/// must be disjoint. Callbacks must return normally and must not change buffers.
+/// After null, alignment, size, and overlap checks, all remaining ranges must
+/// be live and initialized. Callbacks must return normally and must not change
+/// writable buffers. The context pointer is managed by the caller.
 ///
 /// # Examples
 /// ```

@@ -30,8 +30,8 @@ fn image_overflow_preserves_outputs_64() {
             len: 1,
         },
     };
-    // SAFETY: All ranges are live, initialized, aligned, and disjoint.
     assert_eq!(
+        // SAFETY: All ranges are live, initialized, aligned, and disjoint.
         unsafe { rm_hepspectral_jet_image_filter(args, core::ptr::null_mut()) },
         3
     );
@@ -83,8 +83,8 @@ fn covariance_failure_preserves_all_outputs_64() {
         },
         result: &raw mut result,
     };
-    // SAFETY: All ranges are live, initialized, aligned, and disjoint.
     assert_eq!(
+        // SAFETY: All ranges are live, initialized, aligned, and disjoint.
         unsafe { rm_hepspectral_optimal_filter(args, core::ptr::null_mut()) },
         1
     );
@@ -114,8 +114,8 @@ fn rejected_scalar_preserves_result_64() {
         },
         result: &raw mut result,
     };
-    // SAFETY: The result is live, initialized, aligned, and exclusive.
     assert_eq!(
+        // SAFETY: The result is live, initialized, aligned, and exclusive.
         unsafe { rm_hepspectral_langaus_pdf_u(args, core::ptr::null_mut()) },
         1
     );
@@ -137,8 +137,8 @@ fn overlapping_output_is_rejected_64() {
             len: 1,
         },
     };
-    // SAFETY: The pointer ranges are live; the boundary must reject their overlap before borrowing them.
     assert_eq!(
+        // SAFETY: The pointer ranges are live; the boundary must reject their overlap before borrowing them.
         unsafe { rm_hepspectral_fox_wolfram(args, core::ptr::null_mut()) },
         1
     );
@@ -174,8 +174,8 @@ fn image_overflow_preserves_outputs_32() {
             len: 1,
         },
     };
-    // SAFETY: All ranges are live, initialized, aligned, and disjoint.
     assert_eq!(
+        // SAFETY: All ranges are live, initialized, aligned, and disjoint.
         unsafe { rm_hepspectral_jet_image_filter_f32(args, core::ptr::null_mut()) },
         3
     );
@@ -227,8 +227,8 @@ fn covariance_failure_preserves_all_outputs_32() {
         },
         result: &raw mut result,
     };
-    // SAFETY: All ranges are live, initialized, aligned, and disjoint.
     assert_eq!(
+        // SAFETY: All ranges are live, initialized, aligned, and disjoint.
         unsafe { rm_hepspectral_optimal_filter_f32(args, core::ptr::null_mut()) },
         1
     );
@@ -258,8 +258,8 @@ fn rejected_scalar_preserves_result_32() {
         },
         result: &raw mut result,
     };
-    // SAFETY: The result is live, initialized, aligned, and exclusive.
     assert_eq!(
+        // SAFETY: The result is live, initialized, aligned, and exclusive.
         unsafe { rm_hepspectral_langaus_pdf_u_f32(args, core::ptr::null_mut()) },
         1
     );
@@ -281,8 +281,8 @@ fn overlapping_output_is_rejected_32() {
             len: 1,
         },
     };
-    // SAFETY: The pointer ranges are live; the boundary must reject their overlap before borrowing them.
     assert_eq!(
+        // SAFETY: The pointer ranges are live; the boundary must reject their overlap before borrowing them.
         unsafe { rm_hepspectral_fox_wolfram_f32(args, core::ptr::null_mut()) },
         1
     );
