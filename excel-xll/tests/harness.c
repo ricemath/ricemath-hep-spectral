@@ -11,7 +11,7 @@
 #include "udf_list.h"
 #include "xll_abi.h"
 
-#define MAX_REG 32U
+#define MAX_REG 64U
 #define TEXT_CAP 256U
 
 typedef struct Registered {
@@ -224,7 +224,9 @@ typedef struct Expect {
 #define EXPECT_S(cfn, type, id, names, help, hx, hp) {"xll_" #cfn, "QBQ$", "HEPSPECTRAL." id},
 #define EXPECT_P(cfn, type, id, names, help, hx, hp, hs) {"xll_" #cfn, "QBQQ$", "HEPSPECTRAL." id},
 
-static const Expect k_expect[] = {XLL_UDF_LIST(EXPECT_S, EXPECT_P)};
+#define EXPECT_X(cfn, id, sig, names, help, ...) {"xll_" #cfn, (sig), "HEPSPECTRAL." id},
+
+static const Expect k_expect[] = {XLL_UDF_LIST(EXPECT_S, EXPECT_P) XLL_UDF_EXTRA(EXPECT_X)};
 
 static void check_registration(void)
 {
@@ -243,24 +245,7 @@ static void check_registration(void)
     }
 }
 
-/* The results file must end with an END line. Part 1 does not replay the rows. */
-static void check_results_file(const char *path)
-{
-    char line[4096];
-    int last_is_end = 0;
-    FILE *file = fopen(path, "r");
-    check(file != NULL, "fixture results file opens");
-    if (file == NULL) {
-        return;
-    }
-    while (fgets(line, (int)sizeof line, file) != NULL) {
-        if (line[0] != '\n' && line[0] != '\0') {
-            last_is_end = strncmp(line, "END", 3) == 0;
-        }
-    }
-    (void)fclose(file);
-    check(last_is_end, "fixture results file ends with END");
-}
+#include "replay.c"
 
 int main(int argc, char **argv)
 {
@@ -291,7 +276,7 @@ int main(int argc, char **argv)
         check(g_free_count >= 1U, "xlFree called");
         XLL_UDF_LIST(CALL_S, CALL_P)
     }
-    check_results_file(argv[2]);
+    replay_results(xll, argv[2]);
     (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
