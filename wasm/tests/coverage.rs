@@ -109,6 +109,7 @@ fn smear_u_export_has_the_bits_of_the_rust_function() {
         1
     );
     assert_eq!(w::error_kind(), 1);
-    let name = unsafe { std::slice::from_raw_parts(w::error_name_ptr(), w::error_name_len()) };
+    // SAFETY: The module gives the address and length of a static text.
+    let name = unsafe { core::slice::from_raw_parts(w::error_name_ptr(), w::error_name_len()) };
     assert_eq!(name, b"std_dev");
 }
