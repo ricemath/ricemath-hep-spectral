@@ -224,28 +224,32 @@ def layout_field(structs: dict, ftype: str, fname: str) -> tuple | None:
     kind = type_kind(ftype)
     count = ARRAY_RE.fullmatch(fname)
     plain = {"Input": "v", "Triples": "t"}
-    found = None
     if fname == "result":
         res = RESULT_KINDS.get(kind, "d" if kind in ("double", "float") else "")
-        found = ("result", res) if res else None
-    elif kind in plain:
-        found = ("args", [(plain[kind], fname, (fname,))])
-    elif kind in CALLBACKS:
-        found = ("callback", CALLBACKS[kind])
-    elif kind == "Output":
-        found = ("buf", fname)
-    elif ftype == "void *":
-        found = ("skip", None)
-    elif count and ftype == "size_t":
-        name = count.group(1)
-        found = ("args", [("s", f"{name}_{i + 1}", (name, i)) for i in range(int(count.group(2)))])
-    elif ftype in SCALARS:
-        found = ("args", [(SCALARS[ftype], fname, (fname,))])
-    elif ftype in structs:
+        return ("result", res) if res else None
+    if kind in plain:
+        return ("args", [(plain[kind], fname, (fname,))])
+    if kind in CALLBACKS:
+        return ("callback", CALLBACKS[kind])
+    if kind == "Output":
+        return ("buf", fname)
+    if ftype == "void *":
+        return ("skip", None)
+    if count and ftype == "size_t":
+        return ("args", _array_args(count))
+    if ftype in SCALARS:
+        return ("args", [(SCALARS[ftype], fname, (fname,))])
+    if ftype in structs:
         prefix = "" if fname == "parameters" else fname + "_"
         leaves = scalar_leaves(structs, ftype, prefix, (fname,))
-        found = None if leaves is None else ("args", leaves)
-    return found
+        return None if leaves is None else ("args", leaves)
+    return None
+
+
+def _array_args(count: re.Match) -> list:
+    """Return the size_t arguments of an array field such as name[3]."""
+    name = count.group(1)
+    return [("s", f"{name}_{i + 1}", (name, i)) for i in range(int(count.group(2)))]
 
 
 def vector_layout(structs: dict, short: str, text: str) -> dict | None:
@@ -681,7 +685,7 @@ def main(argv: list[str]) -> int:
     text = HEADER.read_text()
     bound, vectors, skipped = bind_all(text)
     if "--list" in argv:
-        print("\n".join(f["name"] for f in [*bound, *vectors] if not f["single"]))
+        print("\n".join(f["name"] for f in (*bound, *vectors) if not f["single"]))
         return 0
     if "--list-skipped" in argv:
         print("\n".join(s for s in skipped if not s.endswith("_f32")))
