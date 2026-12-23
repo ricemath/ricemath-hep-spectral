@@ -19,7 +19,7 @@ pub struct Detail {
 }
 
 /// Internal error with static text.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct Fault(
     pub(crate) i32,
     pub(crate) &'static str,
@@ -142,4 +142,30 @@ pub(crate) unsafe fn finish(detail: *mut Detail, result: Result<(), Fault>) -> i
         }
     }
     kind
+}
+
+/// Check every range, and report pointer errors only when detail is disjoint.
+pub(crate) unsafe fn validate(
+    detail: *mut Detail,
+    regions: &[Result<Region, Fault>],
+) -> Result<(), i32> {
+    if let Some(Err(Fault(kind, _, _))) = regions.first() {
+        return Err(*kind);
+    }
+    for (i, region) in regions.iter().enumerate() {
+        if let Ok(a) = region {
+            for b in regions.iter().skip(i + 1).filter_map(|r| r.as_ref().ok()) {
+                if disjoint(&[*a, *b]).is_err() {
+                    return Err(1);
+                }
+            }
+        }
+    }
+    for region in regions {
+        if let Err(fault) = region {
+            // SAFETY: Detail is aligned, live by contract, and disjoint from all valid ranges.
+            return Err(unsafe { finish(detail, Err(*fault)) });
+        }
+    }
+    Ok(())
 }

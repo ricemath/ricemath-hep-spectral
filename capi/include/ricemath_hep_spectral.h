@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 enum { RM_HEPSPECTRAL_OK = 0, RM_HEPSPECTRAL_INVALID = 1, RM_HEPSPECTRAL_LENGTH = 2, RM_HEPSPECTRAL_OVERFLOW = 3, RM_HEPSPECTRAL_NULL = 4, RM_HEPSPECTRAL_INTERNAL = 5 };
-typedef struct Detail {
+ typedef struct Detail {
     int32_t kind;
     uint8_t name[64];
     uint8_t reason[192];
