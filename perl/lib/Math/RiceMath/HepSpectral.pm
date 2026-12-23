@@ -40,19 +40,21 @@ my @TABLE = (
         'image:in std_dev:in shape:shape kernel:in kernel_shape:shape out:out out_std_dev:out scratch:out',
         'out'
     ],
-    [ 'fox_wolfram_u', 'momenta:tri std_dev:tri out:out out_std_dev:out', 'out' ],
-    [ 'smear_scratch_len',        'n:n step:f resolution:f',                'n' ],
-    [ 'smear_kernel_scratch_len', 'n:n kernel_len:n',                       'n' ],
+    [ 'fox_wolfram_u',            'momenta:tri std_dev:tri out:out out_std_dev:out',    'out' ],
+    [ 'smear_scratch_len',        'n:n step:f resolution:f',                            'n' ],
+    [ 'smear_kernel_scratch_len', 'n:n kernel_len:n',                                   'n' ],
     [ 'smear',                    'density:in step:f resolution:f out:out scratch:out', 'out' ],
-    [ 'smear_kernel',             'density:in kernel:in out:out scratch:out', 'out' ],
+    [ 'smear_kernel',             'density:in kernel:in out:out scratch:out',           'out' ],
     [   'smear_u',
         'density:in std_dev:in step:f resolution:f out:out out_std_dev:out scratch:out', 'out'
     ],
-    [ 'smear_kernel_u', 'density:in std_dev:in kernel:in out:out out_std_dev:out scratch:out', 'out' ],
-    [ 'transverse_momentum', 'f:cb1 q:f step:f terms:n', 'inv' ],
-    [ 'beam_tune',           'turns:in work:out',        'f' ],
+    [   'smear_kernel_u', 'density:in std_dev:in kernel:in out:out out_std_dev:out scratch:out',
+        'out'
+    ],
+    [ 'transverse_momentum', 'f:cb1 q:f step:f terms:n',     'inv' ],
+    [ 'beam_tune',           'turns:in work:out',            'f' ],
     [ 'beam_tune_u',         'turns:in std_dev:in work:out', 'pair' ],
-    [ 'wiener_deconvolve',
+    [   'wiener_deconvolve',
         'data:in response:in noise_power:in signal_power:in out:out scratch:out', 'out'
     ],
     [   'wiener_deconvolve_u',
@@ -140,7 +142,7 @@ sub _put_integrand {
     my ( $closure, $address )
         = Math::RiceMath::HepSpectral::FFI::scalar_closure_for( $ctx->{float}, $code );
     push @{ $ctx->{keep} }, $closure;
-    $ctx->{fields}{$name}   = $address;
+    $ctx->{fields}{$name} = $address;
     $ctx->{fields}{context} = 0;
     return;
 }
@@ -197,15 +199,15 @@ sub _put_callback {
 }
 
 my %PUT = (
-    f    => \&_put_float,
-    n    => \&_put_float,
-    lang => sub { _put_hash( @_[ 0 .. 2 ], qw(location width sigma) ) },
-    lim  => sub { _put_hash( @_[ 0 .. 2 ], qw(tolerance t_max max_panels) ) },
-    in   => sub { _put_in( @_[ 0 .. 2 ], 0 ) },
-    tri  => sub { _put_in( @_[ 0 .. 2 ], 1 ) },
-    out  => \&_put_out,
-    cb   => \&_put_callback,
-    cb1  => \&_put_integrand,
+    f     => \&_put_float,
+    n     => \&_put_float,
+    lang  => sub { _put_hash( @_[ 0 .. 2 ], qw(location width sigma) ) },
+    lim   => sub { _put_hash( @_[ 0 .. 2 ], qw(tolerance t_max max_panels) ) },
+    in    => sub { _put_in( @_[ 0 .. 2 ], 0 ) },
+    tri   => sub { _put_in( @_[ 0 .. 2 ], 1 ) },
+    out   => \&_put_out,
+    cb    => \&_put_callback,
+    cb1   => \&_put_integrand,
     shape => \&_put_shape,
 );
 

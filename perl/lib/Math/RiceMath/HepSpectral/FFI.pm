@@ -104,9 +104,9 @@ sub fields_of {
                 size_t => "${name}_len"
             );
         },
-        cb  => sub { return ( opaque => $name, opaque => 'context' ) },
+        cb    => sub { return ( opaque => $name,       opaque => 'context' ) },
         shape => sub { return ( size_t => "${name}_0", size_t => "${name}_1" ) },
-        res => sub { return ( opaque => 'result' ) },
+        res   => sub { return ( opaque => 'result' ) },
     );
     $shape{tri} = $shape{in};
     $shape{cb1} = $shape{cb};
