@@ -144,3 +144,114 @@ test parameter_derivatives_match_separate_perturbations ... ok
 test langaus_replays_every_fixture_in_both_precisions ... ok
 test mode_is_a_maximum_and_location_is_not_the_mode ... ok
 test distribution_derivative_is_density_and_scales ... ok
+test uncertainty_matches_fixed_seed_scatter_and_value_bits ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.76s
+
+     Running tests/fft_twiddles.rs (target/debug/build/ricemath-hep-spectral/066cee0c0e56c446/out/fft_twiddles-066cee0c0e56c446)
+
+running 5 tests
+test benchmark_smear_1024_points ... ignored, benchmark: run by hand with --release --ignored --nocapture; prints only
+test infinite_and_nan_inputs_are_still_rejected ... ok
+test smear_gauss_gives_the_old_bits_for_f32_and_f64 ... ok
+test smear_kernel_gives_the_old_bits_for_f32_and_f64 ... ok
+test compound_poisson_gives_the_old_bits_for_f32_and_f64 ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fox_wolfram.rs (target/debug/build/ricemath-hep-spectral/593a4b2297874e09/out/fox_wolfram-593a4b2297874e09)
+
+running 2 tests
+test input_rules ... ok
+test fox_wolfram_replays_the_fixtures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/image.rs (target/debug/build/ricemath-hep-spectral/8fffd2939df52932/out/image-8fffd2939df52932)
+
+running 9 tests
+test bad_std_dev_is_named ... ok
+test filter_errors_name_the_argument ... ok
+test filter_matches_the_definition_for_other_sizes ... ok
+test a_shift_along_phi_shifts_the_result ... ok
+test jet_image_filter_replays_the_fixtures ... ok
+test u_variances_equal_the_direct_sum_and_values_have_the_same_bits ... ok
+test the_moments_do_not_change_when_the_event_turns ... ok
+test fox_wolfram_fixtures_still_agree_with_the_u_values ... ok
+test fox_wolfram_u_agrees_with_a_monte_carlo_run ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/inversion.rs (target/debug/build/ricemath-hep-spectral/14a03b3e44de4b49/out/inversion-14a03b3e44de4b49)
+
+running 5 tests
+test a_hard_limit_still_gives_an_error_value ... ok
+test bad_inputs_name_the_argument ... ok
+test inversion_replays_the_fixtures ... ok
+test extreme_arguments_do_not_panic ... ok
+test the_error_value_is_not_below_the_true_error ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/pileup.rs (target/debug/build/ricemath-hep-spectral/5fe6d5c662a4e87c/out/pileup-5fe6d5c662a4e87c)
+
+running 5 tests
+test bad_inputs_name_the_argument ... ok
+test std_dev_errors_name_std_dev ... ok
+test uncertainties_match_monte_carlo_and_values_keep_their_bits ... ok
+test compound_poisson_replays_the_fixtures ... ok
+test the_two_methods_agree_and_the_mean_is_right ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pulse.rs (target/debug/build/ricemath-hep-spectral/0a2b82fadce0b98c/out/pulse-0a2b82fadce0b98c)
+
+running 8 tests
+test apply_filter_input_errors ... ok
+test apply_uncertainty_direct_sum_and_bits ... ok
+test pulse_buffer_errors ... ok
+test pulse_errors_name_arguments ... ok
+test pulse_truncated_and_nonfinite_arguments_do_not_panic ... ok
+test pulse_fixtures ... ok
+test shifted_pulse_and_minimum_variance_at_other_sizes ... ok
+test real_pulse_shift_error_is_second_order ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/python_native_wheel.rs (target/debug/build/ricemath-hep-spectral/e9f8f0ac0d0a2f1f/out/python_native_wheel-e9f8f0ac0d0a2f1f)
+
+running 4 tests
+test build_output_is_untracked_and_backend_has_no_posix_spawn ... FAILED
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling libm v0.2.16
+    Blocking waiting for file lock on build directory
+   Compiling ricemath-hep-spectral v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work)
+   Compiling ricemath-hep-spectral-capi v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/capi)
+   Compiling pyrmathhepspectral-native v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/python/native)
+    Finished `release` profile [optimized] target(s) in 7.37s
+    Finished `release` profile [optimized] target(s) in 7.34s
+    Finished `release` profile [optimized] target(s) in 7.33s
+test native_library_exports_every_name_that_native_py_uses ... ok
+test unpacked_wheel_gives_correct_results_without_cargo ... ok
+test exception_in_python_callback_comes_back_as_before ... ok
+
+failures:
+
+---- build_output_is_untracked_and_backend_has_no_posix_spawn stdout ----
+
+thread 'build_output_is_untracked_and_backend_has_no_posix_spawn' (3715842) panicked at tests/python_native_wheel.rs:200:5:
+build output is tracked
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    build_output_is_untracked_and_backend_has_no_posix_spawn
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.72s
+
+error: test failed, to rerun pass `-p ricemath-hep-spectral --test python_native_wheel`
