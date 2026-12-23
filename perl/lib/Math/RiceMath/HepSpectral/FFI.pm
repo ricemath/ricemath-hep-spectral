@@ -47,7 +47,8 @@ sub record_class {
     my ( $name, @layout ) = @_;
     my $class = __PACKAGE__ . "::Rec::$name";
     return $CLASS_OF{$class} if $CLASS_OF{$class};
-    my $made = eval "package $class; FFI::Platypus::Record::record_layout_1( \$FFI, \@layout ); 1";    ## no critic (ProhibitStringyEval) -- record_layout_1 reads the caller package
+    my $ffi  = ffi();
+    my $made = eval "package $class; FFI::Platypus::Record::record_layout_1( \$ffi, \@layout ); 1";    ## no critic (ProhibitStringyEval) -- record_layout_1 reads the caller package
     die $@ if !$made;
     $CLASS_OF{$class} = $class;
     return $class;
