@@ -411,4 +411,4 @@ is
          Error := Overflow_Error ("fox_wolfram_u");
       end if;
    end Fox_Wolfram_U;
-end Ricemath_Hep_Spectral.Image;
+end Ricemath_Hep_Spectral.Jet_Image;
