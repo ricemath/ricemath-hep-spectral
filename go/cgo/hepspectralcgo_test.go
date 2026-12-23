@@ -163,6 +163,11 @@ func triples[T hepspectral.Float](items []T) [][3]T {
 
 // fixtureCases has one case for each function of values.tsv that the C library has.
 func fixtureCases[T hepspectral.Float]() []fixtureCase[T] {
+	all := append(fixtureCasesA[T](), fixtureCasesB[T]()...)
+	return append(all, fixtureCasesC[T]()...)
+}
+
+func fixtureCasesA[T hepspectral.Float]() []fixtureCase[T] {
 	return []fixtureCase[T]{
 		{"langaus", scaled[T](256), func(t testing.TB, r fixtureRow, useC bool) ([]T, error) {
 			pdf := sel[T](useC, hepspectral.LangausPdf[T], LangausPdf, LangausPdfF32)
@@ -208,6 +213,11 @@ func fixtureCases[T hepspectral.Float]() []fixtureCase[T] {
 			}, list[T](t, r.args[1])[0], T(0.001), 4096)
 			return []T{got.Value}, err
 		}},
+	}
+}
+
+func fixtureCasesB[T hepspectral.Float]() []fixtureCase[T] {
+	return []fixtureCase[T]{
 		{
 			"fox_wolfram", func(testing.TB, fixtureRow) float64 { return 64 * epsilon[T]() },
 			func(t testing.TB, r fixtureRow, useC bool) ([]T, error) {
@@ -249,6 +259,11 @@ func fixtureCases[T hepspectral.Float]() []fixtureCase[T] {
 			}
 			return out, nil
 		}},
+	}
+}
+
+func fixtureCasesC[T hepspectral.Float]() []fixtureCase[T] {
+	return []fixtureCase[T]{
 		{"optimal_filter", scaled[T](512), func(t testing.TB, r fixtureRow, useC bool) ([]T, error) {
 			of := sel[T](useC, hepspectral.OptimalFilter[T], OptimalFilter, OptimalFilterF32)
 			pulse, slope, cov := list[T](t, r.args[0]), list[T](t, r.args[1]), list[T](t, r.args[2])
@@ -374,6 +389,12 @@ func others[T hepspectral.Float](useC bool) ([]float64, []string) {
 			}
 		}
 	}
+	othersA[T](useC, put)
+	othersB[T](useC, put)
+	return vals, kinds
+}
+
+func othersA[T hepspectral.Float](useC bool, put func(error, ...[]T)) {
 	one := func(v ...T) []T { return v }
 	p := hepspectral.Langaus[T]{Location: 1, Width: 0.5, Sigma: 0.3}
 	sd := hepspectral.Langaus[T]{Location: 0.01, Width: 0.01, Sigma: 0.01}
@@ -400,7 +421,10 @@ func others[T hepspectral.Float](useC bool) ([]float64, []string) {
 	co, csd := make([]T, 8), make([]T, 8)
 	put(sel[T](useC, hepspectral.CompoundPoissonU[T], CompoundPoissonU, CompoundPoissonUF32)(
 		0.7, single, 0.01, singleSd, co, csd, make([]T, cn)), co, csd)
+}
 
+func othersB[T hepspectral.Float](useC bool, put func(error, ...[]T)) {
+	one := func(v ...T) []T { return v }
 	pulse, slope, cov := series[T](4, 8), series[T](4, 9), make([]T, 16)
 	for i := 0; i < 4; i++ {
 		cov[i*4+i] = 1 + T(i)
@@ -434,7 +458,6 @@ func others[T hepspectral.Float](useC bool) ([]float64, []string) {
 	wo, wsd := make([]T, 8), make([]T, 8)
 	put(sel[T](useC, hepspectral.WienerDeconvolveU[T], WienerDeconvolveU, WienerDeconvolveUF32)(
 		data, resp, noise, signal, dataSd, wo, wsd, make([]T, 64)), wo, wsd)
-	return vals, kinds
 }
 
 func agreeOthers[T hepspectral.Float](t *testing.T) {
