@@ -104,9 +104,9 @@ func sel[T hepspectral.Float, F any](useC bool, pure F, c64, c32 any) F {
 	}
 	var z T
 	if _, ok := any(z).(float32); ok {
-		return c32.(F) //nolint:forcetypeassert // the test passes the matching function
+		return c32.(F)
 	}
-	return c64.(F) //nolint:forcetypeassert // the test passes the matching function
+	return c64.(F)
 }
 
 // fixtureCase replays one function of values.tsv with the pure Go or the cgo code.
