@@ -16,30 +16,15 @@ func dedent(lines []string) string {
 	return strings.Join(out, "\n")
 }
 
-func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc, err := os.ReadFile("../docs/go.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src, err := os.ReadFile("example_test.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	blocks := regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(string(doc), -1)
-	var goText strings.Builder
-	for _, b := range blocks {
-		goText.WriteString(b[1])
-	}
-	lines := strings.Split(string(src), "\n")
-	var marked []string
-	var wantOut []string
+// scanExample returns the marked code parts and the Output lines of the source.
+func scanExample(src string) (marked, wantOut []string) {
 	inMark, inOut := false, false
-	var cur []string
-	for _, l := range lines {
+	cur := make([]string, 0, 16)
+	for _, l := range strings.Split(src, "\n") {
 		s := strings.TrimSpace(l)
 		switch {
 		case s == "// docs:start":
-			inMark, cur = true, nil
+			inMark, cur = true, cur[:0]
 		case s == "// docs:end":
 			inMark = false
 			marked = append(marked, dedent(cur))
@@ -57,6 +42,24 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			wantOut = append(wantOut, strings.TrimPrefix(strings.TrimPrefix(s, "//"), " "))
 		}
 	}
+	return marked, wantOut
+}
+
+func TestDocsGoHoldsTheExample(t *testing.T) {
+	doc, err := os.ReadFile("../docs/go.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := os.ReadFile("example_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks := regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(string(doc), -1)
+	var goText strings.Builder
+	for _, b := range blocks {
+		goText.WriteString(b[1])
+	}
+	marked, wantOut := scanExample(string(src))
 	if len(marked) != 2 {
 		t.Fatalf("marked parts: %d, want 2", len(marked))
 	}
