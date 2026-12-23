@@ -8,3 +8,6 @@ __pycache__/
 .codegraph/
 .ruff_cache/
 /python/build/
+/python/dist/
+/python/native/target/
+/python/pyrmathhepspectral/_lib/

@@ -13,9 +13,9 @@ jobs:
     uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
     with:
       python-package: pyrmathhepspectral
-      c-library-package: ricemath-hep-spectral-capi
-      c-library-dir: capi
-      library-stem: ricemath_hep_spectral_capi
+      c-library-package: pyrmathhepspectral-native
+      c-library-dir: python/native
+      library-stem: pyrmathhepspectral_native
       package-kind: ctypes
       replay-package: ricemath-hep-spectral
       replay-example: python-reference

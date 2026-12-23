@@ -2,6 +2,7 @@
 
 import os
 import runpy
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -43,43 +44,21 @@ def main() -> None:
             ]
         )
         reference = target / "release/examples/python-reference"
-        read_fd, write_fd = os.pipe()
-        pid = os.posix_spawn(
-            str(reference),
-            [str(reference)],
-            dict(os.environ),
-            file_actions=[
-                (os.POSIX_SPAWN_DUP2, write_fd, 1),
-                (os.POSIX_SPAWN_CLOSE, read_fd),
-            ],
-        )
-        os.close(write_fd)
-        with os.fdopen(read_fd) as pipe:
-            bits = pipe.read()
-        _, status = os.waitpid(pid, 0)
-        assert os.waitstatus_to_exitcode(status) == 0
+        if sys.platform == "win32":
+            reference = reference.with_suffix(".exe")
+        bits = subprocess.run(  # noqa: S603
+            [str(reference)], check=True, capture_output=True, text=True
+        ).stdout
         env = dict(
             os.environ,
             PYTHONPATH=str(dest / "installed"),
             HEP_SPECTRAL_REFERENCE_BITS=bits,
         )
-        pid = os.posix_spawn(
-            sys.executable,
-            [
-                sys.executable,
-                "-m",
-                "unittest",
-                "discover",
-                "-s",
-                str(HERE / "tests"),
-                "-v",
-            ],
-            env,
+        subprocess.run(  # noqa: S603
+            [sys.executable, "-m", "unittest", "discover", "-s", str(HERE / "tests"), "-v"],
+            check=True,
+            env=env,
         )
-        _, status = os.waitpid(pid, 0)
-        code = os.waitstatus_to_exitcode(status)
-        if code:
-            raise SystemExit(code)
     print("PYTHON GREEN")
 
 
