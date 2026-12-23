@@ -112,6 +112,9 @@ fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Res
     })
 }
 
+/// Removes a known detector response from a measured waveform and tries not to amplify the noise. Use
+/// it to recover the signal before the detector smeared it.
+///
 /// Deconvolves a real waveform with a circular Wiener filter.
 ///
 /// With the unscaled forward DFT `H` of `response`, the gain is
@@ -121,6 +124,13 @@ fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Res
 /// `out` needs `n` entries and `scratch` needs `6*n`. Extra entries are unchanged.
 /// The response and both power spectra are treated as exact.
 /// Radix-two lengths use an FFT; other lengths use the direct DFT.
+///
+/// # How it fits
+///
+/// Use [`wiener_deconvolve_u`] for uncertainties. This is the reverse of [`smear`](crate::smear) and needs the
+/// noise and signal power. The method is [Wiener
+/// deconvolution](https://en.wikipedia.org/wiki/Wiener_deconvolution). For a pulse amplitude and time
+/// use [`optimal_filter`](crate::optimal_filter) and [`apply_filter`](crate::apply_filter).
 ///
 /// # Errors
 /// Input errors name non-finite samples, negative `noise_power`, nonpositive
@@ -184,6 +194,9 @@ pub fn wiener_deconvolve<T: Float>(
     Ok(())
 }
 
+/// Removes a known detector response from a waveform like [`wiener_deconvolve`] and gives the
+/// uncertainty of each output sample.
+///
 /// Deconvolves a waveform and gives exact independent sample uncertainties.
 ///
 /// Arguments and the filter are as in [`wiener_deconvolve`]. `std_dev` has one
@@ -193,6 +206,11 @@ pub fn wiener_deconvolve<T: Float>(
 /// This is evaluated with Fourier transforms, using the same length policy as
 /// the value transform. `out_std_dev` gets its square root and needs `data.len()`
 /// entries. The values have the same bits as [`wiener_deconvolve`].
+///
+/// # How it fits
+///
+/// The values are the same as from [`wiener_deconvolve`]. The uncertainty is exact for independent
+/// sample errors.
 ///
 /// # Errors
 /// Errors from [`wiener_deconvolve`], invalid `std_dev`, or a short `out_std_dev`.

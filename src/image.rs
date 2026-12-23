@@ -65,12 +65,22 @@ fn apply<T: Float>(
     }
 }
 
+/// Blurs, sharpens or edge-filters a small picture of a jet (a grid of energy pixels) with a kernel
+/// that you choose. Use it to clean or feature-filter a jet image.
+///
 /// Filters an image with a kernel: `out[i, j] = sum over p, q of kernel[p, q] * image[i - (p - a/2),
 /// j - (q - b/2)]` with `[a, b] = kernel_shape`. This is a convolution. The kernel centre is the
 /// middle entry. Phi (the second index) is periodic. Eta (the first index) is not: pixels outside
 /// the image are zero.
 ///
 /// `scratch` holds one row: at least `shape[1]` items. The method is the direct sum.
+///
+/// # How it fits
+///
+/// Use [`jet_image_filter_u`] to get the uncertainty of each output pixel. The sum is a
+/// [convolution](https://en.wikipedia.org/wiki/Convolution). The first index is the pseudorapidity
+/// eta and is not periodic. The second index is the azimuth angle phi and is periodic. See also
+/// [`smear_kernel`](crate::smear_kernel) for the same idea in one dimension.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `shape` (a size is 0), `kernel_shape` (a size is even or 0),
@@ -110,6 +120,9 @@ pub fn jet_image_filter<T: Float>(
     Ok(())
 }
 
+/// Filters a jet image like [`jet_image_filter`] and also gives the uncertainty of each output pixel.
+/// Use it when the pixel energies have errors.
+///
 /// [`jet_image_filter`] with uncertainties.
 ///
 /// `std_dev` holds one standard uncertainty for each pixel, in the order of `image`, or one value
@@ -117,6 +130,11 @@ pub fn jet_image_filter<T: Float>(
 /// is exact: `out_std_dev[i, j]` is the square root of the sum of `(kernel[p, q] * std_dev)^2` over
 /// the pixels that the filter reads. The kernel has no uncertainty. `out` has the same bits as the
 /// result of [`jet_image_filter`]. A `std_dev` of zeros gives zeros.
+///
+/// # How it fits
+///
+/// The values are the same as from [`jet_image_filter`]. The uncertainty is exact because the filter
+/// is linear, as in [`smear_u`](crate::smear_u).
 ///
 /// # Errors
 /// As [`jet_image_filter`], and [`Error::Length`] or [`Error::InvalidInput`] naming `std_dev`
@@ -178,18 +196,26 @@ pub fn jet_image_filter_u<T: Float>(
     Ok(())
 }
 
-/// [`fox_wolfram`] with uncertainties from the first derivative.
+/// Measures how the momenta of one event are spread in angle, and gives an uncertainty for each
+/// moment. Use it when the momenta come from measurements with errors.
+///
+/// [`fox_wolfram`](crate::fox_wolfram) with uncertainties from the first derivative.
 ///
 /// `std_dev` holds the standard uncertainty of each component `[px, py, pz]` of each momentum, in
 /// the unit of the momenta, or has one item for all components of all momenta. The errors of the
 /// components are independent. The moments are not linear in the momenta, so `out_std_dev[l]` is
 /// the first-order propagation `sqrt(sum of (dH_l / dp_ia * std_dev_ia)^2)`; the total in the
 /// denominator has its derivative too. A momentum that is zero has no direction: its derivative is
-/// taken as 0. The values in `out` have the same bits as those of [`fox_wolfram`]. A `std_dev` of
+/// taken as 0. The values in `out` have the same bits as those of [`fox_wolfram`](crate::fox_wolfram). A `std_dev` of
 /// zeros gives zeros. The cost is `O(n^2 l^2)` for `n` momenta and `l` moments.
 ///
+/// # How it fits
+///
+/// It gives the same values as [`fox_wolfram`](crate::fox_wolfram). The uncertainty is a first-order [propagation of
+/// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
+///
 /// # Errors
-/// As [`fox_wolfram`], and [`Error::Length`] or [`Error::InvalidInput`] naming `std_dev` (wrong
+/// As [`fox_wolfram`](crate::fox_wolfram), and [`Error::Length`] or [`Error::InvalidInput`] naming `std_dev` (wrong
 /// length, negative or not finite) or `out_std_dev` (shorter than `out`). Nothing is written then.
 /// [`Error::Overflow`] when an uncertainty is not finite.
 ///

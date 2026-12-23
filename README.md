@@ -1,6 +1,19 @@
 # ricemath-hep-spectral
 
-Spectral recipes for particle physics for f32 and f64: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties. no_std, no allocation, bit-identical on every platform through libm.
+Spectral recipes for particle physics, for `f32` and `f64`. The library turns the signals of a detector or a beam into the numbers that a physicist wants, with uncertainties. It uses no allocation and gives the same bits on every platform.
+
+**What you can do with it:**
+
+- Blur a curve on a grid with a Gaussian or your own kernel: `smear`, `smear_kernel`.
+- Compute the shape of the energy that a charged particle loses in a thin layer, after the detector blurs it: `langaus_pdf`, `langaus_cdf`, `langaus_mode`.
+- Compute the probabilities of the total energy when several particles pile up: `compound_poisson`, `compound_poisson_panjer`.
+- Find a density or a distribution from a characteristic function: `density_at`, `distribution_at`.
+- Undo the blur in a measured waveform: `wiener_deconvolve`.
+- Read the height and the time of a pulse in noisy samples: `optimal_filter`, `apply_filter`.
+- Describe the angular shape of an event and filter a jet image: `fox_wolfram`, `jet_image_filter`.
+- Find the tune of a beam and compute a transverse-momentum integral: `beam_tune`, `transverse_momentum`.
+
+See [the function guide](docs/pages/functions.md) for a plain-words page with the inputs, results and drawings of each function.
 
 ## Status
 

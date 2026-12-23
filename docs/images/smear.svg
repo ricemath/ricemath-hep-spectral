@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" width="560" height="260" font-family="sans-serif" font-size="14">
+<title>Smearing turns a sharp spike into a wider bump</title>
+<desc>A thin vertical spike at the centre of a grid becomes a Gaussian bump with the same area. Illustration, not to scale.</desc>
+<rect width="560" height="260" rx="8" fill="#f6f6f6" stroke="#999"/>
+<line x1="40" y1="200" x2="520" y2="200" stroke="#333" stroke-width="1.5"/>
+<line x1="280" y1="200" x2="280" y2="60" stroke="#2f6fb5" stroke-width="4"/>
+<path d="M105.0 199.8 L110.8 199.7 L116.7 199.5 L122.5 199.3 L128.3 199.0 L134.2 198.6 L140.0 198.0 L145.8 197.3 L151.7 196.3 L157.5 195.0 L163.3 193.4 L169.2 191.4 L175.0 189.0 L180.8 186.0 L186.7 182.5 L192.5 178.4 L198.3 173.7 L204.2 168.3 L210.0 162.5 L215.8 156.1 L221.7 149.4 L227.5 142.4 L233.3 135.3 L239.2 128.4 L245.0 121.7 L250.8 115.6 L256.7 110.3 L262.5 105.9 L268.3 102.7 L274.2 100.7 L280.0 100.0 L285.8 100.7 L291.7 102.7 L297.5 105.9 L303.3 110.3 L309.2 115.6 L315.0 121.7 L320.8 128.4 L326.7 135.3 L332.5 142.4 L338.3 149.4 L344.2 156.1 L350.0 162.5 L355.8 168.3 L361.7 173.7 L367.5 178.4 L373.3 182.5 L379.2 186.0 L385.0 189.0 L390.8 191.4 L396.7 193.4 L402.5 195.0 L408.3 196.3 L414.2 197.3 L420.0 198.0 L425.8 198.6 L431.7 199.0 L437.5 199.3 L443.3 199.5 L449.2 199.7 L455.0 199.8 L455 200 L105 200 Z" fill="#e08a1e" fill-opacity="0.35" stroke="#b86a00" stroke-width="2.5"/>
+<text x="292" y="58" fill="#1f4f85">density in (one spike)</text>
+<text x="372" y="118" fill="#8a5000">out (smeared bump)</text>
+<text x="280" y="226" text-anchor="middle" fill="#333">grid position</text>
+<text x="280" y="248" text-anchor="middle" fill="#333">illustration, not to scale; the area stays the same if nothing leaves the grid</text>
+</svg>

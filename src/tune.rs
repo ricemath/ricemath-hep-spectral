@@ -86,6 +86,9 @@ fn peak<T: Float>(windowed: &[T], n: f64) -> f64 {
     x / n
 }
 
+/// Finds how many oscillations per turn a beam makes, from the position readings of many turns. Use
+/// it to measure the tune of a ring.
+///
 /// Finds the largest Hann-windowed Fourier line in `[0, 0.5]` turns^-1.
 ///
 /// Uses a symmetric Hann window and searches a half-bin grid. A safeguarded
@@ -95,6 +98,13 @@ fn peak<T: Float>(windowed: &[T], n: f64) -> f64 {
 /// not a fit of individual modes. Work takes O(n²) operations and n entries.
 /// `work` may change, including on a zero-window error. Other input errors
 /// leave it unchanged. Entries beyond the number of turns are unchanged.
+///
+/// # How it fits
+///
+/// Use [`beam_tune_u`] for an uncertainty. The tune is the largest line of a [Fourier
+/// transform](https://en.wikipedia.org/wiki/Fourier_transform) after a [Hann
+/// window](https://en.wikipedia.org/wiki/Hann_function). It is the fractional part of the [betatron
+/// oscillation](https://en.wikipedia.org/wiki/Betatron_oscillations) frequency.
 ///
 /// # Errors
 /// Names `turns` for fewer than four samples, non-finite samples, all zero
@@ -134,6 +144,9 @@ pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {
     Ok(T::from_f64(peak(windowed, n)))
 }
 
+/// Finds the beam tune like [`beam_tune`] and gives its uncertainty. Use it when each turn reading
+/// has an error.
+///
 /// Finds a beam tune and its first-order standard uncertainty.
 ///
 /// `std_dev` has one finite nonnegative value or one per turn. Sample errors
@@ -143,6 +156,11 @@ pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {
 /// isolated peak and small errors; it does not model a change of dominant line.
 /// The value has the same bits as [`beam_tune`]. Zero errors give zero uncertainty.
 /// `work` has the same length rule as [`beam_tune`].
+///
+/// # How it fits
+///
+/// The tune is the same as from [`beam_tune`]. The uncertainty is a local first-order [propagation of
+/// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
 /// # Errors
 /// Errors from [`beam_tune`], invalid `std_dev`, or overflow. A peak on the

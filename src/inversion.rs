@@ -211,12 +211,23 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
     })
 }
 
+/// Computes the probability density of a random variable at one point, when you know only its
+/// characteristic function. It also gives an error value.
+///
 /// The density at `x` of the law with the characteristic function `phi`.
 ///
 /// Rule: the Gil-Pelaez integral for the density, with panels of Gauss-Legendre as in the module
 /// text. `phi(t)` gives `(Re, Im)` for `t >= 0`. The error value is the estimate of the largest
 /// absolute error. When `limits.max_panels` or `limits.t_max` ends the run, the result still
 /// comes with its error value.
+///
+/// # How it fits
+///
+/// Use [`distribution_at`] for the probability below the point. The method uses the Gil-Pelaez
+/// formula for the [characteristic
+/// function](https://en.wikipedia.org/wiki/Characteristic_function_(probability_theory)) and
+/// [Gauss-Legendre quadrature](https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_quadrature).
+/// [`langaus_pdf`](crate::langaus_pdf) is a fast special case for the Landau law.
 ///
 /// # Errors
 ///
@@ -241,10 +252,20 @@ pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
     integrate(phi, Kind::Density, x, limits)
 }
 
+/// Computes the probability that a random variable is below a point, when you know only its
+/// characteristic function. It also gives an error value.
+///
 /// The distribution function at `x` of the law with the characteristic function `phi`.
 ///
 /// Rule: `F(x) = 1/2 - 1/pi * integral_0^inf Im(exp(-i t x) phi(t)) / t dt`. The arguments, the
 /// error value and the errors are as for [`density_at`].
+///
+/// # How it fits
+///
+/// Use [`density_at`] for the density. The arguments and the error value are the same. The method
+/// uses the Gil-Pelaez formula for the [characteristic
+/// function](https://en.wikipedia.org/wiki/Characteristic_function_(probability_theory)). See also
+/// [`langaus_cdf`](crate::langaus_cdf).
 ///
 /// # Errors
 ///

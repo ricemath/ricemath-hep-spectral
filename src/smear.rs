@@ -118,7 +118,15 @@ fn gauss_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error>
     padded(index_f64(n) + pad)
 }
 
+/// Tells how long the `scratch` buffer of [`smear`] and [`smear_u`] must be. Call it before you
+/// allocate the buffer.
+///
 /// The length of `scratch` that [`smear`] and [`smear_u`] need for `n` samples.
+///
+/// # How it fits
+///
+/// Pass its result as the length of `scratch` in [`smear`] or [`smear_u`]. For a custom kernel use
+/// [`smear_kernel_scratch_len`].
 ///
 /// # Errors
 /// [`Error::InvalidInput`] when `step` is not positive and finite or `resolution` is negative or
@@ -134,7 +142,15 @@ pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<u
     Ok(4 * gauss_len(n, step, resolution)?)
 }
 
+/// Tells how long the `scratch` buffer of [`smear_kernel`] and [`smear_kernel_u`] must be. Call it
+/// before you allocate the buffer.
+///
 /// The length of `scratch` that [`smear_kernel`] and [`smear_kernel_u`] need.
+///
+/// # How it fits
+///
+/// Pass its result as the length of `scratch` in [`smear_kernel`] or [`smear_kernel_u`]. For a
+/// Gaussian use [`smear_scratch_len`].
 ///
 /// # Errors
 /// [`Error::Overflow`] when the padded grid has more than 2^30 points.
@@ -307,6 +323,9 @@ fn multiply<T: Float>(are: &mut [T], aim: &mut [T], bre: &[T], bim: &[T]) {
     }
 }
 
+/// Blurs a curve that is stored on a regular grid with a Gaussian detector resolution. Use it to see
+/// what a detector with limited resolution would measure.
+///
 /// Smears a density with a Gaussian resolution.
 ///
 /// `density` holds samples on a grid with spacing `step`; `resolution` is the Gauss width in the
@@ -316,6 +335,13 @@ fn multiply<T: Float>(are: &mut [T], aim: &mut [T], bre: &[T], bim: &[T]) {
 /// of `density`. To renormalise, multiply `out` by the sum of `density` over the sum of `out`.
 /// The spectrum has a cut at the Nyquist frequency: use a `resolution` of at least 2 steps, or the
 /// result has a small ripple. Use [`smear_scratch_len`] for the length of `scratch`.
+///
+/// # How it fits
+///
+/// Use [`smear_scratch_len`] to size the `scratch` buffer. Use [`smear_u`] for the uncertainty of
+/// each output sample and [`smear_kernel`] for a kernel other than a Gaussian. The method is a
+/// [convolution](https://en.wikipedia.org/wiki/Convolution) done with the [fast Fourier
+/// transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `density` (not finite), `step` or `resolution`;
@@ -348,12 +374,21 @@ pub fn smear<T: Float>(
     run(density, None, kernel, out, None, scratch)
 }
 
+/// Blurs a curve on a regular grid with a kernel that you choose. Use it when the detector response
+/// is not a Gaussian.
+///
 /// Smears a density with any kernel on the same grid.
 ///
 /// `kernel` has an odd length; its middle item is the weight at distance 0. The result is the
 /// linear convolution `out[i] = sum over j of kernel[c + i - j] density[j]`, with `c` the middle
 /// index; the padding is long enough that nothing wraps. Weight beyond the grid is lost, as in
 /// [`smear`]. Use [`smear_kernel_scratch_len`] for the length of `scratch`.
+///
+/// # How it fits
+///
+/// Use [`smear_kernel_scratch_len`] to size `scratch` and [`smear_kernel_u`] for uncertainties. For a
+/// Gaussian kernel use [`smear`]. The method is a
+/// [convolution](https://en.wikipedia.org/wiki/Convolution).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `density` or `kernel` (not finite, or `kernel` of even length);
@@ -378,12 +413,20 @@ pub fn smear_kernel<T: Float>(
     run(density, None, Kernel::Table(kernel), out, None, scratch)
 }
 
+/// Blurs a curve like [`smear`] and gives the uncertainty of each output sample. Use it when the
+/// input samples have errors.
+///
 /// [`smear`] with uncertainties.
 ///
 /// `std_dev` holds one standard uncertainty per sample, or one value for all; the errors of the
 /// samples are independent. The transform is linear, so the result is exact: `out_std_dev[k]` is
 /// the square root of the convolution of the squared kernel with `std_dev` squared. The values in
 /// `out` have the same bits as those of [`smear`]. A `std_dev` of zeros gives zeros.
+///
+/// # How it fits
+///
+/// The values are the same as from [`smear`]. The uncertainty is exact for independent errors. Use
+/// [`smear_scratch_len`] to size `scratch`.
 ///
 /// # Errors
 /// As [`smear`], and [`Error::Length`] or [`Error::InvalidInput`] naming `std_dev` (wrong length,
@@ -416,7 +459,14 @@ pub fn smear_u<T: Float>(
     run(density, std, kernel, out, Some(out_std_dev), scratch)
 }
 
+/// Blurs a curve like [`smear_kernel`] and gives the uncertainty of each output sample.
+///
 /// [`smear_kernel`] with uncertainties; the rules of [`smear_u`] apply. The kernel is exact.
+///
+/// # How it fits
+///
+/// The values are the same as from [`smear_kernel`]. Use [`smear_kernel_scratch_len`] to size
+/// `scratch`. For a Gaussian kernel use [`smear_u`].
 ///
 /// # Errors
 /// As [`smear_kernel`] and [`smear_u`].
