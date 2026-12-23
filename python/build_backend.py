@@ -47,6 +47,77 @@ def _built_library() -> Path:
     target = Path(os.environ.get("CARGO_TARGET_DIR", HERE / "native/target"))
     if not target.is_absolute():
         target = HERE / target
+    _command(
+        [
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "--release",
+            "-j",
+            "2",
+            "--manifest-path",
+            str(manifest),
+            "--target-dir",
+            str(target),
+        ],
+    )
+    for name in (
+        "libpyrmathhepspectral_native.so",
+        "libpyrmathhepspectral_native.dylib",
+        "pyrmathhepspectral_native.dll",
+    ):
+        if (target / "release" / name).is_file():
+            return target / "release" / name
+    message = "Cargo did not produce the native library"
+    raise FileNotFoundError(message)
+
+
+def get_requires_for_build_wheel(config_settings: dict | None = None) -> list[str]:
+    """No Python build dependency is required."""
+    del config_settings
+    return []
+
+
+def _metadata() -> str:
+    return (
+        f"Metadata-Version: 2.4\nName: {NAME}\nVersion: {VERSION}\n"
+        "Requires-Python: >=3.10\nLicense-Expression: MIT OR Apache-2.0\n"
+        "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\n"
+        "Summary: Typed spectral recipes for particle physics\n"
+        "Description-Content-Type: text/markdown\n\n" + (HERE / "README.md").read_text()
+    )
+
+
+def _tag() -> str:
+    return "py3-none-" + sysconfig.get_platform().replace("-", "_").replace(".", "_")
+
+
+def _wheel() -> str:
+    return (
+        f"Wheel-Version: 1.0\nGenerator: local\nRoot-Is-Purelib: false\nTag: {_tag()}\n"
+    )
+
+
+def prepare_metadata_for_build_wheel(
+    metadata_directory: str, config_settings: dict | None = None
+) -> str:
+    """Write wheel metadata without installing anything."""
+    del config_settings
+    dest = Path(metadata_directory) / DIST_INFO
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "METADATA").write_text(_metadata())
+    (dest / "WHEEL").write_text(_wheel())
+    return DIST_INFO
+
+
+def build_wheel(
+    wheel_directory: str,
+    config_settings: dict | None = None,
+    metadata_directory: str | None = None,
+) -> str:
+    """Bundle the native library in a platform wheel."""
+    del config_settings, metadata_directory
     shipped = _shipped_libraries()
     if len(shipped) > 1:
         message = "the _lib folder must hold exactly one native library"
