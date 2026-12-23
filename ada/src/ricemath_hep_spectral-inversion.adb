@@ -115,7 +115,11 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       end loop;
    end Panel;
 
-   function Tail (Phi : Phi_Function; Kind : Law; X, A : F64) return F64 is
+   function Tail
+     (Phi  : not null access function (T : Real) return Kinds.Phi_Value;
+      Kind : Law;
+      X, A : F64) return F64
+   is
       --  Estimate of the cut tail; |phi| falls like a power or faster.
       function Size (T : F64) return F64 is
          V : constant Kinds.Phi_Value := Phi (Ops.From_F64 (T));
@@ -130,7 +134,7 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       Fast  : F64;
    begin
       if Top /= Top then
-         return F64'Last * 2.0;
+         return Infinity;
       end if;
       if Top <= 0.0 then
          return 0.0;
@@ -168,7 +172,7 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
    end Check;
 
    function Integrate
-     (Phi    : Phi_Function;
+     (Phi    : not null access function (T : Real) return Kinds.Phi_Value;
       Kind   : Law;
       X      : Real;
       Limits : Kinds.Inversion_Limits) return Kinds.Inverted_Result
@@ -182,7 +186,7 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       Sum       : F64 := 0.0;
       Gap       : F64 := 0.0;
       Round     : F64 := 0.0;
-      Tail_Val  : F64 := F64'Last * 2.0;
+      Tail_Val  : F64 := Infinity;
       Width, B, M : F64;
       Whole, R0, Left, R1, Right, R2 : F64;
       Error     : Error_Value;
@@ -213,7 +217,7 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
          end if;
          Sum := Sum + (Left + Right);
          Gap := Gap + abs (Whole - Left - Right);
-         Round := Round + R1 + R2 + R0;
+         Round := Round + (R1 + R2 + R0);
          A := B;
          Tail_Val := Tail (Phi, Kind, Xf, A);
          exit when A >= T_Max;
