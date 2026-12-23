@@ -83,8 +83,9 @@ my %EXPECT = (
 );
 
 sub _flat {
+    my (@items) = @_;
     my @out;
-    for my $v (@_) {
+    for my $v (@items) {
         if ( ref $v eq 'HASH' ) { push @out, _flat( map { $v->{$_} } sort keys %{$v} ) }
         elsif ( ref $v eq 'ARRAY' ) { push @out, _flat( @{$v} ) }
         else                        { push @out, $v }
