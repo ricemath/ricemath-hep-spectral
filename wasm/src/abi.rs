@@ -1,6 +1,6 @@
 //! Memory, error state and pointer helpers.
 use ricemath_hep_spectral::Error;
-use std::alloc::Layout;
+use core::alloc::Layout;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Kind, argument name and reason of an error.
