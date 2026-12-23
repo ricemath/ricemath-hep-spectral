@@ -1,6 +1,0 @@
-HEPSPECTRAL-MATLAB-1: fix pyright and refurb findings in gen_mex.py
-
-Use Any and concrete types for the struct helpers, check the Cargo.toml
-version match before use, and type build() paths as list[str].
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
