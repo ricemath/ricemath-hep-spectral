@@ -32,3 +32,37 @@ The loader writes the file to a private temporary folder and removes it at exit.
 For a platform that the jar does not hold, the error names the platform and the
 system property `ricemath.hep-spectral.lib`. Set that property (or the variable
 `RICEMATH_HEP_SPECTRAL_LIB`) to the path of your own library.
+
+## Functions
+
+Each function has a `float` form and a `double` form in `HepSpectral`.
+
+- `langausPdf`
+- `langausCdf`
+- `langausPdfU`
+- `langausCdfU`
+- `langausMode`
+- `foxWolfram`
+- `jetImageFilter`
+- `jetImageFilterU`
+- `foxWolframU`
+- `densityAt`
+- `distributionAt`
+- `compoundPoissonScratchLen`
+- `compoundPoisson`
+- `compoundPoissonPanjer`
+- `compoundPoissonU`
+- `optimalFilter`
+- `applyFilter`
+- `applyFilterU`
+- `smearScratchLen`
+- `smearKernelScratchLen`
+- `smear`
+- `smearKernel`
+- `smearU`
+- `smearKernelU`
+- `transverseMomentum`
+- `beamTune`
+- `beamTuneU`
+- `wienerDeconvolve`
+- `wienerDeconvolveU`
