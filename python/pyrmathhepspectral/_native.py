@@ -27,8 +27,13 @@ P = c.POINTER(D)
 class Detail(c.Structure):
     """The per-call error record."""
 
-    _fields_ = [("kind", c.c_int32), ("name", c.c_uint8 * 64),
-                ("reason", c.c_uint8 * 192), ("name_len", Z), ("reason_len", Z)]
+    _fields_ = [
+        ("kind", c.c_int32),
+        ("name", c.c_uint8 * 64),
+        ("reason", c.c_uint8 * 192),
+        ("name_len", Z),
+        ("reason_len", Z),
+    ]
 
 
 class Input(c.Structure):
@@ -102,7 +107,7 @@ def output(n: int) -> Output:
 
 def values(out: Output) -> list[float]:
     """Copy a C output to Python values."""
-    return list(out.data[:out.len])
+    return list(out.data[: out.len])
 
 
 _LIBRARIES: list[c.CDLL] = []
@@ -113,7 +118,9 @@ def library() -> c.CDLL:
     if not _LIBRARIES:
         candidates = list(Path(__file__).parent.glob("_hepspectral.*"))
         if len(candidates) != 1:
-            message = "build the wheel from python/ before importing the native functions"
+            message = (
+                "build the wheel from python/ before importing the native functions"
+            )
             raise ImportError(message)
         _LIBRARIES.append(c.CDLL(str(candidates[0])))
     return _LIBRARIES[0]
@@ -129,5 +136,8 @@ def call(name: str, fields: list[tuple[str, type]], args: list[object]) -> None:
     code = function(record(*args), c.byref(detail))
     if code:
         cls = HepSpectralOverflowError if code == 3 else HepSpectralError
-        raise cls(detail.kind, bytes(detail.name[:detail.name_len]).decode(),
-                  bytes(detail.reason[:detail.reason_len]).decode())
+        raise cls(
+            detail.kind,
+            bytes(detail.name[: detail.name_len]).decode(),
+            bytes(detail.reason[: detail.reason_len]).decode(),
+        )
