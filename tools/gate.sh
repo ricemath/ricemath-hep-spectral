@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -61,6 +61,17 @@ python3 -I python/check.py
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests python/pyrmathhepspectral python/tests -name '*.py' | sort) python/build_backend.py python/check.py; fi
 if have mypy; then mypy python/pyrmathhepspectral; fi
+step "R package: build, install to a temporary library, testthat replay of the fixtures"
+if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  R_LIB_TMP=$(mktemp -d)
+  HEP_SPECTRAL_LIB_DIR="$PWD/target/release" R CMD INSTALL --no-docs --no-test-load --library="$R_LIB_TMP" r > "$R_LIB_TMP/install.log" 2>&1 || { cat "$R_LIB_TMP/install.log"; exit 1; }
+  HEP_SPECTRAL_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$R_LIB_TMP" Rscript -e 'library(testthat); library(hepspectral); r <- as.data.frame(test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(r$failed) == 0, !any(r$error))'
+  rm -rf "$R_LIB_TMP"
+else
+  echo "SKIPPED: R with testthat is not installed"
+fi
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
