@@ -3,18 +3,18 @@ package Replay;
 use strict;
 use warnings;
 
-use Carp ();
-use Scalar::Util qw(blessed);
+use Carp                        ();
+use Scalar::Util                qw(blessed);
 use Math::RiceMath::HepSpectral ();
 
 our $VERSION = '0.0.0';
 
 # The bits of a double as 16 hexadecimal digits, and back.
-sub bits_of   { my ($x) = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $x }
+sub bits_of { my ($x) = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $x }
 sub from_bits { my ($h) = @_; return unpack 'd<', pack 'Q<', hex $h }
 
 # The same for a float with 8 digits.
-sub bits32_of   { my ($x) = @_; return sprintf '%08x', unpack 'L<', pack 'f<', $x }
+sub bits32_of { my ($x) = @_; return sprintf '%08x', unpack 'L<', pack 'f<', $x }
 sub from_bits32 { my ($h) = @_; return unpack 'f<', pack 'L<', hex $h }
 
 sub results_path {
@@ -35,7 +35,7 @@ sub read_results {
         chomp $line;
         if ( $line =~ /\AEND\s+(\d+)\z/xms ) { $end = $1; next }
         my @f = split /\t/xms, $line, -1;
-        next if $f[0] ne 'R';
+        next                               if $f[0] ne 'R';
         Carp::croak("short R line: $line") if @f != 8;
         my %row;
         @row{qw(tag type number id args results status detail)} = @f;
@@ -51,21 +51,27 @@ sub _items { my ($s) = @_; return $s eq q{-} ? () : split /,/xms, $s }
 sub _take {
     my ( $kind, $items ) = @_;
     my $first = shift @{$items};
-    return from_bits($first)           if $kind eq 'f';
-    return substr $first, 1            if $kind eq 'i';
+    return from_bits($first) if $kind eq 'f';
+    return substr $first, 1 if $kind eq 'i';
     return pack 'H*', substr $first, 1 if $kind eq 't';
     my $n = substr $first, 1;
     return [ map { from_bits( shift @{$items} ) } 1 .. $n ];
 }
 
-sub _triples { my ($v) = @_; return [ map { [ @{$v}[ 3 * $_ .. 3 * $_ + 2 ] ] } 0 .. $#{$v} / 3 ] }
-sub _zeros   { my ($n) = @_; return [ (0) x $n ] }
+sub _triples {
+    my ($v) = @_;
+    return [ map { [ @{$v}[ 3 * $_ .. 3 * $_ + 2 ] ] } 0 .. $#{$v} / 3 ];
+}
+sub _zeros { my ($n) = @_; return [ (0) x $n ] }
 
 sub _phi {
     my ($law) = @_;
-    return sub { my ($t) = @_; return ( exp( -0.5 * $t * $t ), 0 ) } if $law eq 'normal';
-    return sub { my ($t) = @_; return ( exp( -$t ), 0 ) }            if $law eq 'cauchy';
-    return sub { my ($t) = @_; return ( 1 / ( 1 + $t * $t ), 0 ) }   if $law eq 'laplace';
+    return sub { my ($t) = @_; return ( exp( -0.5 * $t * $t ), 0 ) }
+        if $law eq 'normal';
+    return sub { my ($t) = @_; return ( exp( -$t ), 0 ) }
+        if $law eq 'cauchy';
+    return sub { my ($t) = @_; return ( 1 / ( 1 + $t * $t ), 0 ) }
+        if $law eq 'laplace';
     return sub {
         my ($t) = @_;
         my $d = ( ( 1 + $t * $t ) * ( 1 + $t * $t ) ) * ( 1 + $t * $t );
@@ -99,15 +105,21 @@ my %CALL = (
             my ( $step, $res, $d ) = @_;
             my $len = scalar @{$d};
             my $n   = Math::RiceMath::HepSpectral::smear_scratch_len( $len, $step, $res );
-            return @{ Math::RiceMath::HepSpectral::smear( $d, $step, $res, _zeros($len), _zeros($n) ) };
+            return
+                @{ Math::RiceMath::HepSpectral::smear( $d, $step, $res, _zeros($len), _zeros($n) )
+                };
         }
     ],
     compound_poisson => [
         'fsi',
         sub {
             my ( $mean, $single, $len ) = @_;
-            my $n = Math::RiceMath::HepSpectral::compound_poisson_scratch_len( $len, scalar @{$single} );
-            return @{ Math::RiceMath::HepSpectral::compound_poisson( $mean, $single, _zeros($len), _zeros($n) ) };
+            my $n = Math::RiceMath::HepSpectral::compound_poisson_scratch_len( $len,
+                scalar @{$single} );
+            return @{
+                Math::RiceMath::HepSpectral::compound_poisson( $mean, $single, _zeros($len),
+                    _zeros($n) )
+            };
         }
     ],
     characteristic_inversion => [
@@ -127,9 +139,8 @@ my %CALL = (
             my ( $data, $resp, $noise, $sig ) = @_;
             my $n = scalar @{$data};
             return @{
-                Math::RiceMath::HepSpectral::wiener_deconvolve(
-                    $data, $resp, $noise, $sig, _zeros($n), _zeros( 6 * $n )
-                )
+                Math::RiceMath::HepSpectral::wiener_deconvolve( $data, $resp, $noise, $sig,
+                    _zeros($n), _zeros( 6 * $n ) )
             };
         }
     ],
@@ -150,7 +161,11 @@ my %CALL = (
             my ( $r, $c, $image, $kr, $kc, $kernel ) = @_;
             return @{
                 Math::RiceMath::HepSpectral::jet_image_filter(
-                    $image, [ $r, $c ], $kernel, [ $kr, $kc ], _zeros( $r * $c ), _zeros($c)
+                    $image, [ $r, $c ],
+                    $kernel,
+                    [ $kr, $kc ],
+                    _zeros( $r * $c ),
+                    _zeros($c)
                 )
             };
         }
@@ -159,8 +174,8 @@ my %CALL = (
         'tf',
         sub {
             my ( $kind, $q ) = @_;
-            my $f =
-                $kind eq 'gauss'
+            my $f
+                = $kind eq 'gauss'
                 ? sub { my ($b) = @_; return exp( -$b * $b / 2 ) }
                 : sub { my ($b) = @_; return 1 / ( ( 1 + $b * $b ) * sqrt( 1 + $b * $b ) ) };
             my $r = Math::RiceMath::HepSpectral::transverse_momentum( $f, $q, 0.001, 4096 );
