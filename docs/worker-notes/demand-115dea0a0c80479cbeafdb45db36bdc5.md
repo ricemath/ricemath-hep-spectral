@@ -1,9 +1,0 @@
-Plan: write excel/examples/example.ts, docs/excel.md, excel/tests/docs.test.ts, README bullet; run gate.
-- 2026-12-23T22:30:26Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/examples/example.ts, excel/tests/docs.test.ts.
-- 2026-12-23T22:31:26Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/examples/example.ts, excel/tests/docs.test.ts.
-- 2026-12-23T22:33:27Z launcher: no commit for 60 s; 331 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/eslint.config.mjs, excel/examples/example.ts, excel/tests/docs.test.ts.
-- 2026-12-23T22:34:28Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/eslint.config.mjs, excel/examples/example.ts, excel/tests/docs.test.ts.
-- 2026-12-23T22:35:28Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/eslint.config.mjs, excel/examples/example.ts, excel/tests/docs.test.ts.
-- 2026-12-23T22:36:28Z launcher: no commit for 60 s; 512 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/eslint.config.mjs, excel/examples/example.ts, excel/tests/docs.test.ts.
-- 2026-12-23T22:37:29Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-115dea0a0c80479cbeafdb45db36bdc5.md, excel/eslint.config.mjs, excel/examples/example.ts, excel/tests/docs.test.ts.
-Done: example, doc, docs.test.ts, README bullet, eslint program entry; gate green.
