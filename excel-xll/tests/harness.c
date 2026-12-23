@@ -96,7 +96,7 @@ int __stdcall MdCallBack12(int function, int count, XLOPER12 **arguments, XLOPER
 
 typedef int(__stdcall *OpenFn)(void);
 typedef XLOPER12 *(*ScalarUdf)(double, XLOPER12 *);
-typedef XLOPER12 *(*PairUdf)(double, XLOPER12 *, const XLOPER12 *);
+typedef XLOPER12 *(*PairUdf)(double, XLOPER12 *, XLOPER12 *);
 
 static void set_row(XLOPER12 *cells, XLOPER12 *array, const double *values, int32_t count)
 {
