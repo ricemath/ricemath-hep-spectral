@@ -356,8 +356,7 @@ c_export! { $rm_hepspectral_jet_image_filter, $JetImageFilter64, args, detail, [
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
     let out = unsafe { stage(args.out.data, args.out.staging, args.out.len) };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::jet_image_filter(image, args.shape, kernel, args.kernel_shape, out, scratch)?;
     // SAFETY: The validated destination and staging ranges are disjoint and live.
     unsafe {
@@ -421,8 +420,7 @@ c_export! { $rm_hepspectral_jet_image_filter_u, $JetImageFilterU64, args, detail
         )
     };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::jet_image_filter_u(
         image,
         std_dev,
@@ -636,8 +634,7 @@ c_export! { $rm_hepspectral_compound_poisson, $CompoundPoisson64, args, detail, 
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
     let out = unsafe { stage(args.out.data, args.out.staging, args.out.len) };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::compound_poisson(args.mean, single, out, scratch)?;
     // SAFETY: The validated destination and staging ranges are disjoint and live.
     unsafe {
@@ -731,8 +728,7 @@ c_export! { $rm_hepspectral_compound_poisson_u, $CompoundPoissonU64, args, detai
         )
     };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::compound_poisson_u(
         args.mean,
         single,
@@ -892,8 +888,7 @@ c_export! { $rm_hepspectral_apply_filter, $ApplyFilter64, args, detail, [
     // SAFETY: The caller supplies initialized data in the validated range.
     let samples = unsafe { input(args.samples.data, args.samples.len) };
     // SAFETY: The caller supplies initialized data in the validated range.
-    let amplitude_weights =
-        unsafe { input(args.amplitude_weights.data, args.amplitude_weights.len) };
+    let amplitude_weights = unsafe { input(args.amplitude_weights.data, args.amplitude_weights.len) };
     // SAFETY: The caller supplies initialized data in the validated range.
     let time_weights = unsafe { input(args.time_weights.data, args.time_weights.len) };
     let value = rust::apply_filter(samples, amplitude_weights, time_weights)?;
@@ -941,8 +936,7 @@ c_export! { $rm_hepspectral_apply_filter_u, $ApplyFilterU64, args, detail, [
     // SAFETY: The caller supplies initialized data in the validated range.
     let samples = unsafe { input(args.samples.data, args.samples.len) };
     // SAFETY: The caller supplies initialized data in the validated range.
-    let amplitude_weights =
-        unsafe { input(args.amplitude_weights.data, args.amplitude_weights.len) };
+    let amplitude_weights = unsafe { input(args.amplitude_weights.data, args.amplitude_weights.len) };
     // SAFETY: The caller supplies initialized data in the validated range.
     let time_weights = unsafe { input(args.time_weights.data, args.time_weights.len) };
     // SAFETY: The caller supplies initialized data in the validated range.
@@ -1034,8 +1028,7 @@ c_export! { $rm_hepspectral_smear, $Smear64, args, detail, [
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
     let out = unsafe { stage(args.out.data, args.out.staging, args.out.len) };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::smear(density, args.step, args.resolution, out, scratch)?;
     // SAFETY: The validated destination and staging ranges are disjoint and live.
     unsafe {
@@ -1078,8 +1071,7 @@ c_export! { $rm_hepspectral_smear_kernel, $SmearKernel64, args, detail, [
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
     let out = unsafe { stage(args.out.data, args.out.staging, args.out.len) };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::smear_kernel(density, kernel, out, scratch)?;
     // SAFETY: The validated destination and staging ranges are disjoint and live.
     unsafe {
@@ -1138,8 +1130,7 @@ c_export! { $rm_hepspectral_smear_u, $SmearU64, args, detail, [
         )
     };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::smear_u(
         density,
         std_dev,
@@ -1215,8 +1206,7 @@ c_export! { $rm_hepspectral_smear_kernel_u, $SmearKernelU64, args, detail, [
         )
     };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::smear_kernel_u(density, std_dev, kernel, out, out_std_dev, scratch)?;
     // SAFETY: The validated destination and staging ranges are disjoint and live.
     unsafe {
@@ -1398,8 +1388,7 @@ c_export! { $rm_hepspectral_wiener_deconvolve, $WienerDeconvolve64, args, detail
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
     let out = unsafe { stage(args.out.data, args.out.staging, args.out.len) };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::wiener_deconvolve(data, response, noise_power, signal_power, out, scratch)?;
     // SAFETY: The validated destination and staging ranges are disjoint and live.
     unsafe {
@@ -1479,8 +1468,7 @@ c_export! { $rm_hepspectral_wiener_deconvolve_u, $WienerDeconvolveU64, args, det
         )
     };
     // SAFETY: The caller contract and checked disjoint ranges permit staging.
-    let scratch =
-        unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
+    let scratch = unsafe { stage(args.scratch.data, args.scratch.staging, args.scratch.len) };
     rust::wiener_deconvolve_u(
         data,
         response,
