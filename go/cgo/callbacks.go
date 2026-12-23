@@ -29,7 +29,7 @@ func (c *callback) run(fn func(ctx unsafe.Pointer)) {
 	h := cgo.NewHandle(c)
 	defer h.Delete()
 	// The pointer is to a Go variable that holds no Go pointer: a handle is an integer.
-	fn(unsafe.Pointer(&h)) //nolint:gosec // C boundary: user data pointer to a cgo.Handle
+	fn(unsafe.Pointer(&h))
 	if c.panicked {
 		panic(c.value)
 	}
@@ -37,7 +37,7 @@ func (c *callback) run(fn func(ctx unsafe.Pointer)) {
 
 // fromContext finds the callback of a user data pointer.
 func fromContext(ctx unsafe.Pointer) *callback {
-	h := *(*cgo.Handle)(ctx) //nolint:gosec // C boundary: the user data pointer is the address of a cgo.Handle
+	h := *(*cgo.Handle)(ctx)
 	cb, ok := h.Value().(*callback)
 	if !ok {
 		return &callback{panicked: true}

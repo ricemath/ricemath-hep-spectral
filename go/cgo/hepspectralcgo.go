@@ -61,7 +61,7 @@ func nullArgument(name, reason string) error {
 
 // ptr64 gives the address of the first element of s, or nil for an empty slice.
 func ptr64(s []float64) *C.double {
-	return (*C.double)(unsafe.Pointer(unsafe.SliceData(s))) //nolint:gosec // C boundary: Go slice to C array
+	return (*C.double)(unsafe.Pointer(unsafe.SliceData(s)))
 }
 
 // in64 is the read-only slice shape of the C library.
@@ -75,7 +75,7 @@ func out64(s []float64) C.Output64 {
 // tri64 is the shape of a list of three-component vectors.
 func tri64(s [][3]float64) C.Triples64 {
 	return C.Triples64{
-		data: (*[3]C.double)(unsafe.Pointer(unsafe.SliceData(s))), //nolint:gosec // C boundary: Go slice to C array
+		data: (*[3]C.double)(unsafe.Pointer(unsafe.SliceData(s))),
 		len:  C.size_t(len(s)),
 	}
 }
@@ -378,7 +378,7 @@ func WienerDeconvolveU(data, response, noisePower, signalPower, stdDev, out, out
 
 // ptr32 gives the address of the first element of s, or nil for an empty slice.
 func ptr32(s []float32) *C.float {
-	return (*C.float)(unsafe.Pointer(unsafe.SliceData(s))) //nolint:gosec // C boundary: Go slice to C array
+	return (*C.float)(unsafe.Pointer(unsafe.SliceData(s)))
 }
 
 // in32 is the read-only slice shape of the C library.
@@ -392,7 +392,7 @@ func out32(s []float32) C.Output32 {
 // tri32 is the shape of a list of three-component vectors.
 func tri32(s [][3]float32) C.Triples32 {
 	return C.Triples32{
-		data: (*[3]C.float)(unsafe.Pointer(unsafe.SliceData(s))), //nolint:gosec // C boundary: Go slice to C array
+		data: (*[3]C.float)(unsafe.Pointer(unsafe.SliceData(s))),
 		len:  C.size_t(len(s)),
 	}
 }
