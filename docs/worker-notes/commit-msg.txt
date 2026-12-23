@@ -1,3 +1,0 @@
-Revert out-of-scope lint tool edits; gate lints python/ without baseline change
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
