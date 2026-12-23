@@ -231,19 +231,23 @@ def layout_field(structs: dict, ftype: str, fname: str) -> tuple | None:
         return ("args", [(plain[kind], fname, (fname,))])
     if kind in CALLBACKS:
         return ("callback", CALLBACKS[kind])
-    if kind == "Output":
-        return ("buf", fname)
-    if ftype == "void *":
-        return ("skip", None)
+    simple = {"Output": ("buf", fname), "void *": ("skip", None)}
+    if kind == "Output" or ftype == "void *":
+        return simple[kind if kind == "Output" else ftype]
+    return _layout_scalar(structs, ftype, fname, count)
+
+
+def _layout_scalar(structs: dict, ftype: str, fname: str, count: re.Match | None) -> tuple | None:
+    """Classify an array-count, scalar or nested-struct field; None if unsupported."""
     if count and ftype == "size_t":
         return ("args", _array_args(count))
     if ftype in SCALARS:
         return ("args", [(SCALARS[ftype], fname, (fname,))])
-    if ftype in structs:
-        prefix = "" if fname == "parameters" else fname + "_"
-        leaves = scalar_leaves(structs, ftype, prefix, (fname,))
-        return None if leaves is None else ("args", leaves)
-    return None
+    if ftype not in structs:
+        return None
+    prefix = "" if fname == "parameters" else fname + "_"
+    leaves = scalar_leaves(structs, ftype, prefix, (fname,))
+    return None if leaves is None else ("args", leaves)
 
 
 def _array_args(count: re.Match) -> list:
