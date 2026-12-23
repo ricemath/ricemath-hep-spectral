@@ -83,6 +83,8 @@ A pure Go port of every function is in `go/` (package `hepspectral`, standard li
 
 `wasm/` builds the crate for `wasm32-unknown-unknown`; `wasm/js/README.md` is the user page.
 
+- [Excel add-in](docs/excel.md)
+
 ## Python
 
 `python/` provides the typed `pyrmathhepspectral` package over the C library.
