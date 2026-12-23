@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- `smear`, `smear_kernel`, `compound_poisson` and their `_u` forms compute the sine and cosine of up to 64 twiddle factors once per stage instead of once per butterfly. The output bits are unchanged; a 1,024-point transform is about 2.4 times faster (see `docs/benchmarks.md`).
+
 - The FFT of `smear` and `compound_poisson` computes the sine and cosine once per stage. The output bits do not change; see docs/benchmarks.md.
 - Add prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) with checksums.
 - Fortran binding in `fortran/` (iso_c_binding module, fpm package, fixture replay; not published).
