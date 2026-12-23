@@ -764,9 +764,30 @@ Use `float32` or `float64`. A type that has one of them as its underlying type a
 
 The Go functions take the steps of the Rust code. But the transcendental functions of Go `math` are not the libm algorithms, and Go computes the `float32` ones in `float64`. So a Go result can differ from the Rust result in the last bits. The results are within the tolerance of each fixture row, with the same bounds as the Rust tests. They are not bit-identical to the Rust results. A product that feeds a sum is written `T(x*y) + z`, so no architecture fuses it into an FMA.
 
+## cgo package
+
+Next to the pure Go package, the package `hepspectralcgo` calls the Rust code itself through the C library of `capi/`. Use it when you need the exact Rust results. The import path is `github.com/ricemath/ricemath-hep-spectral/go/cgo`.
+
+Build the static library first, from the root of the repository:
+
+```sh
+cargo build --release -p ricemath-hep-spectral-capi
+```
+
+The package needs cgo and a C compiler. With `CGO_ENABLED=0` only its package comment is built. The package has the 29 functions of the C header. Each has the name and the arguments of the pure Go function. The `float32` form has the suffix `F32`, for example `LangausPdfF32`. The types and the errors are the types and the errors of `hepspectral`. A length error from the C library has no expected and found counts. A callback is a Go function. When it panics, the Rust code stops and the call panics again with the same value.
+
+A test replays each row of `tests/fixtures/values.tsv` with both packages. The two results are inside the tolerance of the row and differ by at most twice that tolerance. The results of one run of `cd go && go test -run '^$' -bench . ./cgo/` on an Intel Xeon E5-2699 v4 are:
+
+| Benchmark | Pure Go (ns/op) | cgo (ns/op) |
+|---|---|---|
+| `LangausPdf` (first good row of `langaus`) | 443221 | 428435 |
+| `SmearScratchLen` (first good row of `smear`) | 30.77 | 624.7 |
+
+Which package to choose: use the pure Go package by default. It needs no C compiler and it builds for every target. Its results are within the tolerance of the fixtures. Use the cgo package when you need the Rust results. A call costs about 600 ns more than a pure Go call, so a short function is slower and a long function takes the same time.
+
 ## Release notes
 
-Parts 1 to 5 of the Go port are done: all 29 functions, the fixture replays, and this page. Part 6, a cgo package, is planned.
+Parts 1 to 6 of the Go port are done: all 29 functions, the fixture replays, this page, and the optional cgo package.
 
 ## Help
 
