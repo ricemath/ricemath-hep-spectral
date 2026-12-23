@@ -65,6 +65,61 @@ static int put_vec(Call *call, const double *values, size_t count)
     return 1;
 }
 
+/* Calls of a UDF by its type text. A UDF takes doubles (B) and XLOPER12 pointers (Q) by position. */
+#define ARGQ(k) (a->oper[k])
+#define ARGB(k) (a->num[k])
+#define XLL_SHAPES(X) \
+    X(Q, (XLOPER12 *), ARGQ(0)) \
+    X(QB, (XLOPER12 *, double), ARGQ(0), ARGB(1)) \
+    X(BQ, (double, XLOPER12 *), ARGB(0), ARGQ(1)) \
+    X(BQQ, (double, XLOPER12 *, XLOPER12 *), ARGB(0), ARGQ(1), ARGQ(2)) \
+    X(BB, (double, double), ARGB(0), ARGB(1)) \
+    X(BBB, (double, double, double), ARGB(0), ARGB(1), ARGB(2)) \
+    X(BQB, (double, XLOPER12 *, double), ARGB(0), ARGQ(1), ARGB(2)) \
+    X(BQBB, (double, XLOPER12 *, double, double), ARGB(0), ARGQ(1), ARGB(2), ARGB(3)) \
+    X(BQBQBBB, (double, XLOPER12 *, double, XLOPER12 *, double, double, double), ARGB(0), ARGQ(1), ARGB(2), \
+      ARGQ(3), ARGB(4), ARGB(5), ARGB(6)) \
+    X(QQ, (XLOPER12 *, XLOPER12 *), ARGQ(0), ARGQ(1)) \
+    X(QQQ, (XLOPER12 *, XLOPER12 *, XLOPER12 *), ARGQ(0), ARGQ(1), ARGQ(2)) \
+    X(QQQQ, (XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *), ARGQ(0), ARGQ(1), ARGQ(2), ARGQ(3)) \
+    X(QQB, (XLOPER12 *, XLOPER12 *, double), ARGQ(0), ARGQ(1), ARGB(2)) \
+    X(QQBB, (XLOPER12 *, XLOPER12 *, double, double), ARGQ(0), ARGQ(1), ARGB(2), ARGB(3)) \
+    X(QBBBB, (XLOPER12 *, double, double, double, double), ARGQ(0), ARGB(1), ARGB(2), ARGB(3), ARGB(4)) \
+    X(QQBBBBB, (XLOPER12 *, XLOPER12 *, double, double, double, double, double), ARGQ(0), ARGQ(1), ARGB(2), \
+      ARGB(3), ARGB(4), ARGB(5), ARGB(6)) \
+    X(QQQBBB, (XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double), ARGQ(0), ARGQ(1), ARGQ(2), ARGB(3), \
+      ARGB(4), ARGB(5)) \
+    X(QQQQBB, (XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double), ARGQ(0), ARGQ(1), ARGQ(2), \
+      ARGQ(3), ARGB(4), ARGB(5)) \
+    X(QQQQQBBB, (XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double), ARGQ(0), \
+      ARGQ(1), ARGQ(2), ARGQ(3), ARGQ(4), ARGB(5), ARGB(6), ARGB(7))
+
+#define SHAPE_FN(name, ptypes, ...) \
+    static XLOPER12 *shape_##name(void (*fn)(void), Call *a) \
+    { \
+        return ((XLOPER12 * (*)ptypes) fn)(__VA_ARGS__); \
+    }
+XLL_SHAPES(SHAPE_FN)
+
+typedef struct Shape {
+    const char *types;
+    XLOPER12 *(*call)(void (*)(void), Call *);
+} Shape;
+
+#define SHAPE_ROW(name, ptypes, ...) {#name "$", shape_##name},
+static const Shape k_shapes[] = {XLL_SHAPES(SHAPE_ROW)};
+
+/* The result of a UDF call; NULL when the type text is unknown. */
+static XLOPER12 *invoke(void (*fn)(void), const char *types, Call *call)
+{
+    for (size_t i = 0; i < sizeof k_shapes / sizeof k_shapes[0]; i++) {
+        if (strcmp(k_shapes[i].types, types) == 0) {
+            return k_shapes[i].call(fn, call);
+        }
+    }
+    return NULL;
+}
+
 static double from_bits(uint64_t value)
 {
     double out;
