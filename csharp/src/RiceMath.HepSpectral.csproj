@@ -9,8 +9,24 @@
     <AssemblyName>RiceMath.HepSpectral</AssemblyName>
     <PackageId>RiceMath.HepSpectral</PackageId>
     <Description>Detector smearing, energy loss, pileup and pulse filters from particle-physics measurements.</Description>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CargoText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Cargo.toml'))</CargoText>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(CargoText), 'version = "([^"]+)"').Groups[1].Value)</Version>
+    <PackageVersion>$(Version)</PackageVersion>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-hep-spectral</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>particle-physics;landau;deconvolution;pileup;native</PackageTags>
+    <NativeRoot Condition="'$(NativeRoot)' == ''">$(MSBuildThisFileDirectory)../../target/nuget-native/</NativeRoot>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <!-- The C library per platform: runtimes/<rid>/native/<file>. A platform with no file is not packed. -->
+    <None Include="$(NativeRoot)runtimes/**" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.HepSpectral.Tests" />
   </ItemGroup>

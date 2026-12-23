@@ -8,7 +8,14 @@
     <AssemblyName>RiceMath.HepSpectral.Tests</AssemblyName>
     <RootNamespace>RiceMath.HepSpectral.Tests</RootNamespace>
   </PropertyGroup>
-  <ItemGroup>
+  <!-- Default: replay against the project. With -p:PackageVersion=<v>: replay against the package from the restore source. -->
+  <PropertyGroup Condition="'$(PackageVersion)' != ''">
+    <DefineConstants>$(DefineConstants);FROM_PACKAGE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PackageVersion)' == ''">
     <ProjectReference Include="../src/RiceMath.HepSpectral.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PackageVersion)' != ''">
+    <PackageReference Include="RiceMath.HepSpectral" Version="$(PackageVersion)" />
   </ItemGroup>
 </Project>

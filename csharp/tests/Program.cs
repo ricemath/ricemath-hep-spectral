@@ -107,18 +107,22 @@ internal static class Program
 
     private static int Main()
     {
+#if !FROM_PACKAGE
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_HEP_SPECTRAL_LIB")))
         {
             string file = Path.Combine(Root, "target", "release", OperatingSystem.IsWindows() ? "ricemath_hep_spectral_capi.dll" : OperatingSystem.IsMacOS() ? "libricemath_hep_spectral_capi.dylib" : "libricemath_hep_spectral_capi.so");
             Environment.SetEnvironmentVariable("RICEMATH_HEP_SPECTRAL_LIB", file);
         }
+#endif
 
         Test("every function of the header has a method or a named reason", Coverage);
+#if !FROM_PACKAGE
         Test("missing library message names the variable and the file", () =>
         {
             string m = NativeLoader.MissingMessage(NativeLoader.FileName());
             Check(m.Contains("RICEMATH_HEP_SPECTRAL_LIB") && m.Contains("ricemath_hep_spectral_capi"), m);
         });
+#endif
         Test("fox_wolfram fixtures", () =>
         {
             foreach (Row r in Rows("fox_wolfram"))
