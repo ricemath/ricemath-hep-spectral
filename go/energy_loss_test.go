@@ -29,12 +29,15 @@ func TestLangausReplaysEveryFixtureInBothPrecisions(t *testing.T) {
 	langausReplay[float32](t)
 }
 
-func must[T any](t *testing.T, v T, err error) T {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
+// must gives a checker that stops the test on an error.
+func must[T Float](t *testing.T) func(T, error) T {
+	return func(v T, err error) T {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
 	}
-	return v
 }
 
 func TestLangausDistributionDerivativeIsDensityAndScales(t *testing.T) {
@@ -43,16 +46,16 @@ func TestLangausDistributionDerivativeIsDensityAndScales(t *testing.T) {
 			p := Langaus[float64]{Location: 1.7, Width: 2.3, Sigma: sigma * 2.3}
 			x := p.Location + p.Width*z
 			h := 0.0001 * (1.0 + math.Abs(z))
-			pdf := must(t, LangausPdf(x, p))
-			derivative := (must(t, LangausCdf(x+h, p)) - must(t, LangausCdf(x-h, p))) / (2.0 * h)
+			pdf := must[float64](t)(LangausPdf(x, p))
+			derivative := (must[float64](t)(LangausCdf(x+h, p)) - must[float64](t)(LangausCdf(x-h, p))) / (2.0 * h)
 			if !(math.Abs(derivative-pdf) < 2e-8*pdf+2e-11) {
 				t.Errorf("%g %g: %g %g", z, sigma, derivative, pdf)
 			}
-			standard := must(t, LangausPdf(z, Langaus[float64]{Width: 1, Sigma: sigma}))
+			standard := must[float64](t)(LangausPdf(z, Langaus[float64]{Width: 1, Sigma: sigma}))
 			if !(math.Abs(pdf*p.Width-standard) < 1e-13) {
 				t.Errorf("scale %g %g: %g %g", z, sigma, pdf*p.Width, standard)
 			}
-			cdf := must(t, LangausCdf(x, p))
+			cdf := must[float64](t)(LangausCdf(x, p))
 			if cdf < 0 || cdf > 1 || pdf < 0 {
 				t.Errorf("range %g %g: %g %g", z, sigma, cdf, pdf)
 			}
@@ -63,16 +66,16 @@ func TestLangausDistributionDerivativeIsDensityAndScales(t *testing.T) {
 func TestLangausModeIsAMaximumAndLocationIsNotTheMode(t *testing.T) {
 	for _, sigma := range []float64{0.0, 0.5, 2.0, 10.0} {
 		p := Langaus[float64]{Location: 3, Width: 2, Sigma: sigma}
-		mode := must(t, LangausMode(p))
-		peak := must(t, LangausPdf(mode, p))
-		if !(peak > must(t, LangausPdf(mode-0.01, p))) || !(peak > must(t, LangausPdf(mode+0.01, p))) {
+		mode := must[float64](t)(LangausMode(p))
+		peak := must[float64](t)(LangausPdf(mode, p))
+		if !(peak > must[float64](t)(LangausPdf(mode-0.01, p))) || !(peak > must[float64](t)(LangausPdf(mode+0.01, p))) {
 			t.Errorf("sigma %g: %g is not a maximum", sigma, mode)
 		}
 		if sigma == 0 && !(mode < p.Location) {
 			t.Errorf("the mode %g is not below the location", mode)
 		}
 	}
-	m := must(t, LangausMode(Langaus[float64]{Width: 1}))
+	m := must[float64](t)(LangausMode(Langaus[float64]{Width: 1}))
 	if math.Abs(m+0.222782981256) > 1e-10 {
 		t.Errorf("standard mode %g", m)
 	}
@@ -102,7 +105,6 @@ func TestLangausInvalidInputsNameTheArgument(t *testing.T) {
 	}
 	for _, bad := range []float64{-1, math.NaN(), math.Inf(1)} {
 		for _, sd := range []Langaus[float64]{{bad, 1, 0.5}, {0, bad, 0.5}, {0, 1, bad}} {
-			sd = Langaus[float64]{Location: pick(sd.Location, 0, p.Location), Width: pick(sd.Width, 1, p.Width), Sigma: sd.Sigma}
 			_, u, err := LangausPdfU(0.0, p, sd)
 			check("std_dev", u, err)
 			_, u, err = LangausCdfU(0.0, p, sd)
@@ -119,14 +121,6 @@ func TestLangausInvalidInputsNameTheArgument(t *testing.T) {
 	check("location", v, err)
 }
 
-// pick keeps v, unless it equals a placeholder, in which case it gives the
-// good value. It builds a bad std_dev with one bad field from the table above.
-func pick(v, placeholder, good float64) float64 {
-	_ = placeholder
-	_ = good
-	return v
-}
-
 func uniform(seed *uint64) float64 {
 	*seed = *seed*6364136223846793005 + 1
 	return (float64(uint32(*seed>>32)) + 0.5) / 4294967296.0
@@ -137,7 +131,7 @@ func TestLangausUncertaintyMatchesFixedSeedScatterAndValueBits(t *testing.T) {
 	sd := Langaus[float64]{Location: 0.002, Width: 0.001, Sigma: 0.003}
 	var zero Langaus[float64]
 	for _, x := range []float64{-1.0, 2.0, 20.0} {
-		plain := []float64{must(t, LangausPdf(x, p)), must(t, LangausCdf(x, p))}
+		plain := []float64{must[float64](t)(LangausPdf(x, p)), must[float64](t)(LangausCdf(x, p))}
 		var measured, exact [2][2]float64
 		measured[0][0], measured[0][1], _ = langausU(t, true, x, p, sd)
 		measured[1][0], measured[1][1], _ = langausU(t, false, x, p, sd)
@@ -159,7 +153,7 @@ func TestLangausUncertaintyMatchesFixedSeedScatterAndValueBits(t *testing.T) {
 				Width:    p.Width + sd.Width*noise(),
 				Sigma:    p.Sigma + sd.Sigma*noise(),
 			}
-			values := []float64{must(t, LangausPdf(x, draw)), must(t, LangausCdf(x, draw))}
+			values := []float64{must[float64](t)(LangausPdf(x, draw)), must[float64](t)(LangausCdf(x, draw))}
 			for i := range 2 {
 				delta := values[i] - plain[i]
 				sum[i] += delta
@@ -222,17 +216,17 @@ func TestLangausTailAccuracyThroughOneThousand(t *testing.T) {
 			if !(math.Abs(refPdf/refinedPdf-1.0) < 1e-12) {
 				t.Errorf("reference %g %g", x, sigma)
 			}
-			pdf := must(t, LangausPdf(x, p))
+			pdf := must[float64](t)(LangausPdf(x, p))
 			e := math.Abs(pdf/refinedPdf - 1.0)
 			maximum = math.Max(maximum, e)
 			if !(e < 1e-10) {
 				t.Errorf("%g %g: %g %g %g", x, sigma, pdf, refinedPdf, e)
 			}
-			if !(math.Abs(must(t, LangausCdf(x, p))-refinedCdf) < 2e-13) {
+			if !(math.Abs(must[float64](t)(LangausCdf(x, p))-refinedCdf) < 2e-13) {
 				t.Errorf("cdf %g %g", x, sigma)
 			}
 			narrow := Langaus[float32]{Width: 1, Sigma: float32(sigma)}
-			got := float64(must(t, LangausPdf(float32(x), narrow)))
+			got := float64(must[float32](t)(LangausPdf(float32(x), narrow)))
 			if !(math.Abs(got/refinedPdf-1.0) < 4.0*float64(epsilon[float32]())) {
 				t.Errorf("float32 %g %g: %g", x, sigma, got)
 			}
@@ -264,8 +258,8 @@ func TestLangausParameterDerivativesMatchSeparatePerturbations(t *testing.T) {
 			}
 			_, u1, _ := langausU(t, true, x, p, sd)
 			_, u2, _ := langausU(t, false, x, p, sd)
-			d1 := (must(t, LangausPdf(x, plus)) - must(t, LangausPdf(x, minus))) / (2.0 * h)
-			d2 := (must(t, LangausCdf(x, plus)) - must(t, LangausCdf(x, minus))) / (2.0 * h)
+			d1 := (must[float64](t)(LangausPdf(x, plus)) - must[float64](t)(LangausPdf(x, minus))) / (2.0 * h)
+			d2 := (must[float64](t)(LangausCdf(x, plus)) - must[float64](t)(LangausCdf(x, minus))) / (2.0 * h)
 			for i, pair := range [2][2]float64{{d1, u1}, {d2, u2}} {
 				if !(math.Abs(math.Abs(pair[0])-pair[1]) < 2e-8*pair[1]+3e-11) {
 					t.Errorf("%g %d %d: %g %g", x, field, i, pair[0], pair[1])
@@ -278,7 +272,7 @@ func TestLangausParameterDerivativesMatchSeparatePerturbations(t *testing.T) {
 	pv, pu, err := LangausPdfU(float32(2), p, sd)
 	cv, cu, err2 := LangausCdfU(float32(2), p, sd)
 	if err != nil || err2 != nil || pu != 0 || cu != 0 ||
-		pv != must(t, LangausPdf(float32(2), p)) || cv != must(t, LangausCdf(float32(2), p)) {
+		pv != must[float32](t)(LangausPdf(float32(2), p)) || cv != must[float32](t)(LangausCdf(float32(2), p)) {
 		t.Errorf("float32 zero-sigma case: %v %v %v %v", pv, pu, cv, cu)
 	}
 }
