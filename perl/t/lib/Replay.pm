@@ -28,8 +28,10 @@ sub results_path {
 sub read_results {
     my ($path) = @_;
     open my $fh, '<', $path or Carp::croak("cannot open $path: $!");
+    my @lines = <$fh>;
+    close $fh or Carp::croak("cannot close $path: $!");
     my ( @rows, $end );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         chomp $line;
         if ( $line =~ /\AEND\s+(\d+)\z/xms ) { $end = $1; next }
         my @f = split /\t/xms, $line, -1;
@@ -40,7 +42,6 @@ sub read_results {
         ( $row{name} ) = split /:/xms, $row{id};
         push @rows, \%row;
     }
-    close $fh or Carp::croak("cannot close $path: $!");
     return ( \@rows, $end );
 }
 
@@ -177,7 +178,7 @@ my %CALL = (
     ],
 );
 
-sub function_names { return sort keys %CALL }
+sub function_names { my @names = sort keys %CALL; return @names }
 
 # Runs one R line through the public subs. Returns ( $status, $result_text, $detail ).
 sub run_row {
