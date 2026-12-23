@@ -33,7 +33,8 @@ def header(exports: str) -> str:
         re.DOTALL,
     )
     if template is None:
-        raise ValueError("Missing precision macro")
+        message = "Missing precision macro"
+        raise ValueError(message)
     parameters = re.findall(r"\$(\w+):ident", template[1])
     concrete = []
     for arguments in re.findall(r"precision!\((.*?)\);", exports, re.DOTALL):
@@ -45,7 +46,11 @@ def header(exports: str) -> str:
             )
         )
         concrete.append(
-            re.sub(r"\$(\w+)", lambda match: bindings[match[1]], template[2])
+            re.sub(
+                r"\$(\w+)",
+                lambda match, bindings=bindings: bindings[match[1]],
+                template[2],
+            )
         )
     exports = "\n".join(concrete)
     text = (
@@ -73,7 +78,8 @@ def header(exports: str) -> str:
         if alias:
             callback = re.search(r"fn\((f\d+), .*?\) -> (\w+)", target)
             if callback is None:
-                raise ValueError(f"Unsupported callback: {target}")
+                message = f"Unsupported callback: {target}"
+                raise ValueError(message)
             scalar, result = callback.groups()
             text += f"typedef {c_type(result)} (*{alias})({c_type(scalar)}, void *);\n"
             continue

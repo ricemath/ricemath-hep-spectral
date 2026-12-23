@@ -4,3073 +4,1525 @@ mod support;
 use ricemath_hep_spectral as rust;
 use ricemath_hep_spectral_capi::*;
 use support::*;
+
 #[cfg(test)]
-extern "C" fn phi64(t: f64, context: *mut core::ffi::c_void) -> Pair64 {
-    phi(t, context).into()
+fn check_error(status: i32, detail: &Detail, error: rust::Error) {
+    let (kind, name) = match error {
+        rust::Error::InvalidInput { name, .. } => (1, name),
+        rust::Error::Length { name, .. } => (2, name),
+        rust::Error::Overflow { function } => (3, function),
+        _ => (5, "internal"),
+    };
+    assert_eq!(status, kind);
+    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
 }
-#[cfg(test)]
-extern "C" fn integrand64(t: f64, context: *mut core::ffi::c_void) -> f64 {
-    integrand(t, context)
-}
-#[test]
-fn langaus_pdf_fixture_bits() {
-    for case in cases::<f64>("langaus") {
-        let parameters = rust::Langaus {
-            location: 0.0,
-            width: 1.0,
-            sigma: case.b,
-        };
-        let mut c_result = 0.0_f64;
-        let mut detail = detail();
-        let expected = rust::langaus_pdf(case.a, parameters);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_langaus_pdf(
-                LangausPdf64 {
-                    x: case.a,
-                    parameters: Langaus64 {
-                        location: parameters.location,
-                        width: parameters.width,
-                        sigma: parameters.sigma,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.to_bits(), value.to_bits());
+
+// Each precision replays the same fixtures and uncertainty error cases.
+macro_rules! replay_precision {
+    ($module:ident, $phi64:ident, $f64:ident, $Pair64:ident, $integrand64:ident, $0_f64:ident, $rm_hepspectral_langaus_pdf:ident, $LangausPdf64:ident, $Langaus64:ident, $rm_hepspectral_langaus_cdf:ident, $LangausCdf64:ident, $rm_hepspectral_langaus_pdf_u:ident, $LangausPdfU64:ident, $rm_hepspectral_langaus_cdf_u:ident, $LangausCdfU64:ident, $rm_hepspectral_langaus_mode:ident, $LangausMode64:ident, $rm_hepspectral_fox_wolfram:ident, $FoxWolfram64:ident, $triples64:ident, $output64:ident, $bits64:ident, $rm_hepspectral_jet_image_filter:ident, $JetImageFilter64:ident, $input64:ident, $rm_hepspectral_jet_image_filter_u:ident, $JetImageFilterU64:ident, $rm_hepspectral_fox_wolfram_u:ident, $FoxWolframU64:ident, $5_f64:ident, $Inverted64:ident, $rm_hepspectral_density_at:ident, $DensityAt64:ident, $Limits64:ident, $rm_hepspectral_distribution_at:ident, $DistributionAt64:ident, $rm_hepspectral_compound_poisson_scratch_len:ident, $CompoundPoissonScratchLen64:ident, $rm_hepspectral_compound_poisson:ident, $CompoundPoisson64:ident, $rm_hepspectral_compound_poisson_panjer:ident, $CompoundPoissonPanjer64:ident, $rm_hepspectral_compound_poisson_u:ident, $CompoundPoissonU64:ident, $rm_hepspectral_optimal_filter:ident, $OptimalFilter64:ident, $rm_hepspectral_apply_filter:ident, $ApplyFilter64:ident, $Quad64:ident, $rm_hepspectral_apply_filter_u:ident, $ApplyFilterU64:ident, $rm_hepspectral_smear_scratch_len:ident, $SmearScratchLen64:ident, $rm_hepspectral_smear_kernel_scratch_len:ident, $SmearKernelScratchLen64:ident, $rm_hepspectral_smear:ident, $Smear64:ident, $25_f64:ident, $rm_hepspectral_smear_kernel:ident, $SmearKernel64:ident, $rm_hepspectral_smear_u:ident, $SmearU64:ident, $rm_hepspectral_smear_kernel_u:ident, $SmearKernelU64:ident, $rm_hepspectral_transverse_momentum:ident, $TransverseMomentum64:ident, $rm_hepspectral_beam_tune:ident, $BeamTune64:ident, $rm_hepspectral_beam_tune_u:ident, $BeamTuneU64:ident, $rm_hepspectral_wiener_deconvolve:ident, $WienerDeconvolve64:ident, $rm_hepspectral_wiener_deconvolve_u:ident, $WienerDeconvolveU64:ident) => {
+        #[cfg(test)]
+        mod $module {
+            use super::*;
+            #[cfg(test)]
+            extern "C" fn $phi64(t: $f64, context: *mut core::ffi::c_void) -> $Pair64 {
+                phi(t, context).into()
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
+            #[cfg(test)]
+            extern "C" fn $integrand64(t: $f64, context: *mut core::ffi::c_void) -> $f64 {
+                integrand(t, context)
             }
-        }
-    }
-}
-#[test]
-fn langaus_cdf_fixture_bits() {
-    for case in cases::<f64>("langaus") {
-        let parameters = rust::Langaus {
-            location: 0.0,
-            width: 1.0,
-            sigma: case.b,
-        };
-        let mut c_result = 0.0_f64;
-        let mut detail = detail();
-        let expected = rust::langaus_cdf(case.a, parameters);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_langaus_cdf(
-                LangausCdf64 {
-                    x: case.a,
-                    parameters: Langaus64 {
-                        location: parameters.location,
-                        width: parameters.width,
-                        sigma: parameters.sigma,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.to_bits(), value.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn langaus_pdf_u_fixture_bits() {
-    for case in cases::<f64>("langaus") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let parameters = rust::Langaus {
-                location: 0.0,
-                width: 1.0,
-                sigma: case.b,
-            };
-            let std_dev = rust::Langaus {
-                location: deviation,
-                width: deviation,
-                sigma: deviation,
-            };
-            let mut c_result = Pair64 {
-                first: 0.0,
-                second: 0.0,
-            };
-            let mut detail = detail();
-            let expected = rust::langaus_pdf_u(case.a, parameters, std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_langaus_pdf_u(
-                    LangausPdfU64 {
-                        x: case.a,
-                        parameters: Langaus64 {
-                            location: parameters.location,
-                            width: parameters.width,
-                            sigma: parameters.sigma,
-                        },
-                        std_dev: Langaus64 {
-                            location: std_dev.location,
-                            width: std_dev.width,
-                            sigma: std_dev.sigma,
-                        },
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                    assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
+            #[test]
+            fn langaus_pdf_fixture_bits() {
+                for case in cases::<$f64>("langaus") {
+                    let parameters = rust::Langaus {
+                        location: 0.0,
+                        width: 1.0,
+                        sigma: case.b,
                     };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                }
-            }
-        }
-    }
-}
-#[test]
-fn langaus_cdf_u_fixture_bits() {
-    for case in cases::<f64>("langaus") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let parameters = rust::Langaus {
-                location: 0.0,
-                width: 1.0,
-                sigma: case.b,
-            };
-            let std_dev = rust::Langaus {
-                location: deviation,
-                width: deviation,
-                sigma: deviation,
-            };
-            let mut c_result = Pair64 {
-                first: 0.0,
-                second: 0.0,
-            };
-            let mut detail = detail();
-            let expected = rust::langaus_cdf_u(case.a, parameters, std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_langaus_cdf_u(
-                    LangausCdfU64 {
-                        x: case.a,
-                        parameters: Langaus64 {
-                            location: parameters.location,
-                            width: parameters.width,
-                            sigma: parameters.sigma,
-                        },
-                        std_dev: Langaus64 {
-                            location: std_dev.location,
-                            width: std_dev.width,
-                            sigma: std_dev.sigma,
-                        },
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                    assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
+                    let mut c_result = 0.0;
+                    let mut detail = detail();
+                    let expected = rust::langaus_pdf(case.a, parameters);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_langaus_pdf(
+                            $LangausPdf64 {
+                                x: case.a,
+                                parameters: $Langaus64 {
+                                    location: parameters.location,
+                                    width: parameters.width,
+                                    sigma: parameters.sigma,
+                                },
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
                     };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.to_bits(), value.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
                 }
             }
-        }
-    }
-}
-#[test]
-fn langaus_mode_fixture_bits() {
-    for case in cases::<f64>("langaus") {
-        let parameters = rust::Langaus {
-            location: 0.0,
-            width: 1.0,
-            sigma: case.b,
-        };
-        let mut c_result = 0.0_f64;
-        let mut detail = detail();
-        let expected = rust::langaus_mode(parameters);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_langaus_mode(
-                LangausMode64 {
-                    parameters: Langaus64 {
-                        location: parameters.location,
-                        width: parameters.width,
-                        sigma: parameters.sigma,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.to_bits(), value.to_bits());
+            #[test]
+            fn langaus_cdf_fixture_bits() {
+                for case in cases::<$f64>("langaus") {
+                    let parameters = rust::Langaus {
+                        location: 0.0,
+                        width: 1.0,
+                        sigma: case.b,
+                    };
+                    let mut c_result = 0.0;
+                    let mut detail = detail();
+                    let expected = rust::langaus_cdf(case.a, parameters);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_langaus_cdf(
+                            $LangausCdf64 {
+                                x: case.a,
+                                parameters: $Langaus64 {
+                                    location: parameters.location,
+                                    width: parameters.width,
+                                    sigma: parameters.sigma,
+                                },
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.to_bits(), value.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
+            #[test]
+            fn langaus_pdf_u_fixture_bits() {
+                for case in cases::<$f64>("langaus") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let parameters = rust::Langaus {
+                            location: 0.0,
+                            width: 1.0,
+                            sigma: case.b,
+                        };
+                        let std_dev = rust::Langaus {
+                            location: deviation,
+                            width: deviation,
+                            sigma: deviation,
+                        };
+                        let mut c_result = $Pair64 {
+                            first: 0.0,
+                            second: 0.0,
+                        };
+                        let mut detail = detail();
+                        let expected = rust::langaus_pdf_u(case.a, parameters, std_dev);
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_langaus_pdf_u(
+                                $LangausPdfU64 {
+                                    x: case.a,
+                                    parameters: $Langaus64 {
+                                        location: parameters.location,
+                                        width: parameters.width,
+                                        sigma: parameters.sigma,
+                                    },
+                                    std_dev: $Langaus64 {
+                                        location: std_dev.location,
+                                        width: std_dev.width,
+                                        sigma: std_dev.sigma,
+                                    },
+                                    result: &raw mut c_result,
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(value) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
+                                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                            }
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn fox_wolfram_fixture_bits() {
-    for case in cases::<f64>("fox_wolfram") {
-        let momenta = &case.momenta;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut detail = detail();
-        let expected = rust::fox_wolfram(momenta, &mut out);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_fox_wolfram(
-                FoxWolfram64 {
-                    momenta: triples64(momenta),
-                    out: output64(&mut c_out, &mut s_out),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
+            #[test]
+            fn langaus_cdf_u_fixture_bits() {
+                for case in cases::<$f64>("langaus") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let parameters = rust::Langaus {
+                            location: 0.0,
+                            width: 1.0,
+                            sigma: case.b,
+                        };
+                        let std_dev = rust::Langaus {
+                            location: deviation,
+                            width: deviation,
+                            sigma: deviation,
+                        };
+                        let mut c_result = $Pair64 {
+                            first: 0.0,
+                            second: 0.0,
+                        };
+                        let mut detail = detail();
+                        let expected = rust::langaus_cdf_u(case.a, parameters, std_dev);
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_langaus_cdf_u(
+                                $LangausCdfU64 {
+                                    x: case.a,
+                                    parameters: $Langaus64 {
+                                        location: parameters.location,
+                                        width: parameters.width,
+                                        sigma: parameters.sigma,
+                                    },
+                                    std_dev: $Langaus64 {
+                                        location: std_dev.location,
+                                        width: std_dev.width,
+                                        sigma: std_dev.sigma,
+                                    },
+                                    result: &raw mut c_result,
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(value) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
+                                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                            }
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+            #[test]
+            fn langaus_mode_fixture_bits() {
+                for case in cases::<$f64>("langaus") {
+                    let parameters = rust::Langaus {
+                        location: 0.0,
+                        width: 1.0,
+                        sigma: case.b,
+                    };
+                    let mut c_result = 0.0;
+                    let mut detail = detail();
+                    let expected = rust::langaus_mode(parameters);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_langaus_mode(
+                            $LangausMode64 {
+                                parameters: $Langaus64 {
+                                    location: parameters.location,
+                                    width: parameters.width,
+                                    sigma: parameters.sigma,
+                                },
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.to_bits(), value.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn jet_image_filter_fixture_bits() {
-    for case in cases::<f64>("jet_image_filter") {
-        let image = &case.data;
-        let kernel = &case.second;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f64; case.shape[1]];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::jet_image_filter(
-            image,
-            case.shape,
-            kernel,
-            case.kernel_shape,
-            &mut out,
-            &mut scratch,
-        );
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_jet_image_filter(
-                JetImageFilter64 {
-                    image: input64(image),
-                    shape: case.shape,
-                    kernel: input64(kernel),
-                    kernel_shape: case.kernel_shape,
-                    out: output64(&mut c_out, &mut s_out),
-                    scratch: output64(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+            #[test]
+            fn fox_wolfram_fixture_bits() {
+                for case in cases::<$f64>("fox_wolfram") {
+                    let momenta = &case.momenta;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut detail = detail();
+                    let expected = rust::fox_wolfram(momenta, &mut out);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_fox_wolfram(
+                            $FoxWolfram64 {
+                                momenta: $triples64(momenta),
+                                out: $output64(&mut c_out, &mut s_out),
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn jet_image_filter_u_fixture_bits() {
-    for case in cases::<f64>("jet_image_filter") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let image = &case.data;
-            let std_dev = &deviations;
-            let kernel = &case.second;
-            let mut out = vec![0.0_f64; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f64; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch = vec![0.0_f64; case.shape[1]];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::jet_image_filter_u(
-                image,
-                std_dev,
-                case.shape,
-                kernel,
-                case.kernel_shape,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_jet_image_filter_u(
-                    JetImageFilterU64 {
-                        image: input64(image),
-                        std_dev: input64(std_dev),
-                        shape: case.shape,
-                        kernel: input64(kernel),
-                        kernel_shape: case.kernel_shape,
-                        out: output64(&mut c_out, &mut s_out),
-                        out_std_dev: output64(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output64(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "jet_image_filter_u: out_std_dev"
+            #[test]
+            fn jet_image_filter_fixture_bits() {
+                for case in cases::<$f64>("jet_image_filter") {
+                    let image = &case.data;
+                    let kernel = &case.second;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut scratch = vec![0.0; case.shape[1]];
+                    let mut c_scratch = scratch.clone();
+                    let mut s_scratch = scratch.clone();
+                    let mut detail = detail();
+                    let expected = rust::jet_image_filter(
+                        image,
+                        case.shape,
+                        kernel,
+                        case.kernel_shape,
+                        &mut out,
+                        &mut scratch,
                     );
-                    bits64(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_jet_image_filter(
+                            $JetImageFilter64 {
+                                image: $input64(image),
+                                shape: case.shape,
+                                kernel: $input64(kernel),
+                                kernel_shape: case.kernel_shape,
+                                out: $output64(&mut c_out, &mut s_out),
+                                scratch: $output64(&mut c_scratch, &mut s_scratch),
+                            },
+                            &raw mut detail,
+                        )
                     };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                            $bits64(&c_scratch, &scratch);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
                 }
             }
-        }
-    }
-}
-#[test]
-fn fox_wolfram_u_fixture_bits() {
-    for case in cases::<f64>("fox_wolfram") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [[deviation; 3]];
-            let momenta = &case.momenta;
-            let std_dev = &deviations;
-            let mut out = vec![0.0_f64; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f64; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut detail = detail();
-            let expected = rust::fox_wolfram_u(momenta, std_dev, &mut out, &mut out_std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_fox_wolfram_u(
-                    FoxWolframU64 {
-                        momenta: triples64(momenta),
-                        std_dev: triples64(std_dev),
-                        out: output64(&mut c_out, &mut s_out),
-                        out_std_dev: output64(&mut c_out_std_dev, &mut s_out_std_dev),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "fox_wolfram_u: out_std_dev"
+            #[test]
+            fn jet_image_filter_u_fixture_bits() {
+                for case in cases::<$f64>("jet_image_filter") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let image = &case.data;
+                        let std_dev = &deviations;
+                        let kernel = &case.second;
+                        let mut out = vec![0.0; case.n];
+                        let mut c_out = out.clone();
+                        let mut s_out = out.clone();
+                        let mut out_std_dev = vec![0.0; case.n];
+                        let mut c_out_std_dev = out_std_dev.clone();
+                        let mut s_out_std_dev = out_std_dev.clone();
+                        let mut scratch = vec![0.0; case.shape[1]];
+                        let mut c_scratch = scratch.clone();
+                        let mut s_scratch = scratch.clone();
+                        let mut detail = detail();
+                        let expected = rust::jet_image_filter_u(
+                            image,
+                            std_dev,
+                            case.shape,
+                            kernel,
+                            case.kernel_shape,
+                            &mut out,
+                            &mut out_std_dev,
+                            &mut scratch,
+                        );
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_jet_image_filter_u(
+                                $JetImageFilterU64 {
+                                    image: $input64(image),
+                                    std_dev: $input64(std_dev),
+                                    shape: case.shape,
+                                    kernel: $input64(kernel),
+                                    kernel_shape: case.kernel_shape,
+                                    out: $output64(&mut c_out, &mut s_out),
+                                    out_std_dev: $output64(&mut c_out_std_dev, &mut s_out_std_dev),
+                                    scratch: $output64(&mut c_scratch, &mut s_scratch),
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(()) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_out, &out);
+                                assert_eq!(
+                                    c_out_std_dev
+                                        .iter()
+                                        .map(|x| x.to_bits())
+                                        .collect::<Vec<_>>(),
+                                    out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                    "jet_image_filter_u: out_std_dev"
+                                );
+                                $bits64(&c_scratch, &scratch);
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn fox_wolfram_u_fixture_bits() {
+                for case in cases::<$f64>("fox_wolfram") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [[deviation; 3]];
+                        let momenta = &case.momenta;
+                        let std_dev = &deviations;
+                        let mut out = vec![0.0; case.n];
+                        let mut c_out = out.clone();
+                        let mut s_out = out.clone();
+                        let mut out_std_dev = vec![0.0; case.n];
+                        let mut c_out_std_dev = out_std_dev.clone();
+                        let mut s_out_std_dev = out_std_dev.clone();
+                        let mut detail = detail();
+                        let expected =
+                            rust::fox_wolfram_u(momenta, std_dev, &mut out, &mut out_std_dev);
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_fox_wolfram_u(
+                                $FoxWolframU64 {
+                                    momenta: $triples64(momenta),
+                                    std_dev: $triples64(std_dev),
+                                    out: $output64(&mut c_out, &mut s_out),
+                                    out_std_dev: $output64(&mut c_out_std_dev, &mut s_out_std_dev),
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(()) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_out, &out);
+                                assert_eq!(
+                                    c_out_std_dev
+                                        .iter()
+                                        .map(|x| x.to_bits())
+                                        .collect::<Vec<_>>(),
+                                    out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                    "fox_wolfram_u: out_std_dev"
+                                );
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn density_at_fixture_bits() {
+                for case in cases::<$f64>("characteristic_inversion") {
+                    let limits = rust::InversionLimits {
+                        tolerance: 1e-5,
+                        t_max: 1e8,
+                        max_panels: 200_000,
+                    };
+                    let mut c_result = $Inverted64 {
+                        value: 0.0,
+                        error: 0.0,
+                    };
+                    let mut detail = detail();
+                    let expected = rust::density_at(|t| phi(t, case.context), case.a, &limits);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_density_at(
+                            $DensityAt64 {
+                                phi: Some($phi64),
+                                context: case.context,
+                                x: case.a,
+                                limits: $Limits64 {
+                                    tolerance: limits.tolerance,
+                                    t_max: limits.t_max,
+                                    max_panels: limits.max_panels,
+                                },
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.value.to_bits(), value.value.to_bits());
+                            assert_eq!(c_result.error.to_bits(), value.error.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn distribution_at_fixture_bits() {
+                for case in cases::<$f64>("characteristic_inversion") {
+                    let limits = rust::InversionLimits {
+                        tolerance: 1e-5,
+                        t_max: 1e8,
+                        max_panels: 200_000,
+                    };
+                    let mut c_result = $Inverted64 {
+                        value: 0.0,
+                        error: 0.0,
+                    };
+                    let mut detail = detail();
+                    let expected = rust::distribution_at(|t| phi(t, case.context), case.a, &limits);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_distribution_at(
+                            $DistributionAt64 {
+                                phi: Some($phi64),
+                                context: case.context,
+                                x: case.a,
+                                limits: $Limits64 {
+                                    tolerance: limits.tolerance,
+                                    t_max: limits.t_max,
+                                    max_panels: limits.max_panels,
+                                },
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.value.to_bits(), value.value.to_bits());
+                            assert_eq!(c_result.error.to_bits(), value.error.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn compound_poisson_scratch_len_fixture_bits() {
+                for case in cases::<$f64>("compound_poisson") {
+                    let mut c_result = 0;
+                    let mut detail = detail();
+                    let expected = rust::compound_poisson_scratch_len(case.n, case.data.len());
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_compound_poisson_scratch_len(
+                            $CompoundPoissonScratchLen64 {
+                                n: case.n,
+                                single_len: case.data.len(),
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result, value);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn compound_poisson_fixture_bits() {
+                for case in cases::<$f64>("compound_poisson") {
+                    let single = &case.data;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut scratch =
+                        vec![
+                            0.0;
+                            rust::compound_poisson_scratch_len(case.n, case.data.len()).unwrap()
+                        ];
+                    let mut c_scratch = scratch.clone();
+                    let mut s_scratch = scratch.clone();
+                    let mut detail = detail();
+                    let expected = rust::compound_poisson(case.a, single, &mut out, &mut scratch);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_compound_poisson(
+                            $CompoundPoisson64 {
+                                mean: case.a,
+                                single: $input64(single),
+                                out: $output64(&mut c_out, &mut s_out),
+                                scratch: $output64(&mut c_scratch, &mut s_scratch),
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                            $bits64(&c_scratch, &scratch);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn compound_poisson_panjer_fixture_bits() {
+                for case in cases::<$f64>("compound_poisson") {
+                    let single = &case.data;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut detail = detail();
+                    let expected = rust::compound_poisson_panjer(case.a, single, &mut out);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_compound_poisson_panjer(
+                            $CompoundPoissonPanjer64 {
+                                mean: case.a,
+                                single: $input64(single),
+                                out: $output64(&mut c_out, &mut s_out),
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn compound_poisson_u_fixture_bits() {
+                for case in cases::<$f64>("compound_poisson") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let single = &case.data;
+                        let std_single = &deviations;
+                        let mut out = vec![0.0; case.n];
+                        let mut c_out = out.clone();
+                        let mut s_out = out.clone();
+                        let mut out_std_dev = vec![0.0; case.n];
+                        let mut c_out_std_dev = out_std_dev.clone();
+                        let mut s_out_std_dev = out_std_dev.clone();
+                        let mut scratch =
+                            vec![
+                                0.0;
+                                rust::compound_poisson_scratch_len(case.n, case.data.len())
+                                    .unwrap()
+                            ];
+                        let mut c_scratch = scratch.clone();
+                        let mut s_scratch = scratch.clone();
+                        let mut detail = detail();
+                        let expected = rust::compound_poisson_u(
+                            case.a,
+                            single,
+                            deviation,
+                            std_single,
+                            &mut out,
+                            &mut out_std_dev,
+                            &mut scratch,
+                        );
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_compound_poisson_u(
+                                $CompoundPoissonU64 {
+                                    mean: case.a,
+                                    single: $input64(single),
+                                    std_mean: deviation,
+                                    std_single: $input64(std_single),
+                                    out: $output64(&mut c_out, &mut s_out),
+                                    out_std_dev: $output64(&mut c_out_std_dev, &mut s_out_std_dev),
+                                    scratch: $output64(&mut c_scratch, &mut s_scratch),
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(()) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_out, &out);
+                                assert_eq!(
+                                    c_out_std_dev
+                                        .iter()
+                                        .map(|x| x.to_bits())
+                                        .collect::<Vec<_>>(),
+                                    out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                    "compound_poisson_u: out_std_dev"
+                                );
+                                $bits64(&c_scratch, &scratch);
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn optimal_filter_fixture_bits() {
+                for case in cases::<$f64>("optimal_filter") {
+                    let (pulse, slope) = (&case.data, &case.second);
+                    let covariance = &case.third;
+                    let mut amplitude_weights = vec![0.0; case.n];
+                    let mut c_amplitude_weights = amplitude_weights.clone();
+                    let mut s_amplitude_weights = amplitude_weights.clone();
+                    let mut time_weights = vec![0.0; case.n];
+                    let mut c_time_weights = time_weights.clone();
+                    let mut s_time_weights = time_weights.clone();
+                    let mut work = vec![0.0; case.n * case.n + 2 * case.n];
+                    let mut c_work = work.clone();
+                    let mut s_work = work.clone();
+                    let mut c_result = $Pair64 {
+                        first: 0.0,
+                        second: 0.0,
+                    };
+                    let mut detail = detail();
+                    let expected = rust::optimal_filter(
+                        pulse,
+                        slope,
+                        covariance,
+                        &mut amplitude_weights,
+                        &mut time_weights,
+                        &mut work,
                     );
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_optimal_filter(
+                            $OptimalFilter64 {
+                                pulse: $input64(pulse),
+                                slope: $input64(slope),
+                                covariance: $input64(covariance),
+                                amplitude_weights: $output64(
+                                    &mut c_amplitude_weights,
+                                    &mut s_amplitude_weights,
+                                ),
+                                time_weights: $output64(&mut c_time_weights, &mut s_time_weights),
+                                work: $output64(&mut c_work, &mut s_work),
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
                     };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(
+                                c_amplitude_weights
+                                    .iter()
+                                    .map(|x| x.to_bits())
+                                    .collect::<Vec<_>>(),
+                                amplitude_weights
+                                    .iter()
+                                    .map(|x| x.to_bits())
+                                    .collect::<Vec<_>>(),
+                                "optimal_filter: amplitude_weights"
+                            );
+                            assert_eq!(
+                                c_time_weights
+                                    .iter()
+                                    .map(|x| x.to_bits())
+                                    .collect::<Vec<_>>(),
+                                time_weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                "optimal_filter: time_weights"
+                            );
+                            $bits64(&c_work, &work);
+                            assert_eq!(c_result.first.to_bits(), value.0.to_bits());
+                            assert_eq!(c_result.second.to_bits(), value.1.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_amplitude_weights.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_time_weights.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_work.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
                 }
             }
-        }
-    }
-}
-#[test]
-fn density_at_fixture_bits() {
-    for case in cases::<f64>("characteristic_inversion") {
-        let limits = rust::InversionLimits {
-            tolerance: 1e-5_f64,
-            t_max: 1e8,
-            max_panels: 200_000,
-        };
-        let mut c_result = Inverted64 {
-            value: 0.0,
-            error: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::density_at(|t| phi(t, case.context), case.a, &limits);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_density_at(
-                DensityAt64 {
-                    phi: Some(phi64),
-                    context: case.context,
-                    x: case.a,
-                    limits: Limits64 {
-                        tolerance: limits.tolerance,
-                        t_max: limits.t_max,
-                        max_panels: limits.max_panels,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.value.to_bits(), value.value.to_bits());
-                assert_eq!(c_result.error.to_bits(), value.error.to_bits());
+            #[test]
+            fn apply_filter_fixture_bits() {
+                for case in cases::<$f64>("optimal_filter") {
+                    let samples = &case.data;
+                    let amplitude_weights = &case.second;
+                    let time_weights = &case.data;
+                    let mut c_result = $Pair64 {
+                        first: 0.0,
+                        second: 0.0,
+                    };
+                    let mut detail = detail();
+                    let expected = rust::apply_filter(samples, amplitude_weights, time_weights);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_apply_filter(
+                            $ApplyFilter64 {
+                                samples: $input64(samples),
+                                amplitude_weights: $input64(amplitude_weights),
+                                time_weights: $input64(time_weights),
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.first.to_bits(), value.0.to_bits());
+                            assert_eq!(c_result.second.to_bits(), value.1.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
+            #[test]
+            fn apply_filter_u_fixture_bits() {
+                for case in cases::<$f64>("optimal_filter") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let samples = &case.data;
+                        let amplitude_weights = &case.second;
+                        let time_weights = &case.data;
+                        let std_dev = &deviations;
+                        let mut c_result = $Quad64 {
+                            value: $Pair64 {
+                                first: 0.0,
+                                second: 0.0,
+                            },
+                            std_dev: $Pair64 {
+                                first: 0.0,
+                                second: 0.0,
+                            },
+                        };
+                        let mut detail = detail();
+                        let expected =
+                            rust::apply_filter_u(samples, amplitude_weights, time_weights, std_dev);
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_apply_filter_u(
+                                $ApplyFilterU64 {
+                                    samples: $input64(samples),
+                                    amplitude_weights: $input64(amplitude_weights),
+                                    time_weights: $input64(time_weights),
+                                    std_dev: $input64(std_dev),
+                                    result: &raw mut c_result,
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(value) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                assert_eq!(c_result.value.first.to_bits(), value.0.0.to_bits());
+                                assert_eq!(c_result.value.second.to_bits(), value.0.1.to_bits());
+                                assert_eq!(c_result.std_dev.first.to_bits(), value.1.0.to_bits());
+                                assert_eq!(c_result.std_dev.second.to_bits(), value.1.1.to_bits());
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                            }
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn distribution_at_fixture_bits() {
-    for case in cases::<f64>("characteristic_inversion") {
-        let limits = rust::InversionLimits {
-            tolerance: 1e-5_f64,
-            t_max: 1e8,
-            max_panels: 200_000,
-        };
-        let mut c_result = Inverted64 {
-            value: 0.0,
-            error: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::distribution_at(|t| phi(t, case.context), case.a, &limits);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_distribution_at(
-                DistributionAt64 {
-                    phi: Some(phi64),
-                    context: case.context,
-                    x: case.a,
-                    limits: Limits64 {
-                        tolerance: limits.tolerance,
-                        t_max: limits.t_max,
-                        max_panels: limits.max_panels,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.value.to_bits(), value.value.to_bits());
-                assert_eq!(c_result.error.to_bits(), value.error.to_bits());
+            #[test]
+            fn smear_scratch_len_fixture_bits() {
+                for case in cases::<$f64>("smear") {
+                    let mut c_result = 0;
+                    let mut detail = detail();
+                    let expected = rust::smear_scratch_len(case.n, case.a, case.b);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_smear_scratch_len(
+                            $SmearScratchLen64 {
+                                n: case.n,
+                                step: case.a,
+                                resolution: case.b,
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result, value);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
+            #[test]
+            fn smear_kernel_scratch_len_fixture_bits() {
+                for case in cases::<$f64>("smear") {
+                    let mut c_result = 0;
+                    let mut detail = detail();
+                    let expected = rust::smear_kernel_scratch_len(case.n, 3);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_smear_kernel_scratch_len(
+                            $SmearKernelScratchLen64 {
+                                n: case.n,
+                                kernel_len: 3,
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result, value);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn compound_poisson_scratch_len_fixture_bits() {
-    for case in cases::<f64>("compound_poisson") {
-        let mut c_result = 0;
-        let mut detail = detail();
-        let expected = rust::compound_poisson_scratch_len(case.n, case.data.len());
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_compound_poisson_scratch_len(
-                CompoundPoissonScratchLen64 {
-                    n: case.n,
-                    single_len: case.data.len(),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result, value);
+            #[test]
+            fn smear_fixture_bits() {
+                for case in cases::<$f64>("smear") {
+                    let density = &case.data;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut scratch =
+                        vec![0.0; rust::smear_scratch_len(case.n, case.a, case.b).unwrap()];
+                    let mut c_scratch = scratch.clone();
+                    let mut s_scratch = scratch.clone();
+                    let mut detail = detail();
+                    let expected = rust::smear(density, case.a, case.b, &mut out, &mut scratch);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_smear(
+                            $Smear64 {
+                                density: $input64(density),
+                                step: case.a,
+                                resolution: case.b,
+                                out: $output64(&mut c_out, &mut s_out),
+                                scratch: $output64(&mut c_scratch, &mut s_scratch),
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                            $bits64(&c_scratch, &scratch);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
+            #[test]
+            fn smear_kernel_fixture_bits() {
+                for case in cases::<$f64>("smear") {
+                    let kernel = [0.25, 0.5, 0.25];
+                    let density = &case.data;
+                    let kernel = &kernel;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut scratch = vec![0.0; rust::smear_kernel_scratch_len(case.n, 3).unwrap()];
+                    let mut c_scratch = scratch.clone();
+                    let mut s_scratch = scratch.clone();
+                    let mut detail = detail();
+                    let expected = rust::smear_kernel(density, kernel, &mut out, &mut scratch);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_smear_kernel(
+                            $SmearKernel64 {
+                                density: $input64(density),
+                                kernel: $input64(kernel),
+                                out: $output64(&mut c_out, &mut s_out),
+                                scratch: $output64(&mut c_scratch, &mut s_scratch),
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                            $bits64(&c_scratch, &scratch);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn compound_poisson_fixture_bits() {
-    for case in cases::<f64>("compound_poisson") {
-        let single = &case.data;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch =
-            vec![0.0_f64; rust::compound_poisson_scratch_len(case.n, case.data.len()).unwrap()];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::compound_poisson(case.a, single, &mut out, &mut scratch);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_compound_poisson(
-                CompoundPoisson64 {
-                    mean: case.a,
-                    single: input64(single),
-                    out: output64(&mut c_out, &mut s_out),
-                    scratch: output64(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
+            #[test]
+            fn smear_u_fixture_bits() {
+                for case in cases::<$f64>("smear") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let density = &case.data;
+                        let std_dev = &deviations;
+                        let mut out = vec![0.0; case.n];
+                        let mut c_out = out.clone();
+                        let mut s_out = out.clone();
+                        let mut out_std_dev = vec![0.0; case.n];
+                        let mut c_out_std_dev = out_std_dev.clone();
+                        let mut s_out_std_dev = out_std_dev.clone();
+                        let mut scratch =
+                            vec![0.0; rust::smear_scratch_len(case.n, case.a, case.b).unwrap()];
+                        let mut c_scratch = scratch.clone();
+                        let mut s_scratch = scratch.clone();
+                        let mut detail = detail();
+                        let expected = rust::smear_u(
+                            density,
+                            std_dev,
+                            case.a,
+                            case.b,
+                            &mut out,
+                            &mut out_std_dev,
+                            &mut scratch,
+                        );
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_smear_u(
+                                $SmearU64 {
+                                    density: $input64(density),
+                                    std_dev: $input64(std_dev),
+                                    step: case.a,
+                                    resolution: case.b,
+                                    out: $output64(&mut c_out, &mut s_out),
+                                    out_std_dev: $output64(&mut c_out_std_dev, &mut s_out_std_dev),
+                                    scratch: $output64(&mut c_scratch, &mut s_scratch),
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(()) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_out, &out);
+                                assert_eq!(
+                                    c_out_std_dev
+                                        .iter()
+                                        .map(|x| x.to_bits())
+                                        .collect::<Vec<_>>(),
+                                    out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                    "smear_u: out_std_dev"
+                                );
+                                $bits64(&c_scratch, &scratch);
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+            #[test]
+            fn smear_kernel_u_fixture_bits() {
+                for case in cases::<$f64>("smear") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let kernel = [0.25, 0.5, 0.25];
+                        let density = &case.data;
+                        let std_dev = &deviations;
+                        let kernel = &kernel;
+                        let mut out = vec![0.0; case.n];
+                        let mut c_out = out.clone();
+                        let mut s_out = out.clone();
+                        let mut out_std_dev = vec![0.0; case.n];
+                        let mut c_out_std_dev = out_std_dev.clone();
+                        let mut s_out_std_dev = out_std_dev.clone();
+                        let mut scratch =
+                            vec![0.0; rust::smear_kernel_scratch_len(case.n, 3).unwrap()];
+                        let mut c_scratch = scratch.clone();
+                        let mut s_scratch = scratch.clone();
+                        let mut detail = detail();
+                        let expected = rust::smear_kernel_u(
+                            density,
+                            std_dev,
+                            kernel,
+                            &mut out,
+                            &mut out_std_dev,
+                            &mut scratch,
+                        );
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_smear_kernel_u(
+                                $SmearKernelU64 {
+                                    density: $input64(density),
+                                    std_dev: $input64(std_dev),
+                                    kernel: $input64(kernel),
+                                    out: $output64(&mut c_out, &mut s_out),
+                                    out_std_dev: $output64(&mut c_out_std_dev, &mut s_out_std_dev),
+                                    scratch: $output64(&mut c_scratch, &mut s_scratch),
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(()) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_out, &out);
+                                assert_eq!(
+                                    c_out_std_dev
+                                        .iter()
+                                        .map(|x| x.to_bits())
+                                        .collect::<Vec<_>>(),
+                                    out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                    "smear_kernel_u: out_std_dev"
+                                );
+                                $bits64(&c_scratch, &scratch);
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn compound_poisson_panjer_fixture_bits() {
-    for case in cases::<f64>("compound_poisson") {
-        let single = &case.data;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut detail = detail();
-        let expected = rust::compound_poisson_panjer(case.a, single, &mut out);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_compound_poisson_panjer(
-                CompoundPoissonPanjer64 {
-                    mean: case.a,
-                    single: input64(single),
-                    out: output64(&mut c_out, &mut s_out),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
+            #[test]
+            fn transverse_momentum_fixture_bits() {
+                for case in cases::<$f64>("transverse_momentum") {
+                    let mut c_result = $Inverted64 {
+                        value: 0.0,
+                        error: 0.0,
+                    };
+                    let mut detail = detail();
+                    let expected =
+                        rust::transverse_momentum(|t| integrand(t, case.context), case.a, 0.05, 80);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_transverse_momentum(
+                            $TransverseMomentum64 {
+                                f: Some($integrand64),
+                                context: case.context,
+                                q: case.a,
+                                step: 0.05,
+                                terms: 80,
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            assert_eq!(c_result.value.to_bits(), value.value.to_bits());
+                            assert_eq!(c_result.error.to_bits(), value.error.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+            #[test]
+            fn beam_tune_fixture_bits() {
+                for case in cases::<$f64>("beam_tune") {
+                    let turns = &case.data;
+                    let mut work = vec![0.0; case.n];
+                    let mut c_work = work.clone();
+                    let mut s_work = work.clone();
+                    let mut c_result = 0.0;
+                    let mut detail = detail();
+                    let expected = rust::beam_tune(turns, &mut work);
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_beam_tune(
+                            $BeamTune64 {
+                                turns: $input64(turns),
+                                work: $output64(&mut c_work, &mut s_work),
+                                result: &raw mut c_result,
+                            },
+                            &raw mut detail,
+                        )
+                    };
+                    match expected {
+                        Ok(value) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_work, &work);
+                            assert_eq!(c_result.to_bits(), value.to_bits());
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_work.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-#[test]
-fn compound_poisson_u_fixture_bits() {
-    for case in cases::<f64>("compound_poisson") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let single = &case.data;
-            let std_single = &deviations;
-            let mut out = vec![0.0_f64; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f64; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch =
-                vec![0.0_f64; rust::compound_poisson_scratch_len(case.n, case.data.len()).unwrap()];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::compound_poisson_u(
-                case.a,
-                single,
-                deviation,
-                std_single,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_compound_poisson_u(
-                    CompoundPoissonU64 {
-                        mean: case.a,
-                        single: input64(single),
-                        std_mean: deviation,
-                        std_single: input64(std_single),
-                        out: output64(&mut c_out, &mut s_out),
-                        out_std_dev: output64(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output64(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "compound_poisson_u: out_std_dev"
+            #[test]
+            fn beam_tune_u_fixture_bits() {
+                for case in cases::<$f64>("beam_tune") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let turns = &case.data;
+                        let std_dev = &deviations;
+                        let mut work = vec![0.0; case.n];
+                        let mut c_work = work.clone();
+                        let mut s_work = work.clone();
+                        let mut c_result = $Pair64 {
+                            first: 0.0,
+                            second: 0.0,
+                        };
+                        let mut detail = detail();
+                        let expected = rust::beam_tune_u(turns, std_dev, &mut work);
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_beam_tune_u(
+                                $BeamTuneU64 {
+                                    turns: $input64(turns),
+                                    std_dev: $input64(std_dev),
+                                    work: $output64(&mut c_work, &mut s_work),
+                                    result: &raw mut c_result,
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(value) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_work, &work);
+                                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
+                                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_work.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn wiener_deconvolve_fixture_bits() {
+                for case in cases::<$f64>("wiener_deconvolve") {
+                    let data = &case.data;
+                    let response = &case.second;
+                    let noise_power = &case.third;
+                    let signal_power = &case.fourth;
+                    let mut out = vec![0.0; case.n];
+                    let mut c_out = out.clone();
+                    let mut s_out = out.clone();
+                    let mut scratch = vec![0.0; 6 * case.n];
+                    let mut c_scratch = scratch.clone();
+                    let mut s_scratch = scratch.clone();
+                    let mut detail = detail();
+                    let expected = rust::wiener_deconvolve(
+                        data,
+                        response,
+                        noise_power,
+                        signal_power,
+                        &mut out,
+                        &mut scratch,
                     );
-                    bits64(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
+                    // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                    let status = unsafe {
+                        $rm_hepspectral_wiener_deconvolve(
+                            $WienerDeconvolve64 {
+                                data: $input64(data),
+                                response: $input64(response),
+                                noise_power: $input64(noise_power),
+                                signal_power: $input64(signal_power),
+                                out: $output64(&mut c_out, &mut s_out),
+                                scratch: $output64(&mut c_scratch, &mut s_scratch),
+                            },
+                            &raw mut detail,
+                        )
                     };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                    match expected {
+                        Ok(()) => {
+                            assert_eq!(status, 0, "{detail:?}");
+                            $bits64(&c_out, &out);
+                            $bits64(&c_scratch, &scratch);
+                        }
+                        Err(error) => {
+                            check_error(status, &detail, error);
+                            assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                            assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                        }
+                    }
+                }
+            }
+            #[test]
+            fn wiener_deconvolve_u_fixture_bits() {
+                for case in cases::<$f64>("wiener_deconvolve") {
+                    for deviation in [0.0, 0.125, -1.0, $f64::NAN, $f64::INFINITY] {
+                        let deviations = [deviation];
+                        let data = &case.data;
+                        let response = &case.second;
+                        let noise_power = &case.third;
+                        let signal_power = &case.fourth;
+                        let std_dev = &deviations;
+                        let mut out = vec![0.0; case.n];
+                        let mut c_out = out.clone();
+                        let mut s_out = out.clone();
+                        let mut out_std_dev = vec![0.0; case.n];
+                        let mut c_out_std_dev = out_std_dev.clone();
+                        let mut s_out_std_dev = out_std_dev.clone();
+                        let mut scratch = vec![0.0; 6 * case.n];
+                        let mut c_scratch = scratch.clone();
+                        let mut s_scratch = scratch.clone();
+                        let mut detail = detail();
+                        let expected = rust::wiener_deconvolve_u(
+                            data,
+                            response,
+                            noise_power,
+                            signal_power,
+                            std_dev,
+                            &mut out,
+                            &mut out_std_dev,
+                            &mut scratch,
+                        );
+                        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
+                        let status = unsafe {
+                            $rm_hepspectral_wiener_deconvolve_u(
+                                $WienerDeconvolveU64 {
+                                    data: $input64(data),
+                                    response: $input64(response),
+                                    noise_power: $input64(noise_power),
+                                    signal_power: $input64(signal_power),
+                                    std_dev: $input64(std_dev),
+                                    out: $output64(&mut c_out, &mut s_out),
+                                    out_std_dev: $output64(&mut c_out_std_dev, &mut s_out_std_dev),
+                                    scratch: $output64(&mut c_scratch, &mut s_scratch),
+                                },
+                                &raw mut detail,
+                            )
+                        };
+                        match expected {
+                            Ok(()) => {
+                                assert_eq!(status, 0, "{detail:?}");
+                                $bits64(&c_out, &out);
+                                assert_eq!(
+                                    c_out_std_dev
+                                        .iter()
+                                        .map(|x| x.to_bits())
+                                        .collect::<Vec<_>>(),
+                                    out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                                    "wiener_deconvolve_u: out_std_dev"
+                                );
+                                $bits64(&c_scratch, &scratch);
+                            }
+                            Err(error) => {
+                                check_error(status, &detail, error);
+                                assert!(c_out.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
+                                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
                 }
             }
         }
-    }
+    };
 }
-#[test]
-fn optimal_filter_fixture_bits() {
-    for case in cases::<f64>("optimal_filter") {
-        let (pulse, slope) = (&case.data, &case.second);
-        let covariance = &case.third;
-        let mut amplitude_weights = vec![0.0_f64; case.n];
-        let mut c_amplitude_weights = amplitude_weights.clone();
-        let mut s_amplitude_weights = amplitude_weights.clone();
-        let mut time_weights = vec![0.0_f64; case.n];
-        let mut c_time_weights = time_weights.clone();
-        let mut s_time_weights = time_weights.clone();
-        let mut work = vec![0.0_f64; case.n * case.n + 2 * case.n];
-        let mut c_work = work.clone();
-        let mut s_work = work.clone();
-        let mut c_result = Pair64 {
-            first: 0.0,
-            second: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::optimal_filter(
-            pulse,
-            slope,
-            covariance,
-            &mut amplitude_weights,
-            &mut time_weights,
-            &mut work,
-        );
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_optimal_filter(
-                OptimalFilter64 {
-                    pulse: input64(pulse),
-                    slope: input64(slope),
-                    covariance: input64(covariance),
-                    amplitude_weights: output64(&mut c_amplitude_weights, &mut s_amplitude_weights),
-                    time_weights: output64(&mut c_time_weights, &mut s_time_weights),
-                    work: output64(&mut c_work, &mut s_work),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(
-                    c_amplitude_weights
-                        .iter()
-                        .map(|x| x.to_bits())
-                        .collect::<Vec<_>>(),
-                    amplitude_weights
-                        .iter()
-                        .map(|x| x.to_bits())
-                        .collect::<Vec<_>>(),
-                    "optimal_filter: amplitude_weights"
-                );
-                assert_eq!(
-                    c_time_weights
-                        .iter()
-                        .map(|x| x.to_bits())
-                        .collect::<Vec<_>>(),
-                    time_weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                    "optimal_filter: time_weights"
-                );
-                bits64(&c_work, &work);
-                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_amplitude_weights.iter().all(|x| x.to_bits() == 0));
-                assert!(c_time_weights.iter().all(|x| x.to_bits() == 0));
-                assert!(c_work.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn apply_filter_fixture_bits() {
-    for case in cases::<f64>("optimal_filter") {
-        let samples = &case.data;
-        let amplitude_weights = &case.second;
-        let time_weights = &case.data;
-        let mut c_result = Pair64 {
-            first: 0.0,
-            second: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::apply_filter(samples, amplitude_weights, time_weights);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_apply_filter(
-                ApplyFilter64 {
-                    samples: input64(samples),
-                    amplitude_weights: input64(amplitude_weights),
-                    time_weights: input64(time_weights),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn apply_filter_u_fixture_bits() {
-    for case in cases::<f64>("optimal_filter") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let samples = &case.data;
-            let amplitude_weights = &case.second;
-            let time_weights = &case.data;
-            let std_dev = &deviations;
-            let mut c_result = Quad64 {
-                value: Pair64 {
-                    first: 0.0,
-                    second: 0.0,
-                },
-                std_dev: Pair64 {
-                    first: 0.0,
-                    second: 0.0,
-                },
-            };
-            let mut detail = detail();
-            let expected = rust::apply_filter_u(samples, amplitude_weights, time_weights, std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_apply_filter_u(
-                    ApplyFilterU64 {
-                        samples: input64(samples),
-                        amplitude_weights: input64(amplitude_weights),
-                        time_weights: input64(time_weights),
-                        std_dev: input64(std_dev),
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    assert_eq!(c_result.value.first.to_bits(), value.0.0.to_bits());
-                    assert_eq!(c_result.value.second.to_bits(), value.0.1.to_bits());
-                    assert_eq!(c_result.std_dev.first.to_bits(), value.1.0.to_bits());
-                    assert_eq!(c_result.std_dev.second.to_bits(), value.1.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                }
-            }
-        }
-    }
-}
-#[test]
-fn smear_scratch_len_fixture_bits() {
-    for case in cases::<f64>("smear") {
-        let mut c_result = 0;
-        let mut detail = detail();
-        let expected = rust::smear_scratch_len(case.n, case.a, case.b);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_scratch_len(
-                SmearScratchLen64 {
-                    n: case.n,
-                    step: case.a,
-                    resolution: case.b,
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result, value);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn smear_kernel_scratch_len_fixture_bits() {
-    for case in cases::<f64>("smear") {
-        let mut c_result = 0;
-        let mut detail = detail();
-        let expected = rust::smear_kernel_scratch_len(case.n, 3);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_kernel_scratch_len(
-                SmearKernelScratchLen64 {
-                    n: case.n,
-                    kernel_len: 3,
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result, value);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn smear_fixture_bits() {
-    for case in cases::<f64>("smear") {
-        let density = &case.data;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f64; rust::smear_scratch_len(case.n, case.a, case.b).unwrap()];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::smear(density, case.a, case.b, &mut out, &mut scratch);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear(
-                Smear64 {
-                    density: input64(density),
-                    step: case.a,
-                    resolution: case.b,
-                    out: output64(&mut c_out, &mut s_out),
-                    scratch: output64(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn smear_kernel_fixture_bits() {
-    for case in cases::<f64>("smear") {
-        let kernel = [0.25_f64, 0.5, 0.25];
-        let density = &case.data;
-        let kernel = &kernel;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f64; rust::smear_kernel_scratch_len(case.n, 3).unwrap()];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::smear_kernel(density, kernel, &mut out, &mut scratch);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_kernel(
-                SmearKernel64 {
-                    density: input64(density),
-                    kernel: input64(kernel),
-                    out: output64(&mut c_out, &mut s_out),
-                    scratch: output64(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn smear_u_fixture_bits() {
-    for case in cases::<f64>("smear") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let density = &case.data;
-            let std_dev = &deviations;
-            let mut out = vec![0.0_f64; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f64; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch =
-                vec![0.0_f64; rust::smear_scratch_len(case.n, case.a, case.b).unwrap()];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::smear_u(
-                density,
-                std_dev,
-                case.a,
-                case.b,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_smear_u(
-                    SmearU64 {
-                        density: input64(density),
-                        std_dev: input64(std_dev),
-                        step: case.a,
-                        resolution: case.b,
-                        out: output64(&mut c_out, &mut s_out),
-                        out_std_dev: output64(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output64(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "smear_u: out_std_dev"
-                    );
-                    bits64(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn smear_kernel_u_fixture_bits() {
-    for case in cases::<f64>("smear") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let kernel = [0.25_f64, 0.5, 0.25];
-            let density = &case.data;
-            let std_dev = &deviations;
-            let kernel = &kernel;
-            let mut out = vec![0.0_f64; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f64; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch = vec![0.0_f64; rust::smear_kernel_scratch_len(case.n, 3).unwrap()];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::smear_kernel_u(
-                density,
-                std_dev,
-                kernel,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_smear_kernel_u(
-                    SmearKernelU64 {
-                        density: input64(density),
-                        std_dev: input64(std_dev),
-                        kernel: input64(kernel),
-                        out: output64(&mut c_out, &mut s_out),
-                        out_std_dev: output64(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output64(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "smear_kernel_u: out_std_dev"
-                    );
-                    bits64(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn transverse_momentum_fixture_bits() {
-    for case in cases::<f64>("transverse_momentum") {
-        let mut c_result = Inverted64 {
-            value: 0.0,
-            error: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::transverse_momentum(|t| integrand(t, case.context), case.a, 0.05, 80);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_transverse_momentum(
-                TransverseMomentum64 {
-                    f: Some(integrand64),
-                    context: case.context,
-                    q: case.a,
-                    step: 0.05,
-                    terms: 80,
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.value.to_bits(), value.value.to_bits());
-                assert_eq!(c_result.error.to_bits(), value.error.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn beam_tune_fixture_bits() {
-    for case in cases::<f64>("beam_tune") {
-        let turns = &case.data;
-        let mut work = vec![0.0_f64; case.n];
-        let mut c_work = work.clone();
-        let mut s_work = work.clone();
-        let mut c_result = 0.0_f64;
-        let mut detail = detail();
-        let expected = rust::beam_tune(turns, &mut work);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_beam_tune(
-                BeamTune64 {
-                    turns: input64(turns),
-                    work: output64(&mut c_work, &mut s_work),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_work, &work);
-                assert_eq!(c_result.to_bits(), value.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_work.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn beam_tune_u_fixture_bits() {
-    for case in cases::<f64>("beam_tune") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let turns = &case.data;
-            let std_dev = &deviations;
-            let mut work = vec![0.0_f64; case.n];
-            let mut c_work = work.clone();
-            let mut s_work = work.clone();
-            let mut c_result = Pair64 {
-                first: 0.0,
-                second: 0.0,
-            };
-            let mut detail = detail();
-            let expected = rust::beam_tune_u(turns, std_dev, &mut work);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_beam_tune_u(
-                    BeamTuneU64 {
-                        turns: input64(turns),
-                        std_dev: input64(std_dev),
-                        work: output64(&mut c_work, &mut s_work),
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_work, &work);
-                    assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                    assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_work.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn wiener_deconvolve_fixture_bits() {
-    for case in cases::<f64>("wiener_deconvolve") {
-        let data = &case.data;
-        let response = &case.second;
-        let noise_power = &case.third;
-        let signal_power = &case.fourth;
-        let mut out = vec![0.0_f64; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f64; 6 * case.n];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::wiener_deconvolve(
-            data,
-            response,
-            noise_power,
-            signal_power,
-            &mut out,
-            &mut scratch,
-        );
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_wiener_deconvolve(
-                WienerDeconvolve64 {
-                    data: input64(data),
-                    response: input64(response),
-                    noise_power: input64(noise_power),
-                    signal_power: input64(signal_power),
-                    out: output64(&mut c_out, &mut s_out),
-                    scratch: output64(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits64(&c_out, &out);
-                bits64(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn wiener_deconvolve_u_fixture_bits() {
-    for case in cases::<f64>("wiener_deconvolve") {
-        for deviation in [0.0_f64, 0.125, -1.0, f64::NAN, f64::INFINITY] {
-            let deviations = [deviation];
-            let data = &case.data;
-            let response = &case.second;
-            let noise_power = &case.third;
-            let signal_power = &case.fourth;
-            let std_dev = &deviations;
-            let mut out = vec![0.0_f64; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f64; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch = vec![0.0_f64; 6 * case.n];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::wiener_deconvolve_u(
-                data,
-                response,
-                noise_power,
-                signal_power,
-                std_dev,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_wiener_deconvolve_u(
-                    WienerDeconvolveU64 {
-                        data: input64(data),
-                        response: input64(response),
-                        noise_power: input64(noise_power),
-                        signal_power: input64(signal_power),
-                        std_dev: input64(std_dev),
-                        out: output64(&mut c_out, &mut s_out),
-                        out_std_dev: output64(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output64(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits64(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "wiener_deconvolve_u: out_std_dev"
-                    );
-                    bits64(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[cfg(test)]
-extern "C" fn phi32(t: f32, context: *mut core::ffi::c_void) -> Pair32 {
-    phi(t, context).into()
-}
-#[cfg(test)]
-extern "C" fn integrand32(t: f32, context: *mut core::ffi::c_void) -> f32 {
-    integrand(t, context)
-}
-#[test]
-fn langaus_pdf_f32_fixture_bits() {
-    for case in cases::<f32>("langaus") {
-        let parameters = rust::Langaus {
-            location: 0.0,
-            width: 1.0,
-            sigma: case.b,
-        };
-        let mut c_result = 0.0_f32;
-        let mut detail = detail();
-        let expected = rust::langaus_pdf(case.a, parameters);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_langaus_pdf_f32(
-                LangausPdf32 {
-                    x: case.a,
-                    parameters: Langaus32 {
-                        location: parameters.location,
-                        width: parameters.width,
-                        sigma: parameters.sigma,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.to_bits(), value.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn langaus_cdf_f32_fixture_bits() {
-    for case in cases::<f32>("langaus") {
-        let parameters = rust::Langaus {
-            location: 0.0,
-            width: 1.0,
-            sigma: case.b,
-        };
-        let mut c_result = 0.0_f32;
-        let mut detail = detail();
-        let expected = rust::langaus_cdf(case.a, parameters);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_langaus_cdf_f32(
-                LangausCdf32 {
-                    x: case.a,
-                    parameters: Langaus32 {
-                        location: parameters.location,
-                        width: parameters.width,
-                        sigma: parameters.sigma,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.to_bits(), value.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn langaus_pdf_u_f32_fixture_bits() {
-    for case in cases::<f32>("langaus") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let parameters = rust::Langaus {
-                location: 0.0,
-                width: 1.0,
-                sigma: case.b,
-            };
-            let std_dev = rust::Langaus {
-                location: deviation,
-                width: deviation,
-                sigma: deviation,
-            };
-            let mut c_result = Pair32 {
-                first: 0.0,
-                second: 0.0,
-            };
-            let mut detail = detail();
-            let expected = rust::langaus_pdf_u(case.a, parameters, std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_langaus_pdf_u_f32(
-                    LangausPdfU32 {
-                        x: case.a,
-                        parameters: Langaus32 {
-                            location: parameters.location,
-                            width: parameters.width,
-                            sigma: parameters.sigma,
-                        },
-                        std_dev: Langaus32 {
-                            location: std_dev.location,
-                            width: std_dev.width,
-                            sigma: std_dev.sigma,
-                        },
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                    assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                }
-            }
-        }
-    }
-}
-#[test]
-fn langaus_cdf_u_f32_fixture_bits() {
-    for case in cases::<f32>("langaus") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let parameters = rust::Langaus {
-                location: 0.0,
-                width: 1.0,
-                sigma: case.b,
-            };
-            let std_dev = rust::Langaus {
-                location: deviation,
-                width: deviation,
-                sigma: deviation,
-            };
-            let mut c_result = Pair32 {
-                first: 0.0,
-                second: 0.0,
-            };
-            let mut detail = detail();
-            let expected = rust::langaus_cdf_u(case.a, parameters, std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_langaus_cdf_u_f32(
-                    LangausCdfU32 {
-                        x: case.a,
-                        parameters: Langaus32 {
-                            location: parameters.location,
-                            width: parameters.width,
-                            sigma: parameters.sigma,
-                        },
-                        std_dev: Langaus32 {
-                            location: std_dev.location,
-                            width: std_dev.width,
-                            sigma: std_dev.sigma,
-                        },
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                    assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                }
-            }
-        }
-    }
-}
-#[test]
-fn langaus_mode_f32_fixture_bits() {
-    for case in cases::<f32>("langaus") {
-        let parameters = rust::Langaus {
-            location: 0.0,
-            width: 1.0,
-            sigma: case.b,
-        };
-        let mut c_result = 0.0_f32;
-        let mut detail = detail();
-        let expected = rust::langaus_mode(parameters);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_langaus_mode_f32(
-                LangausMode32 {
-                    parameters: Langaus32 {
-                        location: parameters.location,
-                        width: parameters.width,
-                        sigma: parameters.sigma,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.to_bits(), value.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn fox_wolfram_f32_fixture_bits() {
-    for case in cases::<f32>("fox_wolfram") {
-        let momenta = &case.momenta;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut detail = detail();
-        let expected = rust::fox_wolfram(momenta, &mut out);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_fox_wolfram_f32(
-                FoxWolfram32 {
-                    momenta: triples32(momenta),
-                    out: output32(&mut c_out, &mut s_out),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn jet_image_filter_f32_fixture_bits() {
-    for case in cases::<f32>("jet_image_filter") {
-        let image = &case.data;
-        let kernel = &case.second;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f32; case.shape[1]];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::jet_image_filter(
-            image,
-            case.shape,
-            kernel,
-            case.kernel_shape,
-            &mut out,
-            &mut scratch,
-        );
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_jet_image_filter_f32(
-                JetImageFilter32 {
-                    image: input32(image),
-                    shape: case.shape,
-                    kernel: input32(kernel),
-                    kernel_shape: case.kernel_shape,
-                    out: output32(&mut c_out, &mut s_out),
-                    scratch: output32(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-                bits32(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn jet_image_filter_u_f32_fixture_bits() {
-    for case in cases::<f32>("jet_image_filter") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let image = &case.data;
-            let std_dev = &deviations;
-            let kernel = &case.second;
-            let mut out = vec![0.0_f32; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f32; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch = vec![0.0_f32; case.shape[1]];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::jet_image_filter_u(
-                image,
-                std_dev,
-                case.shape,
-                kernel,
-                case.kernel_shape,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_jet_image_filter_u_f32(
-                    JetImageFilterU32 {
-                        image: input32(image),
-                        std_dev: input32(std_dev),
-                        shape: case.shape,
-                        kernel: input32(kernel),
-                        kernel_shape: case.kernel_shape,
-                        out: output32(&mut c_out, &mut s_out),
-                        out_std_dev: output32(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output32(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "jet_image_filter_u: out_std_dev"
-                    );
-                    bits32(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn fox_wolfram_u_f32_fixture_bits() {
-    for case in cases::<f32>("fox_wolfram") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [[deviation; 3]];
-            let momenta = &case.momenta;
-            let std_dev = &deviations;
-            let mut out = vec![0.0_f32; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f32; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut detail = detail();
-            let expected = rust::fox_wolfram_u(momenta, std_dev, &mut out, &mut out_std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_fox_wolfram_u_f32(
-                    FoxWolframU32 {
-                        momenta: triples32(momenta),
-                        std_dev: triples32(std_dev),
-                        out: output32(&mut c_out, &mut s_out),
-                        out_std_dev: output32(&mut c_out_std_dev, &mut s_out_std_dev),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "fox_wolfram_u: out_std_dev"
-                    );
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn density_at_f32_fixture_bits() {
-    for case in cases::<f32>("characteristic_inversion") {
-        let limits = rust::InversionLimits {
-            tolerance: 1e-5_f32,
-            t_max: 1e8,
-            max_panels: 200_000,
-        };
-        let mut c_result = Inverted32 {
-            value: 0.0,
-            error: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::density_at(|t| phi(t, case.context), case.a, &limits);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_density_at_f32(
-                DensityAt32 {
-                    phi: Some(phi32),
-                    context: case.context,
-                    x: case.a,
-                    limits: Limits32 {
-                        tolerance: limits.tolerance,
-                        t_max: limits.t_max,
-                        max_panels: limits.max_panels,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.value.to_bits(), value.value.to_bits());
-                assert_eq!(c_result.error.to_bits(), value.error.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn distribution_at_f32_fixture_bits() {
-    for case in cases::<f32>("characteristic_inversion") {
-        let limits = rust::InversionLimits {
-            tolerance: 1e-5_f32,
-            t_max: 1e8,
-            max_panels: 200_000,
-        };
-        let mut c_result = Inverted32 {
-            value: 0.0,
-            error: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::distribution_at(|t| phi(t, case.context), case.a, &limits);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_distribution_at_f32(
-                DistributionAt32 {
-                    phi: Some(phi32),
-                    context: case.context,
-                    x: case.a,
-                    limits: Limits32 {
-                        tolerance: limits.tolerance,
-                        t_max: limits.t_max,
-                        max_panels: limits.max_panels,
-                    },
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.value.to_bits(), value.value.to_bits());
-                assert_eq!(c_result.error.to_bits(), value.error.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn compound_poisson_scratch_len_f32_fixture_bits() {
-    for case in cases::<f32>("compound_poisson") {
-        let mut c_result = 0;
-        let mut detail = detail();
-        let expected = rust::compound_poisson_scratch_len(case.n, case.data.len());
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_compound_poisson_scratch_len_f32(
-                CompoundPoissonScratchLen32 {
-                    n: case.n,
-                    single_len: case.data.len(),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result, value);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn compound_poisson_f32_fixture_bits() {
-    for case in cases::<f32>("compound_poisson") {
-        let single = &case.data;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch =
-            vec![0.0_f32; rust::compound_poisson_scratch_len(case.n, case.data.len()).unwrap()];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::compound_poisson(case.a, single, &mut out, &mut scratch);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_compound_poisson_f32(
-                CompoundPoisson32 {
-                    mean: case.a,
-                    single: input32(single),
-                    out: output32(&mut c_out, &mut s_out),
-                    scratch: output32(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-                bits32(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn compound_poisson_panjer_f32_fixture_bits() {
-    for case in cases::<f32>("compound_poisson") {
-        let single = &case.data;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut detail = detail();
-        let expected = rust::compound_poisson_panjer(case.a, single, &mut out);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_compound_poisson_panjer_f32(
-                CompoundPoissonPanjer32 {
-                    mean: case.a,
-                    single: input32(single),
-                    out: output32(&mut c_out, &mut s_out),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn compound_poisson_u_f32_fixture_bits() {
-    for case in cases::<f32>("compound_poisson") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let single = &case.data;
-            let std_single = &deviations;
-            let mut out = vec![0.0_f32; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f32; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch =
-                vec![0.0_f32; rust::compound_poisson_scratch_len(case.n, case.data.len()).unwrap()];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::compound_poisson_u(
-                case.a,
-                single,
-                deviation,
-                std_single,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_compound_poisson_u_f32(
-                    CompoundPoissonU32 {
-                        mean: case.a,
-                        single: input32(single),
-                        std_mean: deviation,
-                        std_single: input32(std_single),
-                        out: output32(&mut c_out, &mut s_out),
-                        out_std_dev: output32(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output32(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "compound_poisson_u: out_std_dev"
-                    );
-                    bits32(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn optimal_filter_f32_fixture_bits() {
-    for case in cases::<f32>("optimal_filter") {
-        let (pulse, slope) = (&case.data, &case.second);
-        let covariance = &case.third;
-        let mut amplitude_weights = vec![0.0_f32; case.n];
-        let mut c_amplitude_weights = amplitude_weights.clone();
-        let mut s_amplitude_weights = amplitude_weights.clone();
-        let mut time_weights = vec![0.0_f32; case.n];
-        let mut c_time_weights = time_weights.clone();
-        let mut s_time_weights = time_weights.clone();
-        let mut work = vec![0.0_f32; case.n * case.n + 2 * case.n];
-        let mut c_work = work.clone();
-        let mut s_work = work.clone();
-        let mut c_result = Pair32 {
-            first: 0.0,
-            second: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::optimal_filter(
-            pulse,
-            slope,
-            covariance,
-            &mut amplitude_weights,
-            &mut time_weights,
-            &mut work,
-        );
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_optimal_filter_f32(
-                OptimalFilter32 {
-                    pulse: input32(pulse),
-                    slope: input32(slope),
-                    covariance: input32(covariance),
-                    amplitude_weights: output32(&mut c_amplitude_weights, &mut s_amplitude_weights),
-                    time_weights: output32(&mut c_time_weights, &mut s_time_weights),
-                    work: output32(&mut c_work, &mut s_work),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(
-                    c_amplitude_weights
-                        .iter()
-                        .map(|x| x.to_bits())
-                        .collect::<Vec<_>>(),
-                    amplitude_weights
-                        .iter()
-                        .map(|x| x.to_bits())
-                        .collect::<Vec<_>>(),
-                    "optimal_filter: amplitude_weights"
-                );
-                assert_eq!(
-                    c_time_weights
-                        .iter()
-                        .map(|x| x.to_bits())
-                        .collect::<Vec<_>>(),
-                    time_weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                    "optimal_filter: time_weights"
-                );
-                bits32(&c_work, &work);
-                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_amplitude_weights.iter().all(|x| x.to_bits() == 0));
-                assert!(c_time_weights.iter().all(|x| x.to_bits() == 0));
-                assert!(c_work.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn apply_filter_f32_fixture_bits() {
-    for case in cases::<f32>("optimal_filter") {
-        let samples = &case.data;
-        let amplitude_weights = &case.second;
-        let time_weights = &case.data;
-        let mut c_result = Pair32 {
-            first: 0.0,
-            second: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::apply_filter(samples, amplitude_weights, time_weights);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_apply_filter_f32(
-                ApplyFilter32 {
-                    samples: input32(samples),
-                    amplitude_weights: input32(amplitude_weights),
-                    time_weights: input32(time_weights),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn apply_filter_u_f32_fixture_bits() {
-    for case in cases::<f32>("optimal_filter") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let samples = &case.data;
-            let amplitude_weights = &case.second;
-            let time_weights = &case.data;
-            let std_dev = &deviations;
-            let mut c_result = Quad32 {
-                value: Pair32 {
-                    first: 0.0,
-                    second: 0.0,
-                },
-                std_dev: Pair32 {
-                    first: 0.0,
-                    second: 0.0,
-                },
-            };
-            let mut detail = detail();
-            let expected = rust::apply_filter_u(samples, amplitude_weights, time_weights, std_dev);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_apply_filter_u_f32(
-                    ApplyFilterU32 {
-                        samples: input32(samples),
-                        amplitude_weights: input32(amplitude_weights),
-                        time_weights: input32(time_weights),
-                        std_dev: input32(std_dev),
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    assert_eq!(c_result.value.first.to_bits(), value.0.0.to_bits());
-                    assert_eq!(c_result.value.second.to_bits(), value.0.1.to_bits());
-                    assert_eq!(c_result.std_dev.first.to_bits(), value.1.0.to_bits());
-                    assert_eq!(c_result.std_dev.second.to_bits(), value.1.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                }
-            }
-        }
-    }
-}
-#[test]
-fn smear_scratch_len_f32_fixture_bits() {
-    for case in cases::<f32>("smear") {
-        let mut c_result = 0;
-        let mut detail = detail();
-        let expected = rust::smear_scratch_len(case.n, case.a, case.b);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_scratch_len_f32(
-                SmearScratchLen32 {
-                    n: case.n,
-                    step: case.a,
-                    resolution: case.b,
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result, value);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn smear_kernel_scratch_len_f32_fixture_bits() {
-    for case in cases::<f32>("smear") {
-        let mut c_result = 0;
-        let mut detail = detail();
-        let expected = rust::smear_kernel_scratch_len(case.n, 3);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_kernel_scratch_len_f32(
-                SmearKernelScratchLen32 {
-                    n: case.n,
-                    kernel_len: 3,
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result, value);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn smear_f32_fixture_bits() {
-    for case in cases::<f32>("smear") {
-        let density = &case.data;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f32; rust::smear_scratch_len(case.n, case.a, case.b).unwrap()];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::smear(density, case.a, case.b, &mut out, &mut scratch);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_f32(
-                Smear32 {
-                    density: input32(density),
-                    step: case.a,
-                    resolution: case.b,
-                    out: output32(&mut c_out, &mut s_out),
-                    scratch: output32(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-                bits32(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn smear_kernel_f32_fixture_bits() {
-    for case in cases::<f32>("smear") {
-        let kernel = [0.25_f32, 0.5, 0.25];
-        let density = &case.data;
-        let kernel = &kernel;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f32; rust::smear_kernel_scratch_len(case.n, 3).unwrap()];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::smear_kernel(density, kernel, &mut out, &mut scratch);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_smear_kernel_f32(
-                SmearKernel32 {
-                    density: input32(density),
-                    kernel: input32(kernel),
-                    out: output32(&mut c_out, &mut s_out),
-                    scratch: output32(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-                bits32(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn smear_u_f32_fixture_bits() {
-    for case in cases::<f32>("smear") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let density = &case.data;
-            let std_dev = &deviations;
-            let mut out = vec![0.0_f32; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f32; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch =
-                vec![0.0_f32; rust::smear_scratch_len(case.n, case.a, case.b).unwrap()];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::smear_u(
-                density,
-                std_dev,
-                case.a,
-                case.b,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_smear_u_f32(
-                    SmearU32 {
-                        density: input32(density),
-                        std_dev: input32(std_dev),
-                        step: case.a,
-                        resolution: case.b,
-                        out: output32(&mut c_out, &mut s_out),
-                        out_std_dev: output32(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output32(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "smear_u: out_std_dev"
-                    );
-                    bits32(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn smear_kernel_u_f32_fixture_bits() {
-    for case in cases::<f32>("smear") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let kernel = [0.25_f32, 0.5, 0.25];
-            let density = &case.data;
-            let std_dev = &deviations;
-            let kernel = &kernel;
-            let mut out = vec![0.0_f32; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f32; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch = vec![0.0_f32; rust::smear_kernel_scratch_len(case.n, 3).unwrap()];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::smear_kernel_u(
-                density,
-                std_dev,
-                kernel,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_smear_kernel_u_f32(
-                    SmearKernelU32 {
-                        density: input32(density),
-                        std_dev: input32(std_dev),
-                        kernel: input32(kernel),
-                        out: output32(&mut c_out, &mut s_out),
-                        out_std_dev: output32(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output32(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "smear_kernel_u: out_std_dev"
-                    );
-                    bits32(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn transverse_momentum_f32_fixture_bits() {
-    for case in cases::<f32>("transverse_momentum") {
-        let mut c_result = Inverted32 {
-            value: 0.0,
-            error: 0.0,
-        };
-        let mut detail = detail();
-        let expected = rust::transverse_momentum(|t| integrand(t, case.context), case.a, 0.05, 80);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_transverse_momentum_f32(
-                TransverseMomentum32 {
-                    f: Some(integrand32),
-                    context: case.context,
-                    q: case.a,
-                    step: 0.05,
-                    terms: 80,
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                assert_eq!(c_result.value.to_bits(), value.value.to_bits());
-                assert_eq!(c_result.error.to_bits(), value.error.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-            }
-        }
-    }
-}
-#[test]
-fn beam_tune_f32_fixture_bits() {
-    for case in cases::<f32>("beam_tune") {
-        let turns = &case.data;
-        let mut work = vec![0.0_f32; case.n];
-        let mut c_work = work.clone();
-        let mut s_work = work.clone();
-        let mut c_result = 0.0_f32;
-        let mut detail = detail();
-        let expected = rust::beam_tune(turns, &mut work);
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_beam_tune_f32(
-                BeamTune32 {
-                    turns: input32(turns),
-                    work: output32(&mut c_work, &mut s_work),
-                    result: &raw mut c_result,
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(value) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_work, &work);
-                assert_eq!(c_result.to_bits(), value.to_bits());
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_work.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn beam_tune_u_f32_fixture_bits() {
-    for case in cases::<f32>("beam_tune") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let turns = &case.data;
-            let std_dev = &deviations;
-            let mut work = vec![0.0_f32; case.n];
-            let mut c_work = work.clone();
-            let mut s_work = work.clone();
-            let mut c_result = Pair32 {
-                first: 0.0,
-                second: 0.0,
-            };
-            let mut detail = detail();
-            let expected = rust::beam_tune_u(turns, std_dev, &mut work);
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_beam_tune_u_f32(
-                    BeamTuneU32 {
-                        turns: input32(turns),
-                        std_dev: input32(std_dev),
-                        work: output32(&mut c_work, &mut s_work),
-                        result: &raw mut c_result,
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(value) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_work, &work);
-                    assert_eq!(c_result.first.to_bits(), value.0.to_bits());
-                    assert_eq!(c_result.second.to_bits(), value.1.to_bits());
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_work.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
-#[test]
-fn wiener_deconvolve_f32_fixture_bits() {
-    for case in cases::<f32>("wiener_deconvolve") {
-        let data = &case.data;
-        let response = &case.second;
-        let noise_power = &case.third;
-        let signal_power = &case.fourth;
-        let mut out = vec![0.0_f32; case.n];
-        let mut c_out = out.clone();
-        let mut s_out = out.clone();
-        let mut scratch = vec![0.0_f32; 6 * case.n];
-        let mut c_scratch = scratch.clone();
-        let mut s_scratch = scratch.clone();
-        let mut detail = detail();
-        let expected = rust::wiener_deconvolve(
-            data,
-            response,
-            noise_power,
-            signal_power,
-            &mut out,
-            &mut scratch,
-        );
-        // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-        let status = unsafe {
-            rm_hepspectral_wiener_deconvolve_f32(
-                WienerDeconvolve32 {
-                    data: input32(data),
-                    response: input32(response),
-                    noise_power: input32(noise_power),
-                    signal_power: input32(signal_power),
-                    out: output32(&mut c_out, &mut s_out),
-                    scratch: output32(&mut c_scratch, &mut s_scratch),
-                },
-                &raw mut detail,
-            )
-        };
-        match expected {
-            Ok(()) => {
-                assert_eq!(status, 0, "{detail:?}");
-                bits32(&c_out, &out);
-                bits32(&c_scratch, &scratch);
-            }
-            Err(error) => {
-                let (kind, name) = match error {
-                    rust::Error::InvalidInput { name, .. } => (1, name),
-                    rust::Error::Length { name, .. } => (2, name),
-                    rust::Error::Overflow { function } => (3, function),
-                    _ => (5, "internal"),
-                };
-                assert_eq!(status, kind);
-                assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-            }
-        }
-    }
-}
-#[test]
-fn wiener_deconvolve_u_f32_fixture_bits() {
-    for case in cases::<f32>("wiener_deconvolve") {
-        for deviation in [0.0_f32, 0.125, -1.0, f32::NAN, f32::INFINITY] {
-            let deviations = [deviation];
-            let data = &case.data;
-            let response = &case.second;
-            let noise_power = &case.third;
-            let signal_power = &case.fourth;
-            let std_dev = &deviations;
-            let mut out = vec![0.0_f32; case.n];
-            let mut c_out = out.clone();
-            let mut s_out = out.clone();
-            let mut out_std_dev = vec![0.0_f32; case.n];
-            let mut c_out_std_dev = out_std_dev.clone();
-            let mut s_out_std_dev = out_std_dev.clone();
-            let mut scratch = vec![0.0_f32; 6 * case.n];
-            let mut c_scratch = scratch.clone();
-            let mut s_scratch = scratch.clone();
-            let mut detail = detail();
-            let expected = rust::wiener_deconvolve_u(
-                data,
-                response,
-                noise_power,
-                signal_power,
-                std_dev,
-                &mut out,
-                &mut out_std_dev,
-                &mut scratch,
-            );
-            // SAFETY: Inputs and initialized outputs are live and disjoint; staging has equal lengths.
-            let status = unsafe {
-                rm_hepspectral_wiener_deconvolve_u_f32(
-                    WienerDeconvolveU32 {
-                        data: input32(data),
-                        response: input32(response),
-                        noise_power: input32(noise_power),
-                        signal_power: input32(signal_power),
-                        std_dev: input32(std_dev),
-                        out: output32(&mut c_out, &mut s_out),
-                        out_std_dev: output32(&mut c_out_std_dev, &mut s_out_std_dev),
-                        scratch: output32(&mut c_scratch, &mut s_scratch),
-                    },
-                    &raw mut detail,
-                )
-            };
-            match expected {
-                Ok(()) => {
-                    assert_eq!(status, 0, "{detail:?}");
-                    bits32(&c_out, &out);
-                    assert_eq!(
-                        c_out_std_dev
-                            .iter()
-                            .map(|x| x.to_bits())
-                            .collect::<Vec<_>>(),
-                        out_std_dev.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                        "wiener_deconvolve_u: out_std_dev"
-                    );
-                    bits32(&c_scratch, &scratch);
-                }
-                Err(error) => {
-                    let (kind, name) = match error {
-                        rust::Error::InvalidInput { name, .. } => (1, name),
-                        rust::Error::Length { name, .. } => (2, name),
-                        rust::Error::Overflow { function } => (3, function),
-                        _ => (5, "internal"),
-                    };
-                    assert_eq!(status, kind);
-                    assert_eq!(&detail.name[..detail.name_len], name.as_bytes());
-                    assert!(c_out.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_out_std_dev.iter().all(|x| x.to_bits() == 0));
-                    assert!(c_scratch.iter().all(|x| x.to_bits() == 0));
-                }
-            }
-        }
-    }
-}
+
+replay_precision!(
+    precision64,
+    phi64,
+    f64,
+    Pair64,
+    integrand64,
+    0_f64,
+    rm_hepspectral_langaus_pdf,
+    LangausPdf64,
+    Langaus64,
+    rm_hepspectral_langaus_cdf,
+    LangausCdf64,
+    rm_hepspectral_langaus_pdf_u,
+    LangausPdfU64,
+    rm_hepspectral_langaus_cdf_u,
+    LangausCdfU64,
+    rm_hepspectral_langaus_mode,
+    LangausMode64,
+    rm_hepspectral_fox_wolfram,
+    FoxWolfram64,
+    triples64,
+    output64,
+    bits64,
+    rm_hepspectral_jet_image_filter,
+    JetImageFilter64,
+    input64,
+    rm_hepspectral_jet_image_filter_u,
+    JetImageFilterU64,
+    rm_hepspectral_fox_wolfram_u,
+    FoxWolframU64,
+    5_f64,
+    Inverted64,
+    rm_hepspectral_density_at,
+    DensityAt64,
+    Limits64,
+    rm_hepspectral_distribution_at,
+    DistributionAt64,
+    rm_hepspectral_compound_poisson_scratch_len,
+    CompoundPoissonScratchLen64,
+    rm_hepspectral_compound_poisson,
+    CompoundPoisson64,
+    rm_hepspectral_compound_poisson_panjer,
+    CompoundPoissonPanjer64,
+    rm_hepspectral_compound_poisson_u,
+    CompoundPoissonU64,
+    rm_hepspectral_optimal_filter,
+    OptimalFilter64,
+    rm_hepspectral_apply_filter,
+    ApplyFilter64,
+    Quad64,
+    rm_hepspectral_apply_filter_u,
+    ApplyFilterU64,
+    rm_hepspectral_smear_scratch_len,
+    SmearScratchLen64,
+    rm_hepspectral_smear_kernel_scratch_len,
+    SmearKernelScratchLen64,
+    rm_hepspectral_smear,
+    Smear64,
+    25_f64,
+    rm_hepspectral_smear_kernel,
+    SmearKernel64,
+    rm_hepspectral_smear_u,
+    SmearU64,
+    rm_hepspectral_smear_kernel_u,
+    SmearKernelU64,
+    rm_hepspectral_transverse_momentum,
+    TransverseMomentum64,
+    rm_hepspectral_beam_tune,
+    BeamTune64,
+    rm_hepspectral_beam_tune_u,
+    BeamTuneU64,
+    rm_hepspectral_wiener_deconvolve,
+    WienerDeconvolve64,
+    rm_hepspectral_wiener_deconvolve_u,
+    WienerDeconvolveU64
+);
+replay_precision!(
+    precision32,
+    phi32,
+    f32,
+    Pair32,
+    integrand32,
+    0_f32,
+    rm_hepspectral_langaus_pdf_f32,
+    LangausPdf32,
+    Langaus32,
+    rm_hepspectral_langaus_cdf_f32,
+    LangausCdf32,
+    rm_hepspectral_langaus_pdf_u_f32,
+    LangausPdfU32,
+    rm_hepspectral_langaus_cdf_u_f32,
+    LangausCdfU32,
+    rm_hepspectral_langaus_mode_f32,
+    LangausMode32,
+    rm_hepspectral_fox_wolfram_f32,
+    FoxWolfram32,
+    triples32,
+    output32,
+    bits32,
+    rm_hepspectral_jet_image_filter_f32,
+    JetImageFilter32,
+    input32,
+    rm_hepspectral_jet_image_filter_u_f32,
+    JetImageFilterU32,
+    rm_hepspectral_fox_wolfram_u_f32,
+    FoxWolframU32,
+    5_f32,
+    Inverted32,
+    rm_hepspectral_density_at_f32,
+    DensityAt32,
+    Limits32,
+    rm_hepspectral_distribution_at_f32,
+    DistributionAt32,
+    rm_hepspectral_compound_poisson_scratch_len_f32,
+    CompoundPoissonScratchLen32,
+    rm_hepspectral_compound_poisson_f32,
+    CompoundPoisson32,
+    rm_hepspectral_compound_poisson_panjer_f32,
+    CompoundPoissonPanjer32,
+    rm_hepspectral_compound_poisson_u_f32,
+    CompoundPoissonU32,
+    rm_hepspectral_optimal_filter_f32,
+    OptimalFilter32,
+    rm_hepspectral_apply_filter_f32,
+    ApplyFilter32,
+    Quad32,
+    rm_hepspectral_apply_filter_u_f32,
+    ApplyFilterU32,
+    rm_hepspectral_smear_scratch_len_f32,
+    SmearScratchLen32,
+    rm_hepspectral_smear_kernel_scratch_len_f32,
+    SmearKernelScratchLen32,
+    rm_hepspectral_smear_f32,
+    Smear32,
+    25_f32,
+    rm_hepspectral_smear_kernel_f32,
+    SmearKernel32,
+    rm_hepspectral_smear_u_f32,
+    SmearU32,
+    rm_hepspectral_smear_kernel_u_f32,
+    SmearKernelU32,
+    rm_hepspectral_transverse_momentum_f32,
+    TransverseMomentum32,
+    rm_hepspectral_beam_tune_f32,
+    BeamTune32,
+    rm_hepspectral_beam_tune_u_f32,
+    BeamTuneU32,
+    rm_hepspectral_wiener_deconvolve_f32,
+    WienerDeconvolve32,
+    rm_hepspectral_wiener_deconvolve_u_f32,
+    WienerDeconvolveU32
+);
