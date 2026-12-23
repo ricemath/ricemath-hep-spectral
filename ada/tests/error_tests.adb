@@ -9,7 +9,9 @@ package body Error_Tests is
       pragma Unreferenced (T);
    begin
       --  The gate compares this value with Cargo.toml.
+      pragma Warnings (Off, "condition is always True", Reason => "a constant is under test");
       Assert (Version = "0.0.0", "Version equals Cargo.toml");
+      pragma Warnings (On, "condition is always True");
    end Test_Version;
 
    procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class) is

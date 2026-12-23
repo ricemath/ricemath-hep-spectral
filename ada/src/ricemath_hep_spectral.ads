@@ -1,4 +1,5 @@
---  Spectral and detector-response functions. An error is a value, not an exception.
+--  Spectral and detector-response functions.
+--  An error is a value, not an exception.
 --  The text of each error is the Rust Display text of src/error.rs.
 with Ada.Strings.Bounded;
 
@@ -16,22 +17,28 @@ is
       case Kind is
          when Ok | Write =>
             null;
+
          when Invalid_Input =>
             Input_Name   : Names.Bounded_String;
             Input_Reason : Names.Bounded_String;
+
          when Length =>
             Length_Name : Names.Bounded_String;
             Expected    : Natural;
             Found       : Natural;
+
          when Overflow =>
             Function_Name : Names.Bounded_String;
       end case;
    end record;
 
    function Invalid_Input_Error (Name, Reason : String) return Error_Value
-   with Pre => Name'Length <= Names.Max_Length and Reason'Length <= Names.Max_Length;
+   with
+     Pre =>
+       Name'Length <= Names.Max_Length and Reason'Length <= Names.Max_Length;
 
-   function Length_Error (Name : String; Expected, Found : Natural) return Error_Value
+   function Length_Error
+     (Name : String; Expected, Found : Natural) return Error_Value
    with Pre => Name'Length <= Names.Max_Length;
 
    function Overflow_Error (Function_Name : String) return Error_Value
