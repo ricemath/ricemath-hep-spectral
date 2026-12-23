@@ -197,3 +197,17 @@ sub run_row {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Replay - helpers of the fixture replay test 10-replay.t
+
+=head1 DESCRIPTION
+
+It reads the fixture results file, gives bit helpers (C<pack> and C<unpack>
+with the little-endian codes Q, d, L and f), and maps each function name to the public
+subs of Math::RiceMath::HepSpectral.
+
+=cut
