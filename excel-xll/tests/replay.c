@@ -392,7 +392,7 @@ static void replay_one(HMODULE xll, const Handler *handler, char **fields, Stats
     Cursor cursor = {&g_args, 0U, 0};
     const size_t status = (size_t)strtoul(fields[6], NULL, 10);
     const size_t count = handler->count != 0U ? handler->count : g_want.count;
-    uint64_t want[RP_TOKENS];
+    uint64_t want[RP_TOKENS] = {0U};
     const XLOPER12 *got;
     if (udf == NULL) {
         stats->not_registered++;
