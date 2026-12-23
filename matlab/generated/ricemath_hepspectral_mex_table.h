@@ -188,4 +188,874 @@ static rm_entry rm_table[] = {
 };
 #define RM_TABLE_LEN 16
 
+#define RV_MAX_SC 4
+#define RV_MAX_SL 5
+#define RV_MAX_BUF 3
+#define RV_MAX_RES 4
+
+typedef struct rv_ctx {
+    double sc[RV_MAX_SC];
+    const void *sl[RV_MAX_SL];
+    size_t sn[RV_MAX_SL];
+    void *buf[RV_MAX_BUF];
+    void *stage[RV_MAX_BUF];
+    size_t bn[RV_MAX_BUF];
+    double res[RV_MAX_RES];
+    void *cb;
+} rv_ctx;
+
+typedef int32_t (*rv_fn)(rv_ctx *c, Detail *detail);
+typedef struct rv_entry {
+    const char *name;
+    int single;
+    const char *args;
+    const char *rets;
+    char res_kind;
+    char callback;
+    int nbuf;
+    rv_fn size;
+    rv_fn call;
+} rv_entry;
+
+Pair64 rm_cb_phi64(double x, void *context);
+Pair32 rm_cb_phi32(float x, void *context);
+double rm_cb_real64(double x, void *context);
+float rm_cb_real32(float x, void *context);
+
+static int32_t rv_size_fox_wolfram(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = (size_t)c->sc[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_fox_wolfram(rv_ctx *c, Detail *detail)
+{
+    FoxWolfram64 args = { { (const double (*)[3])c->sl[0], c->sn[0] / 3U }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] } };
+    const int32_t status = rm_hepspectral_fox_wolfram(args, detail);
+    return status;
+}
+
+static int32_t rv_size_jet_image_filter(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = (size_t)c->sc[1];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_jet_image_filter(rv_ctx *c, Detail *detail)
+{
+    JetImageFilter64 args = { { (const double *)c->sl[0], c->sn[0] }, { (size_t)c->sc[0], (size_t)c->sc[1] }, { (const double *)c->sl[1], c->sn[1] }, { (size_t)c->sc[2], (size_t)c->sc[3] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_jet_image_filter(args, detail);
+    return status;
+}
+
+static int32_t rv_size_jet_image_filter_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = (size_t)c->sc[1];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_jet_image_filter_u(rv_ctx *c, Detail *detail)
+{
+    JetImageFilterU64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (size_t)c->sc[0], (size_t)c->sc[1] }, { (const double *)c->sl[2], c->sn[2] }, { (size_t)c->sc[2], (size_t)c->sc[3] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] }, { (double *)c->buf[2], (double *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_jet_image_filter_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_fox_wolfram_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = (size_t)c->sc[0];
+    c->bn[1] = (size_t)c->sc[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_fox_wolfram_u(rv_ctx *c, Detail *detail)
+{
+    FoxWolframU64 args = { { (const double (*)[3])c->sl[0], c->sn[0] / 3U }, { (const double (*)[3])c->sl[1], c->sn[1] / 3U }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_fox_wolfram_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_density_at(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_density_at(rv_ctx *c, Detail *detail)
+{
+    Inverted64 result = { 0, 0 };
+    DensityAt64 args = { rm_cb_phi64, c->cb, c->sc[0], { c->sc[1], c->sc[2], (size_t)c->sc[3] }, &result };
+    const int32_t status = rm_hepspectral_density_at(args, detail);
+    c->res[0] = result.value;
+    c->res[1] = result.error;
+    return status;
+}
+
+static int32_t rv_size_distribution_at(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_distribution_at(rv_ctx *c, Detail *detail)
+{
+    Inverted64 result = { 0, 0 };
+    DistributionAt64 args = { rm_cb_phi64, c->cb, c->sc[0], { c->sc[1], c->sc[2], (size_t)c->sc[3] }, &result };
+    const int32_t status = rm_hepspectral_distribution_at(args, detail);
+    c->res[0] = result.value;
+    c->res[1] = result.error;
+    return status;
+}
+
+static int32_t rv_size_compound_poisson(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_compound_poisson_scratch_len((CompoundPoissonScratchLen64){ (size_t)c->sc[1], c->sn[0], &tmp }, detail);
+    c->bn[0] = (size_t)c->sc[1];
+    c->bn[1] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_compound_poisson(rv_ctx *c, Detail *detail)
+{
+    CompoundPoisson64 args = { c->sc[0], { (const double *)c->sl[0], c->sn[0] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_compound_poisson(args, detail);
+    return status;
+}
+
+static int32_t rv_size_compound_poisson_panjer(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = (size_t)c->sc[1];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_compound_poisson_panjer(rv_ctx *c, Detail *detail)
+{
+    CompoundPoissonPanjer64 args = { c->sc[0], { (const double *)c->sl[0], c->sn[0] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] } };
+    const int32_t status = rm_hepspectral_compound_poisson_panjer(args, detail);
+    return status;
+}
+
+static int32_t rv_size_compound_poisson_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_compound_poisson_scratch_len((CompoundPoissonScratchLen64){ (size_t)c->sc[2], c->sn[0], &tmp }, detail);
+    c->bn[0] = (size_t)c->sc[2];
+    c->bn[1] = (size_t)c->sc[2];
+    c->bn[2] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_compound_poisson_u(rv_ctx *c, Detail *detail)
+{
+    CompoundPoissonU64 args = { c->sc[0], { (const double *)c->sl[0], c->sn[0] }, c->sc[1], { (const double *)c->sl[1], c->sn[1] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] }, { (double *)c->buf[2], (double *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_compound_poisson_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_optimal_filter(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = c->sn[0] * c->sn[0] + 2U * c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_optimal_filter(rv_ctx *c, Detail *detail)
+{
+    Pair64 result = { 0, 0 };
+    OptimalFilter64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (const double *)c->sl[2], c->sn[2] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] }, { (double *)c->buf[2], (double *)c->stage[2], c->bn[2] }, &result };
+    const int32_t status = rm_hepspectral_optimal_filter(args, detail);
+    c->res[0] = result.first;
+    c->res[1] = result.second;
+    return status;
+}
+
+static int32_t rv_size_apply_filter(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_apply_filter(rv_ctx *c, Detail *detail)
+{
+    Pair64 result = { 0, 0 };
+    ApplyFilter64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (const double *)c->sl[2], c->sn[2] }, &result };
+    const int32_t status = rm_hepspectral_apply_filter(args, detail);
+    c->res[0] = result.first;
+    c->res[1] = result.second;
+    return status;
+}
+
+static int32_t rv_size_apply_filter_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_apply_filter_u(rv_ctx *c, Detail *detail)
+{
+    Quad64 result = { { 0, 0 }, { 0, 0 } };
+    ApplyFilterU64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (const double *)c->sl[2], c->sn[2] }, { (const double *)c->sl[3], c->sn[3] }, &result };
+    const int32_t status = rm_hepspectral_apply_filter_u(args, detail);
+    c->res[0] = result.value.first;
+    c->res[1] = result.value.second;
+    c->res[2] = result.std_dev.first;
+    c->res[3] = result.std_dev.second;
+    return status;
+}
+
+static int32_t rv_size_smear(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_scratch_len((SmearScratchLen64){ c->sn[0], c->sc[0], c->sc[1], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear(rv_ctx *c, Detail *detail)
+{
+    Smear64 args = { { (const double *)c->sl[0], c->sn[0] }, c->sc[0], c->sc[1], { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_smear(args, detail);
+    return status;
+}
+
+static int32_t rv_size_smear_kernel(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_kernel_scratch_len((SmearKernelScratchLen64){ c->sn[0], c->sn[1], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_kernel(rv_ctx *c, Detail *detail)
+{
+    SmearKernel64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_smear_kernel(args, detail);
+    return status;
+}
+
+static int32_t rv_size_smear_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_scratch_len((SmearScratchLen64){ c->sn[0], c->sc[0], c->sc[1], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_u(rv_ctx *c, Detail *detail)
+{
+    SmearU64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, c->sc[0], c->sc[1], { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] }, { (double *)c->buf[2], (double *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_smear_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_smear_kernel_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_kernel_scratch_len((SmearKernelScratchLen64){ c->sn[0], c->sn[2], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_kernel_u(rv_ctx *c, Detail *detail)
+{
+    SmearKernelU64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (const double *)c->sl[2], c->sn[2] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] }, { (double *)c->buf[2], (double *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_smear_kernel_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_transverse_momentum(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_transverse_momentum(rv_ctx *c, Detail *detail)
+{
+    Inverted64 result = { 0, 0 };
+    TransverseMomentum64 args = { rm_cb_real64, c->cb, c->sc[0], c->sc[1], (size_t)c->sc[2], &result };
+    const int32_t status = rm_hepspectral_transverse_momentum(args, detail);
+    c->res[0] = result.value;
+    c->res[1] = result.error;
+    return status;
+}
+
+static int32_t rv_size_beam_tune(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_beam_tune(rv_ctx *c, Detail *detail)
+{
+    double result = 0;
+    BeamTune64 args = { { (const double *)c->sl[0], c->sn[0] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, &result };
+    const int32_t status = rm_hepspectral_beam_tune(args, detail);
+    c->res[0] = result;
+    return status;
+}
+
+static int32_t rv_size_beam_tune_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_beam_tune_u(rv_ctx *c, Detail *detail)
+{
+    Pair64 result = { 0, 0 };
+    BeamTuneU64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, &result };
+    const int32_t status = rm_hepspectral_beam_tune_u(args, detail);
+    c->res[0] = result.first;
+    c->res[1] = result.second;
+    return status;
+}
+
+static int32_t rv_size_wiener_deconvolve(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = 6U * c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_wiener_deconvolve(rv_ctx *c, Detail *detail)
+{
+    WienerDeconvolve64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (const double *)c->sl[2], c->sn[2] }, { (const double *)c->sl[3], c->sn[3] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_wiener_deconvolve(args, detail);
+    return status;
+}
+
+static int32_t rv_size_wiener_deconvolve_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = 6U * c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_wiener_deconvolve_u(rv_ctx *c, Detail *detail)
+{
+    WienerDeconvolveU64 args = { { (const double *)c->sl[0], c->sn[0] }, { (const double *)c->sl[1], c->sn[1] }, { (const double *)c->sl[2], c->sn[2] }, { (const double *)c->sl[3], c->sn[3] }, { (const double *)c->sl[4], c->sn[4] }, { (double *)c->buf[0], (double *)c->stage[0], c->bn[0] }, { (double *)c->buf[1], (double *)c->stage[1], c->bn[1] }, { (double *)c->buf[2], (double *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_wiener_deconvolve_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_fox_wolfram_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = (size_t)c->sc[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_fox_wolfram_f32(rv_ctx *c, Detail *detail)
+{
+    FoxWolfram32 args = { { (const float (*)[3])c->sl[0], c->sn[0] / 3U }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] } };
+    const int32_t status = rm_hepspectral_fox_wolfram_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_jet_image_filter_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = (size_t)c->sc[1];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_jet_image_filter_f32(rv_ctx *c, Detail *detail)
+{
+    JetImageFilter32 args = { { (const float *)c->sl[0], c->sn[0] }, { (size_t)c->sc[0], (size_t)c->sc[1] }, { (const float *)c->sl[1], c->sn[1] }, { (size_t)c->sc[2], (size_t)c->sc[3] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_jet_image_filter_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_jet_image_filter_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = (size_t)c->sc[1];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_jet_image_filter_u_f32(rv_ctx *c, Detail *detail)
+{
+    JetImageFilterU32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (size_t)c->sc[0], (size_t)c->sc[1] }, { (const float *)c->sl[2], c->sn[2] }, { (size_t)c->sc[2], (size_t)c->sc[3] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] }, { (float *)c->buf[2], (float *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_jet_image_filter_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_fox_wolfram_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = (size_t)c->sc[0];
+    c->bn[1] = (size_t)c->sc[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_fox_wolfram_u_f32(rv_ctx *c, Detail *detail)
+{
+    FoxWolframU32 args = { { (const float (*)[3])c->sl[0], c->sn[0] / 3U }, { (const float (*)[3])c->sl[1], c->sn[1] / 3U }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_fox_wolfram_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_density_at_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_density_at_f32(rv_ctx *c, Detail *detail)
+{
+    Inverted32 result = { 0, 0 };
+    DensityAt32 args = { rm_cb_phi32, c->cb, (float)c->sc[0], { (float)c->sc[1], (float)c->sc[2], (size_t)c->sc[3] }, &result };
+    const int32_t status = rm_hepspectral_density_at_f32(args, detail);
+    c->res[0] = (double)result.value;
+    c->res[1] = (double)result.error;
+    return status;
+}
+
+static int32_t rv_size_distribution_at_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_distribution_at_f32(rv_ctx *c, Detail *detail)
+{
+    Inverted32 result = { 0, 0 };
+    DistributionAt32 args = { rm_cb_phi32, c->cb, (float)c->sc[0], { (float)c->sc[1], (float)c->sc[2], (size_t)c->sc[3] }, &result };
+    const int32_t status = rm_hepspectral_distribution_at_f32(args, detail);
+    c->res[0] = (double)result.value;
+    c->res[1] = (double)result.error;
+    return status;
+}
+
+static int32_t rv_size_compound_poisson_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_compound_poisson_scratch_len_f32((CompoundPoissonScratchLen32){ (size_t)c->sc[1], c->sn[0], &tmp }, detail);
+    c->bn[0] = (size_t)c->sc[1];
+    c->bn[1] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_compound_poisson_f32(rv_ctx *c, Detail *detail)
+{
+    CompoundPoisson32 args = { (float)c->sc[0], { (const float *)c->sl[0], c->sn[0] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_compound_poisson_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_compound_poisson_panjer_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = (size_t)c->sc[1];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_compound_poisson_panjer_f32(rv_ctx *c, Detail *detail)
+{
+    CompoundPoissonPanjer32 args = { (float)c->sc[0], { (const float *)c->sl[0], c->sn[0] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] } };
+    const int32_t status = rm_hepspectral_compound_poisson_panjer_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_compound_poisson_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_compound_poisson_scratch_len_f32((CompoundPoissonScratchLen32){ (size_t)c->sc[2], c->sn[0], &tmp }, detail);
+    c->bn[0] = (size_t)c->sc[2];
+    c->bn[1] = (size_t)c->sc[2];
+    c->bn[2] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_compound_poisson_u_f32(rv_ctx *c, Detail *detail)
+{
+    CompoundPoissonU32 args = { (float)c->sc[0], { (const float *)c->sl[0], c->sn[0] }, (float)c->sc[1], { (const float *)c->sl[1], c->sn[1] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] }, { (float *)c->buf[2], (float *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_compound_poisson_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_optimal_filter_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = c->sn[0] * c->sn[0] + 2U * c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_optimal_filter_f32(rv_ctx *c, Detail *detail)
+{
+    Pair32 result = { 0, 0 };
+    OptimalFilter32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (const float *)c->sl[2], c->sn[2] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] }, { (float *)c->buf[2], (float *)c->stage[2], c->bn[2] }, &result };
+    const int32_t status = rm_hepspectral_optimal_filter_f32(args, detail);
+    c->res[0] = (double)result.first;
+    c->res[1] = (double)result.second;
+    return status;
+}
+
+static int32_t rv_size_apply_filter_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_apply_filter_f32(rv_ctx *c, Detail *detail)
+{
+    Pair32 result = { 0, 0 };
+    ApplyFilter32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (const float *)c->sl[2], c->sn[2] }, &result };
+    const int32_t status = rm_hepspectral_apply_filter_f32(args, detail);
+    c->res[0] = (double)result.first;
+    c->res[1] = (double)result.second;
+    return status;
+}
+
+static int32_t rv_size_apply_filter_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_apply_filter_u_f32(rv_ctx *c, Detail *detail)
+{
+    Quad32 result = { { 0, 0 }, { 0, 0 } };
+    ApplyFilterU32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (const float *)c->sl[2], c->sn[2] }, { (const float *)c->sl[3], c->sn[3] }, &result };
+    const int32_t status = rm_hepspectral_apply_filter_u_f32(args, detail);
+    c->res[0] = (double)result.value.first;
+    c->res[1] = (double)result.value.second;
+    c->res[2] = (double)result.std_dev.first;
+    c->res[3] = (double)result.std_dev.second;
+    return status;
+}
+
+static int32_t rv_size_smear_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_scratch_len_f32((SmearScratchLen32){ c->sn[0], (float)c->sc[0], (float)c->sc[1], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_f32(rv_ctx *c, Detail *detail)
+{
+    Smear32 args = { { (const float *)c->sl[0], c->sn[0] }, (float)c->sc[0], (float)c->sc[1], { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_smear_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_smear_kernel_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_kernel_scratch_len_f32((SmearKernelScratchLen32){ c->sn[0], c->sn[1], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_kernel_f32(rv_ctx *c, Detail *detail)
+{
+    SmearKernel32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_smear_kernel_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_smear_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_scratch_len_f32((SmearScratchLen32){ c->sn[0], (float)c->sc[0], (float)c->sc[1], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_u_f32(rv_ctx *c, Detail *detail)
+{
+    SmearU32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, (float)c->sc[0], (float)c->sc[1], { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] }, { (float *)c->buf[2], (float *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_smear_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_smear_kernel_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    status = rm_hepspectral_smear_kernel_scratch_len_f32((SmearKernelScratchLen32){ c->sn[0], c->sn[2], &tmp }, detail);
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = tmp;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_smear_kernel_u_f32(rv_ctx *c, Detail *detail)
+{
+    SmearKernelU32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (const float *)c->sl[2], c->sn[2] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] }, { (float *)c->buf[2], (float *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_smear_kernel_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_transverse_momentum_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_transverse_momentum_f32(rv_ctx *c, Detail *detail)
+{
+    Inverted32 result = { 0, 0 };
+    TransverseMomentum32 args = { rm_cb_real32, c->cb, (float)c->sc[0], (float)c->sc[1], (size_t)c->sc[2], &result };
+    const int32_t status = rm_hepspectral_transverse_momentum_f32(args, detail);
+    c->res[0] = (double)result.value;
+    c->res[1] = (double)result.error;
+    return status;
+}
+
+static int32_t rv_size_beam_tune_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_beam_tune_f32(rv_ctx *c, Detail *detail)
+{
+    float result = 0;
+    BeamTune32 args = { { (const float *)c->sl[0], c->sn[0] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, &result };
+    const int32_t status = rm_hepspectral_beam_tune_f32(args, detail);
+    c->res[0] = (double)result;
+    return status;
+}
+
+static int32_t rv_size_beam_tune_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_beam_tune_u_f32(rv_ctx *c, Detail *detail)
+{
+    Pair32 result = { 0, 0 };
+    BeamTuneU32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, &result };
+    const int32_t status = rm_hepspectral_beam_tune_u_f32(args, detail);
+    c->res[0] = (double)result.first;
+    c->res[1] = (double)result.second;
+    return status;
+}
+
+static int32_t rv_size_wiener_deconvolve_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = 6U * c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_wiener_deconvolve_f32(rv_ctx *c, Detail *detail)
+{
+    WienerDeconvolve32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (const float *)c->sl[2], c->sn[2] }, { (const float *)c->sl[3], c->sn[3] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] } };
+    const int32_t status = rm_hepspectral_wiener_deconvolve_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_wiener_deconvolve_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = c->sn[0];
+    c->bn[1] = c->sn[0];
+    c->bn[2] = 6U * c->sn[0];
+    (void)tmp;
+    return status;
+}
+
+static int32_t rv_call_wiener_deconvolve_u_f32(rv_ctx *c, Detail *detail)
+{
+    WienerDeconvolveU32 args = { { (const float *)c->sl[0], c->sn[0] }, { (const float *)c->sl[1], c->sn[1] }, { (const float *)c->sl[2], c->sn[2] }, { (const float *)c->sl[3], c->sn[3] }, { (const float *)c->sl[4], c->sn[4] }, { (float *)c->buf[0], (float *)c->stage[0], c->bn[0] }, { (float *)c->buf[1], (float *)c->stage[1], c->bn[1] }, { (float *)c->buf[2], (float *)c->stage[2], c->bn[2] } };
+    const int32_t status = rm_hepspectral_wiener_deconvolve_u_f32(args, detail);
+    return status;
+}
+
+static const rv_entry rv_table[] = {
+    { "fox_wolfram", 0, "ts", "1", '0', '0', 1, rv_size_fox_wolfram, rv_call_fox_wolfram },
+    { "jet_image_filter", 0, "vssvss", "10", '0', '0', 2, rv_size_jet_image_filter, rv_call_jet_image_filter },
+    { "jet_image_filter_u", 0, "vvssvss", "110", '0', '0', 3, rv_size_jet_image_filter_u, rv_call_jet_image_filter_u },
+    { "fox_wolfram_u", 0, "tts", "11", '0', '0', 2, rv_size_fox_wolfram_u, rv_call_fox_wolfram_u },
+    { "density_at", 0, "fddds", "", 'i', 'p', 0, rv_size_density_at, rv_call_density_at },
+    { "distribution_at", 0, "fddds", "", 'i', 'p', 0, rv_size_distribution_at, rv_call_distribution_at },
+    { "compound_poisson", 0, "dvs", "10", '0', '0', 2, rv_size_compound_poisson, rv_call_compound_poisson },
+    { "compound_poisson_panjer", 0, "dvs", "1", '0', '0', 1, rv_size_compound_poisson_panjer, rv_call_compound_poisson_panjer },
+    { "compound_poisson_u", 0, "dvdvs", "110", '0', '0', 3, rv_size_compound_poisson_u, rv_call_compound_poisson_u },
+    { "optimal_filter", 0, "vvv", "110", 'p', '0', 3, rv_size_optimal_filter, rv_call_optimal_filter },
+    { "apply_filter", 0, "vvv", "", 'p', '0', 0, rv_size_apply_filter, rv_call_apply_filter },
+    { "apply_filter_u", 0, "vvvv", "", 'q', '0', 0, rv_size_apply_filter_u, rv_call_apply_filter_u },
+    { "smear", 0, "vdd", "10", '0', '0', 2, rv_size_smear, rv_call_smear },
+    { "smear_kernel", 0, "vv", "10", '0', '0', 2, rv_size_smear_kernel, rv_call_smear_kernel },
+    { "smear_u", 0, "vvdd", "110", '0', '0', 3, rv_size_smear_u, rv_call_smear_u },
+    { "smear_kernel_u", 0, "vvv", "110", '0', '0', 3, rv_size_smear_kernel_u, rv_call_smear_kernel_u },
+    { "transverse_momentum", 0, "fdds", "", 'i', 'r', 0, rv_size_transverse_momentum, rv_call_transverse_momentum },
+    { "beam_tune", 0, "v", "0", 'd', '0', 1, rv_size_beam_tune, rv_call_beam_tune },
+    { "beam_tune_u", 0, "vv", "0", 'p', '0', 1, rv_size_beam_tune_u, rv_call_beam_tune_u },
+    { "wiener_deconvolve", 0, "vvvv", "10", '0', '0', 2, rv_size_wiener_deconvolve, rv_call_wiener_deconvolve },
+    { "wiener_deconvolve_u", 0, "vvvvv", "110", '0', '0', 3, rv_size_wiener_deconvolve_u, rv_call_wiener_deconvolve_u },
+    { "fox_wolfram_f32", 1, "ts", "1", '0', '0', 1, rv_size_fox_wolfram_f32, rv_call_fox_wolfram_f32 },
+    { "jet_image_filter_f32", 1, "vssvss", "10", '0', '0', 2, rv_size_jet_image_filter_f32, rv_call_jet_image_filter_f32 },
+    { "jet_image_filter_u_f32", 1, "vvssvss", "110", '0', '0', 3, rv_size_jet_image_filter_u_f32, rv_call_jet_image_filter_u_f32 },
+    { "fox_wolfram_u_f32", 1, "tts", "11", '0', '0', 2, rv_size_fox_wolfram_u_f32, rv_call_fox_wolfram_u_f32 },
+    { "density_at_f32", 1, "fddds", "", 'i', 'p', 0, rv_size_density_at_f32, rv_call_density_at_f32 },
+    { "distribution_at_f32", 1, "fddds", "", 'i', 'p', 0, rv_size_distribution_at_f32, rv_call_distribution_at_f32 },
+    { "compound_poisson_f32", 1, "dvs", "10", '0', '0', 2, rv_size_compound_poisson_f32, rv_call_compound_poisson_f32 },
+    { "compound_poisson_panjer_f32", 1, "dvs", "1", '0', '0', 1, rv_size_compound_poisson_panjer_f32, rv_call_compound_poisson_panjer_f32 },
+    { "compound_poisson_u_f32", 1, "dvdvs", "110", '0', '0', 3, rv_size_compound_poisson_u_f32, rv_call_compound_poisson_u_f32 },
+    { "optimal_filter_f32", 1, "vvv", "110", 'p', '0', 3, rv_size_optimal_filter_f32, rv_call_optimal_filter_f32 },
+    { "apply_filter_f32", 1, "vvv", "", 'p', '0', 0, rv_size_apply_filter_f32, rv_call_apply_filter_f32 },
+    { "apply_filter_u_f32", 1, "vvvv", "", 'q', '0', 0, rv_size_apply_filter_u_f32, rv_call_apply_filter_u_f32 },
+    { "smear_f32", 1, "vdd", "10", '0', '0', 2, rv_size_smear_f32, rv_call_smear_f32 },
+    { "smear_kernel_f32", 1, "vv", "10", '0', '0', 2, rv_size_smear_kernel_f32, rv_call_smear_kernel_f32 },
+    { "smear_u_f32", 1, "vvdd", "110", '0', '0', 3, rv_size_smear_u_f32, rv_call_smear_u_f32 },
+    { "smear_kernel_u_f32", 1, "vvv", "110", '0', '0', 3, rv_size_smear_kernel_u_f32, rv_call_smear_kernel_u_f32 },
+    { "transverse_momentum_f32", 1, "fdds", "", 'i', 'r', 0, rv_size_transverse_momentum_f32, rv_call_transverse_momentum_f32 },
+    { "beam_tune_f32", 1, "v", "0", 'd', '0', 1, rv_size_beam_tune_f32, rv_call_beam_tune_f32 },
+    { "beam_tune_u_f32", 1, "vv", "0", 'p', '0', 1, rv_size_beam_tune_u_f32, rv_call_beam_tune_u_f32 },
+    { "wiener_deconvolve_f32", 1, "vvvv", "10", '0', '0', 2, rv_size_wiener_deconvolve_f32, rv_call_wiener_deconvolve_f32 },
+    { "wiener_deconvolve_u_f32", 1, "vvvvv", "110", '0', '0', 3, rv_size_wiener_deconvolve_u_f32, rv_call_wiener_deconvolve_u_f32 },
+};
+#define RV_TABLE_LEN 42
+
 #endif
