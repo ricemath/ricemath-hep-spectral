@@ -1,0 +1,17 @@
+name: Release tests
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      crate-name: ricemath-hep-spectral
+      c-library-package: ricemath-hep-spectral-capi
+      wasm-package: ricemath-hep-spectral-wasm
