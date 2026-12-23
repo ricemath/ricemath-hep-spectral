@@ -442,8 +442,8 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -511,10 +511,10 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.image.data, args.image.len, false, "image"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -600,22 +600,12 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_u(
         Region::new(args.image.data, args.image.len, false, "image"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -719,20 +709,10 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram_u(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1010,10 +990,10 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.single.data, args.single.len, false, "single"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1085,8 +1065,8 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_panjer(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.single.data, args.single.len, false, "single"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1161,22 +1141,12 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_u(
             false,
             "std_single",
         ),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1289,32 +1259,12 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter(
             false,
             "covariance",
         ),
-        Region::new(
-            args.amplitude_weights.data,
-            args.amplitude_weights.len,
-            true,
-            "amplitude_weights",
-        ),
-        Region::new(
-            args.amplitude_weights.staging,
-            args.amplitude_weights.len,
-            true,
-            "amplitude_weights",
-        ),
-        Region::new(
-            args.time_weights.data,
-            args.time_weights.len,
-            true,
-            "time_weights",
-        ),
-        Region::new(
-            args.time_weights.staging,
-            args.time_weights.len,
-            true,
-            "time_weights",
-        ),
-        Region::new(args.work.data, args.work.len, true, "work"),
-        Region::new(args.work.staging, args.work.len, true, "work"),
+        args.amplitude_weights.data_region("amplitude_weights"),
+        args.amplitude_weights.staging_region("amplitude_weights"),
+        args.time_weights.data_region("time_weights"),
+        args.time_weights.staging_region("time_weights"),
+        args.work.data_region("work"),
+        args.work.staging_region("work"),
         Region::new(args.result, 1, true, "result"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
@@ -1699,10 +1649,10 @@ pub unsafe extern "C" fn rm_hepspectral_smear(args: Smear64, detail: *mut Detail
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.density.data, args.density.len, false, "density"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1777,10 +1727,10 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.density.data, args.density.len, false, "density"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1860,22 +1810,12 @@ pub unsafe extern "C" fn rm_hepspectral_smear_u(args: SmearU64, detail: *mut Det
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.density.data, args.density.len, false, "density"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -1981,22 +1921,12 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_u(
         Region::new(args.density.data, args.density.len, false, "density"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -2153,8 +2083,8 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune(args: BeamTune64, detail: *mut
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.turns.data, args.turns.len, false, "turns"),
-        Region::new(args.work.data, args.work.len, true, "work"),
-        Region::new(args.work.staging, args.work.len, true, "work"),
+        args.work.data_region("work"),
+        args.work.staging_region("work"),
         Region::new(args.result, 1, true, "result"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
@@ -2220,8 +2150,8 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_u(args: BeamTuneU64, detail: *
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.turns.data, args.turns.len, false, "turns"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.work.data, args.work.len, true, "work"),
-        Region::new(args.work.staging, args.work.len, true, "work"),
+        args.work.data_region("work"),
+        args.work.staging_region("work"),
         Region::new(args.result, 1, true, "result"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
@@ -2308,10 +2238,10 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve(
             false,
             "signal_power",
         ),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -2413,22 +2343,12 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u(
             "signal_power",
         ),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -2937,8 +2857,8 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram_f32(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3006,10 +2926,10 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_f32(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.image.data, args.image.len, false, "image"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3095,22 +3015,12 @@ pub unsafe extern "C" fn rm_hepspectral_jet_image_filter_u_f32(
         Region::new(args.image.data, args.image.len, false, "image"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3214,20 +3124,10 @@ pub unsafe extern "C" fn rm_hepspectral_fox_wolfram_u_f32(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3508,10 +3408,10 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_f32(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.single.data, args.single.len, false, "single"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3583,8 +3483,8 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_panjer_f32(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.single.data, args.single.len, false, "single"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3659,22 +3559,12 @@ pub unsafe extern "C" fn rm_hepspectral_compound_poisson_u_f32(
             false,
             "std_single",
         ),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -3787,32 +3677,12 @@ pub unsafe extern "C" fn rm_hepspectral_optimal_filter_f32(
             false,
             "covariance",
         ),
-        Region::new(
-            args.amplitude_weights.data,
-            args.amplitude_weights.len,
-            true,
-            "amplitude_weights",
-        ),
-        Region::new(
-            args.amplitude_weights.staging,
-            args.amplitude_weights.len,
-            true,
-            "amplitude_weights",
-        ),
-        Region::new(
-            args.time_weights.data,
-            args.time_weights.len,
-            true,
-            "time_weights",
-        ),
-        Region::new(
-            args.time_weights.staging,
-            args.time_weights.len,
-            true,
-            "time_weights",
-        ),
-        Region::new(args.work.data, args.work.len, true, "work"),
-        Region::new(args.work.staging, args.work.len, true, "work"),
+        args.amplitude_weights.data_region("amplitude_weights"),
+        args.amplitude_weights.staging_region("amplitude_weights"),
+        args.time_weights.data_region("time_weights"),
+        args.time_weights.staging_region("time_weights"),
+        args.work.data_region("work"),
+        args.work.staging_region("work"),
         Region::new(args.result, 1, true, "result"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
@@ -4197,10 +4067,10 @@ pub unsafe extern "C" fn rm_hepspectral_smear_f32(args: Smear32, detail: *mut De
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.density.data, args.density.len, false, "density"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -4275,10 +4145,10 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_f32(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.density.data, args.density.len, false, "density"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -4358,22 +4228,12 @@ pub unsafe extern "C" fn rm_hepspectral_smear_u_f32(args: SmearU32, detail: *mut
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.density.data, args.density.len, false, "density"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -4479,22 +4339,12 @@ pub unsafe extern "C" fn rm_hepspectral_smear_kernel_u_f32(
         Region::new(args.density.data, args.density.len, false, "density"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
         Region::new(args.kernel.data, args.kernel.len, false, "kernel"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -4654,8 +4504,8 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_f32(
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.turns.data, args.turns.len, false, "turns"),
-        Region::new(args.work.data, args.work.len, true, "work"),
-        Region::new(args.work.staging, args.work.len, true, "work"),
+        args.work.data_region("work"),
+        args.work.staging_region("work"),
         Region::new(args.result, 1, true, "result"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
@@ -4724,8 +4574,8 @@ pub unsafe extern "C" fn rm_hepspectral_beam_tune_u_f32(
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.turns.data, args.turns.len, false, "turns"),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.work.data, args.work.len, true, "work"),
-        Region::new(args.work.staging, args.work.len, true, "work"),
+        args.work.data_region("work"),
+        args.work.staging_region("work"),
         Region::new(args.result, 1, true, "result"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
@@ -4812,10 +4662,10 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_f32(
             false,
             "signal_power",
         ),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -4917,22 +4767,12 @@ pub unsafe extern "C" fn rm_hepspectral_wiener_deconvolve_u_f32(
             "signal_power",
         ),
         Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
-        Region::new(args.out.data, args.out.len, true, "out"),
-        Region::new(args.out.staging, args.out.len, true, "out"),
-        Region::new(
-            args.out_std_dev.data,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(
-            args.out_std_dev.staging,
-            args.out_std_dev.len,
-            true,
-            "out_std_dev",
-        ),
-        Region::new(args.scratch.data, args.scratch.len, true, "scratch"),
-        Region::new(args.scratch.staging, args.scratch.len, true, "scratch"),
+        args.out.data_region("out"),
+        args.out.staging_region("out"),
+        args.out_std_dev.data_region("out_std_dev"),
+        args.out_std_dev.staging_region("out_std_dev"),
+        args.scratch.data_region("scratch"),
+        args.scratch.staging_region("scratch"),
     ];
     // SAFETY: Validation checks the optional detail range before it writes it.
     if let Err(status) = unsafe { validate(detail, &regions) } {
@@ -5045,5 +4885,21 @@ impl From<((f32, f32), (f32, f32))> for Quad32 {
             value: value.0.into(),
             std_dev: value.1.into(),
         }
+    }
+}
+impl Output64 {
+    fn data_region(self, name: &'static str) -> Result<Region, Fault> {
+        Region::new(self.data, self.len, true, name)
+    }
+    fn staging_region(self, name: &'static str) -> Result<Region, Fault> {
+        Region::new(self.staging, self.len, true, name)
+    }
+}
+impl Output32 {
+    fn data_region(self, name: &'static str) -> Result<Region, Fault> {
+        Region::new(self.data, self.len, true, name)
+    }
+    fn staging_region(self, name: &'static str) -> Result<Region, Fault> {
+        Region::new(self.staging, self.len, true, name)
     }
 }

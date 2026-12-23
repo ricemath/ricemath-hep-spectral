@@ -2,18 +2,18 @@
 use ricemath_hep_spectral::Float;
 
 #[derive(Debug)]
-struct Case<T> {
-    data: Vec<T>,
-    second: Vec<T>,
-    third: Vec<T>,
-    fourth: Vec<T>,
-    momenta: Vec<[T; 3]>,
-    shape: [usize; 2],
-    kernel_shape: [usize; 2],
-    a: T,
-    b: T,
-    n: usize,
-    context: *mut core::ffi::c_void,
+pub(super) struct Case<T> {
+    pub(super) data: Vec<T>,
+    pub(super) second: Vec<T>,
+    pub(super) third: Vec<T>,
+    pub(super) fourth: Vec<T>,
+    pub(super) momenta: Vec<[T; 3]>,
+    pub(super) shape: [usize; 2],
+    pub(super) kernel_shape: [usize; 2],
+    pub(super) a: T,
+    pub(super) b: T,
+    pub(super) n: usize,
+    pub(super) context: *mut core::ffi::c_void,
 }
 
 #[cfg(test)]
@@ -25,7 +25,7 @@ fn list<T: Float>(text: &str) -> Vec<T> {
 }
 
 #[cfg(test)]
-fn cases<T: Float>(family: &str) -> Vec<Case<T>> {
+pub(super) fn cases<T: Float>(family: &str) -> Vec<Case<T>> {
     include_str!("../../tests/fixtures/values.tsv")
         .lines()
         .skip(2)
@@ -121,7 +121,7 @@ fn cases<T: Float>(family: &str) -> Vec<Case<T>> {
 }
 
 #[cfg(test)]
-fn phi<T: Float>(t: T, context: *mut core::ffi::c_void) -> (T, T) {
+pub(super) fn phi<T: Float>(t: T, context: *mut core::ffi::c_void) -> (T, T) {
     let t = t.to_f64();
     let (re, im) = match context.addr() {
         0 => (Float::exp(-0.5 * t * t), 0.0),
@@ -136,7 +136,7 @@ fn phi<T: Float>(t: T, context: *mut core::ffi::c_void) -> (T, T) {
 }
 
 #[cfg(test)]
-fn integrand<T: Float>(t: T, context: *mut core::ffi::c_void) -> T {
+pub(super) fn integrand<T: Float>(t: T, context: *mut core::ffi::c_void) -> T {
     let t = t.to_f64();
     T::from_f64(if context.is_null() {
         Float::exp(-t * t / 2.0)
