@@ -1,12 +1,19 @@
 function varargout = ricemath_hepspectral_call(name, varargin)
     % RICEMATH_HEPSPECTRAL_CALL Call one C export through the MEX gateway.
     %   out = ricemath_hepspectral_call(name, arg1, arg2, ...)
+    %   [out, err] = ricemath_hepspectral_call(name, arg1, arg2, ...)
     %
     %   Checks that each argument is a real numeric array. A single argument
     %   selects the _f32 export. A function handle (a callback) is replaced by a
     %   guarded handle: an error in the user function is kept, the C library
     %   gets NaN, and the error is thrown again, unchanged, after the C call.
     %   The gateway applies the C library; this file does no arithmetic.
+    %
+    %   Error forms. With as many outputs as the function has values, a C status
+    %   throws ricemath:hepspectral:<kind name>. With one output more, the last
+    %   output is err and a C status does not throw: the value outputs are [] and
+    %   err is a struct with status, kind_name, message, name and reason. On
+    %   success err is []. An error that is not a C status always throws.
     %
     %   Copyright (c) 2026 Kevin J. Rice
     use_single = false;
@@ -23,31 +30,85 @@ function varargout = ricemath_hepspectral_call(name, varargin)
         use_single = use_single || isa(a, 'single');
         varargin{k} = full(double(a));
     end
+    base = name;
     if use_single
         name = [name '_f32'];
     end
-    count = max(nargout, 1);
-    if ~callback
-        [varargout{1:count}] = ricemath_hepspectral_mex(name, varargin{:});
-        return
-    end
+    error_form = nargout > value_count(base);
+    count = max(nargout - error_form, 1);
     kind = 'phi';
     if strncmp(name, 'transverse_momentum', 19)
         kind = 'real';
     end
-    ricemath_hepspectral_guard('clear');
-    varargin{1} = ricemath_hepspectral_guard('make', varargin{1}, kind);
+    if callback
+        ricemath_hepspectral_guard('clear');
+        varargin{1} = ricemath_hepspectral_guard('make', varargin{1}, kind);
+    end
+    values = cell(1, count);
+    err = [];
     try
-        [varargout{1:count}] = ricemath_hepspectral_mex(name, varargin{:});
+        [values{1:count}] = ricemath_hepspectral_mex(name, varargin{:});
     catch merr
+        if callback
+            kept = ricemath_hepspectral_guard('take');
+            if ~isempty(kept)
+                rethrow(kept);
+            end
+        end
+        err = status_struct(merr);
+        if ~error_form || isempty(err)
+            rethrow(merr);
+        end
+        values = repmat({[]}, 1, count);
+    end
+    if callback
         kept = ricemath_hepspectral_guard('take');
         if ~isempty(kept)
             rethrow(kept);
         end
-        rethrow(merr);
     end
-    kept = ricemath_hepspectral_guard('take');
-    if ~isempty(kept)
-        rethrow(kept);
+    varargout = values;
+    if error_form
+        varargout{nargout} = err;
     end
+end
+
+function n = value_count(name)
+    % Number of value outputs: the outputs on the first call line of the wrapper help.
+    persistent counts
+    if isempty(counts)
+        counts = struct();
+    end
+    if isfield(counts, name)
+        n = counts.(name);
+        return
+    end
+    n = 1;
+    here = fileparts(mfilename('fullpath'));
+    file = fullfile(here, '..', 'generated', '+ricemath', '+hepspectral', [name '.m']);
+    if exist(file, 'file') == 2
+        tok = regexp(fileread(file), '%\s+\[?([^=\]]*?)\]?\s*=\s*ricemath\.hepspectral\.', 'tokens', 'once');
+        if ~isempty(tok)
+            n = max(numel(strfind(tok{1}, ',')) + 1, 1);
+        end
+    end
+    counts.(name) = n;
+end
+
+function err = status_struct(merr)
+    % The detail struct of a C status error from the gateway, or [] for any other error.
+    err = [];
+    prefix = 'ricemath:hepspectral:';
+    names = {'invalid', 'length', 'overflow', 'null', 'internal'};
+    if ~strncmp(merr.identifier, prefix, numel(prefix))
+        return
+    end
+    kind_name = merr.identifier(numel(prefix) + 1:end);
+    status = find(strcmp(kind_name, names));
+    cut = strfind(merr.message, ': ');
+    if isempty(status) || isempty(cut)
+        return
+    end
+    err = struct('status', status, 'kind_name', kind_name, 'message', merr.message, ...
+                 'name', merr.message(1:cut(1) - 1), 'reason', merr.message(cut(1) + 2:end));
 end
