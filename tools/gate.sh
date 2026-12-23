@@ -328,7 +328,7 @@ gprbuild -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
 step "Ada: gnatcheck"
-gnatcheck -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" -rules -from=ada/gnatcheck.rules
+gnatcheck -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules"
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 gnatprove -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" --level=2 --mode=silver --warnings=continue -j2
 step "Ada: AUnit tests, and Version equals Cargo.toml"
