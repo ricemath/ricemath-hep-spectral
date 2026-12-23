@@ -5,6 +5,9 @@ with Ricemath_Hep_Spectral.Energy_Loss;
 with Ricemath_Hep_Spectral.Float_Ops;
 with Ricemath_Hep_Spectral.Fox_Wolfram;
 with Ricemath_Hep_Spectral.Inversion;
+with Ricemath_Hep_Spectral.Jet_Image;
+with Ricemath_Hep_Spectral.Pileup;
+with Ricemath_Hep_Spectral.Pulse;
 with Ricemath_Hep_Spectral.Types;
 
 package body Port_Tests is
