@@ -108,7 +108,10 @@ func TestApplyFilterUncertaintyDirectSumAndBits(t *testing.T) {
 		if err != nil || math.Float64bits(pa) != math.Float64bits(va) || math.Float64bits(pb) != math.Float64bits(vb) {
 			t.Fatalf("values: %v", err)
 		}
-		for idx, c := range []struct{ w []float64; got float64 }{{a, ua}, {b, ub}} {
+		for idx, c := range []struct {
+			w   []float64
+			got float64
+		}{{a, ua}, {b, ub}} {
 			var want float64
 			for i, w := range c.w {
 				want += math.Pow(w*sd[i%len(sd)], 2)
