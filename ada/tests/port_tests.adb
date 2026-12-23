@@ -388,7 +388,7 @@ package body Port_Tests is
       is ((1.0 / (1.0 + T * T), 0.0));
 
       function Bad_Phi (T : Long_Float) return Kinds.Phi_Value
-      is ((T / T, 0.0));
+      is ((Not_A_Number * T, 0.0));
 
       Good : constant Kinds.Inversion_Limits := (1.0E-10, 1.0E8, 200_000);
       Nan  : constant Long_Float := Not_A_Number;
