@@ -1,0 +1,189 @@
+// Replays tests/fixtures/values.tsv through the WebAssembly module, and checks errors,
+// uncertainty arguments and memory. Run: HEP_SPECTRAL_WASM=<file> node wasm/js/test/replay.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as hs from "../index.js";
+
+const wasmPath = process.env.HEP_SPECTRAL_WASM ?? new URL("../../../target/wasm32-unknown-unknown/release/ricemath_hep_spectral_wasm.wasm", import.meta.url).pathname;
+await hs.init(readFileSync(wasmPath));
+
+const EPS = Number.EPSILON;
+const text = readFileSync(new URL("../../../tests/fixtures/values.tsv", import.meta.url), "utf8");
+const rows = (name) => text.split("\n").slice(2).filter((l) => l.split("\t")[0] === name).map((l) => {
+  const c = l.split("\t");
+  return { args: c[1].split(";"), value: c[3], scale: Number(c[4]) };
+});
+const list = (s) => s.split(",").filter((t) => t !== "").map(Number);
+const close = (got, want, limit, label) => {
+  assert.equal(got.length, want.length, `${label}: length`);
+  for (let i = 0; i < want.length; i++) assert.ok(Math.abs(got[i] - want[i]) <= limit, `${label}[${i}]: ${got[i]} ${want[i]}`);
+};
+const bits = (x) => new BigUint64Array(Float64Array.of(x).buffer)[0];
+const sameBits = (a, b, label) => {
+  assert.equal(a.length, b.length, label);
+  for (let i = 0; i < a.length; i++) assert.equal(bits(a[i]), bits(b[i]), `${label}[${i}]`);
+};
+
+let checks = 0;
+const test = (name, body) => {
+  body();
+  checks += 1;
+  console.log(`ok ${name}`);
+};
+
+test("fox_wolfram fixtures", () => {
+  for (const r of rows("fox_wolfram")) {
+    const want = list(r.value);
+    close(hs.foxWolfram(list(r.args[0]), want.length), want, 64 * EPS, "fox_wolfram");
+  }
+});
+test("smear fixtures", () => {
+  for (const r of rows("smear")) {
+    const want = list(r.value);
+    close(hs.smear(list(r.args[2]), Number(r.args[0]), Number(r.args[1])), want, 256 * EPS * r.scale, "smear");
+  }
+});
+test("langaus fixtures", () => {
+  for (const r of rows("langaus")) {
+    const p = { location: 0, width: 1, sigma: Number(r.args[1]) };
+    const x = Number(r.args[0]);
+    close([hs.langausPdf(x, p), hs.langausCdf(x, p)], list(r.value), 256 * EPS * r.scale, "langaus");
+  }
+});
+test("compound_poisson fixtures", () => {
+  for (const r of rows("compound_poisson")) {
+    const want = list(r.value);
+    const single = list(r.args[1]);
+    const limit = 256 * EPS * r.scale;
+    close(hs.compoundPoisson(Number(r.args[0]), single, want.length), want, limit, "fft");
+    close(hs.compoundPoissonPanjer(Number(r.args[0]), single, want.length), want, limit, "panjer");
+  }
+});
+const laws = {
+  normal: (t) => [Math.exp(-0.5 * t * t), 0],
+  cauchy: (t) => [Math.exp(-t), 0],
+  laplace: (t) => [1 / (1 + t * t), 0],
+  gamma: (t) => {
+    const d = (1 + t * t) ** 3;
+    return [(1 - 3 * t * t) / d, (3 * t - t * t * t) / d];
+  },
+};
+test("characteristic_inversion fixtures", () => {
+  for (const r of rows("characteristic_inversion")) {
+    const name = r.args[0];
+    const phi = laws[name] ?? laws.gamma;
+    const tolerance = name === "normal" || name === "cauchy" ? 1e-10 : 1e-7;
+    const limits = { tolerance, tMax: 1e8, maxPanels: 200000 };
+    const x = Number(r.args[1]);
+    const want = list(r.value);
+    const d = hs.densityAt(phi, x, limits);
+    const c = hs.distributionAt(phi, x, limits);
+    close([d.value, c.value], want, tolerance * r.scale, `inversion ${name}`);
+  }
+});
+test("transverse_momentum fixtures", () => {
+  for (const r of rows("transverse_momentum")) {
+    const f = r.args[0] === "gauss" ? (b) => Math.exp((-b * b) / 2) : (b) => 1 / ((1 + b * b) * Math.sqrt(1 + b * b));
+    const got = hs.transverseMomentum(f, Number(r.args[1]), 0.001, 4096);
+    close([got.value], [Number(r.value)], 1e-10 * r.scale, "transverse");
+  }
+});
+test("wiener_deconvolve fixtures", () => {
+  for (const r of rows("wiener_deconvolve")) {
+    close(hs.wienerDeconvolve(...r.args.slice(0, 4).map(list)), list(r.value), 256 * EPS * r.scale, "wiener");
+  }
+});
+test("optimal_filter fixtures", () => {
+  for (const r of rows("optimal_filter")) {
+    const [pulse, slope, cov] = r.args.map(list);
+    const got = hs.optimalFilter(pulse, slope, cov);
+    close([...got.amplitudeWeights, ...got.timeWeights], list(r.value), 512 * EPS * r.scale, "optimal_filter");
+    assert.ok(got.amplitudeVariance > 0 && got.timeVariance > 0);
+  }
+});
+test("jet_image_filter fixtures", () => {
+  for (const r of rows("jet_image_filter")) {
+    const shape = [Number(r.args[0]), Number(r.args[1])];
+    const kshape = [Number(r.args[3]), Number(r.args[4])];
+    close(hs.jetImageFilter(list(r.args[2]), shape, list(r.args[5]), kshape), list(r.value), 64 * EPS * r.scale, "jet");
+  }
+});
+test("beam_tune fixtures", () => {
+  for (const r of rows("beam_tune")) {
+    const n = Number(r.args[0]);
+    const phase = Number(r.args[1]);
+    const tune = Number(r.value);
+    const turns = Array.from({ length: n }, (_, j) => Math.cos(2 * Math.PI * (tune * j + phase)));
+    close([hs.beamTune(turns)], [tune], Math.max(32 * EPS, 1e-6) * r.scale, "beam_tune");
+  }
+});
+
+// ---- errors name the argument and the reason ----
+const rejects = (body, argument) => {
+  assert.throws(body, (e) => e instanceof hs.HepSpectralError && e.argument === argument && e.reason.length > 0 && e.kind > 0, `error for ${argument}`);
+};
+test("errors name the argument and the reason", () => {
+  rejects(() => hs.foxWolfram([], 7), "momenta");
+  rejects(() => hs.langausPdf(0, { location: 0, width: -1, sigma: 1 }), "width");
+  rejects(() => hs.smear([1, 2, 3], 0, 1), "step");
+  rejects(() => hs.transverseMomentum((b) => b, -1, 0.001, 10), "q");
+  rejects(() => hs.compoundPoisson(1, [0, 1], 1.5), "n");
+  rejects(() => hs.densityAt(() => [1, 0], 0, { tolerance: -1 }), "limits");
+  rejects(() => hs.beamTune([1, 2]), "turns");
+  const error = (() => {
+    try {
+      hs.beamTune([1, 2]);
+    } catch (e) {
+      return e;
+    }
+    return null;
+  })();
+  assert.ok(error instanceof hs.HepSpectralError && error instanceof Error && /turns/.test(error.message));
+});
+test("an exception of a callback goes to the caller", () => {
+  assert.throws(() => hs.transverseMomentum(() => { throw new RangeError("boom"); }, 1, 0.001, 10), RangeError);
+});
+test("memory is given back after calls and errors", () => {
+  const d = Array.from({ length: 64 }, (_, i) => Math.exp(-((i - 32) ** 2) / 20));
+  hs.smear(d, 0.25, 0.5);
+  const before = hs.memoryBytes();
+  for (let i = 0; i < 300; i++) {
+    hs.smear(d, 0.25, 0.5);
+    assert.throws(() => hs.smear(d, -1, 0.5), hs.HepSpectralError);
+  }
+  assert.equal(hs.memoryBytes(), before);
+});
+
+// ---- uncertainty ----
+const density = Array.from({ length: 64 }, (_, i) => Math.exp(-((i - 32) ** 2) / 20));
+test("std_dev: values keep the bits of f, zero gives zero", () => {
+  const plain = hs.smear(density, 0.25, 0.5);
+  const u = hs.smear(density, 0.25, 0.5, 0.01);
+  sameBits(plain, u.value, "smear");
+  sameBits(plain, hs.smearU(density, density.map(() => 0.01), 0.25, 0.5).value, "smearU");
+  assert.ok(u.stdDev.every((v) => v > 0));
+  assert.ok(hs.smear(density, 0.25, 0.5, 0).stdDev.every((v) => v === 0));
+  const p = { location: 0, width: 1, sigma: 0.5 };
+  const lu = hs.langausPdf(1, p, { location: 0.1, width: 0.1, sigma: 0.1 });
+  assert.equal(bits(lu.value), bits(hs.langausPdf(1, p)));
+  assert.ok(lu.stdDev > 0);
+  assert.equal(hs.langausCdf(1, p, { location: 0, width: 0, sigma: 0 }).stdDev, 0);
+  const m = [[1, 2, 3], [-1, 0.5, 2], [0.3, -2, 1]];
+  const f = hs.foxWolfram(m, 4);
+  const fu = hs.foxWolframU(m, [[0, 0, 0]], 4);
+  sameBits(f, fu.value, "fox_wolfram");
+  assert.ok(fu.stdDev.every((v) => v === 0));
+  const turns = Array.from({ length: 128 }, (_, j) => Math.cos(2 * Math.PI * (0.1234 * j + 0.3)));
+  assert.equal(bits(hs.beamTune(turns)), bits(hs.beamTune(turns, 0.01).value));
+});
+test("std_dev: a wrong value gives an error that names it", () => {
+  rejects(() => hs.smear(density, 0.25, 0.5, -1), "std_dev");
+  rejects(() => hs.smear(density, 0.25, 0.5, Number.NaN), "std_dev");
+  rejects(() => hs.smear(density, 0.25, 0.5, [0.1, 0.2]), "std_dev");
+  rejects(() => hs.langausPdf(1, { location: 0, width: 1, sigma: 0.5 }, { location: -1, width: 0, sigma: 0 }), "std_dev");
+  rejects(() => hs.beamTune(density, -1), "std_dev");
+  rejects(() => hs.wienerDeconvolve([1, 2, 3, 4], [1, 0.5, 0.2, 0.1], [0.1, 0.1, 0.1, 0.1], [1, 1, 1, 1], -1), "std_dev");
+  rejects(() => hs.compoundPoisson(1, [0, 1], 4, { mean: -1, single: 0 }), "std_dev");
+});
+
+console.log(`${checks} checks passed`);
