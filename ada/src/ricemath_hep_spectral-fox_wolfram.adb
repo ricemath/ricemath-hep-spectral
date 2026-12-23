@@ -3,9 +3,13 @@ with Ricemath_Hep_Spectral.Float_Ops;
 package body Ricemath_Hep_Spectral.Fox_Wolfram with SPARK_Mode => Off is
    package Ops is new Ricemath_Hep_Spectral.Float_Ops (Real);
 
+   function Length_Of (P : Kinds.Vector3) return Real;
+
    function Length_Of (P : Kinds.Vector3) return Real
    is (Ops.Hypot (Ops.Hypot (P (1), P (2)), P (3)));
    --  The size of a vector, with no overflow on the way.
+
+   function Cosine (P, Q : Kinds.Vector3) return Real;
 
    function Cosine (P, Q : Kinds.Vector3) return Real is
       A   : constant Real := Length_Of (P);
@@ -22,6 +26,8 @@ package body Ricemath_Hep_Spectral.Fox_Wolfram with SPARK_Mode => Off is
       end if;
       return Sum;
    end Cosine;
+
+   procedure Add_Moments (Moments : in out Kinds.Real_List; Weight, X : Real);
 
    procedure Add_Moments (Moments : in out Kinds.Real_List; Weight, X : Real)
    is

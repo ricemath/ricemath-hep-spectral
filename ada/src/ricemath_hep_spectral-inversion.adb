@@ -7,7 +7,8 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
 
    subtype F64 is Long_Float;
 
-   Pi : constant F64 := Ada.Numerics.Pi;
+   Pi   : constant F64 := Ada.Numerics.Pi;
+   Ln_2 : constant F64 := 0.693_147_180_559_945_309_417_232_121_458;
 
    type Node is record
       Z : F64;
@@ -18,12 +19,16 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
 
    type Law is (Density, Distribution);
 
+   function Infinity return F64;
+
    function Infinity return F64 is
       Big : F64 := F64'Last;
    begin
       Big := Big * 2.0;
       return Big;
    end Infinity;
+
+   function Rule return Node_List;
 
    function Rule return Node_List is
       --  The 8 positive nodes of the 16-point Gauss-Legendre rule.
@@ -56,6 +61,16 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       end loop;
       return Result;
    end Rule;
+
+   procedure Panel
+     (Phi   : not null access function (T : Real) return Kinds.Phi_Value;
+      Kind  : Law;
+      X     : Real;
+      Nodes : Node_List;
+      A, B  : F64;
+      Sum   : out F64;
+      Round : out F64;
+      Error : out Error_Value);
 
    procedure Panel
      (Phi   : not null access function (T : Real) return Kinds.Phi_Value;
@@ -118,9 +133,16 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
    function Tail
      (Phi  : not null access function (T : Real) return Kinds.Phi_Value;
       Kind : Law;
+      X, A : F64) return F64;
+
+   function Tail
+     (Phi  : not null access function (T : Real) return Kinds.Phi_Value;
+      Kind : Law;
       X, A : F64) return F64
    is
       --  Estimate of the cut tail; |phi| falls like a power or faster.
+      function Size (T : F64) return F64;
+
       function Size (T : F64) return F64 is
          V : constant Kinds.Phi_Value := Phi (Ops.From_F64 (T));
       begin
@@ -141,7 +163,7 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       end if;
       Power := 1.01;
       if Half > Top then
-         Power := F64'Max (D.Ln (Half / Top) / 0.693147180559945309417232121458, 1.01);
+         Power := F64'Max (D.Ln (Half / Top) / Ln_2, 1.01);
       end if;
       Slow := (if Kind = Density then A / (Power - 1.0) else 1.0 / Power);
       Fast :=
@@ -149,8 +171,13 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       return 2.0 * Top * (if Fast < Slow then Fast else Slow);
    end Tail;
 
+   function Positive_Value (V : Real) return Boolean;
+
    function Positive_Value (V : Real) return Boolean
    is (Ops.Is_Finite (V) and then V > 0.0);
+
+   function Check
+     (X : Real; Limits : Kinds.Inversion_Limits) return Error_Value;
 
    function Check
      (X : Real; Limits : Kinds.Inversion_Limits) return Error_Value is
@@ -170,6 +197,12 @@ package body Ricemath_Hep_Spectral.Inversion with SPARK_Mode => Off is
       end if;
       return (Kind => Ok);
    end Check;
+
+   function Integrate
+     (Phi    : not null access function (T : Real) return Kinds.Phi_Value;
+      Kind   : Law;
+      X      : Real;
+      Limits : Kinds.Inversion_Limits) return Kinds.Inverted_Result;
 
    function Integrate
      (Phi    : not null access function (T : Real) return Kinds.Phi_Value;

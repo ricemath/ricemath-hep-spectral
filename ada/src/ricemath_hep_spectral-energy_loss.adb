@@ -20,6 +20,8 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       Cs  : F64 := 0.0;  --  Resolution derivative of distribution.
    end record;
 
+   function Check (P : Kinds.Langaus) return Error_Value;
+
    function Check (P : Kinds.Langaus) return Error_Value is
    begin
       if not Ops.Is_Finite (P.Location) then
@@ -35,6 +37,8 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       return Ok_Value;
    end Check;
 
+   function Finite (Q : Parts) return Boolean;
+
    function Finite (Q : Parts) return Boolean
    is (D.Is_Finite (Q.Pdf)
        and then D.Is_Finite (Q.Cdf)
@@ -48,6 +52,8 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       Shift : F64;
       Scale : F64;
    end record;
+
+   function Contour (X, S : F64) return Contour_Data;
 
    function Contour (X, S : F64) return Contour_Data is
       --  t = r exp (-i pi / 8) on the right, or t = r + i a on the left,
@@ -82,6 +88,8 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
          Scale => D.Sqrt (1.0 / A + S * S));
    end Contour;
 
+   function Sample (X, S, Re, Im, Dt_Re, Dt_Im : F64) return Parts;
+
    function Sample (X, S, Re, Im, Dt_Re, Dt_Im : F64) return Parts is
       --  One log-coordinate quadrature sample with the Jacobian dt/dv.
       Log_R  : constant F64 := D.Ln (D.Hypot (Re, Im));
@@ -106,6 +114,8 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
          Ds  => -S * ((Re * Re - Im * Im) * Wr - 2.0 * Re * Im * Wi),
          Cs  => S * (Re * Wi + Im * Wr));
    end Sample;
+
+   function Standard (X, S : F64) return Parts;
 
    function Standard (X, S : F64) return Parts is
       --  Exponential trapezoidal quadrature, bounded work, no workspace.
@@ -144,6 +154,9 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       Result.Cs := Result.Cs * (H / Pi);
       return Result;
    end Standard;
+
+   procedure Evaluate
+     (X : Real; P : Kinds.Langaus; Q : out Parts; Error : out Error_Value);
 
    procedure Evaluate
      (X : Real; P : Kinds.Langaus; Q : out Parts; Error : out Error_Value)
@@ -202,6 +215,10 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
 
    function Uncertainty
      (X : Real; P, Sd : Kinds.Langaus; Density : Boolean)
+      return Kinds.Real_Result;
+
+   function Uncertainty
+     (X : Real; P, Sd : Kinds.Langaus; Density : Boolean)
       return Kinds.Real_Result
    is
       Q                    : Parts;
@@ -210,7 +227,7 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       Location, Scale, Sig : F64;
       Value                : Real;
    begin
-      for Item of [Sd.Location, Sd.Width, Sd.Sigma] loop
+      for Item of Kinds.Real_List'[Sd.Location, Sd.Width, Sd.Sigma] loop
          if not (Ops.Is_Finite (Item) and then Item >= 0.0) then
             return
               (Error =>
@@ -252,6 +269,9 @@ package body Ricemath_Hep_Spectral.Energy_Loss with SPARK_Mode => Off is
       end if;
       return (Error => Ok_Value, Value => Value);
    end Uncertainty;
+
+   function Pair
+     (Base, Spread : Kinds.Real_Result) return Kinds.Pair_Result;
 
    function Pair
      (Base, Spread : Kinds.Real_Result) return Kinds.Pair_Result is
