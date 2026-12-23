@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [],
+    "noUnusedLocals": true,
+    "exactOptionalPropertyTypes": true
+  },
+  "include": ["index.d.ts", "test/usage.ts"]
+}
