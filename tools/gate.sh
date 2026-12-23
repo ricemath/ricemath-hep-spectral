@@ -81,24 +81,41 @@ else
 fi
 
 step "Java: jar with the C library, replay from the jar, pom.xml checks"
-if have java && have javac && have jar; then
+if have java && have javac && have jar && have javadoc; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   JAVA_TMP="$(mktemp -d)"
   case "$(uname -s)" in Darwin) JOS=macos; JEXT=dylib; JPRE=lib ;; MINGW*|MSYS*|CYGWIN*) JOS=windows; JEXT=dll; JPRE="" ;; *) JOS=linux; JEXT=so; JPRE=lib ;; esac
   case "$(uname -m)" in arm64|aarch64) JARCH=aarch64 ;; *) JARCH=x86_64 ;; esac
   mkdir -p "$JAVA_TMP/classes" "$JAVA_TMP/test-classes" "$JAVA_TMP/native/$JOS-$JARCH"
   cp "target/release/${JPRE}ricemath_hep_spectral_capi.$JEXT" "$JAVA_TMP/native/$JOS-$JARCH/"
-  javac -d "$JAVA_TMP/classes" $(find java/src/main -name '*.java')
+  javac --release 22 -Xlint:all -Werror -d "$JAVA_TMP/classes" $(find java/src/main -name '*.java')
   jar --create --file "$JAVA_TMP/hep.jar" -C "$JAVA_TMP/classes" . -C "$JAVA_TMP" native
-  javac -cp "$JAVA_TMP/hep.jar" -d "$JAVA_TMP/test-classes" $(find java/src/test -name '*.java')
+  javac --release 22 -Xlint:all -Werror -cp "$JAVA_TMP/hep.jar" -d "$JAVA_TMP/test-classes" $(find java/src/test -name '*.java')
   env -u RICEMATH_HEP_SPECTRAL_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp "$JAVA_TMP/test-classes:$JAVA_TMP/hep.jar" com.ricemath.hepspectral.Tests
+  mkdir -p "$JAVA_TMP/doc"
+  javadoc -Xdoclint:all -Xwerror -quiet -d "$JAVA_TMP/doc" $(find java/src/main -name "*.java")
   rm -rf "$JAVA_TMP"
   cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
   pom_version=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -1)
   test "$cargo_version" = "$pom_version"
   python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' java/pom.xml
 else
-  echo "SKIPPED: java, javac and jar are not all installed"
+  echo "SKIPPED: java, javac, jar and javadoc are not all installed"
+fi
+
+step "C#: build without a package source, format check, replay tests (csharp/)"
+if have dotnet; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  for cs_proj in csharp/src/RiceMath.HepSpectral.csproj csharp/tests/RiceMath.HepSpectral.Tests.csproj; do
+    dotnet build "$cs_proj" -c Release --configfile csharp/NuGet.config
+    dotnet format "$cs_proj" --verify-no-changes --no-restore
+  done
+  case "$(uname -s)" in Darwin) CSEXT=dylib; CSPRE=lib ;; MINGW*|MSYS*|CYGWIN*) CSEXT=dll; CSPRE="" ;; *) CSEXT=so; CSPRE=lib ;; esac
+  RICEMATH_HEP_SPECTRAL_LIB="$PWD/target/release/${CSPRE}ricemath_hep_spectral_capi.$CSEXT" \
+    dotnet target/csharp/RiceMath.HepSpectral.Tests/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
+else
+  echo "STOP: dotnet is not installed; the C# step cannot run" >&2
+  exit 1
 fi
 
 step "shell lint v1"
