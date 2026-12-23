@@ -1,6 +1,7 @@
-function result = langaus_cdf_u(x, location, width, sigma, std_dev_location, std_dev_width, std_dev_sigma)
+function varargout = langaus_cdf_u(x, location, width, sigma, std_dev_location, std_dev_width, std_dev_sigma)
 %LANGAUS_CDF_U Call C export rm_hepspectral_langaus_cdf_u for each element.
 %   result = ricemath.hepspectral.langaus_cdf_u(x, location, width, sigma, std_dev_location, std_dev_width, std_dev_sigma)
+%   [result, err] = ricemath.hepspectral.langaus_cdf_u(x, location, width, sigma, std_dev_location, std_dev_width, std_dev_sigma)
 %
 %   Inputs: real arrays; scalars broadcast; the input shape is kept.
 %     x: coordinate units, see docs/c-api.md
@@ -12,8 +13,10 @@ function result = langaus_cdf_u(x, location, width, sigma, std_dev_location, std
 %     std_dev_sigma: coordinate units, see docs/c-api.md
 %   A single input calls the _f32 export and gives single.
 %   Output: a struct with fields first and second.
-%   Errors: ricemath:hepspectral:<kind> with the error detail text.
+%   Errors: ricemath:hepspectral:<kind> with the error detail text. With the
+%   second output err, a C status does not throw: result is [] and err has the
+%   fields status, kind_name, message, name and reason; err is [] on success.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-result = ricemath_hepspectral_call('langaus_cdf_u', x, location, width, sigma, std_dev_location, std_dev_width, std_dev_sigma);
+[varargout{1:max(nargout, 1)}] = ricemath_hepspectral_call('langaus_cdf_u', x, location, width, sigma, std_dev_location, std_dev_width, std_dev_sigma);
 end
