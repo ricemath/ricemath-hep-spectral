@@ -123,7 +123,7 @@ def library() -> c.CDLL:
 def call(name: str, fields: list[tuple[str, type]], args: list[object]) -> None:
     """Call a by-value argument record and translate its per-call error."""
     record = type("Request", (c.Structure,), {"_fields_": fields})
-    function = getattr(library(), "rm_hepspectral_" + name)
+    function = library()["rm_hepspectral_" + name]
     function.argtypes = [record, c.POINTER(Detail)]
     function.restype = c.c_int32
     detail = Detail()
