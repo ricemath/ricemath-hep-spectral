@@ -18,13 +18,11 @@ func pileupReplay[T Float](t *testing.T) {
 			if which == "panjer" {
 				return out, CompoundPoissonPanjer(mean, single, out)
 			}
-			scratch := make([]T, 2*len(out)*8+64)
 			n, err := CompoundPoissonScratchLen(len(out), len(single))
 			if err != nil {
 				return nil, err
 			}
-			scratch = make([]T, n)
-			return out, CompoundPoisson(mean, single, out, scratch)
+			return out, CompoundPoisson(mean, single, out, make([]T, n))
 		})
 		if which == "fft" {
 			fft = rep
