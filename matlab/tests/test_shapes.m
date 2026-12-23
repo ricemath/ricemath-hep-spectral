@@ -82,7 +82,8 @@ end
 %!test
 %! % optimal_filter: the pair of variances and both weight vectors.
 %! cov = diag([1 2 1 2 1]);
-%! [r, a, t] = ricemath.hepspectral.optimal_filter([0.1 0.5 1 0.6 0.2], [0.2 0.6 0 -0.6 -0.2], cov(:)');
+%! [r, a, t] = ricemath.hepspectral.optimal_filter([0.1 0.5 1 0.6 0.2], ...
+%!                                                [0.2 0.6 0 -0.6 -0.2], cov(:)');
 %! check([r.first r.second], '3fe7b736e41a0b4c', '400242252b3faff9');
 %! check(a, '3fb748d425c5c9ee', '3fcaf31b7791f58f', '3fe7b736e41a0b4c', '3fc939907e40f015',...
 %!       '3fc0d10afed5f565');
