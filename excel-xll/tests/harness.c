@@ -247,7 +247,7 @@ static void check_registration(void)
 static void check_results_file(const char *path)
 {
     char line[4096];
-    char last[8] = "";
+    int last_is_end = 0;
     FILE *file = fopen(path, "r");
     check(file != NULL, "fixture results file opens");
     if (file == NULL) {
@@ -255,12 +255,11 @@ static void check_results_file(const char *path)
     }
     while (fgets(line, (int)sizeof line, file) != NULL) {
         if (line[0] != '\n' && line[0] != '\0') {
-            (void)strncpy(last, line, 3);
-            last[3] = '\0';
+            last_is_end = strncmp(line, "END", 3) == 0;
         }
     }
     (void)fclose(file);
-    check(strcmp(last, "END") == 0, "fixture results file ends with END");
+    check(last_is_end, "fixture results file ends with END");
 }
 
 int main(int argc, char **argv)
