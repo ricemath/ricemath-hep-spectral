@@ -39,9 +39,14 @@ ok( length $err->reason, 'the detail gives a reason' );
 # A die in a callback is thrown again unchanged.
 my $marker = bless {}, 'My::Marker';
 my $caught = dies {
-    Math::RiceMath::HepSpectral::density_at( sub { die $marker }, 0.5,
-        { tolerance => 1e-8, t_max => 10, max_panels => 100 } );
+    Math::RiceMath::HepSpectral::density_at(
+        sub { die $marker },    ## no critic (RequireCarping) -- the test throws an object
+        0.5,
+        { tolerance => 1e-8, t_max => 10, max_panels => 100 }
+    );
 };
 ref_is( $caught, $marker, 'callback exception is thrown again unchanged' );
 
 done_testing;
+
+1;
