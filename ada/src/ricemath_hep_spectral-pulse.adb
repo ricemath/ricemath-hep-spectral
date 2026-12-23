@@ -176,6 +176,17 @@ is
       Work              : in out Kinds.Real_List;
       Variance_A        : out Real;
       Variance_B        : out Real;
+      Error             : out Error_Value);
+
+   procedure Optimal_Core
+     (Pulse             : Kinds.Real_List;
+      Slope             : Kinds.Real_List;
+      Covariance        : Kinds.Real_List;
+      Amplitude_Weights : in out Kinds.Real_List;
+      Time_Weights      : in out Kinds.Real_List;
+      Work              : in out Kinds.Real_List;
+      Variance_A        : out Real;
+      Variance_B        : out Real;
       Error             : out Error_Value)
    is
       N     : constant Natural := Pulse'Length;
