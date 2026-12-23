@@ -130,12 +130,14 @@ def call_text(structs: object, f: object) -> str:
     """Return the C function that unpacks the arguments and calls one export."""
     ctype, fields = f["result"]
     if fields:
+        cast = "(double)" if f["single"] else ""
         store = [
-            "    out[0] = (double)result.first;",
-            "    out[1] = (double)result.second;",
+            f"    out[0] = {cast}result.first;",
+            f"    out[1] = {cast}result.second;",
         ]
     else:
-        store = ["    out[0] = (double)result;"]
+        cast = "" if ctype == "double" else "(double)"
+        store = [f"    out[0] = {cast}result;"]
     return [
         f"static int32_t rm_call_{f['name']}(const double *in, double *out, Detail *detail)",
         "{",

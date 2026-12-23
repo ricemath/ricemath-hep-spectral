@@ -25,7 +25,7 @@ static int32_t rm_call_langaus_pdf(const double *in, double *out, Detail *detail
     double result = 0.0;
     LangausPdf64 args = { in[0], { in[1], in[2], in[3] }, &result };
     int32_t status = rm_hepspectral_langaus_pdf(args, detail);
-    out[0] = (double)result;
+    out[0] = result;
     return status;
 }
 
@@ -34,7 +34,7 @@ static int32_t rm_call_langaus_cdf(const double *in, double *out, Detail *detail
     double result = 0.0;
     LangausCdf64 args = { in[0], { in[1], in[2], in[3] }, &result };
     int32_t status = rm_hepspectral_langaus_cdf(args, detail);
-    out[0] = (double)result;
+    out[0] = result;
     return status;
 }
 
@@ -43,8 +43,8 @@ static int32_t rm_call_langaus_pdf_u(const double *in, double *out, Detail *deta
     Pair64 result = { 0.0, 0.0 };
     LangausPdfU64 args = { in[0], { in[1], in[2], in[3] }, { in[4], in[5], in[6] }, &result };
     int32_t status = rm_hepspectral_langaus_pdf_u(args, detail);
-    out[0] = (double)result.first;
-    out[1] = (double)result.second;
+    out[0] = result.first;
+    out[1] = result.second;
     return status;
 }
 
@@ -53,8 +53,8 @@ static int32_t rm_call_langaus_cdf_u(const double *in, double *out, Detail *deta
     Pair64 result = { 0.0, 0.0 };
     LangausCdfU64 args = { in[0], { in[1], in[2], in[3] }, { in[4], in[5], in[6] }, &result };
     int32_t status = rm_hepspectral_langaus_cdf_u(args, detail);
-    out[0] = (double)result.first;
-    out[1] = (double)result.second;
+    out[0] = result.first;
+    out[1] = result.second;
     return status;
 }
 
@@ -63,7 +63,7 @@ static int32_t rm_call_langaus_mode(const double *in, double *out, Detail *detai
     double result = 0.0;
     LangausMode64 args = { { in[0], in[1], in[2] }, &result };
     int32_t status = rm_hepspectral_langaus_mode(args, detail);
-    out[0] = (double)result;
+    out[0] = result;
     return status;
 }
 
