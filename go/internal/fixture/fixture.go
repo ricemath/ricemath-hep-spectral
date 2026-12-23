@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -19,7 +20,7 @@ type Table struct {
 // first other line as the column names, and refuses a row with another field
 // count.
 func Read(path string) (*Table, error) {
-	f, err := os.Open(path) //nolint:gosec // the path is a test fixture chosen by the caller
+	f, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("fixture: %w", err)
 	}
