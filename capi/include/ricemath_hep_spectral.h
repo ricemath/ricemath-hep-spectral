@@ -210,6 +210,9 @@ typedef struct SmearKernelU64 {
 typedef struct TransverseMomentum64 {
     Integrand64 f;
     void * context;
+    double q;
+    double step;
+    size_t terms;
     Inverted64 * result;
 } TransverseMomentum64;
 typedef struct BeamTune64 {
@@ -437,6 +440,9 @@ typedef struct SmearKernelU32 {
 typedef struct TransverseMomentum32 {
     Integrand32 f;
     void * context;
+    float q;
+    float step;
+    size_t terms;
     Inverted32 * result;
 } TransverseMomentum32;
 typedef struct BeamTune32 {

@@ -1,5 +1,5 @@
 //! Pointer checks and error translation at the C boundary.
-use core::{mem, ptr};
+use core::ptr;
 use ricemath_hep_spectral::Error;
 
 /// Error detail. Text is UTF-8 without a terminator; lengths give the needed sizes.
@@ -54,14 +54,14 @@ impl Region {
         name: &'static str,
     ) -> Result<Self, Fault> {
         let size = n
-            .checked_mul(mem::size_of::<T>())
+            .checked_mul(size_of::<T>())
             .filter(|&v| v <= isize::MAX.unsigned_abs())
             .ok_or(Fault(2, name, "length exceeds the pointer range"))?;
         let start = p as usize;
         if size != 0 && p.is_null() {
             return Err(Fault(4, name, "null pointer"));
         }
-        if size != 0 && start % mem::align_of::<T>() != 0 {
+        if size != 0 && start % align_of::<T>() != 0 {
             return Err(Fault(1, name, "unaligned pointer"));
         }
         let end = start

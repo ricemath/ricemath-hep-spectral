@@ -2206,6 +2206,12 @@ pub struct TransverseMomentum64 {
     pub f: Integrand64,
     /// The `context` field. See the C API reference.
     pub context: *mut core::ffi::c_void,
+    /// The `q` field. See the C API reference.
+    pub q: f64,
+    /// The `step` field. See the C API reference.
+    pub step: f64,
+    /// The `terms` field. See the C API reference.
+    pub terms: usize,
     /// The `result` field. See the C API reference.
     pub result: *mut Inverted64,
 }
@@ -2248,7 +2254,12 @@ pub unsafe extern "C" fn rm_hepspectral_transverse_momentum(
     let outcome =
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
             let callback = args.f.ok_or(Fault(4, "f", "null callback"))?;
-            let value = rust::transverse_momentum(|t| callback(t, args.context))?;
+            let value = rust::transverse_momentum(
+                |t| callback(t, args.context),
+                args.q,
+                args.step,
+                args.terms,
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(Inverted64 {
@@ -4871,6 +4882,12 @@ pub struct TransverseMomentum32 {
     pub f: Integrand32,
     /// The `context` field. See the C API reference.
     pub context: *mut core::ffi::c_void,
+    /// The `q` field. See the C API reference.
+    pub q: f32,
+    /// The `step` field. See the C API reference.
+    pub step: f32,
+    /// The `terms` field. See the C API reference.
+    pub terms: usize,
     /// The `result` field. See the C API reference.
     pub result: *mut Inverted32,
 }
@@ -4913,7 +4930,12 @@ pub unsafe extern "C" fn rm_hepspectral_transverse_momentum_f32(
     let outcome =
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
             let callback = args.f.ok_or(Fault(4, "f", "null callback"))?;
-            let value = rust::transverse_momentum(|t| callback(t, args.context))?;
+            let value = rust::transverse_momentum(
+                |t| callback(t, args.context),
+                args.q,
+                args.step,
+                args.terms,
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(Inverted32 {
