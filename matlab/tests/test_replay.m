@@ -176,8 +176,8 @@ end
 %!  res = struct('lines', 0, 'end', -1, 'diffs', {{}}, 'names', {{}});
 %!  for k = 1:numel(lines)
 %!    f = strsplit(lines{k}, "\t");
-%!    if strcmp(f{1}, 'END')
-%!      res.end = str2double(f{2});
+%!    if strncmp(lines{k}, 'END', 3)
+%!      res.end = str2double(lines{k}(4:end));
 %!    elseif strcmp(f{1}, 'R')
 %!      res = replay_line(res, f);
 %!    end
