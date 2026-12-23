@@ -33,6 +33,32 @@ my @TABLE = (
     [   'optimal_filter',
         'pulse:in slope:in covariance:in amplitude_weights:out time_weights:out work:out', 'pair'
     ],
+    [   'jet_image_filter',
+        'image:in shape:shape kernel:in kernel_shape:shape out:out scratch:out', 'out'
+    ],
+    [   'jet_image_filter_u',
+        'image:in std_dev:in shape:shape kernel:in kernel_shape:shape out:out out_std_dev:out scratch:out',
+        'out'
+    ],
+    [ 'fox_wolfram_u', 'momenta:tri std_dev:tri out:out out_std_dev:out', 'out' ],
+    [ 'smear_scratch_len',        'n:n step:f resolution:f',                'n' ],
+    [ 'smear_kernel_scratch_len', 'n:n kernel_len:n',                       'n' ],
+    [ 'smear',                    'density:in step:f resolution:f out:out scratch:out', 'out' ],
+    [ 'smear_kernel',             'density:in kernel:in out:out scratch:out', 'out' ],
+    [   'smear_u',
+        'density:in std_dev:in step:f resolution:f out:out out_std_dev:out scratch:out', 'out'
+    ],
+    [ 'smear_kernel_u', 'density:in std_dev:in kernel:in out:out out_std_dev:out scratch:out', 'out' ],
+    [ 'transverse_momentum', 'f:cb1 q:f step:f terms:n', 'inv' ],
+    [ 'beam_tune',           'turns:in work:out',        'f' ],
+    [ 'beam_tune_u',         'turns:in std_dev:in work:out', 'pair' ],
+    [ 'wiener_deconvolve',
+        'data:in response:in noise_power:in signal_power:in out:out scratch:out', 'out'
+    ],
+    [   'wiener_deconvolve_u',
+        'data:in response:in noise_power:in signal_power:in std_dev:in out:out out_std_dev:out scratch:out',
+        'out'
+    ],
     [ 'apply_filter',   'samples:in amplitude_weights:in time_weights:in',            'pair' ],
     [ 'apply_filter_u', 'samples:in amplitude_weights:in time_weights:in std_dev:in', 'quad' ],
 );
@@ -83,6 +109,39 @@ sub _put_hash {
     for my $key (@keys) {
         _put_float( $ctx, "${name}_$key", $value->{$key} );
     }
+    return;
+}
+
+sub _put_shape {
+    my ( $ctx, $name, $value ) = @_;
+    _need( $name, $value, 'ARRAY' );
+    Carp::croak("argument $name must have two numbers") if @{$value} != 2;
+    $ctx->{fields}{"${name}_0"} = $value->[0];
+    $ctx->{fields}{"${name}_1"} = $value->[1];
+    return;
+}
+
+sub _put_integrand {
+    my ( $ctx, $name, $value ) = @_;
+    _need( $name, $value, 'CODE' );
+    my $nan  = 9**9**9 - 9**9**9;
+    my $code = sub {
+        my ($t) = @_;
+        return $nan if defined $ctx->{saved};
+        my $result;
+        my $ok = do {
+            local $@ = undef;
+            my $good = eval { $result = $value->($t); 1 };
+            $ctx->{saved} = $@ if !$good;
+            $good;
+        };
+        return $ok ? $result : $nan;
+    };
+    my ( $closure, $address )
+        = Math::RiceMath::HepSpectral::FFI::scalar_closure_for( $ctx->{float}, $code );
+    push @{ $ctx->{keep} }, $closure;
+    $ctx->{fields}{$name}   = $address;
+    $ctx->{fields}{context} = 0;
     return;
 }
 
@@ -146,6 +205,8 @@ my %PUT = (
     tri  => sub { _put_in( @_[ 0 .. 2 ], 1 ) },
     out  => \&_put_out,
     cb   => \&_put_callback,
+    cb1  => \&_put_integrand,
+    shape => \&_put_shape,
 );
 
 # Result buffer sizes in units of the float size, and how to read them.
@@ -377,6 +438,118 @@ Returns as C<apply_filter> with uncertainties. It returns a hash ref with C<valu
 =item apply_filter_u_f32(samples, amplitude_weights, time_weights, std_dev)
 
 The C<float> form of C<apply_filter_u>.
+
+=item jet_image_filter(image, shape, kernel, kernel_shape, out, scratch)
+
+Filters a jet image with a kernel. C<shape> and C<kernel_shape> are array refs C<[rows, cols]>. The call fills C<out> in place and returns it.
+
+=item jet_image_filter_f32(image, shape, kernel, kernel_shape, out, scratch)
+
+The C<float> form of C<jet_image_filter>.
+
+=item jet_image_filter_u(image, std_dev, shape, kernel, kernel_shape, out, out_std_dev, scratch)
+
+Filters as C<jet_image_filter> with standard uncertainties. The call fills C<out> and C<out_std_dev> in place.
+
+=item jet_image_filter_u_f32(image, std_dev, shape, kernel, kernel_shape, out, out_std_dev, scratch)
+
+The C<float> form of C<jet_image_filter_u>.
+
+=item fox_wolfram_u(momenta, std_dev, out, out_std_dev)
+
+Returns the Fox-Wolfram moments with standard uncertainties. The call fills C<out> and C<out_std_dev> in place.
+
+=item fox_wolfram_u_f32(momenta, std_dev, out, out_std_dev)
+
+The C<float> form of C<fox_wolfram_u>.
+
+=item smear_scratch_len(n, step, resolution)
+
+Returns the number of scratch elements that C<smear> needs.
+
+=item smear_scratch_len_f32(n, step, resolution)
+
+The C<float> form of C<smear_scratch_len>.
+
+=item smear_kernel_scratch_len(n, kernel_len)
+
+Returns the number of scratch elements that C<smear_kernel> needs.
+
+=item smear_kernel_scratch_len_f32(n, kernel_len)
+
+The C<float> form of C<smear_kernel_scratch_len>.
+
+=item smear(density, step, resolution, out, scratch)
+
+Smears a density with a Gaussian resolution. The call fills C<out> in place and returns it.
+
+=item smear_f32(density, step, resolution, out, scratch)
+
+The C<float> form of C<smear>.
+
+=item smear_kernel(density, kernel, out, scratch)
+
+Smears a density with a kernel. The call fills C<out> in place and returns it.
+
+=item smear_kernel_f32(density, kernel, out, scratch)
+
+The C<float> form of C<smear_kernel>.
+
+=item smear_u(density, std_dev, step, resolution, out, out_std_dev, scratch)
+
+Smears as C<smear> with standard uncertainties. The call fills C<out> and C<out_std_dev>.
+
+=item smear_u_f32(density, std_dev, step, resolution, out, out_std_dev, scratch)
+
+The C<float> form of C<smear_u>.
+
+=item smear_kernel_u(density, std_dev, kernel, out, out_std_dev, scratch)
+
+Smears as C<smear_kernel> with standard uncertainties. The call fills C<out> and C<out_std_dev>.
+
+=item smear_kernel_u_f32(density, std_dev, kernel, out, out_std_dev, scratch)
+
+The C<float> form of C<smear_kernel_u>.
+
+=item transverse_momentum(f, q, step, terms)
+
+Returns the transverse momentum transform at C<q>. C<f> is a code ref that takes a number and returns a number. It returns a hash ref with C<value> and C<error>. When C<f> dies, the exception is thrown again after the C call.
+
+=item transverse_momentum_f32(f, q, step, terms)
+
+The C<float> form of C<transverse_momentum>.
+
+=item beam_tune(turns, work)
+
+Returns the beam tune from turn-by-turn samples. C<work> is a scratch array ref of the same length as C<turns>.
+
+=item beam_tune_f32(turns, work)
+
+The C<float> form of C<beam_tune>.
+
+=item beam_tune_u(turns, std_dev, work)
+
+Returns the beam tune with its uncertainty, as a hash ref with C<first> and C<second>.
+
+=item beam_tune_u_f32(turns, std_dev, work)
+
+The C<float> form of C<beam_tune_u>.
+
+=item wiener_deconvolve(data, response, noise_power, signal_power, out, scratch)
+
+Returns the Wiener deconvolution of C<data>. The call fills C<out> in place and returns it.
+
+=item wiener_deconvolve_f32(data, response, noise_power, signal_power, out, scratch)
+
+The C<float> form of C<wiener_deconvolve>.
+
+=item wiener_deconvolve_u(data, response, noise_power, signal_power, std_dev, out, out_std_dev, scratch)
+
+Deconvolves as C<wiener_deconvolve> with standard uncertainties. The call fills C<out> and C<out_std_dev>.
+
+=item wiener_deconvolve_u_f32(data, response, noise_power, signal_power, std_dev, out, out_std_dev, scratch)
+
+The C<float> form of C<wiener_deconvolve_u>.
 
 =back
 

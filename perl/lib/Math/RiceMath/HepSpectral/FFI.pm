@@ -105,9 +105,11 @@ sub fields_of {
             );
         },
         cb  => sub { return ( opaque => $name, opaque => 'context' ) },
+        shape => sub { return ( size_t => "${name}_0", size_t => "${name}_1" ) },
         res => sub { return ( opaque => 'result' ) },
     );
     $shape{tri} = $shape{in};
+    $shape{cb1} = $shape{cb};
     my $make = $shape{$kind} or die "unknown argument kind $kind\n";    ## no critic (RequireCarping) -- table fault
     return $make->();
 }
@@ -128,6 +130,14 @@ sub closure_for {
     my $type    = "($float,opaque)->record($pair)";
     my $closure = $ffi->closure($code);
     return ( $closure, $ffi->cast( $type => 'opaque', $closure ) );
+}
+
+# Make a C function pointer from a code ref that returns one float.
+sub scalar_closure_for {
+    my ( $float, $code ) = @_;
+    my $ffi     = ffi();
+    my $closure = $ffi->closure($code);
+    return ( $closure, $ffi->cast( "($float,opaque)->$float" => 'opaque', $closure ) );
 }
 
 1;
@@ -183,6 +193,10 @@ Bind a C function by its name and the record class of its arguments.
 =item closure_for
 
 Make a C callback from a code ref.
+
+=item scalar_closure_for
+
+Make a C callback from a code ref that returns one float.
 
 =back
 
