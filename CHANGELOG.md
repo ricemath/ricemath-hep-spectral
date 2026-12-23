@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Add the typed ctypes Python package, offline wheel builder, and fixture replay.
+- Check Python uncertainty results against direct Rust calls bit for bit.
+
 - Add the Ogata transverse momentum integral with an error estimate.
 - Add the Hann-windowed beam tune and its first-order sample uncertainty.
 

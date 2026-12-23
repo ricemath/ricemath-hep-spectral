@@ -24,29 +24,22 @@ def main() -> None:
                 assert any(
                     p.endswith("/licenses/" + license_name) for p in wheel.namelist()
                 )
-        target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
-        if not target.is_absolute():
-            target = ROOT / target
-        library = next(
-            (target / "release/deps").glob("libricemath_hep_spectral*.rlib")
-        )
-        reference = dest / "reference"
+        target = HERE / "build/reference"
         backend["_command"](
             [
-                "rustc",
-                "--edition=2024",
-                "-D",
-                "warnings",
-                "-O",
-                str(HERE / "tests/reference.rs"),
-                "--extern",
-                "ricemath_hep_spectral=" + str(library),
-                "-L",
-                "dependency=" + str(target / "release/deps"),
-                "-o",
-                str(reference),
+                "cargo",
+                "build",
+                "--offline",
+                "--release",
+                "-j",
+                "2",
+                "--manifest-path",
+                str(HERE / "tests/Cargo.toml"),
+                "--target-dir",
+                str(target),
             ]
         )
+        reference = target / "release/reference"
         read_fd, write_fd = os.pipe()
         pid = os.posix_spawn(
             str(reference),
@@ -67,9 +60,19 @@ def main() -> None:
             PYTHONPATH=str(dest / "installed"),
             HEP_SPECTRAL_REFERENCE_BITS=bits,
         )
-        pid = os.posix_spawn(sys.executable,
-                             [sys.executable, "-m", "unittest", "discover", "-s",
-                              str(HERE / "tests"), "-v"], env)
+        pid = os.posix_spawn(
+            sys.executable,
+            [
+                sys.executable,
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                str(HERE / "tests"),
+                "-v",
+            ],
+            env,
+        )
         _, status = os.waitpid(pid, 0)
         code = os.waitstatus_to_exitcode(status)
         if code:

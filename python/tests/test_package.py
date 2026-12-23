@@ -135,6 +135,12 @@ class PackageTests(unittest.TestCase):
         """Given each Rust function, its Python call has hints and a docstring."""
         header = (ROOT / "capi/include/ricemath_hep_spectral.h").read_text()
         names = re.findall(r"int32_t rm_hepspectral_(\w+)\(", header)
+        rust_names = {
+            name
+            for path in (ROOT / "src").glob("*.rs")
+            for name in re.findall(r"pub fn (\w+)", path.read_text())
+        }
+        assert rust_names <= set(names)
         for name in names:
             if name.endswith("_f32"):
                 continue

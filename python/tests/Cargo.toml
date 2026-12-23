@@ -1,0 +1,14 @@
+[package]
+name = "hepspectral-python-reference"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "reference"
+path = "reference.rs"
+
+[dependencies]
+ricemath-hep-spectral = { path = "../.." }
