@@ -482,7 +482,8 @@ static Triples64 take_triples(Arena *arena, XLOPER12 *input)
     Input64 values = take_input(arena, input);
     Triples64 out = {NULL, 0U};
     if (arena->fault == 0 && values.len % 3U == 0U) {
-        out.data = (const double(*)[3])(const void *)values.data;
+        const void *raw = values.data;
+        out.data = raw;
         out.len = values.len / 3U;
     } else {
         arena_fault(arena, xlerrValue);
