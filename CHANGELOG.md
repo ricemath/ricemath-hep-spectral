@@ -1,5 +1,7 @@
 # Changelog
 
+- WebAssembly package `@ricemath/hep-spectral` in `wasm/` (not published).
+
 ## Unreleased
 
 - Add the Ogata transverse momentum integral with an error estimate.

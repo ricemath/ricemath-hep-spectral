@@ -63,3 +63,7 @@ term count to check convergence. Its error estimate is not a general bound.
 
 The `capi/` workspace member provides static and shared C libraries for both float
 precisions. See [the C API](docs/c-api.md) for buffers, errors, and a full example.
+
+## JavaScript and TypeScript
+
+`wasm/` builds the crate for `wasm32-unknown-unknown`; `wasm/js/README.md` is the user page.
