@@ -1,9 +1,0 @@
-HEPSPECTRAL-ADA-4: Ada pileup, pulse and jet image packages with fixture replay
-
-Add Pileup, Pulse and Jet_Image (the port of src/image.rs) with a shared
-Filter_Support package. Add the f64 and f32 fixture replay and the ports of the
-Rust tests to ada/tests/port_tests.adb.
-
-The test binary builds. It was not run here: the shell asked for approval.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
