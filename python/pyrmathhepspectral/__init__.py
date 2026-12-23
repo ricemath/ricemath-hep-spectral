@@ -7,6 +7,7 @@ Nonlinear uncertainties use first derivatives. All calculations use the C librar
 import ctypes as c
 import math
 from collections.abc import Callable, Sequence
+from types import TracebackType
 
 from . import _native as native
 from ._native import HepSpectralError
@@ -20,6 +21,22 @@ TripleDeviation = float | Triples
 VectorResult = list[float] | list[list[float]]
 ScalarResult = float | list[float]
 Field = tuple[str, type, object]
+
+
+class _CallbackState:
+    """Hold an exception until the native call returns."""
+
+    def __init__(self) -> None:
+        self.error: BaseException | None = None
+
+    def __enter__(self) -> None:
+        return
+
+    def __exit__(self, _kind: type[BaseException] | None, error: BaseException | None,
+                 _traceback: TracebackType | None) -> bool:
+        if error is not None:
+            self.error = error
+        return True
 
 
 def _run(name: str, fields: list[Field]) -> None:
@@ -611,20 +628,16 @@ def _inversion(
     native_limits = native.Limits(
         limits[0], limits[1], native.count("limits", int(panels))
     )
-    errors: list[BaseException] = []
+    state = _CallbackState()
 
     def callback(t: float, _context: object, out: c._Pointer[c.c_double]) -> None:
-        if errors:
+        if state.error is not None:
             out[0], out[1] = math.nan, math.nan
             return
-        try:
+        with state:
             value = complex(phi(t))
             out[0], out[1] = value.real, value.imag
-        except BaseException as error:
-            # Python exceptions must not cross a native callback frame.
-            errors.append(error)
-            if not errors:
-                raise
+        if state.error is not None:
             out[0], out[1] = math.nan, math.nan
 
     result = native.Pair()
@@ -640,8 +653,8 @@ def _inversion(
             ],
         )
     finally:
-        if errors:
-            raise errors[0]
+        if state.error is not None:
+            raise state.error
     return [result.first, result.second]
 
 
@@ -685,19 +698,14 @@ def transverse_momentum(
     >>> transverse_momentum(lambda b: math.exp(-b*b/2), 1.0, 0.01, 128)[0] > 0
     True
     """
-    errors: list[BaseException] = []
+    state = _CallbackState()
 
     def callback(b: float, _context: object) -> float:
-        if errors:
+        if state.error is not None:
             return math.nan
-        try:
-            return f(b)
-        except BaseException as error:
-            # Python exceptions must not cross a native callback frame.
-            errors.append(error)
-            if not errors:
-                raise
-            return math.nan
+        with state:
+            return float(f(b))
+        return math.nan
 
     result = native.Pair()
     try:
@@ -713,6 +721,6 @@ def transverse_momentum(
             ],
         )
     finally:
-        if errors:
-            raise errors[0]
+        if state.error is not None:
+            raise state.error
     return [result.first, result.second]

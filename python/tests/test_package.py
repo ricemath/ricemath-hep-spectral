@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import get_type_hints
 
 import pyrmathhepspectral as hs
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -32,17 +33,17 @@ class PackageTests(unittest.TestCase):
             with self.subTest(name=name):
                 function = getattr(hs, name)
                 hints = get_type_hints(function)
-                self.assertIn("return", hints)
+                assert "return" in hints
                 for parameter in inspect.signature(function).parameters:
-                    self.assertIn(parameter, hints)
-                self.assertIn(">>>", function.__doc__ or "")
+                    assert parameter in hints
+                assert ">>>" in (function.__doc__ or "")
 
     def test_fixture_replay(self) -> None:
         """Given generated fixtures, Python reproduces each recipe's reference values."""
         rows = (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]
         for row in rows:
             name, args, error, value, scale = row.split("\t")
-            self.assertFalse(error)
+            assert not error
             a = args.split(";")
             want = numbers(value)
             tolerance = 512 * math.ulp(1.0) * float(scale)
@@ -60,14 +61,14 @@ class PackageTests(unittest.TestCase):
                     got = hs.compound_poisson(float(a[0]), numbers(a[1]), n=len(want))
                     other = hs.compound_poisson_panjer(float(a[0]), numbers(a[1]), n=len(want))
                     for actual, expected in zip(other, want, strict=True):
-                        self.assertLessEqual(abs(actual - expected), tolerance)
+                        assert abs(actual - expected) <= tolerance
                 elif name == "wiener_deconvolve":
                     got = hs.wiener_deconvolve(*[numbers(item) for item in a])
                 elif name == "optimal_filter":
                     result = hs.optimal_filter(*[numbers(item) for item in a])
                     got = result[0] + result[1]
-                    self.assertGreater(result[2][0], 0)
-                    self.assertGreater(result[2][1], 0)
+                    assert result[2][0] > 0
+                    assert result[2][1] > 0
                 elif name == "jet_image_filter":
                     got = hs.jet_image_filter(numbers(a[2]), [int(a[0]), int(a[1])],
                                               numbers(a[5]), [int(a[3]), int(a[4])])
@@ -99,9 +100,9 @@ class PackageTests(unittest.TestCase):
                     tolerance *= float(scale)
                 else:
                     self.fail(f"unhandled fixture {name}")
-                self.assertEqual(len(got), len(want))
+                assert len(got) == len(want)
                 for actual, expected in zip(got, want, strict=True):
-                    self.assertLessEqual(abs(actual - expected), tolerance)
+                    assert abs(actual - expected) <= tolerance
 
     def test_errors_and_threads(self) -> None:
         """Given rejected inputs in four threads, details remain local to each call."""
@@ -109,21 +110,22 @@ class PackageTests(unittest.TestCase):
             for _ in range(8):
                 call, argument = ((lambda: hs.beam_tune([1.0]), "turns") if index % 2
                                   else (lambda: hs.smear([1.0], 0.0, 1.0), "step"))
-                with self.assertRaises(hs.HepSpectralError) as caught:
+                with pytest.raises(hs.HepSpectralError) as caught:
                     call()
-                self.assertIsInstance(caught.exception, ValueError)
-                self.assertGreater(caught.exception.kind, 0)
-                self.assertEqual(caught.exception.name, argument)
-                self.assertTrue(caught.exception.reason)
-                self.assertEqual(hs.smear([1.0], 1.0, 0.0), [1.0])
+                assert isinstance(caught.value, ValueError)
+                assert caught.value.kind > 0
+                assert caught.value.name == argument
+                assert caught.value.reason
+                assert hs.smear([1.0], 1.0, 0.0) == [1.0]
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(exercise, range(4)))
 
     def test_callback_exception(self) -> None:
         """Given a callback exception, preserve it across the C boundary."""
         def broken(_: float) -> complex:
-            raise LookupError("callback failure")
-        with self.assertRaisesRegex(LookupError, "callback failure"):
+            msg = "callback failure"
+            raise LookupError(msg)
+        with pytest.raises(LookupError, match="callback failure"):
             hs.density_at(broken, 0.0, [1e-5, 100.0, 100])
 
     def test_uncertainties(self) -> None:
@@ -150,15 +152,14 @@ class PackageTests(unittest.TestCase):
             with self.subTest(function=function.__name__):
                 plain = flatten(function(*args))
                 value, uncertainty = function(*args, std_dev=0.0)
-                self.assertEqual([struct.pack("d", v) for v in flatten(value)],
-                                 [struct.pack("d", v) for v in plain])
-                self.assertTrue(all(v == 0.0 for v in flatten(uncertainty)))
+                assert [struct.pack("d", v) for v in flatten(value)] == [struct.pack("d", v) for v in plain]
+                assert all(v == 0.0 for v in flatten(uncertainty))
                 positive = function(*args, std_dev=0.001)
-                self.assertTrue(all(v >= 0 and math.isfinite(v) for v in flatten(positive[1])))
+                assert all(v >= 0 and math.isfinite(v) for v in flatten(positive[1]))
                 for invalid in (-1.0, math.nan, math.inf, []):
-                    with self.assertRaises(hs.HepSpectralError) as caught:
+                    with pytest.raises(hs.HepSpectralError) as caught:
                         function(*args, std_dev=invalid)
-                    self.assertEqual(caught.exception.name, "std_dev")
+                    assert caught.value.name == "std_dev"
 
 
 if __name__ == "__main__":

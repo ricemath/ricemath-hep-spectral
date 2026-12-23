@@ -7,7 +7,7 @@ import io
 import os
 import re
 import shlex
-import subprocess
+import shutil
 import sys
 import sysconfig
 import zipfile
@@ -22,8 +22,21 @@ VERSION = re.search(
 DIST_INFO = f"{NAME}-{VERSION}.dist-info"
 
 
+def _command(arguments: list[str]) -> None:
+    """Run a build tool without a shell, with a checked exit status."""
+    executable = shutil.which(arguments[0])
+    if executable is None:
+        raise FileNotFoundError(arguments[0])
+    pid = os.posix_spawn(executable, arguments, dict(os.environ))
+    _, status = os.waitpid(pid, 0)
+    if os.waitstatus_to_exitcode(status):
+        message = f"build tool failed: {arguments[0]} (status {status})"
+        raise ChildProcessError(message)
+
+
 def get_requires_for_build_wheel(config_settings: dict | None = None) -> list[str]:
     """No Python build dependency is required."""
+    del config_settings
     return []
 
 
@@ -51,6 +64,7 @@ def prepare_metadata_for_build_wheel(
     metadata_directory: str, config_settings: dict | None = None
 ) -> str:
     """Write wheel metadata without installing anything."""
+    del config_settings
     dest = Path(metadata_directory) / DIST_INFO
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "METADATA").write_text(_metadata())
@@ -64,13 +78,14 @@ def build_wheel(
     metadata_directory: str | None = None,
 ) -> str:
     """Build the native library and bundle it in a platform wheel."""
+    del config_settings, metadata_directory
     cargo_version = re.search(
         r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.MULTILINE
     )[1]
     if cargo_version != VERSION:
         message = "Python and Cargo package versions differ"
         raise ValueError(message)
-    subprocess.run(
+    _command(
         [
             "cargo",
             "build",
@@ -82,8 +97,6 @@ def build_wheel(
             "--manifest-path",
             str(ROOT / "capi/Cargo.toml"),
         ],
-        cwd=ROOT,
-        check=True,
     )
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     if not target.is_absolute():
@@ -121,7 +134,7 @@ def build_wheel(
     else:
         message = "The wheel builder currently supports Linux and macOS"
         raise RuntimeError(message)
-    subprocess.run([*compiler, *common, *link, "-o", str(library)], check=True)
+    _command([*compiler, *common, *link, "-o", str(library)])
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
