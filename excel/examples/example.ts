@@ -31,8 +31,8 @@ const rows: [string, () => number][] = [
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A1:C1)", () => fn.langausPdf(1.2, fit)],
   ["=HEPSPECTRAL.LANGAUS_CDF(3, A1:C1)", () => fn.langausCdf(3, fit)],
   ["=HEPSPECTRAL.LANGAUS_MODE(A1:C1)", () => fn.langausMode(fit)],
-  ["=HEPSPECTRAL.FOX_WOLFRAM(A3:C4)", () => fn.foxWolfram(event)[0]?.[1] ?? Number.NaN],
+  ["=INDEX(HEPSPECTRAL.FOX_WOLFRAM(A3:C4), 3)", () => fn.foxWolfram(event)[2]?.[0] ?? Number.NaN],
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A6:C6)", () => fn.langausPdf(1.2, [[1.5, 0, 0.2]])],
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A1:B1)", () => fn.langausPdf(1.2, [[1.5, 0.4]])],
 ];
-for (const [formula, run] of rows) console.log(`${formula.padEnd(40)} ${cell(run)}`);
+for (const [formula, run] of rows) console.log(`${formula.padEnd(44)} ${cell(run)}`);
