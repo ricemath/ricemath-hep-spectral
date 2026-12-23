@@ -32,7 +32,7 @@ fn each_action_has_a_full_commit_id() {
 #[test]
 fn no_retired_runner() {
     let text = workflow();
-    assert!(!text.is_empty());
+    assert_ne!(text, "");
     assert!(!text.contains("macos-13") && !text.contains("macos-14"));
 }
 
