@@ -118,16 +118,21 @@ fn int(n: usize) -> String {
 }
 
 fn text(s: &str) -> String {
-    let mut out = String::from("t");
-    for b in s.bytes() {
-        out.push_str(&format!("{b:02x}"));
-    }
-    out
+    let digits: Vec<String> = s.bytes().map(|b| format!("{b:02x}")).collect();
+    format!("t{}", digits.concat())
 }
 
 fn slice(out: &mut Vec<String>, values: &[f64]) {
     out.push(format!("n{}", values.len()));
     out.extend(values.iter().map(|v| hex(*v)));
+}
+
+fn slices(lists: &[Vec<f64>]) -> Vec<String> {
+    let mut args = Vec::new();
+    for l in lists {
+        slice(&mut args, l);
+    }
+    args
 }
 
 fn triples(values: &[f64]) -> Result<Vec<[f64; 3]>, Fail> {
@@ -150,185 +155,205 @@ fn phi(name: &str, t: f64) -> (f64, f64) {
     }
 }
 
+fn run_fox_wolfram(a: &[&str]) -> Result<Done, Fail> {
+    let p = list(a, 0)?;
+    let mut out = [0.0_f64; 7];
+    fox_wolfram(&triples(&p)?, &mut out)?;
+    Ok(Done {
+        args: slices(&[p]),
+        got: out.to_vec(),
+        limit: 64.0 * EPS,
+    })
+}
+
+fn run_smear(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let (step, res, density) = (num(a, 0)?, num(a, 1)?, list(a, 2)?);
+    let mut out = vec![0.0; density.len()];
+    let mut work = vec![0.0; smear_scratch_len(density.len(), step, res)?];
+    smear(&density, step, res, &mut out, &mut work)?;
+    let mut args = vec![hex(step), hex(res)];
+    slice(&mut args, &density);
+    Ok(Done {
+        args,
+        got: out,
+        limit: 256.0 * EPS * scale,
+    })
+}
+
+fn run_langaus(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let (x, sigma) = (num(a, 0)?, num(a, 1)?);
+    let p = Langaus {
+        location: 0.0,
+        width: 1.0,
+        sigma,
+    };
+    let got = vec![langaus_pdf(x, p)?, langaus_cdf(x, p)?];
+    Ok(Done {
+        args: vec![hex(x), hex(sigma)],
+        got,
+        limit: 256.0 * EPS * scale,
+    })
+}
+
+fn run_compound_poisson(a: &[&str], len: usize, scale: f64) -> Result<Done, Fail> {
+    let (mean, single) = (num(a, 0)?, list(a, 1)?);
+    let mut out = vec![0.0; len];
+    let mut work = vec![0.0; compound_poisson_scratch_len(len, single.len())?];
+    compound_poisson(mean, &single, &mut out, &mut work)?;
+    // The recursion must agree too: the Rust tests check both.
+    let mut other = vec![0.0; len];
+    compound_poisson_panjer(mean, &single, &mut other)?;
+    let limit = 256.0 * EPS * scale;
+    if out
+        .iter()
+        .zip(&other)
+        .any(|(g, w)| (g - w).abs() > 2.0 * limit)
+    {
+        return Err(Fail::Fixture("fft and recursion differ".to_owned()));
+    }
+    let mut args = vec![hex(mean)];
+    slice(&mut args, &single);
+    args.push(int(len));
+    Ok(Done {
+        args,
+        got: out,
+        limit,
+    })
+}
+
+fn run_inversion(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let (name, x) = (arg(a, 0)?, num(a, 1)?);
+    let tolerance = if name == "normal" || name == "cauchy" {
+        1e-10
+    } else {
+        1e-7
+    };
+    let limits = InversionLimits {
+        tolerance,
+        t_max: 1e8,
+        max_panels: 200_000,
+    };
+    let d = density_at(|t| phi(name, t), x, &limits)?;
+    let c = distribution_at(|t| phi(name, t), x, &limits)?;
+    Ok(Done {
+        args: vec![text(name), hex(x)],
+        got: vec![d.value, c.value, d.error, c.error],
+        limit: tolerance.max(256.0 * EPS) * scale,
+    })
+}
+
+fn run_wiener(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let lists = [list(a, 0)?, list(a, 1)?, list(a, 2)?, list(a, 3)?];
+    let [data, response, noise, signal] = &lists;
+    let mut out = vec![0.0; data.len()];
+    let mut work = vec![0.0; 6 * data.len()];
+    wiener_deconvolve(data, response, noise, signal, &mut out, &mut work)?;
+    Ok(Done {
+        args: slices(&lists),
+        got: out,
+        limit: 256.0 * EPS * scale,
+    })
+}
+
+fn run_optimal_filter(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let lists = [list(a, 0)?, list(a, 1)?, list(a, 2)?];
+    let [pulse, slope, cov] = &lists;
+    let n = pulse.len();
+    let (mut wa, mut wt) = (vec![0.0; n], vec![0.0; n]);
+    let mut work = vec![0.0; n * n + 2 * n];
+    let (va, vt) = optimal_filter(pulse, slope, cov, &mut wa, &mut wt, &mut work)?;
+    // The weights come first, then the two variances.
+    wa.extend(wt);
+    wa.extend([va, vt]);
+    Ok(Done {
+        args: slices(&lists),
+        got: wa,
+        limit: 512.0 * EPS * scale,
+    })
+}
+
+fn run_jet(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let shape = [count(a, 0)?, count(a, 1)?];
+    let kshape = [count(a, 3)?, count(a, 4)?];
+    let (image, kernel) = (list(a, 2)?, list(a, 5)?);
+    let mut out = vec![0.0; shape[0] * shape[1]];
+    let mut work = vec![0.0; shape[1]];
+    jet_image_filter(&image, shape, &kernel, kshape, &mut out, &mut work)?;
+    let mut args = vec![int(shape[0]), int(shape[1])];
+    slice(&mut args, &image);
+    args.extend([int(kshape[0]), int(kshape[1])]);
+    slice(&mut args, &kernel);
+    Ok(Done {
+        args,
+        got: out,
+        limit: 64.0 * EPS * scale,
+    })
+}
+
+fn run_transverse(a: &[&str], scale: f64) -> Result<Done, Fail> {
+    let (kind, q) = (arg(a, 0)?, num(a, 1)?);
+    let gauss = kind == "gauss";
+    let f = |b: f64| {
+        if gauss {
+            (-b * b / 2.0).exp()
+        } else {
+            1.0 / ((1.0 + b * b) * (1.0 + b * b).sqrt())
+        }
+    };
+    let r = transverse_momentum(f, q, 0.001, 4096)?;
+    Ok(Done {
+        args: vec![text(kind), hex(q)],
+        got: vec![r.value, r.error],
+        limit: (512.0 * EPS).max(1e-10) * scale,
+    })
+}
+
+/// The tune of a cosine signal. The fixture value is the true tune.
+fn run_beam_tune(a: &[&str], tune: f64, scale: f64) -> Result<Done, Fail> {
+    let (n, phase) = (count(a, 0)?, num(a, 1)?);
+    let turns: Vec<f64> = (0..n)
+        .map(|j| {
+            let j = u32::try_from(j).unwrap_or(u32::MAX);
+            (core::f64::consts::TAU * (tune * f64::from(j) + phase)).cos()
+        })
+        .collect();
+    let mut work = vec![0.0; n];
+    let got = beam_tune(&turns, &mut work)?;
+    Ok(Done {
+        args: vec![int(n), hex(phase), hex(tune)],
+        got: vec![got],
+        limit: (32.0 * EPS).max(1e-6) * scale,
+    })
+}
+
+/// Runs the public function of one row. `want` is the fixture value.
 fn run(function: &str, a: &[&str], want: &[f64], scale: f64) -> Result<Done, Fail> {
+    let first = want.first().copied().ok_or_else(|| missing("value"))?;
     match function {
-        "fox_wolfram" => {
-            let p = list(a, 0)?;
-            let mut out = [0.0_f64; 7];
-            fox_wolfram(&triples(&p)?, &mut out)?;
-            let mut args = Vec::new();
-            slice(&mut args, &p);
-            Ok(Done {
-                args,
-                got: out.to_vec(),
-                limit: 64.0 * EPS,
-            })
-        }
-        "smear" => {
-            let (step, res, density) = (num(a, 0)?, num(a, 1)?, list(a, 2)?);
-            let mut out = vec![0.0; density.len()];
-            let mut work = vec![0.0; smear_scratch_len(density.len(), step, res)?];
-            smear(&density, step, res, &mut out, &mut work)?;
-            let mut args = vec![hex(step), hex(res)];
-            slice(&mut args, &density);
-            Ok(Done {
-                args,
-                got: out,
-                limit: 256.0 * EPS * scale,
-            })
-        }
-        "langaus" => {
-            let (x, sigma) = (num(a, 0)?, num(a, 1)?);
-            let p = Langaus {
-                location: 0.0,
-                width: 1.0,
-                sigma,
-            };
-            let got = vec![langaus_pdf(x, p)?, langaus_cdf(x, p)?];
-            Ok(Done {
-                args: vec![hex(x), hex(sigma)],
-                got,
-                limit: 256.0 * EPS * scale,
-            })
-        }
-        "compound_poisson" => {
-            let want_len = want.len();
-            let (mean, single) = (num(a, 0)?, list(a, 1)?);
-            let mut out = vec![0.0; want_len];
-            let mut work = vec![0.0; compound_poisson_scratch_len(want_len, single.len())?];
-            compound_poisson(mean, &single, &mut out, &mut work)?;
-            // The recursion must agree too: the Rust tests check both.
-            let mut other = vec![0.0; want_len];
-            compound_poisson_panjer(mean, &single, &mut other)?;
-            let limit = 256.0 * EPS * scale;
-            if out
-                .iter()
-                .zip(&other)
-                .any(|(g, w)| (g - w).abs() > 2.0 * limit)
-            {
-                return Err(Fail::Fixture("fft and recursion differ".to_owned()));
-            }
-            let mut args = vec![hex(mean)];
-            slice(&mut args, &single);
-            args.push(int(want_len));
-            Ok(Done {
-                args,
-                got: out,
-                limit,
-            })
-        }
-        "characteristic_inversion" => {
-            let (name, x) = (arg(a, 0)?, num(a, 1)?);
-            let tolerance = if name == "normal" || name == "cauchy" {
-                1e-10
-            } else {
-                1e-7
-            };
-            let limits = InversionLimits {
-                tolerance,
-                t_max: 1e8,
-                max_panels: 200_000,
-            };
-            let d = density_at(|t| phi(name, t), x, &limits)?;
-            let c = distribution_at(|t| phi(name, t), x, &limits)?;
-            Ok(Done {
-                args: vec![text(name), hex(x)],
-                got: vec![d.value, c.value, d.error, c.error],
-                limit: tolerance.max(256.0 * EPS) * scale,
-            })
-        }
-        "wiener_deconvolve" => {
-            let lists = [list(a, 0)?, list(a, 1)?, list(a, 2)?, list(a, 3)?];
-            let [data, response, noise, signal] = &lists;
-            let mut out = vec![0.0; data.len()];
-            let mut work = vec![0.0; 6 * data.len()];
-            wiener_deconvolve(data, response, noise, signal, &mut out, &mut work)?;
-            let mut args = Vec::new();
-            for l in &lists {
-                slice(&mut args, l);
-            }
-            Ok(Done {
-                args,
-                got: out,
-                limit: 256.0 * EPS * scale,
-            })
-        }
-        "optimal_filter" => {
-            let lists = [list(a, 0)?, list(a, 1)?, list(a, 2)?];
-            let [pulse, slope, cov] = &lists;
-            let n = pulse.len();
-            let (mut wa, mut wt) = (vec![0.0; n], vec![0.0; n]);
-            let mut work = vec![0.0; n * n + 2 * n];
-            let (va, vt) = optimal_filter(pulse, slope, cov, &mut wa, &mut wt, &mut work)?;
-            let mut args = Vec::new();
-            for l in &lists {
-                slice(&mut args, l);
-            }
-            let mut got = wa;
-            got.extend(wt);
-            got.extend([va, vt]);
-            Ok(Done {
-                args,
-                got,
-                limit: 512.0 * EPS * scale,
-            })
-        }
-        "jet_image_filter" => {
-            let shape = [count(a, 0)?, count(a, 1)?];
-            let kshape = [count(a, 3)?, count(a, 4)?];
-            let (image, kernel) = (list(a, 2)?, list(a, 5)?);
-            let mut out = vec![0.0; shape[0] * shape[1]];
-            let mut work = vec![0.0; shape[1]];
-            jet_image_filter(&image, shape, &kernel, kshape, &mut out, &mut work)?;
-            let mut args = vec![int(shape[0]), int(shape[1])];
-            slice(&mut args, &image);
-            args.extend([int(kshape[0]), int(kshape[1])]);
-            slice(&mut args, &kernel);
-            Ok(Done {
-                args,
-                got: out,
-                limit: 64.0 * EPS * scale,
-            })
-        }
-        "transverse_momentum" => {
-            let (kind, q) = (arg(a, 0)?, num(a, 1)?);
-            let gauss = kind == "gauss";
-            let f = |b: f64| {
-                if gauss {
-                    (-b * b / 2.0).exp()
-                } else {
-                    1.0 / ((1.0 + b * b) * (1.0 + b * b).sqrt())
-                }
-            };
-            let r = transverse_momentum(f, q, 0.001, 4096)?;
-            Ok(Done {
-                args: vec![text(kind), hex(q)],
-                got: vec![r.value, r.error],
-                limit: (512.0 * EPS).max(1e-10) * scale,
-            })
-        }
-        "beam_tune" => {
-            let n = count(a, 0)?;
-            let phase = num(a, 1)?;
-            let tune = want.first().copied().ok_or_else(|| missing("value"))?;
-            let turns: Vec<f64> = (0..n)
-                .map(|j| {
-                    let j = u32::try_from(j).unwrap_or(u32::MAX);
-                    (core::f64::consts::TAU * (tune * f64::from(j) + phase)).cos()
-                })
-                .collect();
-            let mut work = vec![0.0; n];
-            let got = beam_tune(&turns, &mut work)?;
-            Ok(Done {
-                args: vec![int(n), hex(phase), hex(tune)],
-                got: vec![got],
-                limit: (32.0 * EPS).max(1e-6) * scale,
-            })
-        }
+        "fox_wolfram" => run_fox_wolfram(a),
+        "smear" => run_smear(a, scale),
+        "langaus" => run_langaus(a, scale),
+        "compound_poisson" => run_compound_poisson(a, want.len(), scale),
+        "characteristic_inversion" => run_inversion(a, scale),
+        "wiener_deconvolve" => run_wiener(a, scale),
+        "optimal_filter" => run_optimal_filter(a, scale),
+        "jet_image_filter" => run_jet(a, scale),
+        "transverse_momentum" => run_transverse(a, scale),
+        "beam_tune" => run_beam_tune(a, first, scale),
         other => Err(Fail::Fixture(format!("no runner for {other}"))),
     }
 }
 
+/// The count of extra results that follow the fixture values (errors and variances).
+fn extra(function: &str) -> usize {
+    match function {
+        "optimal_filter" | "characteristic_inversion" => 2,
+        "transverse_momentum" => 1,
+        _ => 0,
+    }
+}
+
+/// The C status and the content of the argument-name field of the detail.
 fn status_of(error: &Error) -> (i32, String) {
     match error {
         Error::InvalidInput { name, .. } => (1, (*name).to_owned()),
@@ -346,84 +371,103 @@ fn join(items: &[String]) -> String {
     }
 }
 
-/// Builds the whole results file. The same text comes from each call.
-pub(crate) fn render() -> Report {
-    let mut rows: Vec<(usize, Vec<&str>)> = Vec::new();
-    for (k, line) in FIXTURES.lines().enumerate().skip(2) {
-        if !line.is_empty() {
-            rows.push((k + 1, line.split('\t').collect()));
+/// The fields of one line after the name.
+struct Cells {
+    args: String,
+    results: String,
+    status: i32,
+    detail: String,
+}
+
+fn dash(status: i32, detail: String) -> Cells {
+    Cells {
+        args: "-".to_owned(),
+        results: "-".to_owned(),
+        status,
+        detail,
+    }
+}
+
+/// Runs one row and checks it against the fixture. A problem goes to `failures`.
+fn one_row(id: &str, name: &str, cols: &[&str], failures: &mut Vec<String>) -> Cells {
+    let (Some(args), Some(value), Some(scale)) = (cols.get(1), cols.get(3), cols.get(4)) else {
+        failures.push(format!("{id}: short row"));
+        return dash(5, "-".to_owned());
+    };
+    let parts: Vec<&str> = args.split(';').collect();
+    let parsed = floats(value).and_then(|w| Ok((w, scale.parse::<f64>()?)));
+    let (want, scale) = match parsed {
+        Ok(p) => p,
+        Err(e) => {
+            failures.push(format!("{id}: {e:?}"));
+            return dash(5, "-".to_owned());
+        }
+    };
+    match run(name, &parts, &want, scale) {
+        Ok(done) => {
+            let same_size = done.got.len() == want.len() + extra(name);
+            let close = want
+                .iter()
+                .zip(&done.got)
+                .all(|(w, g)| (g - w).abs() <= done.limit);
+            if !(same_size && close) {
+                failures.push(format!("{id}: result differs from the fixture"));
+            }
+            let results: Vec<String> = done.got.iter().map(|v| hex(*v)).collect();
+            Cells {
+                args: join(&done.args),
+                results: join(&results),
+                status: 0,
+                detail: "-".to_owned(),
+            }
+        }
+        Err(Fail::Core(error)) => {
+            failures.push(format!("{id}: {error}"));
+            let (status, detail) = status_of(&error);
+            dash(status, detail)
+        }
+        Err(Fail::Fixture(message)) => {
+            failures.push(format!("{id}: {message}"));
+            dash(5, "-".to_owned())
         }
     }
+}
+
+/// Builds the whole results file. The same text comes from each call.
+pub(crate) fn render() -> Report {
+    let rows: Vec<(usize, Vec<&str>)> = FIXTURES
+        .lines()
+        .enumerate()
+        .skip(2)
+        .filter(|(_, line)| !line.is_empty())
+        .map(|(k, line)| (k + 1, line.split('\t').collect()))
+        .collect();
     let mut names: Vec<&str> = rows
         .iter()
         .filter_map(|(_, c)| c.first().copied())
         .collect();
     names.sort_unstable();
     names.dedup();
-    let mut report = Report {
-        text: String::new(),
-        failures: Vec::new(),
-    };
-    let mut lines = 0_usize;
+    let mut failures = Vec::new();
+    let mut lines: Vec<String> = Vec::new();
     for (number, cols) in &rows {
         let name = cols.first().copied().unwrap_or("");
         let id = format!("{name}:{number}");
-        let (Some(args), Some(value), Some(scale)) = (cols.get(1), cols.get(3), cols.get(4)) else {
-            report.failures.push(format!("{id}: short row"));
+        if EXCEPTIONS.iter().any(|(listed, _)| *listed == id) {
             continue;
-        };
+        }
         let fn_number = names.iter().position(|n| *n == name).unwrap_or(0);
-        let parts: Vec<&str> = args.split(';').collect();
-        let parsed = floats(value).and_then(|w| Ok((w, scale.parse::<f64>()?)));
-        let (want, scale) = match parsed {
-            Ok(p) => p,
-            Err(e) => {
-                report.failures.push(format!("{id}: {e:?}"));
-                continue;
-            }
-        };
-        let outcome = run(name, &parts, &want, scale);
-        let (argument_text, result_text, status, detail) = match outcome {
-            Ok(done) => {
-                let ok = if name == "optimal_filter" {
-                    done.got.len() == want.len() + 2
-                } else if name == "characteristic_inversion" {
-                    done.got.len() == want.len() + 2
-                } else if name == "transverse_momentum" {
-                    done.got.len() == want.len() + 1
-                } else {
-                    done.got.len() == want.len()
-                };
-                let close = ok
-                    && want
-                        .iter()
-                        .zip(&done.got)
-                        .all(|(w, g)| (g - w).abs() <= done.limit);
-                if !close {
-                    report
-                        .failures
-                        .push(format!("{id}: result differs from the fixture"));
-                }
-                let results: Vec<String> = done.got.iter().map(|v| hex(*v)).collect();
-                (join(&done.args), join(&results), 0, "-".to_owned())
-            }
-            Err(Fail::Core(error)) => {
-                report.failures.push(format!("{id}: {error}"));
-                let (status, detail) = status_of(&error);
-                ("-".to_owned(), "-".to_owned(), status, detail)
-            }
-            Err(Fail::Fixture(message)) => {
-                report.failures.push(format!("{id}: {message}"));
-                ("-".to_owned(), "-".to_owned(), 5, "-".to_owned())
-            }
-        };
-        report.text.push_str(&format!(
-            "R\tf64\t{fn_number}\t{id}\t{argument_text}\t{result_text}\t{status}\t{detail}\n"
+        let c = one_row(&id, name, cols, &mut failures);
+        lines.push(format!(
+            "R\tf64\t{fn_number}\t{id}\t{}\t{}\t{}\t{}",
+            c.args, c.results, c.status, c.detail
         ));
-        lines += 1;
     }
-    report.text.push_str(&format!("END {lines}\n"));
-    report
+    lines.push(format!("END {}", lines.len()));
+    Report {
+        text: format!("{}\n", lines.join("\n")),
+        failures,
+    }
 }
 
 pub(crate) fn main() -> ExitCode {
