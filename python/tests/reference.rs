@@ -7,7 +7,7 @@ use ricemath_hep_spectral::{
 use std::io::Write;
 
 fn emit(name: &str, values: &[f64], errors: &[f64]) -> Result<(), std::io::Error> {
-    let mut stdout = std::io::stdout().lock()?;
+    let mut stdout = std::io::stdout().lock();
     write!(stdout, "{name}:")?;
     for (j, v) in values.iter().chain(errors).enumerate() {
         if j > 0 {

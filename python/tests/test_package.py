@@ -205,7 +205,8 @@ class PackageTests(unittest.TestCase):
             doctest.testfile(
                 str(ROOT / "python/README.md"),
                 module_relative=False,
-                raise_on_error=True, verbose=False,
+                raise_on_error=True,
+                verbose=False,
             ).failed
             == 0
         )

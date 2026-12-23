@@ -35,7 +35,10 @@ def main() -> None:
                 "2",
                 "--manifest-path",
                 str(ROOT / "Cargo.toml"),
-                "--example", "python-reference", "--locked", "--target-dir",
+                "--example",
+                "python-reference",
+                "--locked",
+                "--target-dir",
                 str(target),
             ]
         )
