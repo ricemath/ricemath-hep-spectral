@@ -26,7 +26,7 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
     <!-- The C library per platform: runtimes/<rid>/native/<file>. A platform with no file is not packed. -->
-    <None Include="$(NativeRoot)runtimes/**" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" />
+    <None Include="$(NativeRoot)runtimes/**" Pack="true" PackagePath="runtimes/" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.HepSpectral.Tests" />

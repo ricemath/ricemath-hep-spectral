@@ -12,7 +12,7 @@ for field in (
     f"<version>{version}</version>",
     '<license type="expression">MIT OR Apache-2.0</license>',
     "<readme>README.md</readme>",
-    "<projectUrl>https://ricemath.com</projectUrl>",
+    "<projectUrl>https://ricemath.com/</projectUrl>",
     "<repository ",
 ):
     assert field in spec, field
