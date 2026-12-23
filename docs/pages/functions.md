@@ -582,3 +582,5 @@ A detector channel gives a list of samples in time. The functions below clean a 
 **More detail:** The kernel `J_0` is a [Bessel function](https://en.wikipedia.org/wiki/Bessel_function). The code runs two sums, one with `step` and one with `step / 2`, each with at most `terms` nodes, and returns the finer. The error estimate adds the gap between them, the absolute last eight terms and a rounding term. This is not a bound for any callback: check convergence with a smaller `step` and more `terms`. The work is in `f64`. The doc test integrates `exp(-b^2/2)` with `q = 1`, `step = 0.001` and `terms = 4096`, and gets `exp(-1/2)` within 1e-9.
 
 **How it fits:** It returns an `Inverted`, like [density_at](#density_at) and [distribution_at](#distribution_at). It does not need a buffer.
+
+<!-- user-page -->
