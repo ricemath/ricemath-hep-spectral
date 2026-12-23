@@ -294,8 +294,10 @@ func smearMultiply[T Float](are, aim, bre, bim []T) {
 // *LengthError naming density (empty), out or scratch (too short);
 // *OverflowError for a padded grid above 2^30 points. out is then unchanged.
 func Smear[T Float](density []T, step T, resolution T, out []T, scratch []T) error {
-	return smearRun(&smearJob[T]{density: density, kernel: smearKernel[T]{step: step, sigma: resolution},
-		out: out, scratch: scratch})
+	return smearRun(&smearJob[T]{
+		density: density, kernel: smearKernel[T]{step: step, sigma: resolution},
+		out: out, scratch: scratch,
+	})
 }
 
 // SmearKernel smears a density with any kernel on the same grid (Rust
@@ -309,8 +311,10 @@ func Smear[T Float](density []T, step T, resolution T, out []T, scratch []T) err
 // of even length); *LengthError naming density, kernel (empty), out or
 // scratch; *OverflowError above 2^30 padded points. out is then unchanged.
 func SmearKernel[T Float](density []T, kernel []T, out []T, scratch []T) error {
-	return smearRun(&smearJob[T]{density: density, kernel: smearKernel[T]{table: nonNil(kernel)},
-		out: out, scratch: scratch})
+	return smearRun(&smearJob[T]{
+		density: density, kernel: smearKernel[T]{table: nonNil(kernel)},
+		out: out, scratch: scratch,
+	})
 }
 
 // SmearU is Smear with uncertainties (Rust smear_u).
@@ -323,9 +327,11 @@ func SmearKernel[T Float](density []T, kernel []T, out []T, scratch []T) error {
 // Errors: as Smear, and *LengthError or *InvalidInputError naming std_dev
 // (wrong length, negative or not finite) or out_std_dev (too short).
 func SmearU[T Float](density []T, stdDev []T, step T, resolution T, out []T, outStdDev []T, scratch []T) error {
-	return smearRun(&smearJob[T]{density: density, stdDev: stdDev,
+	return smearRun(&smearJob[T]{
+		density: density, stdDev: stdDev,
 		kernel: smearKernel[T]{step: step, sigma: resolution},
-		out:    out, outStd: outStdDev, scratch: scratch, withStd: true})
+		out:    out, outStd: outStdDev, scratch: scratch, withStd: true,
+	})
 }
 
 // SmearKernelU is SmearKernel with uncertainties (Rust smear_kernel_u); the
@@ -333,8 +339,10 @@ func SmearU[T Float](density []T, stdDev []T, step T, resolution T, out []T, out
 //
 // Errors: as SmearKernel and SmearU.
 func SmearKernelU[T Float](density []T, stdDev []T, kernel []T, out []T, outStdDev []T, scratch []T) error {
-	return smearRun(&smearJob[T]{density: density, stdDev: stdDev, kernel: smearKernel[T]{table: nonNil(kernel)},
-		out: out, outStd: outStdDev, scratch: scratch, withStd: true})
+	return smearRun(&smearJob[T]{
+		density: density, stdDev: stdDev, kernel: smearKernel[T]{table: nonNil(kernel)},
+		out: out, outStd: outStdDev, scratch: scratch, withStd: true,
+	})
 }
 
 // nonNil gives an empty non-nil slice for a nil slice, so that a nil kernel
