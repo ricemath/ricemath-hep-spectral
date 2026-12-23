@@ -1,9 +1,9 @@
 function test_part1()
-%TEST_PART1 Octave tests of part 1: scalar functions through the MEX gateway.
-%   Run with test('matlab/tests/test_part1.m'). The expected bit patterns come
-%   from one run of the Rust core through the C library.
-%
-%   Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Octave tests of part 1: scalar functions through the MEX gateway.
+    %   Run with test('matlab/tests/test_part1.m'). The expected bit patterns come
+    %   from one run of the Rust core through the C library.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
 end
 
 %!test
