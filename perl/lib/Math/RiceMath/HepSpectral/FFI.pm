@@ -117,7 +117,7 @@ sub bind_function {
     my ( $cname, $class ) = @_;
     my $ffi = ffi();
     return $ffi->function(
-        $cname => [ "record($class)", 'record(' . detail_class() . '*)' ] => 'sint32' );
+        $cname => [ "record($class)", 'record(' . detail_class() . ')*' ] => 'sint32' );
 }
 
 # Make a C function pointer from a code ref that returns a pair record.
