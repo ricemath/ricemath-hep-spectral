@@ -26,13 +26,13 @@ find(
     },
     $root
 );
-my %listed = map { ( $_ => 1 ) } grep { length } read_lines("$root/MANIFEST");
+my %listed = map { ( $_ => 1 ) } grep {length} read_lines("$root/MANIFEST");
 
-is( [ grep { !$listed{$_} } sort keys %on_disk ], [], 'every file of perl/ is in MANIFEST' );
+is( [ grep { !$listed{$_} } sort keys %on_disk ],  [], 'every file of perl/ is in MANIFEST' );
 is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );
 
-my ($version_line) = grep { m{\A version \s* = \s* "}xms } read_lines("$root/../Cargo.toml");
-my ($cargo) = ( $version_line // q{} ) =~ m{"([^"]+)"}xms;
+my ($version_line) = grep {m{\A version \s* = \s* "}xms} read_lines("$root/../Cargo.toml");
+my ($cargo)        = ( $version_line // q{} ) =~ m{"([^"]+)"}xms;
 
 require Math::RiceMath::HepSpectral;
 ok( defined $cargo, 'Cargo.toml has a version' );
