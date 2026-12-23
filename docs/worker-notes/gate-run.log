@@ -9,3 +9,77 @@ fixtures: OK
 == cargo clippy -D warnings
     Checking libm v0.2.16
     Checking ricemath-hep-spectral v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work)
+    Checking ricemath-hep-spectral-capi v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/capi)
+    Checking ricemath-hep-spectral-wasm v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/wasm)
+    Checking pyrmathhepspectral-native v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/python/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.98s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, 1 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-hep-spectral v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work)
+   Compiling ricemath-hep-spectral-capi v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/capi)
+    Finished `release` profile [optimized] target(s) in 7.58s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/capi/examples/basic.c.
+1452 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/capi/tests/smoke.c.
+3294 warnings generated.
+
+== JavaScript lint v1
+
+== WebAssembly build, JavaScript types, Node replay of the fixtures
+   Compiling libm v0.2.16
+   Compiling ricemath-hep-spectral v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work)
+   Compiling ricemath-hep-spectral-wasm v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/wasm)
+    Finished `release` profile [optimized] target(s) in 4.13s
+ok fox_wolfram fixtures
+ok smear fixtures
+ok langaus fixtures
+ok compound_poisson fixtures
+ok characteristic_inversion fixtures
+ok transverse_momentum fixtures
+ok wiener_deconvolve fixtures
+ok optimal_filter fixtures
+ok jet_image_filter fixtures
+ok beam_tune fixtures
+ok errors name the argument and the reason
+ok an exception of a callback goes to the caller
+ok memory is given back after calls and errors
+ok std_dev: values keep the bits of f, zero gives zero
+ok std_dev: a wrong value gives an error that names it
+15 checks passed
+
+== Python wheel, native bit reference and fixture replay
+   Compiling pyrmathhepspectral-native v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work/python/native)
+    Finished `release` profile [optimized] target(s) in 0.17s
+   Compiling libm v0.2.16
+   Compiling ricemath-hep-spectral v0.0.0 (/home/kevin/.cache/skybuild-keeper-runs/run-149560-2f4578ad142d466194e97cba8ac00d20/demand-413463bd4afd4c7ea4ee2ebd955e44ac-20261223-052955/work)
+    Finished `release` profile [optimized] target(s) in 4.89s
+test_callback_exception (test_package.PackageTests.test_callback_exception)
+Given a callback exception, preserve it across the C boundary. ... ok
+test_coverage (test_package.PackageTests.test_coverage)
+Given each Rust function, its Python call has hints and a docstring. ... ok
+test_errors_and_threads (test_package.PackageTests.test_errors_and_threads)
+Given rejected inputs in four threads, details remain local to each call. ... ok
+test_examples (test_package.PackageTests.test_examples)
+Given documented examples, their output is executable. ... ok
+test_fixture_replay (test_package.PackageTests.test_fixture_replay)
+Given generated fixtures, Python reproduces each recipe's reference values. ... ok
+test_uncertainties (test_package.PackageTests.test_uncertainties)
+Given independent errors, value bits match and invalid deviations name std_dev. ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.744s
+
+OK
+PYTHON GREEN
+
+== Python lint v1
+All checks passed!
+SKIPPED: mypy is not installed
+
+== R package: build, install to a temporary library, testthat replay of the fixtures
+    Finished `release` profile [optimized] target(s) in 0.02s
