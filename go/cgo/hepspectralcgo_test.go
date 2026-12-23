@@ -430,7 +430,7 @@ func othersB[T hepspectral.Float](useC bool, put func(error, ...[]T)) {
 		cov[i*4+i] = 1 + T(i)
 	}
 	aw, tw := make([]T, 4, 8), make([]T, 4)
-	_, _, err = sel[T](useC, hepspectral.OptimalFilter[T], OptimalFilter, OptimalFilterF32)(pulse, slope, cov, aw, tw, make([]T, 24))
+	_, _, err := sel[T](useC, hepspectral.OptimalFilter[T], OptimalFilter, OptimalFilterF32)(pulse, slope, cov, aw, tw, make([]T, 24))
 	put(err, aw, tw)
 	samples, samplesSd := series[T](4, 10), scaledBy(series[T](4, 11), 0.01)
 	a1, a2, err := sel[T](useC, hepspectral.ApplyFilter[T], ApplyFilter, ApplyFilterF32)(samples, aw, tw)
