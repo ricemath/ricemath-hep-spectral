@@ -26,7 +26,7 @@ fn list<T: Float>(text: &str) -> Vec<T> {
 
 #[cfg(test)]
 pub(super) fn cases<T: Float>(family: &str) -> Vec<Case<T>> {
-    include_str!("../../tests/fixtures/values.tsv")
+    include_str!("../../../tests/fixtures/values.tsv")
         .lines()
         .skip(2)
         .filter_map(|line| {
