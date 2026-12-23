@@ -236,8 +236,9 @@ end
 
 %!test
 %! % Every bound function either has an R line or is on the list that has none.
-%! res = replay(results_path());
-%! covered = {'fox_wolfram', 'smear', 'compound_poisson', 'wiener_deconvolve', ...
+%! names = regexp(fileread(results_path()), 'R\t[^\t]*\t[^\t]*\t([a-z_]+):', 'tokens');
+%! res.names = cellfun(@(t) t{1}, names, 'UniformOutput', false);
+%! covered ={'fox_wolfram', 'smear', 'compound_poisson', 'wiener_deconvolve', ...
 %!            'jet_image_filter', 'langaus', 'characteristic_inversion', ...
 %!            'transverse_momentum', 'beam_tune', 'optimal_filter'};
 %! assert(all(ismember(unique(res.names), covered)));
