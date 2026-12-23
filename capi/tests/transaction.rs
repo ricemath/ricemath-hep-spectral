@@ -288,3 +288,51 @@ fn overlapping_output_is_rejected_32() {
     );
     assert_eq!(out[0].to_bits(), 17.0_f32.to_bits());
 }
+
+#[test]
+fn empty_null_outputs_match_rust() {
+    let momenta = [[1.0_f64, 0.0, 0.0]];
+    let expected = ricemath_hep_spectral::fox_wolfram(&momenta, &mut []);
+    let args = FoxWolfram64 {
+        momenta: Triples64 {
+            data: momenta.as_ptr(),
+            len: 1,
+        },
+        out: Output64 {
+            data: core::ptr::null_mut(),
+            staging: core::ptr::null_mut(),
+            len: 0,
+        },
+    };
+    // SAFETY: Empty output ranges can be null. The nonempty input is live and initialized.
+    let status = unsafe { rm_hepspectral_fox_wolfram(args, core::ptr::null_mut()) };
+    assert_eq!(status == 0, expected.is_ok());
+}
+
+#[test]
+fn huge_lengths_and_unaligned_inputs_are_rejected() {
+    let momenta = [[1.0_f64, 0.0, 0.0]];
+    let mut out = [17.0_f64];
+    let mut staging = [0.0_f64];
+    let mut args = FoxWolfram64 {
+        momenta: Triples64 {
+            data: momenta.as_ptr(),
+            len: usize::MAX,
+        },
+        out: Output64 {
+            data: out.as_mut_ptr(),
+            staging: staging.as_mut_ptr(),
+            len: 1,
+        },
+    };
+    // SAFETY: The boundary must reject the excessive range before any dereference.
+    let status = unsafe { rm_hepspectral_fox_wolfram(args, core::ptr::null_mut()) };
+    assert_eq!(status, 2);
+    let aligned = [0_u64; 4];
+    args.momenta.data = aligned.as_ptr().cast::<u8>().wrapping_add(1).cast();
+    args.momenta.len = 1;
+    // SAFETY: The boundary must reject this unaligned range before any dereference.
+    let status = unsafe { rm_hepspectral_fox_wolfram(args, core::ptr::null_mut()) };
+    assert_eq!(status, 1);
+    assert_eq!(out[0].to_bits(), 17.0_f64.to_bits());
+}
