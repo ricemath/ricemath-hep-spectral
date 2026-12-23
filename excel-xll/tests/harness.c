@@ -155,7 +155,7 @@ static void check_scalar(HMODULE xll, const char *procedure, const char *id,
     ScalarUdf udf = (ScalarUdf)(void (*)(void))GetProcAddress(xll, procedure);
     Langaus64 p = {k_valid[0], k_valid[1], k_valid[2]};
     double expected = 0.0;
-    XLOPER12 *got;
+    const XLOPER12 *got;
     check(udf != NULL, id);
     if (udf == NULL) {
         return;
@@ -178,7 +178,7 @@ static void check_pair(HMODULE xll, const char *procedure, const char *id,
     Langaus64 p = {k_valid[0], k_valid[1], k_valid[2]};
     Langaus64 s = {k_std[0], k_std[1], k_std[2]};
     Pair64 expected = {0.0, 0.0};
-    XLOPER12 *got;
+    const XLOPER12 *got;
     check(udf != NULL, id);
     if (udf == NULL) {
         return;

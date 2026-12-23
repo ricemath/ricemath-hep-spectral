@@ -11,3 +11,5 @@ __pycache__/
 /python/build/
 /python/dist/
 /python/pyrmathhepspectral/_lib/
+/java/native-libs/
+/java/target/

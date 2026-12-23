@@ -127,7 +127,7 @@ static void register_row(const XLOPER12 *module, const Row *row)
 
 XLL_EXPORT int __stdcall xlAutoOpen(void);
 XLL_EXPORT int __stdcall xlAutoClose(void);
-XLL_EXPORT XLOPER12 *__stdcall xlAddInManagerInfo12(XLOPER12 *action);
+XLL_EXPORT XLOPER12 *__stdcall xlAddInManagerInfo12(const XLOPER12 *action);
 XLL_EXPORT void __stdcall xlAutoFree12(XLOPER12 *oper);
 
 int __stdcall xlAutoOpen(void)
@@ -154,7 +154,7 @@ int __stdcall xlAutoClose(void)
 }
 
 /* Name of the add-in for the add-in manager. The text lives in static storage. */
-XLOPER12 *__stdcall xlAddInManagerInfo12(XLOPER12 *action)
+XLOPER12 *__stdcall xlAddInManagerInfo12(const XLOPER12 *action)
 {
     static XLOPER12 info;
     static XCHAR text[32];
