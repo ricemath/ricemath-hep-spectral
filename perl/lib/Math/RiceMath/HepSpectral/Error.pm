@@ -48,12 +48,10 @@ sub throw {
     die $class->new(%args);
 }
 
-sub status    { return $_[0]{status} }
-sub kind      { return $_[0]{kind} }
-sub kind_name { return $_[0]{kind_name} }
-sub field     { return $_[0]{field} }
-sub reason    { return $_[0]{reason} }
-sub position  { return $_[0]{position} }
+for my $name (qw(status kind kind_name field reason position)) {
+    no strict 'refs';    ## no critic (ProhibitNoStrict) -- accessors are made from one list
+    *{ __PACKAGE__ . "::$name" } = sub { my ($self) = @_; return $self->{$name} };
+}
 
 sub message {
     my ($self) = @_;
