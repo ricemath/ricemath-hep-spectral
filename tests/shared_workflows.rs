@@ -72,7 +72,8 @@ fn all_workflow_calls_are_pinned_and_runners_are_current() {
         assert!(!text.contains("macos-13"));
         assert!(!text.contains("macos-14"));
         for line in text.lines().filter(|line| line.contains("uses:")) {
-            let (_, pin) = line.split_once('@').unwrap();
+            let (_, rest) = line.split_once('@').unwrap();
+            let pin = rest.split_whitespace().next().unwrap();
             assert_eq!(pin.len(), 40);
             assert!(pin.bytes().all(|byte| byte.is_ascii_hexdigit()));
         }
