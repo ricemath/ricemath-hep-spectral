@@ -101,6 +101,21 @@ else
   echo "SKIPPED: java, javac and jar are not all installed"
 fi
 
+step "C#: build without a package source, format check, replay tests (csharp/)"
+if have dotnet; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  for cs_proj in csharp/src/RiceMath.HepSpectral.csproj csharp/tests/RiceMath.HepSpectral.Tests.csproj; do
+    dotnet build "$cs_proj" -c Release --configfile csharp/NuGet.config
+    dotnet format "$cs_proj" --verify-no-changes --no-restore
+  done
+  case "$(uname -s)" in Darwin) CSEXT=dylib; CSPRE=lib ;; MINGW*|MSYS*|CYGWIN*) CSEXT=dll; CSPRE="" ;; *) CSEXT=so; CSPRE=lib ;; esac
+  RICEMATH_HEP_SPECTRAL_LIB="$PWD/target/release/${CSPRE}ricemath_hep_spectral_capi.$CSEXT" \
+    dotnet target/csharp/RiceMath.HepSpectral.Tests/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
+else
+  echo "STOP: dotnet is not installed; the C# step cannot run" >&2
+  exit 1
+fi
+
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
