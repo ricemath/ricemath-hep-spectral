@@ -67,3 +67,9 @@ precisions. See [the C API](docs/c-api.md) for buffers, errors, and a full examp
 ## JavaScript and TypeScript
 
 `wasm/` builds the crate for `wasm32-unknown-unknown`; `wasm/js/README.md` is the user page.
+
+## Python
+
+`python/` provides the typed `pyrmathhepspectral` package over the C library.
+The wheel contains its native library. See [the Python guide](python/README.md).
+It has no Python dependencies and is not published.

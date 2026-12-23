@@ -55,8 +55,12 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
+step "Python wheel, native bit reference and fixture replay"
+python3 -I python/check.py
+
 step "Python lint v1"
-if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
+if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests python/pyrmathhepspectral python/tests -name '*.py' | sort) python/build_backend.py python/check.py; fi
+if have mypy; then mypy python/pyrmathhepspectral; fi
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 

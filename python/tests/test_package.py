@@ -1,0 +1,262 @@
+"""Acceptance tests for the typed Python interface."""
+
+import doctest
+import inspect
+import math
+import os
+import re
+import struct
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import TracebackType
+from typing import Self, get_type_hints
+
+import pyrmathhepspectral as hs
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def numbers(text: str) -> list[float]:
+    """Read a generated fixture list."""
+    return [float(item) for item in text.split(",") if item]
+
+
+class Rejection:
+    """Check exceptions without a third-party test dependency."""
+
+    def __init__(self, kind: type[BaseException], match: str = "") -> None:
+        """Set the expected exception type and optional message."""
+        self.kind = kind
+        self.match = match
+        self.value: BaseException | None = None
+
+    def __enter__(self) -> Self:
+        """Return the capture object."""
+        return self
+
+    def __exit__(
+        self,
+        _kind: type[BaseException] | None,
+        value: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> bool:
+        """Verify the exception and retain its details."""
+        assert isinstance(value, self.kind), f"expected {self.kind}, got {value}"
+        assert self.match in str(value)
+        self.value = value
+        return True
+
+
+def phi_for(law: str, t: float) -> complex:
+    """Evaluate the fixture characteristic function."""
+    if law == "normal":
+        return complex(math.exp(-t * t / 2))
+    if law == "cauchy":
+        return complex(math.exp(-t))
+    if law == "laplace":
+        return complex(1 / (1 + t * t))
+    return complex(
+        (1 - 3 * t * t) / (1 + t * t) ** 3, (3 * t - t * t * t) / (1 + t * t) ** 3
+    )
+
+
+def evaluate(
+    name: str, a: list[str], want: list[float], scale: float
+) -> tuple[list[float], float]:
+    """Dispatch fixture rows with the Rust tests' error budgets."""
+    tolerance = 512 * math.ulp(1.0) * scale
+    simple = {
+        "fox_wolfram": lambda: hs.fox_wolfram(
+            [numbers(a[0])[j : j + 3] for j in range(0, len(numbers(a[0])), 3)],
+            moments=len(want),
+        ),
+        "smear": lambda: hs.smear(numbers(a[2]), float(a[0]), float(a[1])),
+        "langaus": lambda: [
+            hs.langaus_pdf(float(a[0]), [0.0, 1.0, float(a[1])]),
+            hs.langaus_cdf(float(a[0]), [0.0, 1.0, float(a[1])]),
+        ],
+        "compound_poisson": lambda: hs.compound_poisson(
+            float(a[0]), numbers(a[1]), n=len(want)
+        ),
+        "wiener_deconvolve": lambda: hs.wiener_deconvolve(
+            *[numbers(item) for item in a]
+        ),
+        "jet_image_filter": lambda: hs.jet_image_filter(
+            numbers(a[2]), [int(a[0]), int(a[1])], numbers(a[5]), [int(a[3]), int(a[4])]
+        ),
+    }
+    if name in simple:
+        got = simple[name]()
+    elif name == "optimal_filter":
+        result = hs.optimal_filter(*[numbers(item) for item in a])
+        got = result[0] + result[1]
+        assert result[2][0] > 0
+        assert result[2][1] > 0
+    elif name == "beam_tune":
+        turns = [
+            math.cos(2 * math.pi * (want[0] * j + float(a[1])))
+            for j in range(int(a[0]))
+        ]
+        got = [hs.beam_tune(turns)]
+        tolerance = 1e-6 * scale
+    elif name == "transverse_momentum":
+
+        def integrand(b: float) -> float:
+            return (
+                math.exp(-b * b / 2)
+                if a[0] == "gauss"
+                else 1 / ((1 + b * b) * math.sqrt(1 + b * b))
+            )
+
+        got = [hs.transverse_momentum(integrand, float(a[1]), 0.001, 4096)[0]]
+        tolerance = 1e-10 * scale
+    elif name == "characteristic_inversion":
+        tolerance = 1e-10 if a[0] in {"normal", "cauchy"} else 1e-7
+        limits = [tolerance, 1e8, 200000]
+        got = [
+            hs.density_at(lambda t: phi_for(a[0], t), float(a[1]), limits)[0],
+            hs.distribution_at(lambda t: phi_for(a[0], t), float(a[1]), limits)[0],
+        ]
+        tolerance *= scale
+    else:
+        message = f"unhandled fixture {name}"
+        raise AssertionError(message)
+    if name == "compound_poisson":
+        other = hs.compound_poisson_panjer(float(a[0]), numbers(a[1]), n=len(want))
+        assert all(abs(x - y) <= tolerance for x, y in zip(other, want, strict=True))
+    return got, tolerance
+
+
+class PackageTests(unittest.TestCase):
+    """Given the Rust API, expose documented Python calls and replay its fixtures."""
+
+    def test_coverage(self) -> None:
+        """Given each Rust function, its Python call has hints and a docstring."""
+        header = (ROOT / "capi/include/ricemath_hep_spectral.h").read_text()
+        names = re.findall(r"int32_t rm_hepspectral_(\w+)\(", header)
+        rust_names = {
+            name
+            for path in (ROOT / "src").glob("*.rs")
+            for name in re.findall(r"pub fn (\w+)", path.read_text())
+        }
+        assert rust_names <= set(names)
+        for name in names:
+            if name.endswith("_f32"):
+                continue
+            with self.subTest(name=name):
+                function = getattr(hs, name)
+                hints = get_type_hints(function)
+                assert "return" in hints
+                for parameter in inspect.signature(function).parameters:
+                    assert parameter in hints
+                assert ">>>" in (function.__doc__ or "")
+
+    def test_fixture_replay(self) -> None:
+        """Given generated fixtures, Python reproduces each recipe's reference values."""
+        rows = (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]
+        for row in rows:
+            name, args, error, value, scale = row.split("\t")
+            assert not error
+            a = args.split(";")
+            want = numbers(value)
+            tolerance = 512 * math.ulp(1.0) * float(scale)
+            with self.subTest(name=name, args=args[:40]):
+                got, tolerance = evaluate(name, a, want, float(scale))
+                assert len(got) == len(want)
+                for actual, expected in zip(got, want, strict=True):
+                    assert abs(actual - expected) <= tolerance
+
+    def test_errors_and_threads(self) -> None:
+        """Given rejected inputs in four threads, details remain local to each call."""
+
+        def exercise(index: int) -> None:
+            for _ in range(8):
+                call, argument = (
+                    (lambda: hs.beam_tune([1.0]), "turns")
+                    if index % 2
+                    else (lambda: hs.smear([1.0], 0.0, 1.0), "step")
+                )
+                with Rejection(hs.HepSpectralError) as caught:
+                    call()
+                assert isinstance(caught.value, ValueError)
+                assert caught.value.kind > 0
+                assert caught.value.name == argument
+                assert caught.value.reason
+                assert hs.smear([1.0], 1.0, 0.0) == [1.0]
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(exercise, range(4)))
+
+    def test_callback_exception(self) -> None:
+        """Given a callback exception, preserve it across the C boundary."""
+
+        def broken(_: float) -> complex:
+            msg = "callback failure"
+            raise LookupError(msg)
+
+        with Rejection(LookupError, match="callback failure"):
+            hs.density_at(broken, 0.0, [1e-5, 100.0, 100])
+
+    def test_examples(self) -> None:
+        """Given documented examples, their output is executable."""
+        assert doctest.testmod(hs, raise_on_error=True, verbose=False).failed == 0
+        assert (
+            doctest.testfile(
+                str(ROOT / "python/README.md"),
+                module_relative=False,
+                raise_on_error=True,
+                verbose=False,
+            ).failed
+            == 0
+        )
+
+    def test_uncertainties(self) -> None:
+        """Given independent errors, value bits match and invalid deviations name std_dev."""
+        x = [1.0, 2.0, 3.0, 2.0]
+        turns = [1.0, 0.0, -1.0, 0.0] * 8
+        cases = [
+            (hs.smear, (x, 1.0, 0.5)),
+            (hs.smear_kernel, (x, [0.25, 0.5, 0.25])),
+            (hs.wiener_deconvolve, (x, [1.0, 0.0, 0.0, 0.0], [0.1] * 4, [1.0] * 4)),
+            (hs.jet_image_filter, (x, [2, 2], [1.0], [1, 1])),
+            (hs.fox_wolfram, ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],)),
+            (hs.beam_tune, (turns,)),
+            (hs.langaus_pdf, (1.0, [0.0, 1.0, 0.5])),
+            (hs.langaus_cdf, (1.0, [0.0, 1.0, 0.5])),
+            (hs.apply_filter, (x, [1.0] * 4, [0.25] * 4)),
+            (hs.compound_poisson, (1.0, [0.0, 1.0])),
+        ]
+
+        def flatten(value: object) -> list[float]:
+            if isinstance(value, (float, int)):
+                return [float(value)]
+            return [part for item in value for part in flatten(item)]
+
+        for function, args in cases:
+            with self.subTest(function=function.__name__):
+                plain = flatten(function(*args))
+                value, uncertainty = function(*args, std_dev=0.0)
+                assert [struct.pack("d", v) for v in flatten(value)] == [
+                    struct.pack("d", v) for v in plain
+                ]
+                assert all(v == 0.0 for v in flatten(uncertainty))
+                positive = function(*args, std_dev=0.001)
+                references = dict(
+                    line.split(":", 1)
+                    for line in os.environ["HEP_SPECTRAL_REFERENCE_BITS"].splitlines()
+                )
+                bits = ",".join(
+                    f"{struct.unpack('Q', struct.pack('d', v))[0]:016x}"
+                    for v in flatten(positive)
+                )
+                assert bits == references[function.__name__]
+                assert all(v >= 0 and math.isfinite(v) for v in flatten(positive[1]))
+                for invalid in (-1.0, math.nan, math.inf, []):
+                    with Rejection(hs.HepSpectralError) as caught:
+                        function(*args, std_dev=invalid)
+                    assert caught.value.name == "std_dev"
+
+
+if __name__ == "__main__":
+    unittest.main()
