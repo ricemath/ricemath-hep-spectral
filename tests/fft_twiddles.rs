@@ -158,12 +158,19 @@ fn samples<T: Float>(n: usize) -> Vec<T> {
 /// Non-negative probabilities with zeros.
 #[cfg(test)]
 fn probabilities<T: Float>(n: usize) -> Vec<T> {
-    (0..n).map(|i| T::from_f64(index_f64(i % 5) * 0.2)).collect()
+    (0..n)
+        .map(|i| T::from_f64(index_f64(i % 5) * 0.2))
+        .collect()
 }
 
 #[cfg(test)]
 fn check_gauss<T: Float>() {
-    for (n, step, sigma) in [(1000, 1.0, 1.0), (37, 1.0, 2.0), (100, 0.25, 1.0), (3, 1.0, 0.0)] {
+    for (n, step, sigma) in [
+        (1000, 1.0, 1.0),
+        (37, 1.0, 2.0),
+        (100, 0.25, 1.0),
+        (3, 1.0, 0.0),
+    ] {
         let density: Vec<T> = samples(n);
         let (st, sg) = (T::from_f64(step), T::from_f64(sigma));
         let len = smear_scratch_len(n, st, sg).unwrap();
@@ -265,5 +272,8 @@ fn benchmark_smear_1024_points() {
         smear(black_box(&density), 1.0, 1.0, &mut out, &mut scratch).unwrap();
         black_box(&out);
     });
-    println!("padded {m} points, {reps} runs: old {old:.3} ms, new {new:.3} ms, ratio {:.2}", old / new);
+    println!(
+        "padded {m} points, {reps} runs: old {old:.3} ms, new {new:.3} ms, ratio {:.2}",
+        old / new
+    );
 }
