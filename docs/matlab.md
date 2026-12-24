@@ -137,10 +137,10 @@ Each function is `ricemath.hepspectral.<name>`. An input can be a scalar or an a
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | real scalar or array | coordinate units | finite; the energy | in the unit of `location` |
-| `location` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `width` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `sigma` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
+| `x` | real scalar or array | coordinate units | finite; the energy, in the unit of `location` | finite |
+| `location` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `width` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `sigma` | real scalar or array | coordinate units | coordinate units value | see Errors |
 
 **Result:** `r` is one real number (`single` when an input is `single`). The density at `x`, per unit of `x`.
 
@@ -150,7 +150,6 @@ Each function is `ricemath.hepspectral.<name>`. An input can be a scalar or an a
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: `x` or `location` is not finite, `width` is not finite and positive, or `sigma` is not finite or is negative (`invalid` with the name); standardisation or the density does not fit (`overflow`). | Give a value that follows the limits. |
 | `ricemath:hepspectral:overflow` | See the list: `x` or `location` is not finite, `width` is not finite and positive, or `sigma` is not finite or is negative (`invalid` with the name); standardisation or the density does not fit (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -177,10 +176,10 @@ r = 0.474585996348
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `location` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `width` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `sigma` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
+| `x` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `location` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `width` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `sigma` | real scalar or array | coordinate units | coordinate units value | see Errors |
 
 **Result:** `r` is one real number (`single` when an input is `single`). The distribution function at `x`.
 
@@ -189,7 +188,6 @@ r = 0.474585996348
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | as `langaus_pdf`. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -216,10 +214,10 @@ r = 0.591157229826
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `location` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `width` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `sigma` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
+| `x` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `location` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `width` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `sigma` | real scalar or array | coordinate units | coordinate units value | see Errors |
 | `std_dev_location` | real scalar or array | coordinate units | standard uncertainty of `location` | finite, not negative |
 | `std_dev_width` | real scalar or array | coordinate units | standard uncertainty of `width` | finite, not negative |
 | `std_dev_sigma` | real scalar or array | coordinate units | standard uncertainty of `sigma` | finite, not negative |
@@ -231,7 +229,6 @@ r = 0.591157229826
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:overflow` | as `langaus_pdf`; a field of `std_dev` is negative or not finite (name `std_dev`); the uncertainty does not fit (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -260,10 +257,10 @@ r.second = 0.0103967538633
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `location` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `width` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `sigma` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
+| `x` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `location` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `width` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `sigma` | real scalar or array | coordinate units | coordinate units value | see Errors |
 | `std_dev_location` | real scalar or array | coordinate units | standard uncertainty of `location` | finite, not negative |
 | `std_dev_width` | real scalar or array | coordinate units | standard uncertainty of `width` | finite, not negative |
 | `std_dev_sigma` | real scalar or array | coordinate units | standard uncertainty of `sigma` | finite, not negative |
@@ -275,7 +272,6 @@ r.second = 0.0103967538633
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | with the errors of `langaus_cdf` and `langaus_pdf_u`. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -304,9 +300,9 @@ r.second = 0.0103645275565
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `location` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `width` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `sigma` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
+| `location` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `width` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `sigma` | real scalar or array | coordinate units | coordinate units value | see Errors |
 
 **Result:** `r` is one real number (`single` when an input is `single`). The position of the peak, in the unit of `location`.
 
@@ -315,7 +311,6 @@ r.second = 0.0103645275565
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:overflow` | a parameter is invalid (as `langaus_pdf`), or the standardised resolution or the result does not fit (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -342,8 +337,8 @@ r = 0.575434949298
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `n` | integer-valued real | element count | count of output probabilities | at least 1 |
-| `single_len` | integer-valued real | element count | count of single-deposit probabilities | at least 1 |
+| `n` | integer-valued real | element count | count of output probabilities, at least 1 | at least 1 |
+| `single_len` | integer-valued real | element count | count of single-deposit probabilities, at least 1 | at least 1 |
 
 **Result:** `r` is one real number (`single` when an input is `single`). A count of entries: two times the padded length. The padded length is a power of two of at least four times the longer of `n` and `single_len`.
 
@@ -353,7 +348,6 @@ r = 0.575434949298
 |---|---|---|
 | `ricemath:hepspectral:length` | See the list: `n` or `single_len` is 0 (`length`); the padded grid has more than 2^30 points (`overflow`). | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: `n` or `single_len` is 0 (`length`); the padded grid has more than 2^30 points (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -381,8 +375,8 @@ r = 32
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
 | `n` | integer-valued real | element count | count of samples | see Errors |
-| `step` | real scalar or array | grid units | grid spacing | finite and above 0 |
-| `resolution` | real scalar or array | grid units | Gauss width in the unit of the grid | finite and not negative |
+| `step` | real scalar or array | grid units | grid spacing, finite and above 0 | finite and above 0 |
+| `resolution` | real scalar or array | grid units | Gauss width in the unit of the grid, finite and not negative | finite and not negative |
 
 **Result:** `r` is one real number (`single` when an input is `single`). A count of entries: four times the padded grid length. The padded length is a power of two with room for the samples and 8 sigma on each side.
 
@@ -392,7 +386,6 @@ r = 32
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: `step` is not finite and positive, or `resolution` is negative or not finite (`invalid`); the padded grid has more than 2^30 points (`overflow`). | Give a value that follows the limits. |
 | `ricemath:hepspectral:overflow` | See the list: `step` is not finite and positive, or `resolution` is negative or not finite (`invalid`); the padded grid has more than 2^30 points (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -430,7 +423,6 @@ r = 256
 |---|---|---|
 | `ricemath:hepspectral:overflow` | the padded grid has more than 2^30 points (`overflow`). | Use smaller or more moderate values. |
 
-
 **Example:**
 
 ```matlab
@@ -456,8 +448,8 @@ r = 32
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `momenta` | real vector | none | a list of `[px | py, pz]` in one unit, for example GeV; not empty, finite, not all zero |
-| `orders` | integer-valued real | count | count | see Errors |
+| `momenta` | real vector | none | a list of `[px, py, pz]` in one unit, for example GeV; not empty, finite, not all zero | not empty, finite, not all zero |
+| `orders` | integer-valued real | count | count value | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out[l]` is the normalised moment `H_l`, with no unit. `H_0` is 1. `H_1` is 0 when the momenta sum to 0.
 
@@ -467,7 +459,6 @@ r = 32
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: `momenta` or `out` is empty, or `out` has more than 65535 entries (`length`); a momentum is not finite or all are 0 (`invalid`). `out` is then unchanged. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: `momenta` or `out` is empty, or `out` has more than 65535 entries (`length`); a momentum is not finite or all are 0 (`invalid`). `out` is then unchanged. | Give an array with the right length. |
-
 
 **Example:**
 
@@ -495,9 +486,9 @@ out = [1;0.708041027898;0.364207564996]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `momenta` | real vector | none | real vector of 3 numbers for each item | see Errors |
-| `std_dev` | real vector | none | the standard uncertainty of each component `[px | py, pz]` of each momentum, or one item for all |
-| `orders` | integer-valued real | count | count | see Errors |
+| `momenta` | real vector | none | `momenta` as a real vector of 3 numbers for each item | see Errors |
+| `std_dev` | real vector | none | the standard uncertainty of each component `[px, py, pz]` of each momentum, or one item for all | see Errors |
+| `orders` | integer-valued real | count | count value | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out_std_dev` is a real column vector (`single` when an input is `single`). `out` has the same bits as from `fox_wolfram`. `out_std_dev[l]` is the standard uncertainty of `H_l`.
 
@@ -506,7 +497,6 @@ out = [1;0.708041027898;0.364207564996]
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:overflow` | as `fox_wolfram`; `std_dev` has a wrong length or a negative or non-finite value; `out_std_dev` is shorter than `out`; an uncertainty is not finite (`overflow`). Nothing is written then. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -536,10 +526,10 @@ out_std_dev = [7.62599614294e-18;0.0188752486514;0.0258581677163]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `image` | real vector | none | the pixels | stored by rows: `image[i * n_phi + j]` |
+| `image` | real vector | none | the pixels, stored by rows: `image[i * n_phi + j]` | see Errors |
 | `shape_1` | integer-valued real | count | number of pixel rows | at least 1 |
 | `shape_2` | integer-valued real | count | number of pixel columns | at least 1 |
-| `kernel` | real vector | none | finite | see Errors |
+| `kernel` | real vector | none | finite | finite |
 | `kernel_shape_1` | integer-valued real | count | number of kernel rows | odd, at least 1 |
 | `kernel_shape_2` | integer-valued real | count | number of kernel columns | odd, at least 1 |
 
@@ -552,7 +542,6 @@ out_std_dev = [7.62599614294e-18;0.0188752486514;0.0258581677163]
 | `ricemath:hepspectral:invalid` | See the list: a size is 0, a kernel size is even or 0, or `image` or `kernel` is not finite (`invalid`); `image` or `kernel` has a length that does not match its shape, or `out` or `scratch` is too short (`length`); a result is not finite (`overflow`). `out` is unchanged, except for `overflow`. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: a size is 0, a kernel size is even or 0, or `image` or `kernel` is not finite (`invalid`); `image` or `kernel` has a length that does not match its shape, or `out` or `scratch` is too short (`length`); a result is not finite (`overflow`). `out` is unchanged, except for `overflow`. | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: a size is 0, a kernel size is even or 0, or `image` or `kernel` is not finite (`invalid`); `image` or `kernel` has a length that does not match its shape, or `out` or `scratch` is too short (`length`); a result is not finite (`overflow`). `out` is unchanged, except for `overflow`. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -580,11 +569,11 @@ out = [1.375;1.75;2.625;3]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `image` | real vector | none | real vector | see Errors |
-| `std_dev` | real vector | none | one standard uncertainty for each pixel | in the order of `image`, or one for all pixels |
+| `image` | real vector | none | `image` as a real vector | see Errors |
+| `std_dev` | real vector | none | one standard uncertainty for each pixel, in the order of `image`, or one for all pixels | see Errors |
 | `shape_1` | integer-valued real | count | number of pixel rows | at least 1 |
 | `shape_2` | integer-valued real | count | number of pixel columns | at least 1 |
-| `kernel` | real vector | none | real vector | see Errors |
+| `kernel` | real vector | none | `kernel` as a real vector | see Errors |
 | `kernel_shape_1` | integer-valued real | count | number of kernel rows | odd, at least 1 |
 | `kernel_shape_2` | integer-valued real | count | number of kernel columns | odd, at least 1 |
 
@@ -595,7 +584,6 @@ out = [1.375;1.75;2.625;3]
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:overflow` | as `jet_image_filter`, or when `std_dev` has a wrong length or a negative or non-finite value, or `out_std_dev` is too short. `out` and `out_std_dev` are unchanged, except for `overflow`. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -625,8 +613,8 @@ out_std_dev = [0.0544862367943;0.0544862367943;0.0544862367943;0.0544862367943]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `f` | function handle | none | function handle, called with one real number | see Errors |
-| `x` | real scalar or array | coordinate units | finite | see Errors |
+| `f` | function handle | none | `f` as a function handle | see Errors |
+| `x` | real scalar or array | coordinate units | finite | finite |
 | `limits_tolerance` | real scalar or array | coordinate units | target absolute error of the inversion | above 0 |
 | `limits_t_max` | real scalar or array | coordinate units | largest value of the integration variable | above 0 |
 | `limits_max_panels` | integer-valued real | count | largest number of integration panels | at least 1 |
@@ -638,7 +626,6 @@ out_std_dev = [0.0544862367943;0.0544862367943;0.0544862367943;0.0544862367943]
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | `x` is not finite (`invalid`, name `x`); a limit breaks its rule (name `limits`); `phi` returns a value that is not finite (name `phi`). | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -668,8 +655,8 @@ r.error = 6.50928385188e-10
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `f` | function handle | none | function handle, called with one real number | see Errors |
-| `x` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
+| `f` | function handle | none | `f` as a function handle | see Errors |
+| `x` | real scalar or array | coordinate units | coordinate units value | see Errors |
 | `limits_tolerance` | real scalar or array | coordinate units | target absolute error of the inversion | above 0 |
 | `limits_t_max` | real scalar or array | coordinate units | largest value of the integration variable | above 0 |
 | `limits_max_panels` | integer-valued real | count | largest number of integration panels | at least 1 |
@@ -681,7 +668,6 @@ r.error = 6.50928385188e-10
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | as `density_at`. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -711,9 +697,9 @@ r.error = 9.92245253084e-11
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mean` | real scalar or array | coordinate units | mean number of deposits | finite and not negative |
-| `single` | real vector | none | probabilities of one deposit on the grid 0 | 1, 2, ..., not empty, finite, not negative; they need not sum to 1 |
-| `n` | integer-valued real | count | count | see Errors |
+| `mean` | real scalar or array | coordinate units | mean number of deposits, finite and not negative | finite and not negative |
+| `single` | real vector | none | probabilities of one deposit on the grid 0, 1, 2, ..., not empty, finite, not negative; they need not sum to 1 | not empty, finite, not negative, not sum to 1 |
+| `n` | integer-valued real | count | count value | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out[k]` is the probability that the total is `k`. Probability above `out.len()` is not returned.
 
@@ -724,7 +710,6 @@ r.error = 9.92245253084e-11
 | `ricemath:hepspectral:invalid` | See the list: `mean` or `single` is invalid (`invalid`); `out` or `single` is empty, or `scratch` is too short (`length`); the padded grid is too large (`overflow`). | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: `mean` or `single` is invalid (`invalid`); `out` or `single` is empty, or `scratch` is too short (`length`); the padded grid is too large (`overflow`). | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: `mean` or `single` is invalid (`invalid`); `out` or `single` is empty, or `scratch` is too short (`length`); the padded grid is too large (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -752,9 +737,9 @@ out = [0.223130177372;0.167347627547;0.163163932739]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mean` | real scalar or array | coordinate units | finite | not negative |
-| `single` | real vector | none | not empty | finite, not negative |
-| `n` | integer-valued real | count | count | see Errors |
+| `mean` | real scalar or array | coordinate units | finite, not negative | finite, not negative |
+| `single` | real vector | none | not empty, finite, not negative | not empty, finite, not negative |
+| `n` | integer-valued real | count | count value | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out[k]` is the probability that the total is `k`.
 
@@ -764,7 +749,6 @@ out = [0.223130177372;0.167347627547;0.163163932739]
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: `mean` or `single` is invalid (`invalid`); `out` or `single` is empty (`length`). | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: `mean` or `single` is invalid (`invalid`); `out` or `single` is empty (`length`). | Give an array with the right length. |
-
 
 **Example:**
 
@@ -792,11 +776,11 @@ out = [0.223130160148;0.167347620111;0.163163929609]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `mean` | real scalar or array | coordinate units | coordinate units, see docs/c-api.md | see Errors |
-| `single` | real vector | none | real vector | see Errors |
+| `mean` | real scalar or array | coordinate units | coordinate units value | see Errors |
+| `single` | real vector | none | `single` as a real vector | see Errors |
 | `std_mean` | real scalar or array | coordinate units | standard uncertainty of `mean` | see Errors |
-| `std_single` | real vector | none | one value for each probability | or one for all |
-| `n` | integer-valued real | count | count | see Errors |
+| `std_single` | real vector | none | one value for each probability, or one for all | see Errors |
+| `n` | integer-valued real | count | count value | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out_std_dev` is a real column vector (`single` when an input is `single`). `out` is the same as from `compound_poisson`. `out_std_dev[k]` is the standard uncertainty of `out[k]`.
 
@@ -806,7 +790,6 @@ out = [0.223130160148;0.167347620111;0.163163929609]
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: as `compound_poisson`; a standard uncertainty is negative or not finite, or `std_single` has a wrong length (`invalid` or `length`); `out_std_dev` is too short (`length`). | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: as `compound_poisson`; a standard uncertainty is negative or not finite, or `std_single` has a wrong length (`invalid` or `length`); `out_std_dev` is too short (`length`). | Give an array with the right length. |
-
 
 **Example:**
 
@@ -836,9 +819,9 @@ out_std_dev = [0.0225626428561;0.00697281757471;0.00500685695233]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `pulse` | real vector | none | template of the pulse shape | at least 2 samples, finite |
-| `slope` | real vector | none | template of its derivative | same length, finite |
-| `covariance` | real vector | none | `n * n` entries in row order: a symmetric positive definite matrix | see Errors |
+| `pulse` | real vector | none | template of the pulse shape, at least 2 samples, finite | at least 2 samples, finite |
+| `slope` | real vector | none | template of its derivative, same length, finite | same length, finite |
+| `covariance` | real vector | none | `n * n` entries in row order: a symmetric positive definite matrix | finite matrix |
 
 **Result:** `r` is a struct with the fields `first`, `second`. `amplitude_weights` is a real column vector (`single` when an input is `single`). `time_weights` is a real column vector (`single` when an input is `single`). A pair of variances `(a.C.a, b.C.b)`: the variance of the amplitude estimate and the variance of the amplitude-times-time estimate. The two weight lists hold the filter.
 
@@ -849,7 +832,6 @@ out_std_dev = [0.0225626428561;0.00697281757471;0.00500685695233]
 | `ricemath:hepspectral:invalid` | See the list: a template or the covariance is not finite, the covariance is not symmetric positive definite, or the templates are dependent (`invalid`); `pulse` has fewer than 2 samples, lengths differ or a buffer is short (`length`); arithmetic overflows (`overflow`). The weights are unchanged on error. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: a template or the covariance is not finite, the covariance is not symmetric positive definite, or the templates are dependent (`invalid`); `pulse` has fewer than 2 samples, lengths differ or a buffer is short (`length`); arithmetic overflows (`overflow`). The weights are unchanged on error. | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: a template or the covariance is not finite, the covariance is not symmetric positive definite, or the templates are dependent (`invalid`); `pulse` has fewer than 2 samples, lengths differ or a buffer is short (`length`); arithmetic overflows (`overflow`). The weights are unchanged on error. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -883,9 +865,9 @@ time_weights = [-0.464881253158;-0.70574364157;-0.0842176183258;0.659423951491;0
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `samples` | real vector | none | measured values | not empty, finite |
-| `amplitude_weights` | real vector | none | real vector | see Errors |
-| `time_weights` | real vector | none | same length as `samples` | finite |
+| `samples` | real vector | none | measured values, not empty, finite | not empty, finite |
+| `amplitude_weights` | real vector | none | `amplitude_weights` as a real vector | see Errors |
+| `time_weights` | real vector | none | same length as `samples`, finite | same length as `samples`, finite |
 
 **Result:** `r` is a struct with the fields `first`, `second`. A pair `(a.samples, b.samples)`. With weights from `optimal_filter` these are the amplitude and the amplitude times the time shift.
 
@@ -896,7 +878,6 @@ time_weights = [-0.464881253158;-0.70574364157;-0.0842176183258;0.659423951491;0
 | `ricemath:hepspectral:invalid` | See the list: an argument is not finite (`invalid` with its name); `samples` is empty or a weight list has another length (`length`); arithmetic overflows (`overflow`). | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: an argument is not finite (`invalid` with its name); `samples` is empty or a weight list has another length (`length`); arithmetic overflows (`overflow`). | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: an argument is not finite (`invalid` with its name); `samples` is empty or a weight list has another length (`length`); arithmetic overflows (`overflow`). | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -925,10 +906,10 @@ r.second = 0.75
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `samples` | real vector | none | real vector | see Errors |
-| `amplitude_weights` | real vector | none | real vector | see Errors |
-| `time_weights` | real vector | none | real vector | see Errors |
-| `std_dev` | real vector | none | one finite | non-negative value, or one for each sample |
+| `samples` | real vector | none | `samples` as a real vector | see Errors |
+| `amplitude_weights` | real vector | none | `amplitude_weights` as a real vector | see Errors |
+| `time_weights` | real vector | none | `time_weights` as a real vector | see Errors |
+| `std_dev` | real vector | none | one finite, non-negative value, or one for each sample | finite |
 
 **Result:** `r` is a struct with the fields `value` and `std_dev`. Each holds a struct with the fields `first` and `second`. `((amplitude, amplitude_times_time), (amplitude_std, time_std))`. The values have the same bits as from `apply_filter`.
 
@@ -937,7 +918,6 @@ r.second = 0.75
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | as `apply_filter`, or when `std_dev` is invalid. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -970,9 +950,9 @@ r.std_dev.second = 0.10307764064
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `density` | real vector | none | samples on a grid | not empty, all finite |
-| `step` | real scalar or array | grid units | grid spacing | finite and above 0 |
-| `resolution` | real scalar or array | grid units | Gauss width in the unit of the grid | finite and not negative |
+| `density` | real vector | none | samples on a grid, not empty, all finite | not empty, finite |
+| `step` | real scalar or array | grid units | grid spacing, finite and above 0 | finite and above 0 |
+| `resolution` | real scalar or array | grid units | Gauss width in the unit of the grid, finite and not negative | finite and not negative |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out[..density.len()]` holds the blurred samples. Weight that leaves the grid is lost.
 
@@ -983,7 +963,6 @@ r.std_dev.second = 0.10307764064
 | `ricemath:hepspectral:invalid` | See the list: `density`, `step` or `resolution` is not valid (`invalid`); `density` is empty or `out` or `scratch` is too short (`length`); the padded grid has more than 2^30 points (`overflow`). `out` is then unchanged. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: `density`, `step` or `resolution` is not valid (`invalid`); `density` is empty or `out` or `scratch` is too short (`length`); the padded grid has more than 2^30 points (`overflow`). `out` is then unchanged. | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: `density`, `step` or `resolution` is not valid (`invalid`); `density` is empty or `out` or `scratch` is too short (`length`); the padded grid has more than 2^30 points (`overflow`). `out` is then unchanged. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -1011,8 +990,8 @@ out = [0.12297543095;0.164206168409;0.179903323997;0.160927359648]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `density` | real vector | none | samples | not empty, finite |
-| `kernel` | real vector | none | odd length | finite, not empty; the middle entry is the weight at distance 0 |
+| `density` | real vector | none | samples, not empty, finite | not empty, finite |
+| `kernel` | real vector | none | odd length, finite, not empty; the middle entry is the weight at distance 0 | odd length, finite, not empty |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out[i]` is the sum over `j` of `kernel[c + i - j] * density[j]`, with `c` the middle index of the kernel.
 
@@ -1023,7 +1002,6 @@ out = [0.12297543095;0.164206168409;0.179903323997;0.160927359648]
 | `ricemath:hepspectral:invalid` | See the list: `density` or `kernel` is not finite, or `kernel` has an even length (`invalid`); `density` or `kernel` is empty, or `out` or `scratch` is too short (`length`); the padded grid has more than 2^30 points (`overflow`). `out` is then unchanged. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: `density` or `kernel` is not finite, or `kernel` has an even length (`invalid`); `density` or `kernel` is empty, or `out` or `scratch` is too short (`length`); the padded grid has more than 2^30 points (`overflow`). `out` is then unchanged. | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: `density` or `kernel` is not finite, or `kernel` has an even length (`invalid`); `density` or `kernel` is empty, or `out` or `scratch` is too short (`length`); the padded grid has more than 2^30 points (`overflow`). `out` is then unchanged. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -1051,10 +1029,10 @@ out = [0.1;0.225;0.325;0.25]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `density` | real vector | none | real vector | see Errors |
-| `std_dev` | real vector | none | one finite | non-negative standard uncertainty for each sample, or one value for all |
-| `step` | real scalar or array | grid units | grid units | see Errors |
-| `resolution` | real scalar or array | grid units | grid units | see Errors |
+| `density` | real vector | none | `density` as a real vector | see Errors |
+| `std_dev` | real vector | none | one finite, non-negative standard uncertainty for each sample, or one value for all | finite |
+| `step` | real scalar or array | grid units | grid units value | see Errors |
+| `resolution` | real scalar or array | grid units | grid units value | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out_std_dev` is a real column vector (`single` when an input is `single`). `out` has the same bits as the result of `smear`. `out_std_dev[k]` is the standard uncertainty of `out[k]`.
 
@@ -1064,7 +1042,6 @@ out = [0.1;0.225;0.325;0.25]
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: as `smear`, and when `std_dev` has a wrong length or a negative or non-finite value, or `out_std_dev` is too short (`length` or `invalid`). `out` and `out_std_dev` are then unchanged. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: as `smear`, and when `std_dev` has a wrong length or a negative or non-finite value, or `out_std_dev` is too short (`length` or `invalid`). `out` and `out_std_dev` are then unchanged. | Give an array with the right length. |
-
 
 **Example:**
 
@@ -1094,9 +1071,9 @@ out_std_dev = [0.0299344941691;0.0341176187349;0.0341176187349;0.0299344941691]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `density` | real vector | none | real vector | see Errors |
-| `std_dev` | real vector | none | one finite | non-negative value for each sample, or one for all |
-| `kernel` | real vector | none | real vector | see Errors |
+| `density` | real vector | none | `density` as a real vector | see Errors |
+| `std_dev` | real vector | none | one finite, non-negative value for each sample, or one for all | finite |
+| `kernel` | real vector | none | `kernel` as a real vector | see Errors |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out_std_dev` is a real column vector (`single` when an input is `single`). `out` is the same as from `smear_kernel`. `out_std_dev` holds the standard uncertainty of each output. The kernel itself is exact.
 
@@ -1105,7 +1082,6 @@ out_std_dev = [0.0299344941691;0.0341176187349;0.0341176187349;0.0299344941691]
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | as `smear_kernel` and `smear_u`. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -1135,9 +1111,9 @@ out_std_dev = [0.00559016994375;0.00612372435696;0.00612372435696;0.005590169943
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `f` | function handle | none | a closure of `b`; it must return finite values and fall off fast enough | see Errors |
-| `q` | real scalar or array | coordinate units | finite and above 0 | see Errors |
-| `step` | real scalar or array | grid units | finite and above 0 | see Errors |
+| `f` | function handle | none | a closure of `b`; it must return finite values and fall off fast enough | finite values and fall off fast enough |
+| `q` | real scalar or array | coordinate units | finite and above 0 | finite and above 0 |
+| `step` | real scalar or array | grid units | finite and above 0 | finite and above 0 |
 | `terms` | integer-valued real | count | a positive number that fits `u32` | see Errors |
 
 **Result:** `r` is a struct with the fields `value`, `error`. An `Inverted`: the integral `integral from 0 to infinity of b f(b) J_0(q b) db` and an error estimate.
@@ -1148,7 +1124,6 @@ out_std_dev = [0.00559016994375;0.00612372435696;0.00612372435696;0.005590169943
 |---|---|---|
 | `ricemath:hepspectral:invalid` | See the list: `q`, `step`, `terms` or `f` breaks its rule (`invalid` with the name); a result does not fit (`overflow`). The caller data are not changed. | Give a value that follows the limits. |
 | `ricemath:hepspectral:overflow` | See the list: `q`, `step`, `terms` or `f` breaks its rule (`invalid` with the name); a result does not fit (`overflow`). The caller data are not changed. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -1177,7 +1152,7 @@ r.error = 0.000414043984212
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `turns` | real vector | none | position readings | one for each turn; at least 4, finite, not all zero |
+| `turns` | real vector | none | position readings, one for each turn; at least 4, finite, not all zero | at least 4, finite, not all zero |
 
 **Result:** `r` is one real number (`single` when an input is `single`). The tune, in oscillations per turn, from 0 to 0.5.
 
@@ -1186,7 +1161,6 @@ r.error = 0.000414043984212
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | `turns` has fewer than four samples, a sample is not finite, all samples are zero, the windowed signal is zero or the length is above `u32` (`invalid` naming `turns`); `work` is too short (name `work`). | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -1214,8 +1188,8 @@ r = 0.348194493919
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `turns` | real vector | none | real vector | see Errors |
-| `std_dev` | real vector | none | one finite | non-negative value, or one for each turn |
+| `turns` | real vector | none | `turns` as a real vector | see Errors |
+| `std_dev` | real vector | none | one finite, non-negative value, or one for each turn | finite |
 
 **Result:** `r` is a struct with the fields `first`, `second`. A pair `(tune, uncertainty)`. The tune has the same bits as from `beam_tune`.
 
@@ -1224,7 +1198,6 @@ r = 0.348194493919
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | as `beam_tune`, when `std_dev` is invalid, or on overflow. A peak on the boundary, or without negative curvature, names `turns`. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -1254,10 +1227,10 @@ r.second = 0.00382444424744
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `data` | real vector | none | measured samples | not empty, finite |
-| `response` | real vector | none | the impulse response of the detector | same length, finite |
-| `noise_power` | real vector | none | power of the noise at each frequency | same length, not negative |
-| `signal_power` | real vector | none | power of the signal at each frequency | same length, above 0 |
+| `data` | real vector | none | measured samples, not empty, finite | not empty, finite |
+| `response` | real vector | none | the impulse response of the detector, same length, finite | same length, finite |
+| `noise_power` | real vector | none | power of the noise at each frequency, same length, not negative | same length, not negative |
+| `signal_power` | real vector | none | power of the signal at each frequency, same length, above 0 | same length, above 0 |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out[..n]` holds the real part of the filtered waveform.
 
@@ -1268,7 +1241,6 @@ r.second = 0.00382444424744
 | `ricemath:hepspectral:invalid` | See the list: a value is not finite, `noise_power` is negative, `signal_power` is not positive, or `response` makes a gain denominator zero (`invalid`); `data` is empty, input lengths differ or a buffer is short (`length`); arithmetic overflows (`overflow`). `out` is unchanged on error. | Give a value that follows the limits. |
 | `ricemath:hepspectral:length` | See the list: a value is not finite, `noise_power` is negative, `signal_power` is not positive, or `response` makes a gain denominator zero (`invalid`); `data` is empty, input lengths differ or a buffer is short (`length`); arithmetic overflows (`overflow`). `out` is unchanged on error. | Give an array with the right length. |
 | `ricemath:hepspectral:overflow` | See the list: a value is not finite, `noise_power` is negative, `signal_power` is not positive, or `response` makes a gain denominator zero (`invalid`); `data` is empty, input lengths differ or a buffer is short (`length`); arithmetic overflows (`overflow`). `out` is unchanged on error. | Use smaller or more moderate values. |
-
 
 **Example:**
 
@@ -1297,11 +1269,11 @@ out = [-0.229652144546;1.93966002477;1.99257007768;2.68040076551]
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `data` | real vector | none | real vector | see Errors |
-| `response` | real vector | none | real vector | see Errors |
-| `noise_power` | real vector | none | real vector | see Errors |
-| `signal_power` | real vector | none | real vector | see Errors |
-| `std_dev` | real vector | none | one finite | non-negative value, or one for each sample |
+| `data` | real vector | none | `data` as a real vector | see Errors |
+| `response` | real vector | none | `response` as a real vector | see Errors |
+| `noise_power` | real vector | none | `noise_power` as a real vector | see Errors |
+| `signal_power` | real vector | none | `signal_power` as a real vector | see Errors |
+| `std_dev` | real vector | none | one finite, non-negative value, or one for each sample | finite |
 
 **Result:** `out` is a real column vector (`single` when an input is `single`). `out_std_dev` is a real column vector (`single` when an input is `single`). `out` has the same bits as from `wiener_deconvolve`. `out_std_dev` holds the standard uncertainty of each sample.
 
@@ -1310,7 +1282,6 @@ out = [-0.229652144546;1.93966002477;1.99257007768;2.68040076551]
 | Exception | Cause | Fix |
 |---|---|---|
 | `ricemath:hepspectral:invalid` | as `wiener_deconvolve`; `std_dev` is invalid or `out_std_dev` is too short. Input errors leave both outputs unchanged. | Give a value that follows the limits. |
-
 
 **Example:**
 
@@ -1348,7 +1319,6 @@ None.
 | Exception | Cause | Fix |
 |---|---|---|
 | none | The call cannot fail. | none |
-
 **Example:**
 
 ```matlab
@@ -1381,7 +1351,6 @@ None.
 | Exception | Cause | Fix |
 |---|---|---|
 | none | The call cannot fail. | none |
-
 **Example:**
 
 ```matlab
