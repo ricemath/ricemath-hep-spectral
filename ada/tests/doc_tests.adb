@@ -261,7 +261,9 @@ package body Doc_Tests is
             Last : Natural := Head;
          begin
             Assert (Head > 0, Name & " has no section in " & Doc_Path);
-            while Last < Natural (Doc.Length) and then Doc (Last + 1) (1 .. 2) /= "##" loop
+            while Last < Natural (Doc.Length)
+              and then (Doc (Last + 1)'Length < 2 or else Doc (Last + 1) (1 .. 2) /= "##")
+            loop
                Last := Last + 1;
             end loop;
             for Label of Labels loop
