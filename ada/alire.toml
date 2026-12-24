@@ -1,5 +1,11 @@
 name = "ricemath_hep_spectral"
 description = "Spectral and detector-response functions for high energy physics"
+long-description = "Functions for detector physics. They smear a curve with the resolution of a detector, give the Landau energy-loss density with Gaussian blur, count pileup as a compound Poisson sum, read pulse amplitude and time with optimal filters, remove a detector response with a Wiener filter, find a beam tune, and compute Fox-Wolfram moments and jet image filters. Most functions also give the uncertainty of the result. Each error is a value, not an exception. See https://ricemath.com/hepspectral."
 version = "0.0.0"
+website = "https://ricemath.com/hepspectral"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
 licenses = "MIT OR Apache-2.0"
+tags = ["physics", "hep", "detector", "spectral", "smearing", "pileup"]
 project-files = ["ricemath_hep_spectral.gpr"]

@@ -79,6 +79,8 @@ precisions. See [the C API](docs/c-api.md) for buffers, errors, and a full examp
 
 A pure Go port of every function is in `go/` (package `hepspectral`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
+A native Ada 2022 port of every function is in `ada/` (Alire crate `ricemath_hep_spectral`, generic over the float type); see [docs/ada.md](docs/ada.md).
+
 - MATLAB and Octave functions over the C library, with an Octave package: [docs/matlab.md](docs/matlab.md).
 
 ## JavaScript and TypeScript

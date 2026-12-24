@@ -350,7 +350,7 @@ gnatprove -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" --l
 step "Ada: AUnit tests, and Version equals Cargo.toml"
 gprbuild -q -P ada/tests/ricemath_hep_spectral_tests.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
 "$ADA_BUILD/tests/run_tests" | tee "$ADA_BUILD/tests/out.txt"
-! grep -qE 'FAIL|ERROR' "$ADA_BUILD/tests/out.txt"
+if grep -qE 'FAIL|ERROR' "$ADA_BUILD/tests/out.txt"; then echo "STOP: an Ada test failed" >&2; exit 1; fi
 test "$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)" = "$(sed -n 's/^ *Version : constant String := "\([^"]*\)";/\1/p' ada/src/ricemath_hep_spectral.ads)"
 
 printf '\nGATE GREEN\n'
