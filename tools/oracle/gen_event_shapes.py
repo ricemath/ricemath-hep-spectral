@@ -1,6 +1,6 @@
-"""Write tests/fixtures/event_shapes.tsv and add its MANIFEST lines: python3 -I tools/oracle/gen_event_shapes.py.
+"""Write tests/fixtures/event_shapes.tsv and its MANIFEST lines (python3 -I this file).
 
-Reference values of the event shapes. The generator does not call the crate and shares no code with it.
+Reference values of the event shapes. It does not call the crate and shares no code with it.
 - thrust: brute force over all sign choices (mpmath); major and minor from the same search.
 - sphericity, aplanarity, C, D: mpmath eigenvalues of the tensors.
 - isotropy: a transport problem solved by the simplex method in exact rational arithmetic.
@@ -42,17 +42,17 @@ def vectors(flat: list[float]) -> list[list[mp.mpf]]:
 
 
 def dot(a: list[mp.mpf], b: list[mp.mpf]) -> mp.mpf:
-    """The scalar product."""
+    """Return the scalar product."""
     return mp.fsum(x * y for x, y in zip(a, b, strict=True))
 
 
 def norm(a: list[mp.mpf]) -> mp.mpf:
-    """The size of a vector."""
+    """Return the size of a vector."""
     return mp.sqrt(dot(a, a))
 
 
 def best_signs(vs: list[list[mp.mpf]]) -> list[mp.mpf]:
-    """The largest |sum of s_i v_i| over all signs, as the sum itself (brute force)."""
+    """Return the signed sum with the largest size over all sign choices (brute force)."""
     best, best_size = vs[0], norm(vs[0])
     for signs in itertools.product((1, -1), repeat=len(vs) - 1):
         total = [mp.fsum(s * v[k] for s, v in zip((1, *signs), vs, strict=True)) for k in range(3)]
@@ -105,7 +105,7 @@ def tensor_values(flat: list[float]) -> list[float]:
 
 
 def exact(x: mp.mpf) -> Fraction:
-    """The exact rational value of a binary number."""
+    """Return the exact rational value of a binary number."""
     man, exp = int(x.man), int(x.exp)
     return Fraction(man * 2**exp) if exp >= 0 else Fraction(man, 2**-exp)
 
@@ -126,9 +126,7 @@ def simplex(c: list[Fraction], a: list[list[Fraction]], b: list[Fraction]) -> Fr
 
     def run(cost: list[Fraction], columns: int) -> None:
         while True:
-            z = [
-                cost[j] - sum(cost[basis[i]] * t[i][j] for i in range(m)) for j in range(columns)
-            ]
+            z = [cost[j] - sum(cost[basis[i]] * t[i][j] for i in range(m)) for j in range(columns)]
             enter = next((j for j in range(columns) if z[j] < 0), None)
             if enter is None:
                 return
@@ -152,7 +150,9 @@ def isotropy_value(flat: list[float], ring: int) -> float:
     pts = [mp.sqrt(p[0] ** 2 + p[1] ** 2) for p in ps]
     # The test events have whole transverse momenta, so the weights are exact fractions.
     whole = [Fraction(int(mp.nint(w))) for w in pts]
-    assert all(abs(mp.mpf(w.numerator) - p) < mp.mpf(10) ** -40 for w, p in zip(whole, pts, strict=True))
+    assert all(
+        abs(mp.mpf(w.numerator) - p) < mp.mpf(10) ** -40 for w, p in zip(whole, pts, strict=True)
+    )
     weights = [w / sum(whole) for w in whole]
     angles = [mp.atan2(p[1], p[0]) % (2 * mp.pi) for p in ps]
     cost = []
@@ -190,13 +190,11 @@ def main() -> None:
     head = "function\targs\terror\tvalue\tscale"
     OUT.write_text("\n".join(["# generator: tools/oracle/gen_event_shapes.py", head, *ROWS]) + "\n")
     names = ((OUT, len(ROWS)), (Path(__file__).resolve(), 0))
-    mine = [f"{hashlib.sha256(p.read_bytes()).hexdigest()} {n} {p.relative_to(ROOT)}" for p, n in names]
-    manifest = FIX / "MANIFEST"
-    keep = [
-        line
-        for line in manifest.read_text().splitlines()
-        if "event_shapes" not in line
+    mine = [
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()} {n} {p.relative_to(ROOT)}" for p, n in names
     ]
+    manifest = FIX / "MANIFEST"
+    keep = [line for line in manifest.read_text().splitlines() if "event_shapes" not in line]
     manifest.write_text("\n".join([*keep, *mine]) + "\n")
 
 
