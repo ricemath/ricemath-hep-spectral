@@ -138,8 +138,6 @@ class PackageTests(unittest.TestCase):
         rust_names = {
             name
             for path in (ROOT / "src").glob("*.rs")
-            # event_shapes.rs has no C or Python binding yet; a later task adds them.
-            if path.name != "event_shapes.rs"
             for name in re.findall(r"pub fn (\w+)", path.read_text())
         }
         assert rust_names <= set(names)
