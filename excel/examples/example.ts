@@ -32,6 +32,8 @@ const rows: [string, () => number][] = [
   ["=HEPSPECTRAL.LANGAUS_CDF(3, A1:C1)", () => fn.langausCdf(3, fit)],
   ["=HEPSPECTRAL.LANGAUS_MODE(A1:C1)", () => fn.langausMode(fit)],
   ["=INDEX(HEPSPECTRAL.FOX_WOLFRAM(A3:C4), 3)", () => fn.foxWolfram(event)[2]?.[0] ?? Number.NaN],
+  ["=INDEX(HEPSPECTRAL.THRUST(A3:C4), 1)", () => fn.thrust(event)[0]?.[0] ?? Number.NaN],
+  ["=HEPSPECTRAL.EVENT_ISOTROPY(A3:C4, 4)", () => fn.eventIsotropy(event, 4)],
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A6:C6)", () => fn.langausPdf(1.2, [[1.5, 0, 0.2]])],
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A1:B1)", () => fn.langausPdf(1.2, [[1.5, 0.4]])],
 ];

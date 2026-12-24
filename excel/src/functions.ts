@@ -151,6 +151,96 @@ export function foxWolframU(momenta: number[][], std_dev: number[][]): number[][
 }
 
 /**
+ * Thrust of an event, with its major and minor and their axes.
+ * @customfunction THRUST
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @returns One row of 12 values: thrust, major, minor (no unit), then the axis, major axis and minor axis as 3 values each.
+ */
+export function thrust(momenta: number[][]): number[][] {
+  const r = call(() => engine().thrust(flat(momenta)));
+  return [[r.thrust, r.major, r.minor, ...r.axis, ...r.majorAxis, ...r.minorAxis]];
+}
+
+/**
+ * Thrust of an event with its standard uncertainty.
+ * @customfunction THRUST_U
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @param std_dev Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.
+ * @returns One row: thrust and its standard uncertainty, without unit.
+ */
+export function thrustU(momenta: number[][], std_dev: number[][]): number[][] {
+  const r = call(() => engine().thrustU(flat(momenta), flat(std_dev)));
+  return [[r.value.thrust, r.stdDev]];
+}
+
+/**
+ * Sphericity and aplanarity of an event, with the eigenvalues of its momentum tensor.
+ * @customfunction SPHERICITY
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @returns One row of 5 values: sphericity, aplanarity, then the 3 eigenvalues, largest first, without unit.
+ */
+export function sphericity(momenta: number[][]): number[][] {
+  const r = call(() => engine().sphericity(flat(momenta)));
+  return [[r.sphericity, r.aplanarity, ...r.eigenvalues]];
+}
+
+/**
+ * Sphericity and aplanarity with their standard uncertainties.
+ * @customfunction SPHERICITY_U
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @param std_dev Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.
+ * @returns One row of 4 values: sphericity, aplanarity, and their standard uncertainties, without unit.
+ */
+export function sphericityU(momenta: number[][], std_dev: number[][]): number[][] {
+  const r = call(() => engine().sphericityU(flat(momenta), flat(std_dev)));
+  return [[r.value.sphericity, r.value.aplanarity, ...r.stdDev]];
+}
+
+/**
+ * Shapes C and D of an event, from the linear momentum tensor.
+ * @customfunction LINEAR_TENSOR
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @returns One row of 5 values: C, D, then the 3 eigenvalues, largest first, without unit.
+ */
+export function linearTensor(momenta: number[][]): number[][] {
+  const r = call(() => engine().linearTensor(flat(momenta)));
+  return [[r.c, r.d, ...r.eigenvalues]];
+}
+
+/**
+ * Shapes C and D with their standard uncertainties.
+ * @customfunction LINEAR_TENSOR_U
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @param std_dev Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.
+ * @returns One row of 4 values: C, D, and their standard uncertainties, without unit.
+ */
+export function linearTensorU(momenta: number[][], std_dev: number[][]): number[][] {
+  const r = call(() => engine().linearTensorU(flat(momenta), flat(std_dev)));
+  return [[r.value.c, r.value.d, ...r.stdDev]];
+}
+
+/**
+ * Length of the work space of the event isotropy.
+ * @customfunction EVENT_ISOTROPY_WORK_LEN
+ * @param particles Number of particles, a whole number from 0.
+ * @returns Number of work values, a count.
+ */
+export function eventIsotropyWorkLen(particles: number): number {
+  return call(() => engine().eventIsotropyWorkLen(count("particles", particles)));
+}
+
+/**
+ * Distance of the transverse momenta of an event from an even spread around the beam, on the circle.
+ * @customfunction EVENT_ISOTROPY
+ * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.
+ * @param ring_points Number of equal weights on the ring, a whole number from 1 to 65536.
+ * @returns Wasserstein-1 distance in radians, from 0 to pi.
+ */
+export function eventIsotropy(momenta: number[][], ring_points: number): number {
+  return call(() => engine().eventIsotropy(flat(momenta), count("ring_points", ring_points)));
+}
+
+/**
  * Length of the work space of the compound Poisson.
  * @customfunction COMPOUND_POISSON_SCRATCH_LEN
  * @param n Number of output probabilities, a whole number from 0.
