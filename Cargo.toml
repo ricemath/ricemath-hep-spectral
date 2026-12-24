@@ -1,6 +1,19 @@
 [package]
 name = "ricemath-hep-spectral"
-version = "0.0.0"
+version = "0.1.0"
+include = [
+    "/src/**",
+    "/tests/**",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "/NOTICE",
+    "/PROVENANCE.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/Cargo.toml",
+]
 edition = "2024"
 rust-version = "1.85"
 description = "Spectral recipes for particle physics for f32 and f64: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties. no_std, no allocation, bit-identical on every platform through libm."
@@ -10,7 +23,6 @@ keywords = ["particle-physics", "landau", "deconvolution", "event-shape", "no-st
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-hep-spectral"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [lib]
 name = "ricemath_hep_spectral"
