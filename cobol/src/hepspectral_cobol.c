@@ -5,6 +5,7 @@
  * The status is the return value. The last argument is the C Detail structure (copybook HSDETAIL). */
 #include <stddef.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include "ricemath_hep_spectral.h"
@@ -102,4 +103,15 @@ int32_t hs_parse_list(const char *text, size_t len, double *out, size_t max)
         i += 1;
     }
     return (int32_t)count;
+}
+
+/* Test helpers: exp and sqrt of libm for the callbacks of the tests (COBOL intrinsic functions use
+ * decimal arithmetic, which is slow and not the bits of libm). */
+double hs_exp(double x)
+{
+    return exp(x);
+}
+double hs_sqrt(double x)
+{
+    return sqrt(x);
 }
