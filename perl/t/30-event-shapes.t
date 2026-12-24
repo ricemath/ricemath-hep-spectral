@@ -62,7 +62,7 @@ for my $line (@lines) {
 is( event_isotropy_work_len(5), 10, 'the work length is 2 for each particle' );
 
 my $m = [ [ 1, 0, 0 ], [ -1, 0, 0 ] ];
-my $z = [ [ 0, 0, 0 ], [ 0, 0, 0 ] ];
+my $z = [ [ 0, 0, 0 ], [  0, 0, 0 ] ];
 my ( $o, $sd ) = ( [ (0) x 12 ], [0] );
 thrust_u( $m, $z, $o, $sd );
 is( $sd->[0], 0, 'zero uncertainty gives zero thrust uncertainty' );
@@ -76,7 +76,7 @@ thrust_f32( $m, $f32 );
 is( $f32->[0], 1, 'the float form works' );
 
 # One invalid input: no momenta.
-ok( dies { thrust( [], [ (0) x 12 ] ) }, 'thrust with no momenta throws' );
+ok( dies { thrust( [], [ (0) x 12 ] ) },                       'thrust with no momenta throws' );
 ok( dies { event_isotropy_f32( $m, 0, [ 0, 0, 0, 0 ], [0] ) }, 'ring_points 0 throws' );
 
 done_testing;
