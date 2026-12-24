@@ -10,25 +10,23 @@ Columns: function, args, error, value, scale (as in values.tsv).
 import hashlib
 import itertools
 import random
+import sys
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import mpmath as mp
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gen_fixtures import text  # noqa: E402  (reuse the argument formatter)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests" / "fixtures"
 OUT = FIX / "event_shapes.tsv"
 ROWS: list[str] = []
-mp.mp.dps = 50
-
-
-def text(value: object) -> str:
-    """Give the text of an argument: a list becomes items with commas."""
-    if isinstance(value, (list, tuple)):
-        return ",".join(text(v) for v in value)
-    if isinstance(value, float):
-        return repr(value)
-    return str(value)
+mp.mp.prec = 170  # about 50 decimal digits
+Num = Any  # an mpmath number
+Vec = list[Any]  # a vector of mpmath numbers
 
 
 def row(name: str, args: list[object], value: object) -> None:
@@ -36,22 +34,22 @@ def row(name: str, args: list[object], value: object) -> None:
     ROWS.append("\t".join([name, ";".join(text(a) for a in args), "", text(value), "1.0"]))
 
 
-def vectors(flat: list[float]) -> list[list[mp.mpf]]:
+def vectors(flat: list[float]) -> list[Vec]:
     """Group a flat list into 3-vectors."""
     return [[mp.mpf(v) for v in flat[i : i + 3]] for i in range(0, len(flat), 3)]
 
 
-def dot(a: list[mp.mpf], b: list[mp.mpf]) -> mp.mpf:
+def dot(a: Vec, b: Vec) -> Num:
     """Return the scalar product."""
     return mp.fsum(x * y for x, y in zip(a, b, strict=True))
 
 
-def norm(a: list[mp.mpf]) -> mp.mpf:
+def norm(a: Vec) -> Num:
     """Return the size of a vector."""
     return mp.sqrt(dot(a, a))
 
 
-def best_signs(vs: list[list[mp.mpf]]) -> list[mp.mpf]:
+def best_signs(vs: list[Vec]) -> Vec:
     """Return the signed sum with the largest size over all sign choices (brute force)."""
     best, best_size = vs[0], norm(vs[0])
     for signs in itertools.product((1, -1), repeat=len(vs) - 1):
@@ -104,7 +102,7 @@ def tensor_values(flat: list[float]) -> list[float]:
     return [float(v) for v in pieces]
 
 
-def exact(x: mp.mpf) -> Fraction:
+def exact(x: Num) -> Fraction:
     """Return the exact rational value of a binary number."""
     man, exp = int(x.man), int(x.exp)
     return Fraction(man * 2**exp) if exp >= 0 else Fraction(man, 2**-exp)
@@ -113,7 +111,7 @@ def exact(x: mp.mpf) -> Fraction:
 def simplex(c: list[Fraction], a: list[list[Fraction]], b: list[Fraction]) -> Fraction:
     """Minimise c.x for a.x = b, x >= 0, in exact arithmetic (two phases, Bland's rule)."""
     m, n = len(a), len(c)
-    t = [a[i][:] + [Fraction(int(i == j)) for j in range(m)] + [b[i]] for i in range(m)]
+    t = [a[i].copy() + [Fraction(int(i == j)) for j in range(m)] + [b[i]] for i in range(m)]
     basis = [n + i for i in range(m)]
 
     def pivot(r: int, col: int) -> None:
@@ -141,7 +139,7 @@ def simplex(c: list[Fraction], a: list[list[Fraction]], b: list[Fraction]) -> Fr
                 pivot(i, col)
     cost = [*c, *([Fraction(0)] * m)]
     run(cost, n)
-    return sum(cost[basis[i]] * t[i][-1] for i in range(m))
+    return sum((cost[basis[i]] * t[i][-1] for i in range(m)), Fraction(0))
 
 
 def isotropy_value(flat: list[float], ring: int) -> float:
