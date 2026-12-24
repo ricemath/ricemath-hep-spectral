@@ -744,6 +744,8 @@ The first call prints `mode: -0.102789`. The second call prints `error: invalid,
 
 `thrust`, `sphericity`, `linear_tensor`, `event_isotropy` and `event_isotropy_work_len` (with the `_u` and `_f32` forms) take `momenta` as an array ref of `[px, py, pz]` items in one unit and fill an `out` array ref in place: 12 items for the thrust, 5 for the others, 1 for the isotropy (radians). `event_isotropy(momenta, ring_points, work, out)` needs a `work` array of `event_isotropy_work_len(particles)` items. An empty event, a value that is not finite or more than 24 particles for the thrust throws an error.
 
+The names are `thrust`, `thrust_f32`, `thrust_u`, `thrust_u_f32`, `sphericity`, `sphericity_f32`, `sphericity_u`, `sphericity_u_f32`, `linear_tensor`, `linear_tensor_f32`, `linear_tensor_u`, `linear_tensor_u_f32`, `event_isotropy`, `event_isotropy_f32`, `event_isotropy_work_len` and `event_isotropy_work_len_f32`.
+
 ## Errors
 
 A failed call throws an object of a subclass of `Math::RiceMath::HepSpectral::Error`.
