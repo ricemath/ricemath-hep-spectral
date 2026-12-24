@@ -489,6 +489,37 @@ func ComputeLinearTensorU[T Float](momenta, stdDev [][3]T) (LinearTensor[T], [2]
 	return value, [2]T{sqrt(varC), sqrt(varD)}, nil
 }
 
+// esSortedFlow fills angles and weights with the angle and the weight of each
+// momentum that has a transverse part, sorted by angle; the weights sum to 1.
+// It returns the used part of both slices.
+func esSortedFlow[T Float](momenta [][3]T, top T, angles, weights []T) ([]T, []T) {
+	twoPi := fromF64[T](2 * math.Pi)
+	count := 0
+	var sum T
+	for _, p := range momenta {
+		w := hypot(p[0], p[1]) / top
+		if w <= 0 {
+			continue
+		}
+		phi := atan2(p[1], p[0])
+		if phi < 0 {
+			phi += twoPi
+		}
+		angles[count], weights[count] = phi, w
+		sum += w
+		for j := count; j > 0 && angles[j-1] > angles[j]; j-- {
+			angles[j-1], angles[j] = angles[j], angles[j-1]
+			weights[j-1], weights[j] = weights[j], weights[j-1]
+		}
+		count++
+	}
+	angles, weights = angles[:count], weights[:count]
+	for i := range weights {
+		weights[i] /= sum
+	}
+	return angles, weights
+}
+
 // EventIsotropyWorkLen is the length that the work slice of EventIsotropy needs: 2 * particles.
 func EventIsotropyWorkLen(particles int) int { return particles * 2 }
 
@@ -567,31 +598,7 @@ func EventIsotropy[T Float](momenta [][3]T, ringPoints int, metric RingMetric, w
 	if top <= 0 {
 		return 0, esBad("momenta", "need a transverse momentum that is not 0")
 	}
-	angles, weights := work[:n], work[n:2*n]
-	twoPi := fromF64[T](2 * math.Pi)
-	count := 0
-	var sum T
-	for _, p := range momenta {
-		w := hypot(p[0], p[1]) / top
-		if w <= 0 {
-			continue
-		}
-		phi := atan2(p[1], p[0])
-		if phi < 0 {
-			phi += twoPi
-		}
-		angles[count], weights[count] = phi, w
-		sum += w
-		for j := count; j > 0 && angles[j-1] > angles[j]; j-- {
-			angles[j-1], angles[j] = angles[j], angles[j-1]
-			weights[j-1], weights[j] = weights[j], weights[j-1]
-		}
-		count++
-	}
-	angles, weights = angles[:count], weights[:count]
-	for i := range weights {
-		weights[i] /= sum
-	}
+	angles, weights := esSortedFlow(momenta, top, work[:n], work[n:2*n])
 	half := fromF64[T](math.Pi)
 	low, high := T(-1), T(1)
 	for i := 0; i < 60; i++ {
