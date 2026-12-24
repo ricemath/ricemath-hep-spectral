@@ -15,3 +15,4 @@ Plan: docs.c in harness, generate docs/excel-xll.md, README bullet. Run gate.
 - 2026-12-24T00:59:30Z launcher: no commit for 60 s; 1177 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-a8164dbfd1f847a89ea118c2bf59aa4b.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c, tools/lint/baseline.txt.
 - 2026-12-24T01:00:31Z launcher: no commit for 60 s; 1237 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-a8164dbfd1f847a89ea118c2bf59aa4b.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c, tools/lint/baseline.txt.
 - 2026-12-24T01:01:31Z launcher: no commit for 60 s; 1297 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-a8164dbfd1f847a89ea118c2bf59aa4b.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c, tools/lint/baseline.txt.
+Done: docs.c, doc generated, README bullet, baseline harness.c 2 (rule c). Gate green.
