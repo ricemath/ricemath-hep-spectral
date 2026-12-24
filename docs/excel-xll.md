@@ -826,7 +826,10 @@ The harness prints three UDF results of different modules and one `#NUM!` case w
 
 <!-- expected output of the XLL harness example -->
 ```text
-@@EXAMPLE@@
+=HEPSPECTRAL.LANGAUS_PDF(0.5, {0,1,0.5}) = 0.161773937637
+=HEPSPECTRAL.SMEAR_SCRATCH_LEN(16, 0.5, 0.25) = 128
+=HEPSPECTRAL.COMPOUND_POISSON_SCRATCH_LEN(16, 4) = 128
+=HEPSPECTRAL.LANGAUS_PDF(0.5, {0,0,0.5}) = #NUM!
 ```
 
 ---
