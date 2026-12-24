@@ -5,6 +5,9 @@ identification division.
 program-id. phi-normal.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 w comp-2.
 linkage section.
 01 t comp-2.
@@ -12,7 +15,21 @@ linkage section.
 01 im comp-2.
 procedure division using by reference t re im.
     compute w = 0 - t * t / 2
-    call "hs_exp" using by reference w re
+    if w < -700
+        move 0 to e
+    else
+        compute w = w / 1024
+        move 1 to e
+        move 1 to term
+        perform varying k from 1 by 1 until k > 14
+            compute term = term * w / k
+            compute e = e + term
+        end-perform
+        perform 10 times
+            compute e = e * e
+        end-perform
+    end-if
+    move e to re
     move 0 to im
     goback.
 end program phi-normal.
@@ -21,6 +38,9 @@ identification division.
 program-id. phi-cauchy.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 w comp-2.
 linkage section.
 01 t comp-2.
@@ -32,7 +52,21 @@ procedure division using by reference t re im.
     else
         compute w = 0 - t
     end-if
-    call "hs_exp" using by reference w re
+    if w < -700
+        move 0 to e
+    else
+        compute w = w / 1024
+        move 1 to e
+        move 1 to term
+        perform varying k from 1 by 1 until k > 14
+            compute term = term * w / k
+            compute e = e + term
+        end-perform
+        perform 10 times
+            compute e = e * e
+        end-perform
+    end-if
+    move e to re
     move 0 to im
     goback.
 end program phi-cauchy.
@@ -54,6 +88,9 @@ identification division.
 program-id. phi-gamma3.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 d comp-2.
 linkage section.
 01 t comp-2.
@@ -83,6 +120,9 @@ identification division.
 program-id. int-gauss.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 w comp-2.
 linkage section.
 01 b comp-2.
@@ -90,7 +130,21 @@ linkage section.
 01 spare comp-2.
 procedure division using by reference b y spare.
     compute w = 0 - b * b / 2
-    call "hs_exp" using by reference w y
+    if w < -700
+        move 0 to e
+    else
+        compute w = w / 1024
+        move 1 to e
+        move 1 to term
+        perform varying k from 1 by 1 until k > 14
+            compute term = term * w / k
+            compute e = e + term
+        end-perform
+        perform 10 times
+            compute e = e * e
+        end-perform
+    end-if
+    move e to y
     goback.
 end program int-gauss.
 
@@ -98,6 +152,9 @@ identification division.
 program-id. int-power.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 w comp-2.
 01 w1 comp-2.
 linkage section.
@@ -106,7 +163,10 @@ linkage section.
 01 spare comp-2.
 procedure division using by reference b y spare.
     compute w = 1 + b * b
-    call "hs_sqrt" using by reference w w1
+    move w to w1
+    perform 100 times
+        compute w1 = (w1 + w / w1) / 2
+    end-perform
     compute y = 1 / (w * w1)
     goback.
 end program int-power.
@@ -129,6 +189,9 @@ identification division.
 program-id. int-gauss-f32.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 w comp-2.
 01 w1 comp-2.
 linkage section.
@@ -137,7 +200,21 @@ linkage section.
 01 spare comp-1.
 procedure division using by reference b y spare.
     compute w = 0 - b * b / 2
-    call "hs_exp" using by reference w w1
+    if w < -700
+        move 0 to e
+    else
+        compute w = w / 1024
+        move 1 to e
+        move 1 to term
+        perform varying k from 1 by 1 until k > 14
+            compute term = term * w / k
+            compute e = e + term
+        end-perform
+        perform 10 times
+            compute e = e * e
+        end-perform
+    end-if
+    move e to w1
     move w1 to y
     goback.
 end program int-gauss-f32.
@@ -148,6 +225,9 @@ identification division.
 program-id. listparse.
 data division.
 working-storage section.
+01 e comp-2.
+01 term comp-2.
+01 k binary-long.
 01 len binary-double unsigned.
 01 maxn binary-double unsigned value 2000.
 01 got binary-long.
