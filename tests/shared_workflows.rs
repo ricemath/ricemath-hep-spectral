@@ -12,17 +12,19 @@ fn build_and_test_jobs_call_shared_workflows_with_real_package_names() {
     // Given the package manifests, when callers are read, then their inputs match.
     let release = read(".github/workflows/release-ci.yml");
     let wheels = read(".github/workflows/wheels.yml");
-    let revision = "cf8d8115f098bbce09c3b430c688cb653932723a";
-    for (text, workflow) in [(&release, "platform-tests"), (&wheels, "platform-wheels")] {
-        assert!(text.contains(&format!(
-            "uses: ricemath/ricemath-beams/.github/workflows/{workflow}.yml@{revision}"
-        )));
-        assert!(text.contains("tags: ['v*']"));
+    for (text, workflow, tag) in [
+        (&release, "platform-tests", "tags: ['v*']"),
+        (&wheels, "platform-wheels", "tags: ['py-v*']"),
+    ] {
+        assert!(text.contains(&format!("uses: ./.github/workflows/{workflow}.yml")));
+        assert!(text.contains(tag));
         assert!(text.contains("workflow_dispatch:"));
-        assert!(!text.contains("runs-on:"));
-        assert!(!text.contains("publish:"));
-        assert!(!text.contains("id-token:"));
     }
+    // Given the release caller, when read, then it has no publish step.
+    assert!(!release.contains("runs-on:"));
+    assert!(!release.contains("publish:"));
+    assert!(!release.contains("id-token:"));
+
     assert!(release.contains("c-library-package: ricemath-hep-spectral-capi"));
     assert!(release.contains("crate-name: ricemath-hep-spectral"));
     assert!(release.contains("wasm-package: ricemath-hep-spectral-wasm"));
@@ -72,12 +74,47 @@ fn all_workflow_calls_are_pinned_and_runners_are_current() {
         assert!(!text.contains("macos-13"));
         assert!(!text.contains("macos-14"));
         for line in text.lines().filter(|line| line.contains("uses:")) {
-            let (_, rest) = line.split_once('@').unwrap();
-            let pin = rest.split_whitespace().next().unwrap();
-            assert_eq!(pin.len(), 40);
-            assert!(pin.bytes().all(|byte| byte.is_ascii_hexdigit()));
+            assert_uses_line_is_acceptable(line);
         }
     }
+}
+
+#[cfg(test)]
+fn assert_uses_line_is_acceptable(line: &str) {
+    let target = line.split_once("uses:").unwrap().1.trim();
+    let target = target.split_whitespace().next().unwrap_or("");
+    assert!(
+        !target.contains("ricemath"),
+        "names a ricemath repository: {line}"
+    );
+    if target.starts_with("./") {
+        return;
+    }
+    let (_, pin) = target
+        .split_once('@')
+        .unwrap_or_else(|| panic!("no commit id: {line}"));
+    assert_eq!(pin.len(), 40, "pin is not 40 characters: {line}");
+    assert!(
+        pin.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "pin is not hex: {line}"
+    );
+}
+
+#[test]
+fn uses_check_rejects_ricemath_repositories_and_short_pins() {
+    // Given bad uses lines, when checked, then each one fails.
+    let bad = [
+        "    uses: ricemath/ricemath-beams/.github/workflows/x.yml@cf8d8115f098bbce09c3b430c688cb653932723a",
+        "      - uses: actions/checkout@v4",
+        "      - uses: actions/checkout",
+    ];
+    for line in bad {
+        assert!(
+            std::panic::catch_unwind(|| assert_uses_line_is_acceptable(line)).is_err(),
+            "{line}"
+        );
+    }
+    assert_uses_line_is_acceptable("    uses: ./.github/workflows/platform-tests.yml");
 }
 
 #[test]
@@ -100,4 +137,34 @@ fn generated_python_build_output_is_ignored() {
         "generated Python output must be ignored"
     );
     assert_eq!(output.stdout, b"python/build/generated.whl\n");
+}
+
+#[test]
+fn version_is_0_1_0_and_the_crate_can_be_published() {
+    // Given the manifests, when read, then the version is 0.1.0 and publish = false is gone.
+    let root = read("Cargo.toml");
+    assert!(root.contains("version = \"0.1.0\""));
+    assert!(!root.contains("publish = false"));
+    assert!(root.contains("include = [\"/src/**\""));
+    for path in [
+        "capi/Cargo.toml",
+        "wasm/Cargo.toml",
+        "python/native/Cargo.toml",
+    ] {
+        assert!(read(path).contains("version = \"0.1.0\""), "{path}");
+    }
+    assert!(read("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
+}
+
+#[test]
+fn wheels_publish_job_runs_on_py_tags_only() {
+    let wheels = read(".github/workflows/wheels.yml");
+    // Given the wheels caller, when read, then only the publish job runs on a py-v tag with the pypi environment.
+    assert!(!wheels.contains("tags: ['v*']"));
+    let publish = wheels.split("\n  publish:").nth(1).unwrap_or("");
+    assert!(publish.contains("needs: wheels"));
+    assert!(publish.contains("if: startsWith(github.ref, 'refs/tags/py-v')"));
+    assert!(publish.contains("environment: pypi"));
+    assert!(publish.contains("id-token: write"));
+    assert_eq!(wheels.matches("id-token:").count(), 1);
 }

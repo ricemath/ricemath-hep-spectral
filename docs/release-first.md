@@ -1,13 +1,13 @@
 # First release
 
 This page lists the steps of the owner. The factory does not publish, push or tag.
-The version stays `0.0.0` until the owner changes it. `publish = false` in `Cargo.toml` stays until step 1 of crates.io.
+The version is `0.1.0`. `Cargo.toml` has no `publish = false`.
 
 ## crates.io
 
 Tag: `v<version>`. Workflow: `.github/workflows/release.yml`.
 
-1. Remove `publish = false` from `Cargo.toml`. Set the version. Merge this change.
+1. Check that the version in `Cargo.toml` is the version to publish. Merge any change.
 2. On crates.io, add a trusted publisher: repository `ricemath/ricemath-hep-spectral`, workflow `release.yml`, environment `crates-io`.
 3. On GitHub, create the environment `crates-io`.
 4. Start `release` by hand (manual start) and check that the job `check` passes.
@@ -48,3 +48,11 @@ Tag: `go/v<version>`. The module is in the folder `go/`, so its tags have the pr
 3. Ask the proxy once: `GOPROXY=https://proxy.golang.org go list -m ricemath.com/hep-spectral@v<version>`.
 
 Check: open `https://pkg.go.dev/ricemath.com/hep-spectral`. The page shows the licence MIT OR Apache-2.0.
+
+## PyPI
+
+Tag: `py-v<version>`. Workflow: `.github/workflows/wheels.yml`.
+
+1. On PyPI, add a trusted publisher for `pyrmathhepspectral`: workflow `wheels.yml`, environment `pypi`.
+2. On GitHub, create the environment `pypi`.
+3. Push the tag `py-v<version>`. The job `publish` uploads the wheels.

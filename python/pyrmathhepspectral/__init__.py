@@ -13,7 +13,7 @@ from . import _native as native
 from ._native import HepSpectralError
 from ._native import HepSpectralOverflowError as HepSpectralOverflowError
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"
 Vector = Sequence[float]
 Triples = Sequence[Sequence[float]]
 Deviation = float | Vector
