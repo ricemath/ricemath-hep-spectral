@@ -1,6 +1,6 @@
 # Event shapes in Rust: note for the other languages
 
-Module `src/event_shapes.rs`. Method: `read: none`, `locator: missing`. Each rule follows from the definition of the shape; no paper and no other library was read. No fitted constant is used.
+Module `src/event_shapes/mod.rs`. Method: `read: none`, `locator: missing`. Each rule follows from the definition of the shape; no paper and no other library was read. No fitted constant is used.
 
 `T` is `f32` or `f64`. `momenta: &[[T; 3]]` holds `[px, py, pz]` in one unit. Each result is scale free, except the isotropy (radians). `Error` is the crate error.
 
