@@ -33,6 +33,7 @@ with Ada.Long_Float_Text_IO;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Text_IO;
 with Ricemath_Hep_Spectral.Energy_Loss;
+with Ricemath_Hep_Spectral.Event_Shapes;
 with Ricemath_Hep_Spectral.Fox_Wolfram;
 with Ricemath_Hep_Spectral.Inversion;
 with Ricemath_Hep_Spectral.Jet_Image;
@@ -50,6 +51,7 @@ package body Doc_Example is
 
    package Kinds is new Ricemath_Hep_Spectral.Types (Long_Float);
    package Loss is new Ricemath_Hep_Spectral.Energy_Loss (Long_Float, Kinds);
+   package Shapes is new Ricemath_Hep_Spectral.Event_Shapes (Long_Float, Kinds);
    package Fox is new Ricemath_Hep_Spectral.Fox_Wolfram (Long_Float, Kinds);
    package Inv is new Ricemath_Hep_Spectral.Inversion (Long_Float, Kinds);
    package Jet is new Ricemath_Hep_Spectral.Jet_Image (Long_Float, Kinds, Fox);

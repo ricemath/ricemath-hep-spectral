@@ -40,14 +40,10 @@ is
    is (if X < 0.0 then -X else X);
 
    procedure Unit_Of
-     (Momenta : Kinds.Momentum_List;
-      Unit    : out Real;
-      Error   : out Error_Value);
+     (Momenta : Kinds.Momentum_List; Unit : out Real; Error : out Error_Value);
 
    procedure Unit_Of
-     (Momenta : Kinds.Momentum_List;
-      Unit    : out Real;
-      Error   : out Error_Value)
+     (Momenta : Kinds.Momentum_List; Unit : out Real; Error : out Error_Value)
    is
       Top : Real := 0.0;
    begin
@@ -196,7 +192,8 @@ is
         (if Abs_Of (A (1)) <= Abs_Of (A (2))
            and then Abs_Of (A (1)) <= Abs_Of (A (3))
          then [1.0, 0.0, 0.0]
-         elsif Abs_Of (A (2)) <= Abs_Of (A (3)) then [0.0, 1.0, 0.0]
+         elsif Abs_Of (A (2)) <= Abs_Of (A (3))
+         then [0.0, 1.0, 0.0]
          else [0.0, 0.0, 1.0]);
       Found  : Boolean;
       Result : constant Vector3 := Unit_Vector (Cross (A, Helper), Found);
@@ -222,8 +219,7 @@ is
    is
       Found : Boolean;
    begin
-      Result :=
-        (Thrust | Major | Minor => 0.0, others => Zero3);
+      Result := (Thrust | Major | Minor => 0.0, others => Zero3);
       Mask := 0;
       Total := 1.0;
       Unit_Of (Momenta, Unit, Error);
@@ -236,15 +232,15 @@ is
          return;
       end if;
       declare
-         N      : constant Natural := Momenta'Length;
-         P      : constant Kinds.Momentum_List := Scaled (Momenta, Unit);
-         Flat   : Kinds.Momentum_List (1 .. N);
-         Axis   : Vector3;
-         Major  : Vector3;
-         Minor  : Vector3;
-         Sum    : Vector3;
-         Sum_M  : Vector3;
-         Mask_M : Interfaces.Unsigned_32;
+         N         : constant Natural := Momenta'Length;
+         P         : constant Kinds.Momentum_List := Scaled (Momenta, Unit);
+         Flat      : Kinds.Momentum_List (1 .. N);
+         Axis      : Vector3;
+         Major     : Vector3;
+         Minor     : Vector3;
+         Sum       : Vector3;
+         Sum_M     : Vector3;
+         Mask_M    : Interfaces.Unsigned_32;
          Minor_Sum : Real := 0.0;
       begin
          Total := 0.0;
@@ -343,8 +339,8 @@ is
 
    -------------------------------------------------------------- Tensors
 
-   function Mix (C : Real; First : Vector3; S : Real; Second : Vector3)
-     return Vector3
+   function Mix
+     (C : Real; First : Vector3; S : Real; Second : Vector3) return Vector3
    is (Add (Scale (First, C), Scale (Second, S)));
 
    function Jacobi (Start : Matrix) return Eigen_List;
@@ -602,8 +598,8 @@ is
       Result  : out Linear_Tensor_Value;
       Error   : out Error_Value)
    is
-      E            : Eigen_List;
-      Total, Unit  : Real;
+      E           : Eigen_List;
+      Total, Unit : Real;
    begin
       Linear_Eigen (Momenta, E, Total, Unit, Error);
       Result := Linear_Of (E);
@@ -665,8 +661,9 @@ is
                        Scale (E (K).Vector, 2.0 * Vp / Size);
                      Second : constant Vector3 :=
                        Scale
-                         (P, -(Vp * Vp) / (Size * Size * Size)
-                             - E (K).Value / Size);
+                         (P,
+                          -(Vp * Vp) / (Size * Size * Size)
+                          - E (K).Value / Size);
                   begin
                      G := Scale (Add (First, Second), 1.0 / Total);
                      GC := Add (GC, Scale (G, DC (K)));
@@ -688,20 +685,20 @@ is
    --  The two sums of the Rust sweep: Level is the median guess (Count_Below)
    --  or the shift c (Distance).
    function Sweep
-     (Work   : Kinds.Real_List;
-      N      : Natural;
-      Count  : Natural;
-      Ring   : Natural;
-      Mode   : Sweep_Mode;
-      Level  : Real) return Real;
+     (Work  : Kinds.Real_List;
+      N     : Natural;
+      Count : Natural;
+      Ring  : Natural;
+      Mode  : Sweep_Mode;
+      Level : Real) return Real;
 
    function Sweep
-     (Work   : Kinds.Real_List;
-      N      : Natural;
-      Count  : Natural;
-      Ring   : Natural;
-      Mode   : Sweep_Mode;
-      Level  : Real) return Real
+     (Work  : Kinds.Real_List;
+      N     : Natural;
+      Count : Natural;
+      Ring  : Natural;
+      Mode  : Sweep_Mode;
+      Level : Real) return Real
    is
       Two_Pi   : constant Real := Ops.From_F64 (2.0 * Ada.Numerics.Pi);
       M        : constant Real := Real (Ring);
@@ -746,7 +743,8 @@ is
                   if Value < Level then
                      Sum := Sum + (Next - Position);
                   end if;
-               when Distance =>
+
+               when Distance    =>
                   Sum := Sum + (Next - Position) * Abs_Of (Value - Level);
             end case;
             Position := Next;
