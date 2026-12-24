@@ -54,6 +54,14 @@ Error: a width of 0 is not valid, so the cell shows `#NUM!`:
 | `JET_IMAGE_FILTER` | image, shape, kernel, kernel_shape, out, scratch | `rm_hepspectral_jet_image_filter` |
 | `JET_IMAGE_FILTER_U` | image, std_dev, shape, kernel, kernel_shape, out, out_std_dev, scratch | `rm_hepspectral_jet_image_filter_u` |
 | `FOX_WOLFRAM_U` | momenta, std_dev, out, out_std_dev | `rm_hepspectral_fox_wolfram_u` |
+| `THRUST` | momenta | `rm_hepspectral_thrust` |
+| `THRUST_U` | momenta, std_dev | `rm_hepspectral_thrust_u` |
+| `SPHERICITY` | momenta | `rm_hepspectral_sphericity` |
+| `SPHERICITY_U` | momenta, std_dev | `rm_hepspectral_sphericity_u` |
+| `LINEAR_TENSOR` | momenta | `rm_hepspectral_linear_tensor` |
+| `LINEAR_TENSOR_U` | momenta, std_dev | `rm_hepspectral_linear_tensor_u` |
+| `EVENT_ISOTROPY_WORK_LEN` | particles | `rm_hepspectral_event_isotropy_work_len` |
+| `EVENT_ISOTROPY` | momenta, ring_points | `rm_hepspectral_event_isotropy` |
 | `SMEAR_SCRATCH_LEN` | n, step, resolution | `rm_hepspectral_smear_scratch_len` |
 | `SMEAR_KERNEL_SCRATCH_LEN` | n, kernel_len | `rm_hepspectral_smear_kernel_scratch_len` |
 | `SMEAR` | density, step, resolution, out, scratch | `rm_hepspectral_smear` |
@@ -836,3 +844,7 @@ The harness prints three UDF results of different modules and one `#NUM!` case w
 https://justanyone.com
 
 <!-- user-page -->
+
+## Event shapes
+
+`THRUST`, `SPHERICITY` and `LINEAR_TENSOR` take the momenta as 3 numbers for each particle (px, py, pz) in one unit, and give one row of numbers without a unit. `THRUST` gives 12 numbers: the thrust, its axis, the major, its axis, the minor and its axis. It accepts at most 24 particles. `SPHERICITY` and `LINEAR_TENSOR` give 5 numbers: the shape values and 3 eigenvalues. The `_U` forms add the standard uncertainties after the same numbers. `EVENT_ISOTROPY` gives the distance in radians between the transverse momenta and a ring of equal points; `ring_points` is an integer from 1 to 65536. A bad argument gives `#NUM!` or `#VALUE!`.

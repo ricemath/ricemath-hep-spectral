@@ -253,7 +253,9 @@ static void check_registration(void)
     X(fox_wolfram_u) X(compound_poisson_scratch_len) X(compound_poisson) X(compound_poisson_panjer) \
     X(compound_poisson_u) X(optimal_filter) X(apply_filter) X(apply_filter_u) X(jet_image_filter) \
     X(jet_image_filter_u) X(smear_scratch_len) X(smear_kernel_scratch_len) X(smear) X(smear_kernel) \
-    X(smear_u) X(smear_kernel_u) X(beam_tune) X(beam_tune_u) X(wiener_deconvolve) X(wiener_deconvolve_u)
+    X(smear_u) X(smear_kernel_u) X(beam_tune) X(beam_tune_u) X(wiener_deconvolve) X(wiener_deconvolve_u) \
+    X(thrust) X(thrust_u) X(sphericity) X(sphericity_u) X(linear_tensor) X(linear_tensor_u) \
+    X(event_isotropy_work_len) X(event_isotropy)
 
 static void check_export_rows(void)
 {
@@ -330,6 +332,8 @@ static void check_direct_bits(HMODULE xll, Inputs *in)
 #include "replay.c"
 // NOLINTNEXTLINE(bugprone-suspicious-include)
 #include "docs.c"
+// NOLINTNEXTLINE(bugprone-suspicious-include)
+#include "events.c"
 
 int main(int argc, char **argv)
 {
@@ -362,6 +366,7 @@ int main(int argc, char **argv)
         check(g_free_count >= 1U, "xlFree called");
         XLL_UDF_LIST(CALL_S, CALL_P)
         check_document(xll, &in);
+        check_events(xll, argv[3]);
     }
     replay_results(xll, argv[2]);
     (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
