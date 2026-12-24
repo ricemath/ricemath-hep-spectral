@@ -6,6 +6,7 @@
 
 mod energy_loss;
 mod error;
+mod event_shapes;
 mod float;
 mod fox_wolfram;
 mod image;
@@ -21,6 +22,11 @@ pub use energy_loss::{
     Langaus, langaus_cdf, langaus_cdf_u, langaus_mode, langaus_pdf, langaus_pdf_u,
 };
 pub use error::Error;
+pub use event_shapes::{
+    LinearTensor, MAX_RING_POINTS, MAX_THRUST_PARTICLES, RingMetric, Sphericity, Thrust,
+    event_isotropy, event_isotropy_work_len, linear_tensor, linear_tensor_u, sphericity,
+    sphericity_u, thrust, thrust_u,
+};
 pub use float::Float;
 pub use fox_wolfram::fox_wolfram;
 pub use image::{fox_wolfram_u, jet_image_filter, jet_image_filter_u};

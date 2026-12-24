@@ -567,10 +567,10 @@ pub enum RingMetric {
 
 /// The length of the `work` slice that [`event_isotropy`] needs for `particles` momenta.
 ///
-/// Gives 0 when the size does not fit in `usize`.
+/// The length is twice the number of particles (an angle and a weight for each).
 #[must_use]
 pub fn event_isotropy_work_len(particles: usize) -> usize {
-    particles.saturating_mul(2).max(1).min(usize::MAX / 2) * usize::from(particles <= usize::MAX / 4)
+    particles.saturating_mul(2)
 }
 
 /// Visits the pieces of constant `F - G` along the angle, with the value and the length.
@@ -642,7 +642,7 @@ pub fn event_isotropy<T: Float>(
     work: &mut [T],
 ) -> Result<T, Error> {
     let RingMetric::Arc = metric;
-    let unit = unit_of(momenta)?;
+    unit_of(momenta)?;
     let ring = u32::try_from(ring_points)
         .ok()
         .filter(|r| (1..=1 << 16).contains(r))
@@ -689,7 +689,6 @@ pub fn event_isotropy<T: Float>(
     for w in weights.iter_mut() {
         *w = *w / sum;
     }
-    let _ = unit;
     let half = T::from_f64(core::f64::consts::PI);
     let (mut low, mut high) = (-T::ONE, T::ONE);
     for _ in 0..60 {
