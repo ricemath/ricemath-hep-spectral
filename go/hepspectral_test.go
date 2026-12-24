@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/ricemath/ricemath-hep-spectral/go/internal/fixture"
+	"ricemath.com/hep-spectral/internal/fixture"
 )
 
 func TestVersionMatchesCargo(t *testing.T) {

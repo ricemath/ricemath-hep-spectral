@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-hep-spectral/go
+module ricemath.com/hep-spectral
 
 go 1.24
