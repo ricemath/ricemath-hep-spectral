@@ -1676,3 +1676,313 @@ precision!(
     WienerDeconvolveU32,
     rm_hepspectral_wiener_deconvolve_u_f32
 );
+
+// Event shape exports: results go to fixed-size caller arrays.
+macro_rules! shapes {
+    ($f64:ident, $Triples64:ident, $ThrustArgs64:ident, $rm_hepspectral_thrust:ident, $ThrustUArgs64:ident, $rm_hepspectral_thrust_u:ident, $SphericityArgs64:ident, $rm_hepspectral_sphericity:ident, $SphericityUArgs64:ident, $rm_hepspectral_sphericity_u:ident, $LinearTensorArgs64:ident, $rm_hepspectral_linear_tensor:ident, $LinearTensorUArgs64:ident, $rm_hepspectral_linear_tensor_u:ident, $IsoLen64:ident, $rm_hepspectral_event_isotropy_work_len:ident, $Iso64:ident, $rm_hepspectral_event_isotropy:ident) => {
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $ThrustArgs64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `out` field: 12 values. See the C API reference.
+    pub out: *mut $f64,
+}
+c_export! { $rm_hepspectral_thrust, $ThrustArgs64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.out, 12, true, "out"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    let result = rust::thrust(momenta)?;
+    let shape = result;
+    let values = [shape.thrust, shape.axis[0], shape.axis[1], shape.axis[2], shape.major, shape.major_axis[0], shape.major_axis[1], shape.major_axis[2], shape.minor, shape.minor_axis[0], shape.minor_axis[1], shape.minor_axis[2]];
+    // SAFETY: The checked output ranges are live, aligned, writable, and disjoint.
+    unsafe {
+        for (i, v) in values.iter().enumerate() {
+            args.out.add(i).write(*v);
+        }
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $ThrustUArgs64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `std_dev` field. See the C API reference.
+    pub std_dev: $Triples64,
+    /// The `out` field: 12 values. See the C API reference.
+    pub out: *mut $f64,
+    /// The `out_std_dev` field: 1 values. See the C API reference.
+    pub out_std_dev: *mut $f64,
+}
+c_export! { $rm_hepspectral_thrust_u, $ThrustUArgs64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
+        Region::new(args.out, 12, true, "out"),
+        Region::new(args.out_std_dev, 1, true, "out_std_dev"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let std_dev = unsafe { input(args.std_dev.data, args.std_dev.len) };
+    let result = rust::thrust_u(momenta, std_dev)?;
+    let shape = result.0;
+    let values = [shape.thrust, shape.axis[0], shape.axis[1], shape.axis[2], shape.major, shape.major_axis[0], shape.major_axis[1], shape.major_axis[2], shape.minor, shape.minor_axis[0], shape.minor_axis[1], shape.minor_axis[2]];
+    // SAFETY: The checked output ranges are live, aligned, writable, and disjoint.
+    unsafe {
+        for (i, v) in values.iter().enumerate() {
+            args.out.add(i).write(*v);
+        }
+        args.out_std_dev.write(result.1);
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $SphericityArgs64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `out` field: 5 values. See the C API reference.
+    pub out: *mut $f64,
+}
+c_export! { $rm_hepspectral_sphericity, $SphericityArgs64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.out, 5, true, "out"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    let result = rust::sphericity(momenta)?;
+    let shape = result;
+    let values = [shape.sphericity, shape.aplanarity, shape.eigenvalues[0], shape.eigenvalues[1], shape.eigenvalues[2]];
+    // SAFETY: The checked output ranges are live, aligned, writable, and disjoint.
+    unsafe {
+        for (i, v) in values.iter().enumerate() {
+            args.out.add(i).write(*v);
+        }
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $SphericityUArgs64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `std_dev` field. See the C API reference.
+    pub std_dev: $Triples64,
+    /// The `out` field: 5 values. See the C API reference.
+    pub out: *mut $f64,
+    /// The `out_std_dev` field: 2 values. See the C API reference.
+    pub out_std_dev: *mut $f64,
+}
+c_export! { $rm_hepspectral_sphericity_u, $SphericityUArgs64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
+        Region::new(args.out, 5, true, "out"),
+        Region::new(args.out_std_dev, 2, true, "out_std_dev"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let std_dev = unsafe { input(args.std_dev.data, args.std_dev.len) };
+    let result = rust::sphericity_u(momenta, std_dev)?;
+    let shape = result.0;
+    let values = [shape.sphericity, shape.aplanarity, shape.eigenvalues[0], shape.eigenvalues[1], shape.eigenvalues[2]];
+    // SAFETY: The checked output ranges are live, aligned, writable, and disjoint.
+    unsafe {
+        for (i, v) in values.iter().enumerate() {
+            args.out.add(i).write(*v);
+        }
+        args.out_std_dev.write(result.1[0]);
+        args.out_std_dev.add(1).write(result.1[1]);
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $LinearTensorArgs64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `out` field: 5 values. See the C API reference.
+    pub out: *mut $f64,
+}
+c_export! { $rm_hepspectral_linear_tensor, $LinearTensorArgs64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.out, 5, true, "out"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    let result = rust::linear_tensor(momenta)?;
+    let shape = result;
+    let values = [shape.c, shape.d, shape.eigenvalues[0], shape.eigenvalues[1], shape.eigenvalues[2]];
+    // SAFETY: The checked output ranges are live, aligned, writable, and disjoint.
+    unsafe {
+        for (i, v) in values.iter().enumerate() {
+            args.out.add(i).write(*v);
+        }
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $LinearTensorUArgs64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `std_dev` field. See the C API reference.
+    pub std_dev: $Triples64,
+    /// The `out` field: 5 values. See the C API reference.
+    pub out: *mut $f64,
+    /// The `out_std_dev` field: 2 values. See the C API reference.
+    pub out_std_dev: *mut $f64,
+}
+c_export! { $rm_hepspectral_linear_tensor_u, $LinearTensorUArgs64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.std_dev.data, args.std_dev.len, false, "std_dev"),
+        Region::new(args.out, 5, true, "out"),
+        Region::new(args.out_std_dev, 2, true, "out_std_dev"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let std_dev = unsafe { input(args.std_dev.data, args.std_dev.len) };
+    let result = rust::linear_tensor_u(momenta, std_dev)?;
+    let shape = result.0;
+    let values = [shape.c, shape.d, shape.eigenvalues[0], shape.eigenvalues[1], shape.eigenvalues[2]];
+    // SAFETY: The checked output ranges are live, aligned, writable, and disjoint.
+    unsafe {
+        for (i, v) in values.iter().enumerate() {
+            args.out.add(i).write(*v);
+        }
+        args.out_std_dev.write(result.1[0]);
+        args.out_std_dev.add(1).write(result.1[1]);
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $IsoLen64 {
+    /// The `particles` field. See the C API reference.
+    pub particles: usize,
+    /// The `result` field. See the C API reference.
+    pub result: *mut usize,
+}
+c_export! { $rm_hepspectral_event_isotropy_work_len, $IsoLen64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.result, 1, true, "result"),
+    ], {
+    let value = rust::event_isotropy_work_len(args.particles);
+    // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+    unsafe {
+        args.result.write(value);
+    }
+    Ok(())
+    }
+}
+
+/// C arguments or values. See the C API reference.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct $Iso64 {
+    /// The `momenta` field. See the C API reference.
+    pub momenta: $Triples64,
+    /// The `ring_points` field. See the C API reference.
+    pub ring_points: usize,
+    /// The `work` field: scratch, may change on error. See the C API reference.
+    pub work: *mut $f64,
+    /// The `work_len` field. See the C API reference.
+    pub work_len: usize,
+    /// The `out` field: one value. See the C API reference.
+    pub out: *mut $f64,
+}
+c_export! { $rm_hepspectral_event_isotropy, $Iso64, args, detail, [
+        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+        Region::new(args.momenta.data, args.momenta.len, false, "momenta"),
+        Region::new(args.work, args.work_len, true, "work"),
+        Region::new(args.out, 1, true, "out"),
+    ], {
+    // SAFETY: The caller supplies initialized data in the validated range.
+    let momenta = unsafe { input(args.momenta.data, args.momenta.len) };
+    let work_ptr = if args.work_len == 0 {
+        core::ptr::NonNull::<$f64>::dangling().as_ptr()
+    } else {
+        args.work
+    };
+    // SAFETY: The checked work range is live, aligned, initialized, writable, and disjoint.
+    let work = unsafe { core::slice::from_raw_parts_mut(work_ptr, args.work_len) };
+    let value = rust::event_isotropy(momenta, args.ring_points, rust::RingMetric::Arc, work)?;
+    // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+    unsafe {
+        args.out.write(value);
+    }
+    Ok(())
+    }
+}
+    };
+}
+
+shapes!(
+    f64,
+    Triples64,
+    ThrustArgs64,
+    rm_hepspectral_thrust,
+    ThrustUArgs64,
+    rm_hepspectral_thrust_u,
+    SphericityArgs64,
+    rm_hepspectral_sphericity,
+    SphericityUArgs64,
+    rm_hepspectral_sphericity_u,
+    LinearTensorArgs64,
+    rm_hepspectral_linear_tensor,
+    LinearTensorUArgs64,
+    rm_hepspectral_linear_tensor_u,
+    IsoLen64,
+    rm_hepspectral_event_isotropy_work_len,
+    Iso64,
+    rm_hepspectral_event_isotropy
+);
+shapes!(
+    f32,
+    Triples32,
+    ThrustArgs32,
+    rm_hepspectral_thrust_f32,
+    ThrustUArgs32,
+    rm_hepspectral_thrust_u_f32,
+    SphericityArgs32,
+    rm_hepspectral_sphericity_f32,
+    SphericityUArgs32,
+    rm_hepspectral_sphericity_u_f32,
+    LinearTensorArgs32,
+    rm_hepspectral_linear_tensor_f32,
+    LinearTensorUArgs32,
+    rm_hepspectral_linear_tensor_u_f32,
+    IsoLen32,
+    rm_hepspectral_event_isotropy_work_len_f32,
+    Iso32,
+    rm_hepspectral_event_isotropy_f32
+);
