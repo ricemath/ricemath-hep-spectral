@@ -44,3 +44,9 @@ The tests compare with `tests/fixtures/event_shapes.tsv`, made by `tools/oracle/
 - `event_isotropy_u`: the distance depends on a median of a step function; it has no useful first-order rule.
 - Uncertainties of thrust major and minor, and the axes of sphericity: the axes change in jumps.
 - `capi/`, wasm and the other languages: later tasks.
+
+## Languages that have the functions now
+
+- Rust: all functions.
+- Go: all functions (`go/event_shapes.go`), as `ComputeThrust`, `ComputeSphericity`, `ComputeLinearTensor`, `EventIsotropy` and their `U` forms.
+- Ada, WebAssembly and the Excel add-in: not yet.

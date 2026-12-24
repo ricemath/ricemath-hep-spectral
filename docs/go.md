@@ -82,6 +82,14 @@ The Go name drops the package name from the front, and the Rust name is in snake
 | [`TransverseMomentum`](#transversemomentum) | `transverse_momentum` |
 | [`BeamTune`](#beamtune) | `beam_tune` |
 | [`BeamTuneU`](#beamtuneu) | `beam_tune_u` |
+| [`ComputeThrust`](#computethrust) | `thrust` |
+| [`ComputeThrustU`](#computethrustu) | `thrust_u` |
+| [`ComputeSphericity`](#computesphericity) | `sphericity` |
+| [`ComputeSphericityU`](#computesphericityu) | `sphericity_u` |
+| [`ComputeLinearTensor`](#computelineartensor) | `linear_tensor` |
+| [`ComputeLinearTensorU`](#computelineartensoru) | `linear_tensor_u` |
+| [`EventIsotropyWorkLen`](#eventisotropyworklen) | `event_isotropy_work_len` |
+| [`EventIsotropy`](#eventisotropy) | `event_isotropy` |
 
 The types are `Langaus[T]` (Rust `Langaus`), `Inverted[T]`, `InversionLimits[T]`, `PulseEstimate` and the error types in the next section. The type set `Float` is the Rust trait `Float`.
 
