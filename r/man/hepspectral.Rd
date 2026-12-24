@@ -15,6 +15,14 @@
 \alias{langaus_mode}
 \alias{fox_wolfram}
 \alias{fox_wolfram_u}
+\alias{thrust}
+\alias{thrust_u}
+\alias{sphericity}
+\alias{sphericity_u}
+\alias{linear_tensor}
+\alias{linear_tensor_u}
+\alias{event_isotropy}
+\alias{event_isotropy_work_len}
 \alias{jet_image_filter}
 \alias{jet_image_filter_u}
 \alias{compound_poisson}
@@ -44,6 +52,14 @@ langaus_pdf(x, parameters, std_dev = NULL)
 langaus_cdf(x, parameters, std_dev = NULL)
 langaus_mode(parameters)
 fox_wolfram(momenta, moments = 7L, std_dev = NULL)
+thrust(momenta, std_dev = NULL)
+thrust_u(momenta, std_dev)
+sphericity(momenta, std_dev = NULL)
+sphericity_u(momenta, std_dev)
+linear_tensor(momenta, std_dev = NULL)
+linear_tensor_u(momenta, std_dev)
+event_isotropy(momenta, ring_points = 64L)
+event_isotropy_work_len(particles)
 jet_image_filter(image, shape, kernel, kernel_shape, std_dev = NULL)
 compound_poisson(mean, single, n = 40L, std_dev = NULL, std_mean = 0)
 compound_poisson_panjer(mean, single, n = 40L)

@@ -524,6 +524,65 @@ SEXP hs_transverse(SEXP fn, SEXP rho, SEXP q, SEXP step, SEXP terms)
 }
 
 #define ENTRY(name, n) {#name, (DL_FUNC)&name, n}
+
+/* Event shapes: the C struct holds plain pointers, so the result buffers are R vectors. */
+#define EVENT_SHAPE(fname, ufname, ty, uty, cfn, ucfn, nout, nerr) \
+    SEXP fname(SEXP mom) \
+    { \
+        Detail d; \
+        SEXP r = PROTECT(allocVector(REALSXP, (nout))); \
+        ty a = {tri(mom), REAL(r)}; \
+        int32_t st = cfn(a, &d); \
+        SEXP res = st != 0 ? fail(st, &d) : r; \
+        UNPROTECT(1); \
+        return res; \
+    } \
+    SEXP ufname(SEXP mom, SEXP sd) \
+    { \
+        Detail d; \
+        SEXP r = PROTECT(allocVector(REALSXP, (nout))); \
+        SEXP e = PROTECT(allocVector(REALSXP, (nerr))); \
+        uty a = {tri(mom), tri(sd), REAL(r), REAL(e)}; \
+        int32_t st = ucfn(a, &d); \
+        SEXP res; \
+        if (st != 0) { \
+            res = fail(st, &d); \
+        } else { \
+            res = PROTECT(allocVector(VECSXP, 2)); \
+            SET_VECTOR_ELT(res, 0, r); \
+            SET_VECTOR_ELT(res, 1, e); \
+            UNPROTECT(1); \
+        } \
+        UNPROTECT(2); \
+        return res; \
+    }
+
+EVENT_SHAPE(hs_thrust, hs_thrust_u, ThrustArgs64, ThrustUArgs64, rm_hepspectral_thrust, rm_hepspectral_thrust_u, 12, 1)
+EVENT_SHAPE(hs_sphericity, hs_sphericity_u, SphericityArgs64, SphericityUArgs64, rm_hepspectral_sphericity,
+            rm_hepspectral_sphericity_u, 5, 2)
+EVENT_SHAPE(hs_linear_tensor, hs_linear_tensor_u, LinearTensorArgs64, LinearTensorUArgs64,
+            rm_hepspectral_linear_tensor, rm_hepspectral_linear_tensor_u, 5, 2)
+
+SEXP hs_iso_work_len(SEXP n)
+{
+    Detail d;
+    size_t v = 0;
+    IsoLen64 a = {cnt(n), &v};
+    int32_t st = rm_hepspectral_event_isotropy_work_len(a, &d);
+    return length_result(st, &d, v);
+}
+
+SEXP hs_isotropy(SEXP mom, SEXP ring, SEXP work_len)
+{
+    Detail d;
+    double v = 0.0;
+    size_t n = cnt(work_len);
+    double *w = (double *)R_alloc(n > 0U ? n : 1U, sizeof(double));
+    Iso64 a = {tri(mom), cnt(ring), w, n, &v};
+    int32_t st = rm_hepspectral_event_isotropy(a, &d);
+    return st != 0 ? fail(st, &d) : ScalarReal(v);
+}
+
 static const R_CallMethodDef calls[] = {
     ENTRY(hs_smear_scratch_len, 3), ENTRY(hs_smear_kernel_scratch_len, 2), ENTRY(hs_cp_scratch_len, 2),
     ENTRY(hs_smear, 4), ENTRY(hs_smear_u, 5), ENTRY(hs_smear_kernel, 3), ENTRY(hs_smear_kernel_u, 4),
@@ -531,7 +590,9 @@ static const R_CallMethodDef calls[] = {
     ENTRY(hs_jet, 4), ENTRY(hs_jet_u, 5), ENTRY(hs_cp, 4), ENTRY(hs_cp_panjer, 3), ENTRY(hs_cp_u, 6),
     ENTRY(hs_wiener, 4), ENTRY(hs_wiener_u, 5), ENTRY(hs_optimal_filter, 3), ENTRY(hs_apply_filter, 3),
     ENTRY(hs_apply_filter_u, 4), ENTRY(hs_beam_tune, 1), ENTRY(hs_beam_tune_u, 2), ENTRY(hs_inversion, 5),
-    ENTRY(hs_transverse, 5), {NULL, NULL, 0}};
+    ENTRY(hs_transverse, 5),
+    ENTRY(hs_thrust, 1), ENTRY(hs_thrust_u, 2), ENTRY(hs_sphericity, 1), ENTRY(hs_sphericity_u, 2),
+    ENTRY(hs_linear_tensor, 1), ENTRY(hs_linear_tensor_u, 2), ENTRY(hs_iso_work_len, 1), ENTRY(hs_isotropy, 3), {NULL, NULL, 0}};
 
 void R_init_hepspectral(DllInfo *dll)
 {
