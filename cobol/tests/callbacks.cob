@@ -140,6 +140,6 @@ procedure division using by reference txt tbl cnt.
         move 99999 to cnt
     else
         move got to cnt
-    end if
+    end-if
     goback.
 end program listparse.

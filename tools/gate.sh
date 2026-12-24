@@ -81,6 +81,12 @@ else
   echo "SKIPPED: gfortran and fpm are not both installed"
 fi
 
+step "COBOL binding: cobc builds the shim and the tests, tests replay the fixtures (cobol/)"
+# cobc is required (GnuCOBOL 3 or later): a missing cobc fails the gate, it is not skipped.
+command -v cobc >/dev/null 2>&1 || { echo "STOP: cobc (GnuCOBOL 3 or later) is not installed; the COBOL steps cannot run" >&2; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash cobol/tests/run.sh check
+
 step "Java: jar with the C library, replay from the jar, pom.xml checks"
 if have java && have javac && have jar && have javadoc; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml

@@ -437,7 +437,7 @@ test-functions.
     call "hs_wiener_deconvolve" using by reference t1 by value n1 by reference t4 by value n1
         by reference t3 by value n3 by reference t5 by value n1 by reference o1 hs-detail returning st
     call "hs_wiener_deconvolve_u" using by reference t1 by value n1 by reference t4 by value n1
-        by reference t3 by value n3 by reference t5 by value n1 by reference t3 by value n3
+        by reference t3 by value n3 by reference t5 by value n1 by reference t6 by value n3
         by reference o2 o3 hs-detail returning st
     move "wiener_deconvolve_u has the same value as wiener_deconvolve" to what
     perform same-and-nonnegative
