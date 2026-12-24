@@ -700,7 +700,7 @@ assert!((d - core::f64::consts::PI / 4.0).abs() < 1e-12);
 
 ### In other languages
 
-Rust and Go have these functions now. The Go names are `ComputeThrust`, `ComputeThrustU`, `ComputeSphericity`, `ComputeSphericityU`, `ComputeLinearTensor`, `ComputeLinearTensorU`, `EventIsotropyWorkLen` and `EventIsotropy`. A result with several values is a Go struct. The [Go page](../go.md) has the inputs and an example that the tests check. Ada, WebAssembly and the Excel add-in do not have these functions yet.
+Rust, Go and WebAssembly (JavaScript) have these functions now. The JavaScript names are `thrust`, `sphericity`, `linearTensor`, `eventIsotropy`, `eventIsotropyWorkLen` and the `U` forms (see the [WebAssembly page](../../wasm/js/README.md)); a result with several values is an object. The Go names are `ComputeThrust`, `ComputeThrustU`, `ComputeSphericity`, `ComputeSphericityU`, `ComputeLinearTensor`, `ComputeLinearTensorU`, `EventIsotropyWorkLen` and `EventIsotropy`. A result with several values is a Go struct. The [Go page](../go.md) has the inputs and an example that the tests check. Ada and the Excel add-in do not have these functions yet.
 
 ## Beam tune and transverse momentum
 

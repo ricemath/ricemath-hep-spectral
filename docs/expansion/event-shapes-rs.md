@@ -49,4 +49,5 @@ The tests compare with `tests/fixtures/event_shapes.tsv`, made by `tools/oracle/
 
 - Rust: all functions.
 - Go: all functions (`go/event_shapes.go`), as `ComputeThrust`, `ComputeSphericity`, `ComputeLinearTensor`, `EventIsotropy` and their `U` forms.
-- Ada, WebAssembly and the Excel add-in: not yet.
+- WebAssembly and JavaScript: all functions (`wasm/src/exports.rs`, `wasm/js/index.js`).
+- Ada and the Excel add-in: not yet.
