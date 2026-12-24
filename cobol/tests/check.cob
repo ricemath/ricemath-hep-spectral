@@ -27,6 +27,10 @@ copy HSTYPES32.
 01 st binary-long.
 01 i binary-long.
 01 tab pic x value x"09".
+01 hdr.
+   05 filler pic x(8) value "function".
+   05 filler pic x value x"09".
+01 passed pic z(5)9.
 01 f-name pic x(64).
 01 f-args pic x(12000).
 01 f-err pic x(64).
@@ -101,7 +105,8 @@ main.
     perform test-functions
     perform test-float-functions
     perform test-errors
-    display "hepspectral cobol: " function trim(function concatenate(checks - failures)) " of " checks " checks passed"
+    compute passed = checks - failures
+    display "hepspectral cobol: " function trim(passed) " of " checks " checks passed"
     if failures not = 0
         move 1 to return-code
     end-if
@@ -181,7 +186,6 @@ handle-row.
     add 1 to rows
     perform parse-args
     call "listparse" using f-val t6 nw
-    move eo1(1) to r1
     move t6 to w
     call "listparse" using f-scale t6 n6
     move e6(1) to scale
@@ -658,8 +662,11 @@ test-float-functions.
     perform check-status
     move 0 to ef2(1)
     call "hs_beam_tune_f32" using by reference f2 by value nvec by reference fr hs-detail returning st
-    move "beam_tune_f32 rejects two samples of zero or gives a status" to what
-    move 1 to ok-flag
+    move "beam_tune_f32 gives a status" to what
+    move 0 to ok-flag
+    if st >= 0 and st <= 5
+        move 1 to ok-flag
+    end-if
     perform do-check
     move 0.001 to fstep
     move 4096 to nn
