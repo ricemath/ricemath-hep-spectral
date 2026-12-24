@@ -143,8 +143,8 @@ package body Doc_Tests is
            Compare
              (Name & " code",
               Source_Block (Source, Name),
-              Block (Doc, Code_At + 1),
-              Code_At + 2);
+              Block (Doc, Code_At + 2),
+              Code_At + 3);
       begin
          if Message /= "" then
             return Message;
@@ -160,8 +160,8 @@ package body Doc_Tests is
         Compare
           (Name & " output",
            Run_Output (Name, "target/ada/tests/example_" & Lower (Name) & ".txt"),
-           Block (Doc, Out_At + 1),
-           Out_At + 2);
+           Block (Doc, Out_At + 2),
+           Out_At + 3);
    end Check_Example;
 
    procedure Test_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
