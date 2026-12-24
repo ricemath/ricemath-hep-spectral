@@ -745,6 +745,154 @@ The types are `Langaus[T]` (Rust `Langaus`), `Inverted[T]`, `InversionLimits[T]`
 
 **Method:** The steps are the steps of the Rust function `beam_tune_u`; see its doc comment in `src/`.
 
+### `ComputeThrust`
+
+**In plain words:** Gives the thrust, the thrust major and the thrust minor of an event, with their axes. Each value has no unit. (Rust `thrust`.)
+
+**Call:** `ComputeThrust(momenta) (Thrust[T], error)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `momenta` | `[][3]T` | momentum | `[px, py, pz]` of each particle, in one unit | 1 to 24 items, finite, not all 0 |
+
+**Result:** A `Thrust[T]` record with `Thrust`, `Axis`, `Major`, `MajorAxis`, `Minor` and `MinorAxis`. For two opposite particles, the major axis is any unit vector perpendicular to the axis.
+
+**Errors:** `LengthError` named `momenta` for an empty list. `InvalidInputError` named `momenta` for a value that is not finite, for all zero, or for more than 24 particles.
+
+**Example:** The gate runs this code (`ExampleComputeThrust` in `go/event_shapes_example_test.go`).
+
+```go
+momenta := [][3]float64{{0, 0, 45}, {0, 0, -45}, {1, 2, 3}}
+t, err := hepspectral.ComputeThrust(momenta)
+if err != nil {
+	fmt.Println("error:", err)
+	return
+}
+fmt.Printf("thrust %.4f major %.4f minor %.4f\n", t.Thrust, t.Major, t.Minor)
+```
+
+Output:
+
+```text
+thrust 0.9924 major 0.0462 minor 0.0000
+```
+
+**Method:** The steps are the steps of the Rust function `thrust`: an exact search over all sign choices.
+
+### `ComputeThrustU`
+
+**In plain words:** Gives the thrust record and the uncertainty of the thrust. (Rust `thrust_u`.)
+
+**Call:** `ComputeThrustU(momenta, stdDev) (Thrust[T], T, error)`
+
+**Inputs:** `momenta` as for `ComputeThrust`. `stdDev` is `[][3]T` in the momentum unit, one item for each momentum, finite and not negative.
+
+**Result:** The record of `ComputeThrust` and the uncertainty of the thrust. The record has the same bits as the plain function.
+
+**Errors:** Those of `ComputeThrust`. `LengthError` named `std_dev` when the lengths differ. `InvalidInputError` named `std_dev` for a negative or not finite item.
+
+**Example:** `t, u, err := hepspectral.ComputeThrustU(momenta, stdDev)`.
+
+**Method:** First-order propagation, as in the Rust function `thrust_u`.
+
+### `ComputeSphericity`
+
+**In plain words:** Gives the sphericity, the aplanarity and the three eigenvalues of the momentum tensor. (Rust `sphericity`.)
+
+**Call:** `ComputeSphericity(momenta) (Sphericity[T], error)`
+
+**Inputs:** `momenta` as for `ComputeThrust`, with no limit on the count.
+
+**Result:** A `Sphericity[T]` record with `Sphericity`, `Aplanarity` and `Eigenvalues` (largest first). No unit.
+
+**Errors:** `LengthError` named `momenta` for an empty list. `InvalidInputError` named `momenta` for a value that is not finite or for all zero.
+
+**Example:** `s, err := hepspectral.ComputeSphericity(momenta)`. For two opposite particles, `s.Sphericity` is 0 (the test `TestEventShapesTwoOppositeParticles` checks this).
+
+**Method:** Jacobi rotations on `sum p_a p_b / sum |p|^2`, as in the Rust function `sphericity`.
+
+### `ComputeSphericityU`
+
+**In plain words:** Gives the sphericity record and the uncertainties of the sphericity and the aplanarity. (Rust `sphericity_u`.)
+
+**Call:** `ComputeSphericityU(momenta, stdDev) (Sphericity[T], [2]T, error)`
+
+**Inputs:** As for `ComputeThrustU`.
+
+**Result:** The record and `[sphericity, aplanarity]` uncertainties.
+
+**Errors:** Those of `ComputeSphericity` and the `std_dev` errors of `ComputeThrustU`.
+
+**Example:** `s, u, err := hepspectral.ComputeSphericityU(momenta, stdDev)`.
+
+**Method:** First-order propagation, as in the Rust function `sphericity_u`.
+
+### `ComputeLinearTensor`
+
+**In plain words:** Gives the linear tensor values C and D and the three eigenvalues. (Rust `linear_tensor`.)
+
+**Call:** `ComputeLinearTensor(momenta) (LinearTensor[T], error)`
+
+**Inputs:** As for `ComputeSphericity`.
+
+**Result:** A `LinearTensor[T]` record with `C`, `D` and `Eigenvalues`. No unit.
+
+**Errors:** As for `ComputeSphericity`.
+
+**Example:** `l, err := hepspectral.ComputeLinearTensor(momenta)`.
+
+**Method:** Jacobi rotations on `sum p_a p_b / |p| / sum |p|`, as in the Rust function `linear_tensor`.
+
+### `ComputeLinearTensorU`
+
+**In plain words:** Gives the linear tensor record and the uncertainties of C and D. (Rust `linear_tensor_u`.)
+
+**Call:** `ComputeLinearTensorU(momenta, stdDev) (LinearTensor[T], [2]T, error)`
+
+**Inputs:** As for `ComputeThrustU`.
+
+**Result:** The record and `[C, D]` uncertainties.
+
+**Errors:** As for `ComputeSphericityU`.
+
+**Example:** `l, u, err := hepspectral.ComputeLinearTensorU(momenta, stdDev)`.
+
+**Method:** First-order propagation, as in the Rust function `linear_tensor_u`.
+
+### `EventIsotropyWorkLen`
+
+**In plain words:** Gives the length of the work slice that `EventIsotropy` needs. (Rust `event_isotropy_work_len`.)
+
+**Call:** `EventIsotropyWorkLen(particles) int`
+
+**Inputs:** `particles` is the number of momenta.
+
+**Result:** `2 * particles`.
+
+**Errors:** None.
+
+**Example:** `work := make([]float64, hepspectral.EventIsotropyWorkLen(len(momenta)))`.
+
+**Method:** The work slice holds the angles and the weights.
+
+### `EventIsotropy`
+
+**In plain words:** Gives the distance between the transverse momentum flow of an event and an even ring. The result is in radians. (Rust `event_isotropy`.)
+
+**Call:** `EventIsotropy(momenta, ringPoints, metric, work) (T, error)`
+
+**Inputs:** `momenta` as for `ComputeSphericity`. `ringPoints` is from 1 to 65536. `metric` is `RingMetricArc`. `work` has at least `EventIsotropyWorkLen(len(momenta))` items.
+
+**Result:** The Wasserstein-1 distance with the arc as ground distance.
+
+**Errors:** Those of `ComputeSphericity`. `InvalidInputError` named `ring_points` when out of range, and named `momenta` when all transverse momenta are 0. `LengthError` named `work` when `work` is short.
+
+**Example:** `d, err := hepspectral.EventIsotropy(momenta, 8, hepspectral.RingMetricArc, work)`.
+
+**Method:** The steps are the steps of the Rust function `event_isotropy`.
+
 ## Errors
 
 There are 4 error types. Each has a sentinel for `errors.Is`. Use `errors.As` to read the fields.

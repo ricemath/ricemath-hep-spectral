@@ -14,5 +14,5 @@ func ExampleComputeThrust() {
 		return
 	}
 	fmt.Printf("thrust %.4f major %.4f minor %.4f\n", t.Thrust, t.Major, t.Minor)
-	// Output:
+	// Output: thrust 0.9924 major 0.0462 minor 0.0000
 }
