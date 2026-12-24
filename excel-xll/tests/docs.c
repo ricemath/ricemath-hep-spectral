@@ -68,7 +68,8 @@ static void doc_compare_example(const char *lines, size_t count)
     for (size_t i = 0; i < count && same; i++) {
         const char *end = strchr(cursor, '\n');
         size_t length = end == NULL ? strlen(cursor) : (size_t)(end - cursor);
-        if (length != strlen(strlen(lines[i])lines[i * DOC_LINE_CAP]) || strncmp(cursor, &lines[i * DOC_LINE_CAP], length) != 0) {
+        if (length != strlen(&lines[i * DOC_LINE_CAP]) ||
+            strncmp(cursor, &lines[i * DOC_LINE_CAP], length) != 0) {
             char found[DOC_LINE_CAP];
             size_t keep = length < DOC_LINE_CAP - 1U ? length : DOC_LINE_CAP - 1U;
             memcpy(found, cursor, keep);
