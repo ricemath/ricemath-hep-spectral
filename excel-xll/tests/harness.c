@@ -328,6 +328,8 @@ static void check_direct_bits(HMODULE xll, Inputs *in)
 /* One unit with the harness: the gate compiles the harness as one file. */
 // NOLINTNEXTLINE(bugprone-suspicious-include)
 #include "replay.c"
+// NOLINTNEXTLINE(bugprone-suspicious-include)
+#include "docs.c"
 
 int main(int argc, char **argv)
 {
@@ -359,6 +361,7 @@ int main(int argc, char **argv)
         check_direct_bits(xll, &in);
         check(g_free_count >= 1U, "xlFree called");
         XLL_UDF_LIST(CALL_S, CALL_P)
+        check_document(xll, &in);
     }
     replay_results(xll, argv[2]);
     (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
