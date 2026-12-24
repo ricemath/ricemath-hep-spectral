@@ -935,4 +935,270 @@ public final class HepSpectral {
     public static UncertainF wienerDeconvolveU(float[] data, float[] response, float[] noisePower, float[] signalPower, float[] stdDev) {
         return down(Engine.wienerDeconvolveU(true, up(data), up(response), up(noisePower), up(signalPower), up(stdDev)));
     }
+
+    /**
+     * The thrust of an event with its axes and the thrust major and minor.
+     *
+     * @param thrust the thrust, from 1/2 to 1 (no unit)
+     * @param axis the thrust axis, a unit vector
+     * @param major the thrust major (no unit)
+     * @param majorAxis the axis of the thrust major, a unit vector
+     * @param minor the thrust minor (no unit)
+     * @param minorAxis the axis of the thrust minor, a unit vector
+     */
+    public record ThrustResult(double thrust, double[] axis, double major, double[] majorAxis, double minor,
+            double[] minorAxis) {
+    }
+
+    /**
+     * The sphericity and aplanarity of an event.
+     *
+     * @param sphericity the sphericity (no unit)
+     * @param aplanarity the aplanarity (no unit)
+     * @param eigenvalues the three eigenvalues of the momentum tensor
+     */
+    public record SphericityResult(double sphericity, double aplanarity, double[] eigenvalues) {
+    }
+
+    /**
+     * The C and D parameters of an event.
+     *
+     * @param c the C parameter (no unit)
+     * @param d the D parameter (no unit)
+     * @param eigenvalues the three eigenvalues of the linear momentum tensor
+     */
+    public record LinearTensorResult(double c, double d, double[] eigenvalues) {
+    }
+
+    /**
+     * A thrust with the standard uncertainty of the thrust.
+     *
+     * @param value the thrust result
+     * @param stdDev the standard uncertainty of the thrust
+     */
+    public record ThrustU(ThrustResult value, double stdDev) {
+    }
+
+    /**
+     * A sphericity result with the standard uncertainties of the sphericity and the aplanarity.
+     *
+     * @param value the sphericity result
+     * @param stdDev the uncertainties: first the sphericity, then the aplanarity
+     */
+    public record SphericityU(SphericityResult value, Pair stdDev) {
+    }
+
+    /**
+     * A linear tensor result with the standard uncertainties of C and D.
+     *
+     * @param value the linear tensor result
+     * @param stdDev the uncertainties: first C, then D
+     */
+    public record LinearTensorU(LinearTensorResult value, Pair stdDev) {
+    }
+
+    private static double[] part(double[] v, int from, int n) {
+        return java.util.Arrays.copyOfRange(v, from, from + n);
+    }
+
+    private static ThrustResult toThrust(double[] v) {
+        return new ThrustResult(v[0], part(v, 1, 3), v[4], part(v, 5, 3), v[8], part(v, 9, 3));
+    }
+
+    private static SphericityResult toSphericity(double[] v) {
+        return new SphericityResult(v[0], v[1], part(v, 2, 3));
+    }
+
+    private static LinearTensorResult toLinear(double[] v) {
+        return new LinearTensorResult(v[0], v[1], part(v, 2, 3));
+    }
+
+    private static double[][] widen(float[][] v) {
+        return up(v);
+    }
+
+    /**
+     * Returns the thrust of an event, its axis, the thrust major and the thrust minor.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static ThrustResult thrust(double[][] momenta) {
+        double[][] r = Engine.thrust(false, momenta);
+        return toThrust(r[0]);
+    }
+
+    /**
+     * Returns the thrust of an event, its axis, the thrust major and the thrust minor. This is the {@code float} form. The result holds the {@code float} values as {@code double}.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static ThrustResult thrust(float[][] momenta) {
+        double[][] r = Engine.thrust(true, widen(momenta));
+        return toThrust(r[0]);
+    }
+
+    /**
+     * Returns the thrust with the first-order uncertainty of the thrust.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param stdDev independent standard uncertainties, same shape as the momenta
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static ThrustU thrustU(double[][] momenta, double[][] stdDev) {
+        double[][] r = Engine.thrustU(false, momenta, stdDev);
+        return new ThrustU(toThrust(r[0]), r[1][0]);
+    }
+
+    /**
+     * Returns the thrust with the first-order uncertainty of the thrust. This is the {@code float} form. The result holds the {@code float} values as {@code double}.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param stdDev independent standard uncertainties, same shape as the momenta
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static ThrustU thrustU(float[][] momenta, float[][] stdDev) {
+        double[][] r = Engine.thrustU(true, widen(momenta), widen(stdDev));
+        return new ThrustU(toThrust(r[0]), r[1][0]);
+    }
+
+    /**
+     * Returns the sphericity and aplanarity of an event.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static SphericityResult sphericity(double[][] momenta) {
+        double[][] r = Engine.sphericity(false, momenta);
+        return toSphericity(r[0]);
+    }
+
+    /**
+     * Returns the sphericity and aplanarity of an event. This is the {@code float} form. The result holds the {@code float} values as {@code double}.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static SphericityResult sphericity(float[][] momenta) {
+        double[][] r = Engine.sphericity(true, widen(momenta));
+        return toSphericity(r[0]);
+    }
+
+    /**
+     * Returns the sphericity and aplanarity with first-order uncertainties.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param stdDev independent standard uncertainties, same shape as the momenta
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static SphericityU sphericityU(double[][] momenta, double[][] stdDev) {
+        double[][] r = Engine.sphericityU(false, momenta, stdDev);
+        return new SphericityU(toSphericity(r[0]), new Pair(r[1][0], r[1][1]));
+    }
+
+    /**
+     * Returns the sphericity and aplanarity with first-order uncertainties. This is the {@code float} form. The result holds the {@code float} values as {@code double}.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param stdDev independent standard uncertainties, same shape as the momenta
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static SphericityU sphericityU(float[][] momenta, float[][] stdDev) {
+        double[][] r = Engine.sphericityU(true, widen(momenta), widen(stdDev));
+        return new SphericityU(toSphericity(r[0]), new Pair(r[1][0], r[1][1]));
+    }
+
+    /**
+     * Returns the C and D parameters of an event.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static LinearTensorResult linearTensor(double[][] momenta) {
+        double[][] r = Engine.linearTensor(false, momenta);
+        return toLinear(r[0]);
+    }
+
+    /**
+     * Returns the C and D parameters of an event. This is the {@code float} form. The result holds the {@code float} values as {@code double}.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static LinearTensorResult linearTensor(float[][] momenta) {
+        double[][] r = Engine.linearTensor(true, widen(momenta));
+        return toLinear(r[0]);
+    }
+
+    /**
+     * Returns the C and D parameters with first-order uncertainties.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param stdDev independent standard uncertainties, same shape as the momenta
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static LinearTensorU linearTensorU(double[][] momenta, double[][] stdDev) {
+        double[][] r = Engine.linearTensorU(false, momenta, stdDev);
+        return new LinearTensorU(toLinear(r[0]), new Pair(r[1][0], r[1][1]));
+    }
+
+    /**
+     * Returns the C and D parameters with first-order uncertainties. This is the {@code float} form. The result holds the {@code float} values as {@code double}.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param stdDev independent standard uncertainties, same shape as the momenta
+     * @return the result
+     * @throws HepSpectralException when an input is not valid, for example no particles or more than 24 for the thrust
+     */
+    public static LinearTensorU linearTensorU(float[][] momenta, float[][] stdDev) {
+        double[][] r = Engine.linearTensorU(true, widen(momenta), widen(stdDev));
+        return new LinearTensorU(toLinear(r[0]), new Pair(r[1][0], r[1][1]));
+    }
+
+    /**
+     * Returns the isotropy of the transverse momentum of an event: the distance, in radians, to an even ring.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param ringPoints number of points of the ring, from 1 to 65536
+     * @return the distance in radians
+     * @throws HepSpectralException when an input is not valid
+     */
+    public static double eventIsotropy(double[][] momenta, long ringPoints) {
+        return Engine.eventIsotropy(false, momenta, ringPoints);
+    }
+
+    /**
+     * Returns the isotropy of the transverse momentum of an event: the distance, in radians, to an even ring. This is the {@code float} form.
+     *
+     * @param momenta momenta, one array of three components for each particle, in one unit
+     * @param ringPoints number of points of the ring, from 1 to 65536
+     * @return the distance in radians
+     * @throws HepSpectralException when an input is not valid
+     */
+    public static float eventIsotropy(float[][] momenta, long ringPoints) {
+        return (float) Engine.eventIsotropy(true, widen(momenta), ringPoints);
+    }
+
+    /**
+     * Returns the size of the work space that the C call of {@code eventIsotropy} needs. The library does this for you.
+     * The value is the same for {@code double} and {@code float}.
+     *
+     * @param particles number of particles
+     * @return the number of values
+     */
+    public static long eventIsotropyWorkLen(long particles) {
+        return Engine.eventIsotropyWorkLen(false, particles);
+    }
 }

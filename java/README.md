@@ -57,6 +57,14 @@ Each function has a `float` form and a `double` form in `HepSpectral`.
 - `applyFilterU`
 - `smearScratchLen`
 - `smearKernelScratchLen`
+- `thrust`
+- `thrustU`
+- `sphericity`
+- `sphericityU`
+- `linearTensor`
+- `linearTensorU`
+- `eventIsotropyWorkLen`
+- `eventIsotropy`
 - `smear`
 - `smearKernel`
 - `smearU`
