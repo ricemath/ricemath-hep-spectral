@@ -1,0 +1,43 @@
+name: thrust
+module: src/event_shapes/mod.rs
+status: implemented
+functions:
+  - thrust
+  - thrust_u
+signatures: |
+  pub fn thrust<T: Float>(momenta: &[[T; 3]]) -> Result<Thrust<T>, Error>
+  pub fn thrust_u<T: Float>(momenta: &[[T; 3]], std_dev: &[[T; 3]]) -> Result<(Thrust<T>, T), Error>
+summary: |
+  Thrust, thrust major and thrust minor of an event, and the uncertainty of the thrust.
+fixture:
+  file: tests/fixtures/event_shapes.tsv
+  function: thrust
+formula: |
+  T = max over n of sum |p_i . n| / sum |p_i|, exact by a Gray-code search over all 2^(n - 1) sign choices. The major is the same maximum for axes perpendicular to the thrust axis; the minor uses the third axis. Uncertainty: dT / dp_i = (s_i a - T p_i / |p_i|) / sum |p|, with the sign choice fixed.
+range_note: |
+  momenta are [px, py, pz] in one unit; results have no unit. At most 24 particles (MAX_THRUST_PARTICLES). Thrust in 1/2 to 1; major and minor in 0 to 1. The uncertainty is not valid where two axes tie, and the major and minor have none.
+citations:
+  - source: "definition of the shape in the module text of src/event_shapes/mod.rs"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the thrust fixture rows in f64 and f32"
+    test: "tests/event_shapes.rs::replays_the_fixtures"
+  - route: P
+    what: "two opposite particles give thrust 1"
+    test: "tests/event_shapes.rs::two_opposite_particles"
+  - route: P
+    what: "even spread is round"
+    test: "tests/event_shapes.rs::even_spread_is_round"
+  - route: P
+    what: "uncertainty follows the first derivative"
+    test: "tests/event_shapes.rs::uncertainties_follow_the_first_derivative"
+  - route: P
+    what: "values do not change when the event turns"
+    test: "tests/event_shapes.rs::rotation_changes_no_value"
+  - route: P
+    what: "input rules and errors"
+    test: "tests/event_shapes.rs::input_rules"
+types:
+  - Thrust

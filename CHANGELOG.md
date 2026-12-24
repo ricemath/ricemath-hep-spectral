@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- A spec file in `spec/` for each public function, `tools/check_specs.py` to check them, and `docs/validation-report.json` that the gate makes again with `examples/validation_report.rs`.
 - COBOL binding in `cobol/` for GnuCOBOL 3 or later: copybooks, a C shim over the C library, tests that replay the fixtures, and a user page (not published).
 
 ## 0.1.0 - 2026-12-24

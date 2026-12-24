@@ -52,6 +52,10 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `transverse_momentum`: Ogata Bessel integral with an error estimate (`Inverted`).
 - `beam_tune`, `beam_tune_u`: Hann-windowed tune and first-order independent sample uncertainty.
 
+## Specs and validation report
+
+`spec/<name>.yaml` holds the formula, the range, the citations and the checks of each public function; `python3 -I tools/check_specs.py` checks them. `docs/validation-report.json` lists the largest error in units of `eps * scale` of each fixture function in `f64` and `f32`; the gate makes it again with `cargo run --example validation_report` and compares it with `cmp`.
+
 ## Limits
 
 The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
