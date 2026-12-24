@@ -1,0 +1,3 @@
+HEPSPECTRAL-EVENT-SHAPES-RS: thrust, sphericity, linear tensor, ring isotropy
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
