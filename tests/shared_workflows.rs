@@ -12,14 +12,11 @@ fn build_and_test_jobs_call_shared_workflows_with_real_package_names() {
     // Given the package manifests, when callers are read, then their inputs match.
     let release = read(".github/workflows/release-ci.yml");
     let wheels = read(".github/workflows/wheels.yml");
-    let revision = "cf8d8115f098bbce09c3b430c688cb653932723a";
     for (text, workflow, tag) in [
         (&release, "platform-tests", "tags: ['v*']"),
         (&wheels, "platform-wheels", "tags: ['py-v*']"),
     ] {
-        assert!(text.contains(&format!(
-            "uses: ricemath/ricemath-beams/.github/workflows/{workflow}.yml@{revision}"
-        )));
+        assert!(text.contains(&format!("uses: ./.github/workflows/{workflow}.yml")));
         assert!(text.contains(tag));
         assert!(text.contains("workflow_dispatch:"));
     }
@@ -77,12 +74,47 @@ fn all_workflow_calls_are_pinned_and_runners_are_current() {
         assert!(!text.contains("macos-13"));
         assert!(!text.contains("macos-14"));
         for line in text.lines().filter(|line| line.contains("uses:")) {
-            let (_, rest) = line.split_once('@').unwrap();
-            let pin = rest.split_whitespace().next().unwrap();
-            assert_eq!(pin.len(), 40);
-            assert!(pin.bytes().all(|byte| byte.is_ascii_hexdigit()));
+            assert_uses_line_is_acceptable(line);
         }
     }
+}
+
+#[cfg(test)]
+fn assert_uses_line_is_acceptable(line: &str) {
+    let target = line.split_once("uses:").unwrap().1.trim();
+    let target = target.split_whitespace().next().unwrap_or("");
+    assert!(
+        !target.contains("ricemath"),
+        "names a ricemath repository: {line}"
+    );
+    if target.starts_with("./") {
+        return;
+    }
+    let (_, pin) = target
+        .split_once('@')
+        .unwrap_or_else(|| panic!("no commit id: {line}"));
+    assert_eq!(pin.len(), 40, "pin is not 40 characters: {line}");
+    assert!(
+        pin.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "pin is not hex: {line}"
+    );
+}
+
+#[test]
+fn uses_check_rejects_ricemath_repositories_and_short_pins() {
+    // Given bad uses lines, when checked, then each one fails.
+    let bad = [
+        "    uses: ricemath/ricemath-beams/.github/workflows/x.yml@cf8d8115f098bbce09c3b430c688cb653932723a",
+        "      - uses: actions/checkout@v4",
+        "      - uses: actions/checkout",
+    ];
+    for line in bad {
+        assert!(
+            std::panic::catch_unwind(|| assert_uses_line_is_acceptable(line)).is_err(),
+            "{line}"
+        );
+    }
+    assert_uses_line_is_acceptable("    uses: ./.github/workflows/platform-tests.yml");
 }
 
 #[test]

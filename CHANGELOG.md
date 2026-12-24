@@ -1,5 +1,6 @@
 # Changelog
 
+- The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository, not workflows of another repository.
 - WebAssembly package `@ricemath/hep-spectral` in `wasm/` (not published).
 
 ## Unreleased
