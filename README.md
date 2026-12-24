@@ -96,7 +96,7 @@ A native Ada 2022 port of every function is in `ada/` (Alire crate `ricemath_hep
 
 `python/` provides the typed `pyrmathhepspectral` package over the C library.
 The wheel contains its native library. See [the Python guide](python/README.md).
-It has no Python dependencies and is not published.
+It has no Python dependencies.
 
 ## Perl
 

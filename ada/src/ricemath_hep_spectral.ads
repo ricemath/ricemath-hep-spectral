@@ -6,7 +6,7 @@ with Ada.Strings.Bounded;
 package Ricemath_Hep_Spectral
   with SPARK_Mode => On
 is
-   Version : constant String := "0.0.0";
+   Version : constant String := "0.1.0";
 
    package Names is new Ada.Strings.Bounded.Generic_Bounded_Length (Max => 96);
 
