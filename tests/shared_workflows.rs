@@ -16,9 +16,7 @@ fn build_and_test_jobs_call_shared_workflows_with_real_package_names() {
         (&release, "platform-tests", "tags: ['v*']"),
         (&wheels, "platform-wheels", "tags: ['py-v*']"),
     ] {
-        assert!(text.contains(&format!(
-            "uses: ./.github/workflows/{workflow}.yml"
-        )));
+        assert!(text.contains(&format!("uses: ./.github/workflows/{workflow}.yml")));
         assert!(text.contains(tag));
         assert!(text.contains("workflow_dispatch:"));
     }
@@ -85,7 +83,10 @@ fn all_workflow_calls_are_pinned_and_runners_are_current() {
 fn assert_uses_line_is_acceptable(line: &str) {
     let target = line.split_once("uses:").unwrap().1.trim();
     let target = target.split_whitespace().next().unwrap_or("");
-    assert!(!target.contains("ricemath"), "names a ricemath repository: {line}");
+    assert!(
+        !target.contains("ricemath"),
+        "names a ricemath repository: {line}"
+    );
     if target.starts_with("./") {
         return;
     }
