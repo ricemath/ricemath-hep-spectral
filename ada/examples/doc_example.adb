@@ -3,6 +3,7 @@ with Ada.Long_Float_Text_IO;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Text_IO;
 with Ricemath_Hep_Spectral.Energy_Loss;
+with Ricemath_Hep_Spectral.Event_Shapes;
 with Ricemath_Hep_Spectral.Fox_Wolfram;
 with Ricemath_Hep_Spectral.Inversion;
 with Ricemath_Hep_Spectral.Jet_Image;
@@ -20,6 +21,7 @@ package body Doc_Example is
 
    package Kinds is new Ricemath_Hep_Spectral.Types (Long_Float);
    package Loss is new Ricemath_Hep_Spectral.Energy_Loss (Long_Float, Kinds);
+   package Shapes is new Ricemath_Hep_Spectral.Event_Shapes (Long_Float, Kinds);
    package Fox is new Ricemath_Hep_Spectral.Fox_Wolfram (Long_Float, Kinds);
    package Inv is new Ricemath_Hep_Spectral.Inversion (Long_Float, Kinds);
    package Jet is new Ricemath_Hep_Spectral.Jet_Image (Long_Float, Kinds, Fox);
@@ -527,6 +529,129 @@ package body Doc_Example is
    end Example_Error;
    --  end example
 
+   --  example: Thrust
+   procedure Example_Thrust is
+      Momenta : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+      Result  : Shapes.Thrust_Value;
+      Error   : Error_Value;
+   begin
+      Shapes.Thrust (Momenta, Result, Error);
+      if not Failed (Error) then
+         Show ("thrust", Result.Thrust);
+         Show ("major", Result.Major);
+      end if;
+   end Example_Thrust;
+   --  end example
+
+   --  example: Thrust_U
+   procedure Example_Thrust_U is
+      Momenta : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+      Std_Dev : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      Result  : Shapes.Thrust_Value;
+      Std     : Long_Float;
+      Error   : Error_Value;
+   begin
+      Shapes.Thrust_U (Momenta, Std_Dev, Result, Std, Error);
+      if not Failed (Error) then
+         Show ("thrust", Result.Thrust);
+         Show ("uncertainty", Std);
+      end if;
+   end Example_Thrust_U;
+   --  end example
+
+   --  example: Sphericity
+   procedure Example_Sphericity is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Result  : Shapes.Sphericity_Value;
+      Error   : Error_Value;
+   begin
+      Shapes.Sphericity (Momenta, Result, Error);
+      if not Failed (Error) then
+         Show ("sphericity", Result.Sphericity);
+         Show ("aplanarity", Result.Aplanarity);
+      end if;
+   end Example_Sphericity;
+   --  end example
+
+   --  example: Sphericity_U
+   procedure Example_Sphericity_U is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Std_Dev : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      Result  : Shapes.Sphericity_Value;
+      Std     : Shapes.Real_Pair;
+      Error   : Error_Value;
+   begin
+      Shapes.Sphericity_U (Momenta, Std_Dev, Result, Std, Error);
+      if not Failed (Error) then
+         Show ("sphericity", Result.Sphericity);
+         Show ("uncertainty", Std (1));
+      end if;
+   end Example_Sphericity_U;
+   --  end example
+
+   --  example: Linear_Tensor
+   procedure Example_Linear_Tensor is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Result  : Shapes.Linear_Tensor_Value;
+      Error   : Error_Value;
+   begin
+      Shapes.Linear_Tensor (Momenta, Result, Error);
+      if not Failed (Error) then
+         Show ("C", Result.C);
+         Show ("D", Result.D);
+      end if;
+   end Example_Linear_Tensor;
+   --  end example
+
+   --  example: Linear_Tensor_U
+   procedure Example_Linear_Tensor_U is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Std_Dev : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      Result  : Shapes.Linear_Tensor_Value;
+      Std     : Shapes.Real_Pair;
+      Error   : Error_Value;
+   begin
+      Shapes.Linear_Tensor_U (Momenta, Std_Dev, Result, Std, Error);
+      if not Failed (Error) then
+         Show ("C", Result.C);
+         Show ("uncertainty of C", Std (1));
+      end if;
+   end Example_Linear_Tensor_U;
+   --  end example
+
+   --  example: Event_Isotropy_Work_Len
+   procedure Example_Event_Isotropy_Work_Len is
+   begin
+      Show ("work items for 4 particles",
+            Long_Float (Shapes.Event_Isotropy_Work_Len (4)));
+   end Example_Event_Isotropy_Work_Len;
+   --  end example
+
+   --  example: Event_Isotropy
+   procedure Example_Event_Isotropy is
+      Momenta : constant Kinds.Momentum_List :=
+        [[3.0, 4.0, 2.0], [-4.0, 3.0, 6.0], [-7.0, 24.0, -2.0]];
+      Work    : Kinds.Real_List
+        (1 .. Shapes.Event_Isotropy_Work_Len (Momenta'Length));
+      Result  : Long_Float;
+      Error   : Error_Value;
+   begin
+      Shapes.Event_Isotropy (Momenta, 5, Shapes.Arc, Work, Result, Error);
+      if not Failed (Error) then
+         Show ("distance in radians", Result);
+      end if;
+   end Example_Event_Isotropy;
+   --  end example
+
    procedure Run_Error is
    begin
       Example_Error;
@@ -564,6 +689,14 @@ package body Doc_Example is
          when Beam_Tune_U                  => Example_Beam_Tune_U;
          when Wiener_Deconvolve            => Example_Wiener_Deconvolve;
          when Wiener_Deconvolve_U          => Example_Wiener_Deconvolve_U;
+         when Thrust                        => Example_Thrust;
+         when Thrust_U                      => Example_Thrust_U;
+         when Sphericity                    => Example_Sphericity;
+         when Sphericity_U                  => Example_Sphericity_U;
+         when Linear_Tensor                 => Example_Linear_Tensor;
+         when Linear_Tensor_U               => Example_Linear_Tensor_U;
+         when Event_Isotropy_Work_Len       => Example_Event_Isotropy_Work_Len;
+         when Event_Isotropy                => Example_Event_Isotropy;
       end case;
    end Run;
 end Doc_Example;
