@@ -51,7 +51,7 @@ static size_t doc_example(HMODULE xll, Inputs *in, char lines[DOC_LINES][DOC_LIN
     return 4U;
 }
 
-static void doc_compare_example(char lines[DOC_LINES][DOC_LINE_CAP], size_t count)
+static void doc_compare_example(const char *lines, size_t count)
 {
     const char *cursor = strstr(g_doc_text, DOC_MARKER);
     int same = 1;
@@ -68,13 +68,13 @@ static void doc_compare_example(char lines[DOC_LINES][DOC_LINE_CAP], size_t coun
     for (size_t i = 0; i < count && same; i++) {
         const char *end = strchr(cursor, '\n');
         size_t length = end == NULL ? strlen(cursor) : (size_t)(end - cursor);
-        if (length != strlen(lines[i]) || strncmp(cursor, lines[i], length) != 0) {
+        if (length != strlen(strlen(lines[i])lines[i * DOC_LINE_CAP]) || strncmp(cursor, &lines[i * DOC_LINE_CAP], length) != 0) {
             char found[DOC_LINE_CAP];
             size_t keep = length < DOC_LINE_CAP - 1U ? length : DOC_LINE_CAP - 1U;
             memcpy(found, cursor, keep);
             found[keep] = '\0';
             (void)printf("document example line %u differs\n  document: %s\n  XLL:      %s\n", (unsigned)(i + 1U),
-                         found, lines[i]);
+                         found, &lines[i * DOC_LINE_CAP]);
             same = 0;
         } else {
             cursor += length + (end == NULL ? 0U : 1U);
@@ -111,7 +111,7 @@ static void check_document(HMODULE xll, Inputs *in)
         for (size_t i = 0; i < count; i++) {
             (void)printf("example: %s\n", lines[i]);
         }
-        doc_compare_example(lines, count);
+        doc_compare_example(&lines[0][0], count);
     }
     doc_check_ids();
 }
