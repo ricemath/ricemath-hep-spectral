@@ -18,7 +18,7 @@ fn rows(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>)> {
             found.push((c[1].split(';').collect(), value));
         }
     }
-    assert!(!found.is_empty());
+    assert!(found.len() >= 2, "no fixture rows for {function}");
     found
 }
 

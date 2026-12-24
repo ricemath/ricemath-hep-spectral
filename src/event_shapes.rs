@@ -276,6 +276,8 @@ pub fn thrust_u<T: Float>(momenta: &[[T; 3]], std_dev: &[[T; 3]]) -> Result<(Thr
 }
 
 type Matrix<T> = [[T; 3]; 3];
+/// The eigenpairs (largest first), the normalising sum and the unit of the scaling.
+type Eigen<T> = ([(T, [T; 3]); 3], T, T);
 
 fn mix<T: Float>(c: T, first: [T; 3], s: T, second: [T; 3]) -> [T; 3] {
     add(scale(first, c), scale(second, s))
@@ -291,7 +293,7 @@ fn jacobi<T: Float>(mut a: Matrix<T>) -> [(T, [T; 3]); 3] {
     macro_rules! rotate {
         ($p:literal, $q:literal) => {{
             let apq = a[$p][$q];
-            if apq > T::ZERO || apq < T::ZERO {
+            if apq != T::ZERO {
                 let theta = (a[$q][$q] - a[$p][$p]) / (apq + apq);
                 let sign = if theta < T::ZERO { -T::ONE } else { T::ONE };
                 let t = sign / (abs(theta) + (theta * theta + T::ONE).sqrt());
@@ -353,7 +355,7 @@ pub struct Sphericity<T> {
     pub eigenvalues: [T; 3],
 }
 
-fn sphere_eigen<T: Float>(momenta: &[[T; 3]]) -> Result<([(T, [T; 3]); 3], T, T), Error> {
+fn sphere_eigen<T: Float>(momenta: &[[T; 3]]) -> Result<Eigen<T>, Error> {
     let unit = unit_of(momenta)?;
     let quad = momenta.iter().fold(T::ZERO, |s, q| {
         let p = scale(*q, T::ONE / unit);
@@ -452,7 +454,7 @@ pub struct LinearTensor<T> {
     pub eigenvalues: [T; 3],
 }
 
-fn linear_eigen<T: Float>(momenta: &[[T; 3]]) -> Result<([(T, [T; 3]); 3], T, T), Error> {
+fn linear_eigen<T: Float>(momenta: &[[T; 3]]) -> Result<Eigen<T>, Error> {
     let unit = unit_of(momenta)?;
     let total = momenta
         .iter()
