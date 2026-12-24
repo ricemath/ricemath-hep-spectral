@@ -1,3 +1,5 @@
 # sha256, data rows, file
 2124571f0ea9bb359313848520b891d04ddad931d196d81ae25d04961b894bf2 78 tests/fixtures/values.tsv
 e9ed31c8c8eedc14a4e15c53e3f1be13879fd84fdcbf59dca25709f7696f919d 0 tools/oracle/gen_fixtures.py
+fc02c45f01eb6864b6292d01c696b9c050fe32cf2d8b366bfe0e5840938d03a8 20 tests/fixtures/event_shapes.tsv
+1563b3cea446bc775a01ca29b38374c5be4eb621da2652980d8660027f8d9026 0 tools/oracle/gen_event_shapes.py

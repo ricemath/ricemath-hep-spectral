@@ -69,6 +69,8 @@ def thrust_values(flat: list[float]) -> list[float]:
     axis = [x / norm(s) for x in s]
     flat_ps = [[x - dot(p, axis) * a for x, a in zip(p, axis, strict=True)] for p in ps]
     m = best_signs(flat_ps)
+    if norm(m) < mp.mpf(10) ** -40:
+        return [float(norm(s) / whole), 0.0, 0.0]
     major = [x / norm(m) for x in m]
     minor = [
         axis[1] * major[2] - axis[2] * major[1],
@@ -150,7 +152,7 @@ def isotropy_value(flat: list[float], ring: int) -> float:
     pts = [mp.sqrt(p[0] ** 2 + p[1] ** 2) for p in ps]
     # The test events have whole transverse momenta, so the weights are exact fractions.
     whole = [Fraction(int(mp.nint(w))) for w in pts]
-    assert all(abs(w - p) < mp.mpf(10) ** -40 for w, p in zip(whole, pts, strict=True))
+    assert all(abs(mp.mpf(w.numerator) - p) < mp.mpf(10) ** -40 for w, p in zip(whole, pts, strict=True))
     weights = [w / sum(whole) for w in whole]
     angles = [mp.atan2(p[1], p[0]) % (2 * mp.pi) for p in ps]
     cost = []
