@@ -81,11 +81,17 @@ is
    end Radix_Two;
 
    procedure Direct
-     (Data : in out Kinds.Real_List; O : Offsets; N : Natural; Sign : Long_Float)
+     (Data : in out Kinds.Real_List;
+      O    : Offsets;
+      N    : Natural;
+      Sign : Long_Float)
 ;
 
    procedure Direct
-     (Data : in out Kinds.Real_List; O : Offsets; N : Natural; Sign : Long_Float)
+     (Data : in out Kinds.Real_List;
+      O    : Offsets;
+      N    : Natural;
+      Sign : Long_Float)
    is
       Turns : Long_Float;
       Pair  : Ops.Pair;
@@ -140,7 +146,10 @@ is
          Shape.Re := O.Kr;
          Shape.Im := O.Ki;
       end if;
-      if N > 0 and then (Interfaces.Unsigned_32 (N) and Interfaces.Unsigned_32 (N - 1)) = 0 then
+      if N > 0
+        and then
+          (Interfaces.Unsigned_32 (N) and Interfaces.Unsigned_32 (N - 1)) = 0
+      then
          Radix_Two (Data, Shape.Re, Shape.Im, N, Sign);
       else
          Direct (Data, Shape, N, Sign);
@@ -161,9 +170,12 @@ is
       V : Real;
    begin
       for K in 0 .. N - 1 loop
-         V := Data (O.Re + K) * Data (O.Kr + K) - Data (O.Im + K) * Data (O.Ki + K);
+         V :=
+           Data (O.Re + K) * Data (O.Kr + K)
+           - Data (O.Im + K) * Data (O.Ki + K);
          Data (O.Im + K) :=
-           Data (O.Re + K) * Data (O.Ki + K) + Data (O.Im + K) * Data (O.Kr + K);
+           Data (O.Re + K) * Data (O.Ki + K)
+           + Data (O.Im + K) * Data (O.Kr + K);
          Data (O.Re + K) := V;
       end loop;
    end Multiply;
