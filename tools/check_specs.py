@@ -81,9 +81,9 @@ def items(body: list[str]) -> object:
         result: list[object] = []
         for line in body:
             if line.startswith("  - "):
-                line = line[4:]
-                pair = re.match(r"([a-z_]+): (.*)$", line)
-                result.append({pair.group(1): scalar(pair.group(2))} if pair else scalar(line))
+                text = line[4:]
+                pair = re.match(r"([a-z_]+): (.*)$", text)
+                result.append({pair.group(1): scalar(pair.group(2))} if pair else scalar(text))
             else:
                 pair = re.match(r"\s+([a-z_]+): (.*)$", line)
                 if pair and result and isinstance(result[-1], dict):
@@ -106,28 +106,17 @@ def public_functions() -> dict[str, str]:
     found = {}
     for module in LISTED_MODULES:
         path = ROOT / "src" / f"{module}.rs"
-        for name in re.findall(r"^pub fn ([a-z0-9_]+)", path.read_text(encoding="utf-8"), re.M):
+        for name in re.findall(
+            r"^pub fn ([a-z0-9_]+)", path.read_text(encoding="utf-8"), re.MULTILINE
+        ):
             if name in exported:
                 found[name] = path.relative_to(ROOT).as_posix()
     return found
 
 
-def check_spec(path: Path, spec: dict[str, object], functions: dict[str, str]) -> list[str]:
-    """Return the faults of one spec file."""
-    faults = [f"{path.name}: key {key} is missing" for key in KEYS if key not in spec]
-    named = spec.get("functions")
-    if not isinstance(named, list) or not named:
-        faults.append(f"{path.name}: functions is not a list")
-        named = []
-    for func in named:
-        if func not in functions:
-            faults.append(f"{path.name}: function {func} does not exist")
-    signatures = str(spec.get("signatures", ""))
-    faults += [
-        f"{path.name}: signatures has no pub fn {func}"
-        for func in named
-        if f"pub fn {func}" not in signatures
-    ]
+def check_fixture_and_tests(path: Path, spec: dict[str, object]) -> list[str]:
+    """Return the faults of the fixture and of the validation tests of one spec file."""
+    faults: list[str] = []
     fixture = spec.get("fixture")
     if isinstance(fixture, dict):
         file = ROOT / str(fixture.get("file", ""))
@@ -146,6 +135,26 @@ def check_spec(path: Path, spec: dict[str, object], functions: dict[str, str]) -
             faults.append(f"{path.name}: test file {file} does not exist")
         elif test_name and f"fn {test_name}(" not in (ROOT / file).read_text(encoding="utf-8"):
             faults.append(f"{path.name}: test {test_name} is not in {file}")
+    return faults
+
+
+def check_spec(path: Path, spec: dict[str, object], functions: dict[str, str]) -> list[str]:
+    """Return the faults of one spec file."""
+    faults = [f"{path.name}: key {key} is missing" for key in KEYS if key not in spec]
+    named = spec.get("functions")
+    if not isinstance(named, list) or not named:
+        faults.append(f"{path.name}: functions is not a list")
+        named = []
+    faults += [
+        f"{path.name}: function {func} does not exist" for func in named if func not in functions
+    ]
+    signatures = str(spec.get("signatures", ""))
+    faults += [
+        f"{path.name}: signatures has no pub fn {func}"
+        for func in named
+        if f"pub fn {func}" not in signatures
+    ]
+    faults += check_fixture_and_tests(path, spec)
     for cite in spec.get("citations") or []:
         if not isinstance(cite, dict) or {"source", "locator", "read"} - set(cite):
             faults.append(f"{path.name}: a citation needs source, locator and read")
