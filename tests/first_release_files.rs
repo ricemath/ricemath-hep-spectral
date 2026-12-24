@@ -40,9 +40,16 @@ fn each_workflow_publishes_for_its_own_tag_only() {
     // Given the workflows, when read, then each has one tag filter and a publish job guarded by the tag.
     for (path, tag) in FLOWS {
         let text = read(path);
-        assert!(text.contains(&format!("tags: [\"{tag}\"]")) || text.contains(&format!("tags: ['{tag}']")), "{path}");
+        assert!(
+            text.contains(&format!("tags: [\"{tag}\"]"))
+                || text.contains(&format!("tags: ['{tag}']")),
+            "{path}"
+        );
         let publish = text.split("\n  publish").nth(1).unwrap_or("");
-        assert!(publish.contains("refs/tags/") || publish.contains("ref_name"), "{path}");
+        assert!(
+            publish.contains("refs/tags/") || publish.contains("ref_name"),
+            "{path}"
+        );
     }
     assert!(read(".github/workflows/release.yml").contains("id-token: write"));
 }
