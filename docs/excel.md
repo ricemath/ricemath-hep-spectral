@@ -40,6 +40,14 @@ Each function has an Excel name, its arguments and the Rust function that does t
 | `HEPSPECTRAL.LANGAUS_MODE` | parameters | `langaus_mode` |
 | `HEPSPECTRAL.FOX_WOLFRAM` | momenta | `fox_wolfram` |
 | `HEPSPECTRAL.FOX_WOLFRAM_U` | momenta, std_dev | `fox_wolfram` with a standard uncertainty (`std_dev`) |
+| `HEPSPECTRAL.THRUST` | momenta | `thrust` |
+| `HEPSPECTRAL.THRUST_U` | momenta, std_dev | `thrust` with a standard uncertainty (`std_dev`) |
+| `HEPSPECTRAL.SPHERICITY` | momenta | `sphericity` |
+| `HEPSPECTRAL.SPHERICITY_U` | momenta, std_dev | `sphericity` with a standard uncertainty (`std_dev`) |
+| `HEPSPECTRAL.LINEAR_TENSOR` | momenta | `linear_tensor` |
+| `HEPSPECTRAL.LINEAR_TENSOR_U` | momenta, std_dev | `linear_tensor` with a standard uncertainty (`std_dev`) |
+| `HEPSPECTRAL.EVENT_ISOTROPY_WORK_LEN` | particles | none (size helper of the wasm wrapper) |
+| `HEPSPECTRAL.EVENT_ISOTROPY` | momenta, ring_points | `event_isotropy` |
 | `HEPSPECTRAL.COMPOUND_POISSON_SCRATCH_LEN` | n, single_len | none (size helper of the wasm wrapper) |
 | `HEPSPECTRAL.COMPOUND_POISSON` | mean, single, n | `compound_poisson` |
 | `HEPSPECTRAL.COMPOUND_POISSON_PANJER` | mean, single, n | `compound_poisson_panjer` |
@@ -178,6 +186,138 @@ Each function has an Excel name, its arguments and the Rust function that does t
 **Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `fox_wolfram` with a standard uncertainty (`std_dev`).
 
 **Errors:** `#NUM!` when an input breaks a limit. `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.THRUST`
+
+**In plain words:** Thrust of an event, with its major and minor and their axes.
+
+**Call:** `=HEPSPECTRAL.THRUST(momenta)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+
+**Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `thrust`.
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.THRUST_U`
+
+**In plain words:** Thrust of an event with its standard uncertainty.
+
+**Call:** `=HEPSPECTRAL.THRUST_U(momenta, std_dev)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+| `std_dev` | range | Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum. |
+
+**Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `thrust` with a standard uncertainty (`std_dev`).
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.SPHERICITY`
+
+**In plain words:** Sphericity and aplanarity of an event, with the eigenvalues of its momentum tensor.
+
+**Call:** `=HEPSPECTRAL.SPHERICITY(momenta)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+
+**Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `sphericity`.
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.SPHERICITY_U`
+
+**In plain words:** Sphericity and aplanarity with their standard uncertainties.
+
+**Call:** `=HEPSPECTRAL.SPHERICITY_U(momenta, std_dev)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+| `std_dev` | range | Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum. |
+
+**Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `sphericity` with a standard uncertainty (`std_dev`).
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.LINEAR_TENSOR`
+
+**In plain words:** Shapes C and D of an event, from the linear momentum tensor.
+
+**Call:** `=HEPSPECTRAL.LINEAR_TENSOR(momenta)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+
+**Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `linear_tensor`.
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.LINEAR_TENSOR_U`
+
+**In plain words:** Shapes C and D with their standard uncertainties.
+
+**Call:** `=HEPSPECTRAL.LINEAR_TENSOR_U(momenta, std_dev)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+| `std_dev` | range | Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum. |
+
+**Result:** A range of cells (the result spills). The rule is in the doc comment of the Rust function: `linear_tensor` with a standard uncertainty (`std_dev`).
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.EVENT_ISOTROPY_WORK_LEN`
+
+**In plain words:** Length of the work space of the event isotropy.
+
+**Call:** `=HEPSPECTRAL.EVENT_ISOTROPY_WORK_LEN(particles)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `particles` | number | Number of particles, a whole number from 0. |
+
+**Result:** One number. The rule is in the doc comment of the Rust function: `event_isotropy`.
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.EVENT_ISOTROPY`
+
+**In plain words:** Distance of the transverse momenta of an event from an even spread around the beam, on the circle.
+
+**Call:** `=HEPSPECTRAL.EVENT_ISOTROPY(momenta, ring_points)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `momenta` | range | Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum. |
+| `ring_points` | number | Number of equal weights on the ring, a whole number from 1 to 65536. |
+
+**Result:** One number. The rule is in the doc comment of the Rust function: `event_isotropy`.
+
+**Errors:** `#NUM!` when an input breaks a limit (for the event shapes: more than 24 particles for the thrust, all momenta 0, or ring_points outside 1 to 65536). `#VALUE!` when a range has the wrong shape. The hover text names the argument.
 
 ### `HEPSPECTRAL.COMPOUND_POISSON_SCRATCH_LEN`
 
@@ -583,6 +723,8 @@ Run the example with the wasm file of the gate: `node --experimental-strip-types
 =HEPSPECTRAL.LANGAUS_CDF(3, A1:C1)           0.711020938671
 =HEPSPECTRAL.LANGAUS_MODE(A1:C1)             1.45888454449
 =INDEX(HEPSPECTRAL.FOX_WOLFRAM(A3:C4), 3)    1.00000000000
+=INDEX(HEPSPECTRAL.THRUST(A3:C4), 1)         1.00000000000
+=HEPSPECTRAL.EVENT_ISOTROPY(A3:C4, 4)        0.785398163397
 =HEPSPECTRAL.LANGAUS_PDF(1.2, A6:C6)         #NUM! width: must be finite and positive
 =HEPSPECTRAL.LANGAUS_PDF(1.2, A1:B1)         #VALUE! parameters: a range of one row and three columns is needed
 ```
@@ -624,6 +766,8 @@ const rows: [string, () => number][] = [
   ["=HEPSPECTRAL.LANGAUS_CDF(3, A1:C1)", () => fn.langausCdf(3, fit)],
   ["=HEPSPECTRAL.LANGAUS_MODE(A1:C1)", () => fn.langausMode(fit)],
   ["=INDEX(HEPSPECTRAL.FOX_WOLFRAM(A3:C4), 3)", () => fn.foxWolfram(event)[2]?.[0] ?? Number.NaN],
+  ["=INDEX(HEPSPECTRAL.THRUST(A3:C4), 1)", () => fn.thrust(event)[0]?.[0] ?? Number.NaN],
+  ["=HEPSPECTRAL.EVENT_ISOTROPY(A3:C4, 4)", () => fn.eventIsotropy(event, 4)],
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A6:C6)", () => fn.langausPdf(1.2, [[1.5, 0, 0.2]])],
   ["=HEPSPECTRAL.LANGAUS_PDF(1.2, A1:B1)", () => fn.langausPdf(1.2, [[1.5, 0.4]])],
 ];
