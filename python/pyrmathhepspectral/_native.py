@@ -44,6 +44,12 @@ class Input(c.Structure):
     _fields_ = [("data", P), ("len", Z)]
 
 
+class Triples(c.Structure):
+    """A borrowed list of [x, y, z] items."""
+
+    _fields_ = [("data", c.POINTER(D * 3)), ("len", Z)]
+
+
 class Output(c.Structure):
     """Separate data and staging vectors."""
 
