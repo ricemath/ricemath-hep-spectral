@@ -21,3 +21,7 @@ for t in "${tests[@]}"; do
     || { cat "$out/$t.log"; exit 1; }
   "$out/$t"
 done
+# The example of cobol/README.md: its output must be the text of the page.
+cobc -x -free -Wall -Icobol/copybooks -Icapi/include -o "$out/basic" cobol/examples/basic.cob \
+  cobol/src/hepspectral_cobol.c "$lib" -ldl -lpthread -lm 2> "$out/basic.log" || { cat "$out/basic.log"; exit 1; }
+test "$("$out/basic")" = "2.0 0.5"
