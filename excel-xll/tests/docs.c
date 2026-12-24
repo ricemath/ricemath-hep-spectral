@@ -51,7 +51,7 @@ static size_t doc_example(HMODULE xll, Inputs *in, char lines[DOC_LINES][DOC_LIN
     return 4U;
 }
 
-static void doc_compare_example(const char lines[DOC_LINES][DOC_LINE_CAP], size_t count)
+static void doc_compare_example(char lines[DOC_LINES][DOC_LINE_CAP], size_t count)
 {
     const char *cursor = strstr(g_doc_text, DOC_MARKER);
     int same = 1;
