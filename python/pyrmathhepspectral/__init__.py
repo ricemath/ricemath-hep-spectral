@@ -738,7 +738,9 @@ def _tri(name: str, items: Triples) -> tuple[str, type, object, object]:
     return name, native.Triples, native.Triples(array, len(rows)), array
 
 
-def _event(name: str, momenta: Triples, std_dev: Triples | None, size: int, extra: int) -> tuple[list[float], list[float]]:
+def _event(
+    name: str, momenta: Triples, std_dev: Triples | None, size: int, extra: int
+) -> tuple[list[float], list[float]]:
     fields = [_tri("momenta", momenta)]
     if std_dev is not None:
         fields.append(_tri("std_dev", std_dev))

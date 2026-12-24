@@ -4,3 +4,5 @@ extend = "ruff.toml"
 "tools/lint/check_lints.py" = ["S603"]
 "tools/oracle/gen_fixtures.py" = ["S311"]
 "tools/oracle/gen_event_shapes.py" = ["S311"]
+"tools/gen_capi.py" = ["C901"]
+"tools/matlab/gen_mex.py" = ["PLR0911"]
