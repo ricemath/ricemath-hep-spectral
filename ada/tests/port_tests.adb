@@ -1121,7 +1121,7 @@ package body Port_Tests is
          Sm.Smear (Ones, 1.0, 1.0, Plain, Scratch, Error);
          Assert (Plain = Out32, "smear_u values are those of smear");
          Sm.Smear_Kernel_U
-           ([1.0, 1.0, 1.0, 1.0], [0.5], [0.5, 0.5, 0.5], Four, Sd4, Small,
+           ([1.0, 1.0, 1.0, 1.0], [1.0], [0.5, 0.5, 0.5], Four, Sd4, Small,
             Error);
          Assert
            (Error.Kind = Ok
