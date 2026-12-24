@@ -8,7 +8,11 @@ with Ricemath_Hep_Spectral.Inversion;
 with Ricemath_Hep_Spectral.Jet_Image;
 with Ricemath_Hep_Spectral.Pileup;
 with Ricemath_Hep_Spectral.Pulse;
+with Ricemath_Hep_Spectral.Smear;
+with Ricemath_Hep_Spectral.Transverse;
+with Ricemath_Hep_Spectral.Tune;
 with Ricemath_Hep_Spectral.Types;
+with Ricemath_Hep_Spectral.Waveform;
 
 package body Port_Tests is
    use AUnit.Assertions;
@@ -958,9 +962,489 @@ package body Port_Tests is
       Check_Jet_Rules_Long;
    end Test_Jet_Rules;
 
+   generic
+      type Real is digits <>;
+   procedure Check_Smear;
+   --  Replay of smear and the Rust tests of src/smear.rs.
+
+   procedure Check_Smear is
+      package Kinds is new Types (Real);
+      package Sm is new Smear (Real, Kinds);
+      package R is new Replay (Real);
+      package Ops is new Float_Ops (Real);
+      function List is new Parse_List (Real, Kinds);
+
+      Item  : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Worst : Long_Float := 0.0;
+      Rows  : Natural := 0;
+      Error : Error_Value;
+      Size  : Natural;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "smear" then
+            Rows := Rows + 1;
+            declare
+               Args    : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               Step    : constant Real :=
+                 Ops.From_F64 (Fixture_Reader.Parse_Float (Args (0)));
+               Res     : constant Real :=
+                 Ops.From_F64 (Fixture_Reader.Parse_Float (Args (1)));
+               Density : constant Kinds.Real_List := List (Args (2));
+               N       : constant Natural := Density'Length;
+               Output  : Kinds.Real_List (1 .. N) := [others => 0.0];
+               Got     : R.Value_List (1 .. N);
+               Bound   : constant Long_Float := R.Limit (256.0, Row.Fields (4));
+            begin
+               Sm.Smear_Scratch_Len (N, Step, Res, Size, Error);
+               Assert (Error.Kind = Ok, "scratch length");
+               declare
+                  Scratch : Kinds.Real_List (1 .. Size) := [others => 0.0];
+               begin
+                  Sm.Smear (Density, Step, Res, Output, Scratch, Error);
+               end;
+               Assert (Error.Kind = Ok, "smear: no error");
+               for K in Got'Range loop
+                  Got (K) := Ops.To_F64 (Output (K));
+               end loop;
+               Assert
+                 (R.Compare (Got, Row.Fields (3), Bound, Worst),
+                  "smear row at line " & Image (Row.Line));
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 6, "all smear rows replayed");
+   end Check_Smear;
+
+   procedure Check_Smear_Float is new Check_Smear (Float);
+   procedure Check_Smear_Long is new Check_Smear (Long_Float);
+
+   procedure Test_Smear (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Smear_Float;
+      Check_Smear_Long;
+   end Test_Smear;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Smear_Rules;
+   --  The Rust tests and examples of src/smear.rs.
+
+   procedure Check_Smear_Rules is
+      package Kinds is new Types (Real);
+      package Sm is new Smear (Real, Kinds);
+      package Ops is new Float_Ops (Real);
+      use type Kinds.Real_List;
+
+      Error : Error_Value;
+      Size  : Natural;
+      Tol  : constant Real := 1.0E3 * Real'Epsilon;
+      Out3  : Kinds.Real_List (1 .. 3) := [others => 7.0];
+      Sd3   : Kinds.Real_List (1 .. 3) := [others => 7.0];
+   begin
+      Sm.Smear_Scratch_Len (100, 0.25, 1.0, Size, Error);
+      Assert (Error.Kind = Ok and then Size = 4 * 256, "scratch length 1024");
+      Sm.Smear_Kernel_Scratch_Len (100, 5, Size, Error);
+      Assert (Error.Kind = Ok and then Size = 4 * 128, "kernel scratch 512");
+      Sm.Smear_Scratch_Len (4, 0.0, 1.0, Size, Error);
+      Assert (Message (Error) = "step: must be finite and positive", "step");
+      Sm.Smear_Scratch_Len (4, 1.0, -1.0, Size, Error);
+      Assert
+        (Message (Error) = "resolution: must be finite and not negative",
+         "resolution");
+      Sm.Smear_Scratch_Len (4, 1.0, 1.0E30, Size, Error);
+      Assert (Message (Error) = "smear: arithmetic overflow" or else
+              Error.Kind = Overflow, "grid above 2**30");
+      declare
+         Scratch : Kinds.Real_List (1 .. 64) := [others => 0.0];
+         Kernel_Scratch : Kinds.Real_List (1 .. 64) := [others => 0.0];
+      begin
+         Sm.Smear_Kernel
+           ([0.0, 1.0, 0.0], [0.25, 0.5, 0.25], Out3, Kernel_Scratch, Error);
+         Assert
+           (Error.Kind = Ok
+            and then abs (Out3 (1) - 0.25) < Tol
+            and then abs (Out3 (2) - 0.5) < Tol
+            and then abs (Out3 (3) - 0.25) < Tol,
+            "kernel example");
+         Out3 := [others => 7.0];
+         Sm.Smear ([], 1.0, 1.0, Out3, Scratch, Error);
+         Assert (Message (Error) = "density: length 0, expected 1", "empty");
+         Sm.Smear ([1.0, Real (Infinity), 3.0], 1.0, 1.0, Out3, Scratch, Error);
+         Assert (Message (Error) = "density: must be finite", "not finite");
+         Sm.Smear ([1.0, 2.0, 3.0], 1.0, 1.0, Out3 (1 .. 2), Scratch, Error);
+         Assert (Message (Error) = "out: length 2, expected 3", "short out");
+         Sm.Smear ([1.0, 2.0, 3.0], 1.0, 1.0, Out3, Scratch (1 .. 8), Error);
+         Assert (Error.Kind = Length, "short scratch");
+         Assert (Out3 = [7.0, 7.0, 7.0], "out is unchanged on error");
+         Sm.Smear_Kernel ([1.0, 2.0], [1.0, 1.0], Out3, Scratch, Error);
+         Assert
+           (Message (Error) = "kernel: must have an odd length", "even kernel");
+         Sm.Smear_Kernel ([1.0, 2.0], [], Out3, Scratch, Error);
+         Assert (Message (Error) = "kernel: length 0, expected 1", "no kernel");
+         Sm.Smear_U
+           ([1.0, 1.0, 1.0], [0.1, 0.1], 1.0, 1.0, Out3, Sd3, Scratch, Error);
+         Assert
+           (Message (Error) = "std_dev: length 2, expected 3", "std_dev count");
+         Sm.Smear_U
+           ([1.0, 1.0, 1.0], [-0.1], 1.0, 1.0, Out3, Sd3, Scratch, Error);
+         Assert
+           (Message (Error) = "std_dev: must be finite and not negative",
+            "negative std_dev");
+         Sm.Smear_U
+           ([1.0, 1.0, 1.0], [0.1], 1.0, 1.0, Out3, Sd3 (1 .. 2), Scratch,
+            Error);
+         Assert
+           (Message (Error) = "out_std_dev: length 2, expected 3",
+            "short out_std_dev");
+         Sm.Smear_U
+           ([1.0, 1.0, 1.0], [0.0], 1.0, 1.0, Out3, Sd3, Scratch, Error);
+         Assert
+           (Error.Kind = Ok and then Sd3 = [0.0, 0.0, 0.0],
+            "zero std_dev gives zero");
+      end;
+      declare
+         Out32   : Kinds.Real_List (1 .. 32);
+         Sd32    : Kinds.Real_List (1 .. 32);
+         Plain   : Kinds.Real_List (1 .. 32);
+         Ones    : constant Kinds.Real_List (1 .. 32) := [others => 1.0];
+         Scratch : Kinds.Real_List (1 .. 4 * 256) := [others => 0.0];
+         Four    : Kinds.Real_List (1 .. 4);
+         Sd4     : Kinds.Real_List (1 .. 4);
+         Small   : Kinds.Real_List (1 .. 4 * 8) := [others => 0.0];
+      begin
+         Sm.Smear_U (Ones, [0.5], 1.0, 1.0, Out32, Sd32, Scratch, Error);
+         Assert
+           (Error.Kind = Ok and then Sd32 (16) > 0.0 and then Sd32 (16) < 0.5,
+            "smear_u uncertainty is between 0 and std_dev");
+         Sm.Smear (Ones, 1.0, 1.0, Plain, Scratch, Error);
+         Assert (Plain = Out32, "smear_u values are those of smear");
+         Sm.Smear_Kernel_U
+           ([1.0, 1.0, 1.0, 1.0], [0.5], [0.5, 0.5, 0.5], Four, Sd4, Small,
+            Error);
+         Assert
+           (Error.Kind = Ok
+            and then abs (Sd4 (2) - 0.5 * Ops.Sqrt (3.0)) < Tol,
+            "smear_kernel_u example");
+      end;
+   end Check_Smear_Rules;
+
+   procedure Check_Smear_Rules_Float is new Check_Smear_Rules (Float);
+   procedure Check_Smear_Rules_Long is new Check_Smear_Rules (Long_Float);
+
+   procedure Test_Smear_Rules (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Smear_Rules_Float;
+      Check_Smear_Rules_Long;
+   end Test_Smear_Rules;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Transverse;
+   --  Replay of transverse_momentum and the input rules of the module.
+
+   procedure Check_Transverse is
+      package Kinds is new Types (Real);
+      package Tv is new Transverse (Real, Kinds);
+      package Ops is new Float_Ops (Real);
+
+      package Dbl is new Float_Ops (Long_Float);
+      Gauss : Boolean := True;
+
+      function Density (B : Real) return Real is
+         X : constant Long_Float := Ops.To_F64 (B);
+      begin
+         if Gauss then
+            return Ops.From_F64 (Dbl.Exp (-X * X / 2.0));
+         end if;
+         return Ops.From_F64 (1.0 / ((1.0 + X * X) * Dbl.Sqrt (1.0 + X * X)));
+      end Density;
+
+      function Identity (B : Real) return Real is (B);
+      function Not_Finite (B : Real) return Real is (Real (Not_A_Number) + 0.0 * B);
+
+      Item   : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Rows   : Natural := 0;
+      Result : Kinds.Inverted_Result;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "transverse_momentum" then
+            Rows := Rows + 1;
+            declare
+               Args  : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               Q     : constant Real :=
+                 Ops.From_F64 (Fixture_Reader.Parse_Float (Args (1)));
+               Want  : constant Long_Float :=
+                 Fixture_Reader.Parse_Float (Row.Fields (3));
+               Scale : constant Long_Float :=
+                 Fixture_Reader.Parse_Float (Row.Fields (4));
+               Limit : constant Long_Float :=
+                 Long_Float'Max (512.0 * Long_Float (Real'Epsilon), 1.0E-10)
+                 * Scale;
+               Diff  : Long_Float;
+            begin
+               Gauss := Args (0) = "gauss";
+               Result := Tv.Transverse_Momentum (Density'Access, Q, 0.001, 4096);
+               Assert (Result.Error.Kind = Ok, "no error");
+               Diff := abs (Ops.To_F64 (Result.Item.Value) - Want);
+               Assert (Diff <= Limit, "value at line " & Image (Row.Line));
+               Assert
+                 (Ops.Is_Finite (Result.Item.Error)
+                  and then Result.Item.Error >= 0.0
+                  and then Diff <= Ops.To_F64 (Result.Item.Error) + Limit,
+                  "error value at line " & Image (Row.Line));
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 8, "all transverse_momentum rows replayed");
+      Result := Tv.Transverse_Momentum (Identity'Access, 0.0, 0.01, 32);
+      Assert (Message (Result.Error) = "q: must be finite and above zero", "q 0");
+      Result := Tv.Transverse_Momentum (Identity'Access, Real (Infinity), 0.01, 32);
+      Assert (Result.Error.Kind = Invalid_Input, "q infinite");
+      Result := Tv.Transverse_Momentum (Identity'Access, 1.0, -0.01, 32);
+      Assert
+        (Message (Result.Error) = "step: must be finite and above zero", "step");
+      Result := Tv.Transverse_Momentum (Identity'Access, 1.0, 0.01, 0);
+      Assert
+        (Message (Result.Error) = "terms: must be positive and fit u32", "terms");
+      Result := Tv.Transverse_Momentum (Not_Finite'Access, 1.0, 0.01, 32);
+      Assert
+        (Message (Result.Error) = "f: must return finite values", "f is named");
+   end Check_Transverse;
+
+   procedure Check_Transverse_Float is new Check_Transverse (Float);
+   procedure Check_Transverse_Long is new Check_Transverse (Long_Float);
+
+   procedure Test_Transverse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Transverse_Float;
+      Check_Transverse_Long;
+   end Test_Transverse;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Tune;
+   --  Replay of beam_tune and the Rust tests of src/tune.rs.
+
+   procedure Check_Tune is
+      package Kinds is new Types (Real);
+      package Tn is new Tune (Real, Kinds);
+      package Ops is new Float_Ops (Real);
+      package Ref is new Float_Ops (Long_Float);
+
+      Tau : constant Long_Float := 6.283185307179586;
+
+      function Signal (N : Natural; Tune, Phase : Long_Float) return Kinds.Real_List is
+         Result : Kinds.Real_List (1 .. N);
+      begin
+         for J in Result'Range loop
+            Result (J) :=
+              Ops.From_F64
+                (Ref.Cos (Tau * (Tune * Long_Float (J - 1) + Phase)));
+         end loop;
+         return Result;
+      end Signal;
+
+      Item  : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Rows  : Natural := 0;
+      Error : Error_Value;
+      Value : Real;
+      Sd    : Real;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "beam_tune" then
+            Rows := Rows + 1;
+            declare
+               Args  : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               N     : constant Natural := Natural (Long_Float'Rounding (Fixture_Reader.Parse_Float (Args (0))));
+               Phase : constant Long_Float := Fixture_Reader.Parse_Float (Args (1));
+               Want  : constant Long_Float := Fixture_Reader.Parse_Float (Row.Fields (3));
+               Scale : constant Long_Float := Fixture_Reader.Parse_Float (Row.Fields (4));
+               X     : constant Kinds.Real_List := Signal (N, Want, Phase);
+               Work  : Kinds.Real_List (1 .. N) := [others => 0.0];
+            begin
+               Tn.Beam_Tune (X, Work, Value, Error);
+               Assert (Error.Kind = Ok, "no error");
+               Assert
+                 (abs (Ops.To_F64 (Value) - Want)
+                  <= Long_Float'Max (32.0 * Long_Float (Real'Epsilon), 1.0E-6) * Scale,
+                  "tune at line " & Image (Row.Line));
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 8, "all beam_tune rows replayed");
+      declare
+         X    : constant Kinds.Real_List := Signal (64, 0.25, 0.0);
+         Work : Kinds.Real_List (1 .. 64) := [others => 0.0];
+      begin
+         Tn.Beam_Tune_U (X, [0.001], Work, Value, Sd, Error);
+         Assert
+           (Error.Kind = Ok and then abs (Ops.To_F64 (Value) - 0.25) < 1.0E-6
+            and then Sd > 0.0,
+            "beam_tune_u example");
+         Tn.Beam_Tune_U (X, [0.0], Work, Value, Sd, Error);
+         Assert (Error.Kind = Ok and then Sd = 0.0, "zero std_dev gives zero");
+         Tn.Beam_Tune_U (X, [-1.0], Work, Value, Sd, Error);
+         Assert
+           (Message (Error) = "std_dev: must be finite and not negative",
+            "negative std_dev");
+         Tn.Beam_Tune (X, Work (1 .. 63), Value, Error);
+         Assert (Message (Error) = "work: length 63, expected 64", "short work");
+         Tn.Beam_Tune (X (1 .. 3), Work, Value, Error);
+         Assert
+           (Message (Error) = "turns: needs at least four samples", "three turns");
+         Tn.Beam_Tune ([0.0, 0.0, 0.0, 0.0], Work, Value, Error);
+         Assert
+           (Message (Error) = "turns: must have a nonzero sample", "all zero");
+         Tn.Beam_Tune ([1.0, Real (Infinity), 1.0, 1.0], Work, Value, Error);
+         Assert (Message (Error) = "turns: must be finite", "not finite");
+      end;
+   end Check_Tune;
+
+   procedure Check_Tune_Float is new Check_Tune (Float);
+   procedure Check_Tune_Long is new Check_Tune (Long_Float);
+
+   procedure Test_Tune (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Tune_Float;
+      Check_Tune_Long;
+   end Test_Tune;
+
+   generic
+      type Real is digits <>;
+   procedure Check_Waveform;
+   --  Replay of wiener_deconvolve and the examples of src/waveform.rs.
+
+   procedure Check_Waveform is
+      package Kinds is new Types (Real);
+      package Wf is new Waveform (Real, Kinds);
+      use type Kinds.Real_List;
+      package R is new Replay (Real);
+      package Ops is new Float_Ops (Real);
+      function List is new Parse_List (Real, Kinds);
+
+      Item  : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
+      Worst : Long_Float := 0.0;
+      Rows  : Natural := 0;
+      Error : Error_Value;
+   begin
+      for Row of Item.Rows loop
+         if Row.Fields (0) = "wiener_deconvolve" then
+            Rows := Rows + 1;
+            declare
+               Args   : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               Data   : constant Kinds.Real_List := List (Args (0));
+               Resp   : constant Kinds.Real_List := List (Args (1));
+               Noise  : constant Kinds.Real_List := List (Args (2));
+               Signal : constant Kinds.Real_List := List (Args (3));
+               N      : constant Natural := Data'Length;
+               Output : Kinds.Real_List (1 .. N) := [others => 0.0];
+               Scr    : Kinds.Real_List (1 .. 6 * N) := [others => 0.0];
+               Got    : R.Value_List (1 .. N);
+            begin
+               Wf.Wiener_Deconvolve (Data, Resp, Noise, Signal, Output, Scr, Error);
+               Assert (Error.Kind = Ok, "no error");
+               for K in Got'Range loop
+                  Got (K) := Ops.To_F64 (Output (K));
+               end loop;
+               Assert
+                 (R.Compare
+                    (Got, Row.Fields (3), R.Limit (256.0, Row.Fields (4)), Worst),
+                  "wiener row at line " & Image (Row.Line));
+            end;
+         end if;
+      end loop;
+      Assert (Rows = 2, "all wiener_deconvolve rows replayed");
+      declare
+         Out2    : Kinds.Real_List (1 .. 2) := [others => 7.0];
+         Sd      : Kinds.Real_List (1 .. 2) := [others => 7.0];
+         Scratch : Kinds.Real_List (1 .. 12) := [others => 0.0];
+         Ones    : constant Kinds.Real_List := [1.0, 1.0];
+         Out3    : Kinds.Real_List (1 .. 3) := [others => 7.0];
+         Scr3    : Kinds.Real_List (1 .. 18) := [others => 0.0];
+         Direct_Sd : Kinds.Real_List (1 .. 3);
+      begin
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, Out2, Scratch, Error);
+         Assert (Error.Kind = Ok and then Out2 = [1.0, 2.0], "example");
+         Wf.Wiener_Deconvolve_U
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, [0.2], Out2, Sd, Scratch, Error);
+         Assert
+           (Error.Kind = Ok
+            and then abs (Ops.To_F64 (Sd (1)) - 0.1) < 1.0E-5,
+            "uncertainty example");
+         Wf.Wiener_Deconvolve_U
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, [0.0], Out2, Sd, Scratch, Error);
+         Assert (Error.Kind = Ok and then Sd = [0.0, 0.0], "zero std_dev");
+         Wf.Wiener_Deconvolve_U
+           ([1.0, 2.0, 3.0], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0],
+            [0.1], Out3, Direct_Sd, Scr3, Error);
+         Assert
+           (Error.Kind = Ok and then abs (Ops.To_F64 (Out3 (2)) - 2.0) < 1.0E-5,
+            "direct DFT of length 3 returns the data for a unit response");
+         Wf.Wiener_Deconvolve ([], [], [], [], Out2, Scratch, Error);
+         Assert (Message (Error) = "data: length 0, expected 1", "empty data");
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [1.0], Ones, Ones, Out2, Scratch, Error);
+         Assert
+           (Message (Error) = "response: length 1, expected 2", "short response");
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [1.0, 0.0], [-1.0, 0.0], Ones, Out2, Scratch, Error);
+         Assert
+           (Message (Error) = "noise_power: must not be negative", "noise");
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [1.0, 0.0], Ones, [1.0, 0.0], Out2, Scratch, Error);
+         Assert
+           (Message (Error) = "signal_power: must be positive", "signal");
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [0.0, 0.0], [0.0, 0.0], Ones, Out2, Scratch, Error);
+         Assert
+           (Message (Error) = "response: filter denominator must be positive",
+            "zero denominator");
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, Out2 (1 .. 1), Scratch, Error);
+         Assert (Message (Error) = "out: length 1, expected 2", "short out");
+         Wf.Wiener_Deconvolve
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, Out2, Scratch (1 .. 11), Error);
+         Assert
+           (Message (Error) = "scratch: length 11, expected 12", "short scratch");
+         Wf.Wiener_Deconvolve_U
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, [0.1, 0.1, 0.1], Out2, Sd,
+            Scratch, Error);
+         Assert (Error.Kind = Length, "std_dev count");
+         Wf.Wiener_Deconvolve_U
+           ([2.0, 4.0], [1.0, 0.0], Ones, Ones, [0.1], Out2, Sd (1 .. 1),
+            Scratch, Error);
+         Assert
+           (Message (Error) = "out_std_dev: length 1, expected 2", "short sd");
+      end;
+   end Check_Waveform;
+
+   procedure Check_Waveform_Float is new Check_Waveform (Float);
+   procedure Check_Waveform_Long is new Check_Waveform (Long_Float);
+
+   procedure Test_Waveform (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Waveform_Float;
+      Check_Waveform_Long;
+   end Test_Waveform;
+
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Smear'Access, "smear replays the fixtures in f64 and f32");
+      Register_Routine (T, Test_Smear_Rules'Access, "smear rules and examples");
+      Register_Routine (T, Test_Transverse'Access, "transverse_momentum replays the fixtures and rules");
+      Register_Routine (T, Test_Tune'Access, "beam_tune replays the fixtures and rules");
+      Register_Routine (T, Test_Waveform'Access, "wiener_deconvolve replays the fixtures and rules");
       Register_Routine (T, Test_Fox'Access, "fox_wolfram replays the fixtures in f64 and f32");
       Register_Routine (T, Test_Fox_Inputs'Access, "fox_wolfram input rules");
       Register_Routine (T, Test_Langaus'Access, "langaus replays the fixtures in f64 and f32");
