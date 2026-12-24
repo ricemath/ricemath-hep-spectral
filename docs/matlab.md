@@ -1410,3 +1410,7 @@ Type `help ricemath.hepspectral.<name>` in Octave or MATLAB. The help text names
 https://justanyone.com
 
 <!-- user-page -->
+
+## Event shapes
+
+`ricemath.hepspectral.thrust(momenta)` returns a column of 12 numbers: the thrust, its axis, the major, its axis, the minor and its axis. `sphericity` and `linear_tensor` return a column of 5 numbers. `momenta` is a vector of `px, py, pz` for each particle in one unit. With `_u` and a `std_dev` vector the second output holds the uncertainties (1 for the thrust, 2 for the others). `event_isotropy(momenta, ring_points)` returns the distance in radians; `event_isotropy_work_len(particles)` gives `2 * particles`. A single input calls the float export. Bad input throws `ricemath:hepspectral:<kind>`.

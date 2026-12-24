@@ -43,4 +43,8 @@ The tests compare with `tests/fixtures/event_shapes.tsv`, made by `tools/oracle/
 - Other ground distances (`RingMetric` is `non_exhaustive`, so a variant can be added): the closed form holds for the arc length only.
 - `event_isotropy_u`: the distance depends on a median of a step function; it has no useful first-order rule.
 - Uncertainties of thrust major and minor, and the axes of sphericity: the axes change in jumps.
-- `capi/`, wasm and the other languages: later tasks.
+- wasm: a later task.
+
+## Languages that have these functions now
+
+C (`capi/`), C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL. Each has the plain form, the `_u` forms and `event_isotropy_work_len`; the tests replay `tests/fixtures/event_shapes.tsv` and test one invalid input. A callback is not used by these functions.

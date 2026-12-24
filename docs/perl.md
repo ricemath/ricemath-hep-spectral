@@ -740,6 +740,10 @@ The first call prints `mode: -0.102789`. The second call prints `error: invalid,
 
 **Method:** The function calls the C function `rm_hepspectral_apply_filter_u`. The Rust core does the numeric work.
 
+### Event shapes
+
+`thrust`, `sphericity`, `linear_tensor`, `event_isotropy` and `event_isotropy_work_len` (with the `_u` and `_f32` forms) take `momenta` as an array ref of `[px, py, pz]` items in one unit and fill an `out` array ref in place: 12 items for the thrust, 5 for the others, 1 for the isotropy (radians). `event_isotropy(momenta, ring_points, work, out)` needs a `work` array of `event_isotropy_work_len(particles)` items. An empty event, a value that is not finite or more than 24 particles for the thrust throws an error.
+
 ## Errors
 
 A failed call throws an object of a subclass of `Math::RiceMath::HepSpectral::Error`.
