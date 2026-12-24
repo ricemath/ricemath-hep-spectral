@@ -80,3 +80,5 @@ ok( dies { thrust( [], [ (0) x 12 ] ) }, 'thrust with no momenta throws' );
 ok( dies { event_isotropy_f32( $m, 0, [ 0, 0, 0, 0 ], [0] ) }, 'ring_points 0 throws' );
 
 done_testing;
+
+1;
