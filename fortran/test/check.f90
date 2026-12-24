@@ -212,13 +212,62 @@ contains
     end do
     close (u)
     call check(rows > 50, 'many fixture rows were replayed')
+    call test_event_fixtures(path)
   end subroutine test_fixtures
+
+  ! Given the event shape fixtures next to the value fixtures, each result agrees within 1024 epsilons.
+  subroutine test_event_fixtures(values_path)
+    character(len=*), intent(in) :: values_path
+    character(len=200000), save :: line
+    character(len=:), allocatable :: path
+    integer :: u, ios, np, rows, n, ring
+    type(str), allocatable :: f(:), a(:)
+    real(dp), allocatable :: mom(:), want(:), got(:), s(:), l(:)
+    real(dp) :: tol, v
+    type(hs_error) :: err
+    n = len_trim(values_path)
+    path = values_path(1:n - len('values.tsv')) // 'event_shapes.tsv'
+    open (newunit=u, file=path, status='old', action='read', iostat=ios)
+    call check(ios == 0, 'event shape fixture file opens: ' // path)
+    if (ios /= 0) return
+    rows = 0
+    do
+      read (u, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      if (len_trim(line) == 0 .or. line(1:1) == '#' .or. line(1:9) == 'function' // achar(9)) cycle
+      call split(trim(line), achar(9), f, np)
+      if (np < 5) cycle
+      rows = rows + 1
+      want = numbers(f(4)%s)
+      tol = 1024 * epsilon(1.0_dp) * num(f(5)%s)
+      if (f(1)%s == 'event_isotropy') then
+        call split(f(2)%s, ';', a, np)
+        mom = numbers(a(1)%s)
+        ring = nint(num(a(2)%s))
+        call hs_event_isotropy(reshape(mom, [3, size(mom) / 3]), ring, v, err)
+        got = [v]
+      else
+        mom = numbers(f(2)%s)
+        if (f(1)%s == 'thrust') then
+          call hs_thrust(reshape(mom, [3, size(mom) / 3]), s, err)
+          got = [s(1), s(5), s(9)]
+        else
+          call hs_sphericity(reshape(mom, [3, size(mom) / 3]), s, err)
+          call hs_linear_tensor(reshape(mom, [3, size(mom) / 3]), l, err)
+          got = [s(1:2), l(1:2), s(3:5), l(3:5)]
+        end if
+      end if
+      call check(err%kind == 0 .and. close_to(got, want, tol), 'event shape fixture ' // f(1)%s)
+    end do
+    close (u)
+    call check(rows > 10, 'event shape fixture rows were replayed')
+  end subroutine test_event_fixtures
 
   subroutine test_functions()
     real(dp) :: x(4), k(3), sd(4), turns(32), p(3), s3(3), v, u, w, vv(2), r2(2), r2s(2), mode
     real(dp), allocatable :: a(:), b(:), c(:), d(:), aw(:), tw(:)
-    real(dp) :: mom(3, 2), msd(3, 2)
-    integer(8) :: sl
+    real(dp) :: mom(3, 2), msd(3, 2), em(3, 3), es(3, 3)
+    integer(8) :: sl, nw
     integer :: i
     type(hs_error) :: err
     x = [1.0_dp, 2.0_dp, 3.0_dp, 2.0_dp]
@@ -255,6 +304,25 @@ contains
     call hs_fox_wolfram(mom, 7, a, err)
     call hs_fox_wolfram(mom, 7, b, err, std_dev=msd, out_std_dev=c)
     call check(err%kind == 0 .and. size(a) == 7 .and. all(a == b), 'fox_wolfram with std_dev')
+    em = reshape([1.0_dp, 2.0_dp, 3.0_dp, -1.0_dp, 0.5_dp, 2.0_dp, 0.2_dp, -1.0_dp, 1.0_dp], [3, 3])
+    es = 0.01_dp
+    call hs_thrust(em, a, err)
+    call hs_thrust(em, b, err, std_dev=es, out_std_dev=c)
+    call check(err%kind == 0 .and. size(a) == 12 .and. all(a == b) .and. size(c) == 1, 'thrust with std_dev')
+    call hs_sphericity(em, a, err)
+    call hs_sphericity(em, b, err, std_dev=es, out_std_dev=c)
+    call check(err%kind == 0 .and. size(a) == 5 .and. all(a == b) .and. size(c) == 2, 'sphericity with std_dev')
+    call hs_linear_tensor(em, a, err)
+    call hs_linear_tensor(em, b, err, std_dev=es, out_std_dev=c)
+    call check(err%kind == 0 .and. size(a) == 5 .and. all(a == b) .and. size(c) == 2, 'linear_tensor with std_dev')
+    call hs_thrust(reshape([1.0_dp, 0.0_dp, 0.0_dp, 0.0_dp], [2, 2]), a, err)
+    call check(err%kind == HS_LENGTH, 'thrust with two components is rejected')
+    call hs_event_isotropy(em, 0, v, err)
+    call check(err%kind /= 0, 'event_isotropy with ring_points 0 is rejected')
+    call hs_event_isotropy(em, 8, v, err)
+    call check(err%kind == 0 .and. v > 0.0_dp, 'event_isotropy of three momenta')
+    call hs_event_isotropy_work_len(3, nw, err)
+    call check(err%kind == 0 .and. nw == 6, 'event_isotropy_work_len is two for each particle')
     call hs_compound_poisson(0.5_dp, [0.0_dp, 0.5_dp, 0.5_dp], 6, a, err)
     call hs_compound_poisson(0.5_dp, [0.0_dp, 0.5_dp, 0.5_dp], 6, b, err, std_dev=[0.01_dp, 0.01_dp, 0.01_dp], &
                              std_mean=0.1_dp, out_std_dev=c)

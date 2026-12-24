@@ -88,6 +88,25 @@ module hepspectral
     type(input64) :: momenta, std_dev
     type(output64) :: out, out_std_dev
   end type fox_wolfram_u64
+  type, bind(c) :: shape64
+    type(input64) :: momenta
+    type(c_ptr) :: out
+  end type shape64
+  type, bind(c) :: shape_u64
+    type(input64) :: momenta, std_dev
+    type(c_ptr) :: out, out_std_dev
+  end type shape_u64
+  type, bind(c) :: iso_len64
+    integer(c_size_t) :: particles
+    type(c_ptr) :: result
+  end type iso_len64
+  type, bind(c) :: iso64
+    type(input64) :: momenta
+    integer(c_size_t) :: ring_points
+    type(c_ptr) :: work
+    integer(c_size_t) :: work_len
+    type(c_ptr) :: out
+  end type iso64
   type, bind(c) :: jet64
     type(input64) :: image
     integer(c_size_t) :: shape(2)
@@ -214,6 +233,30 @@ module hepspectral
     function c_fox_wolfram_u(a, d) bind(c, name='rm_hepspectral_fox_wolfram_u') result(st)
       import; type(fox_wolfram_u64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
     end function
+    function c_thrust(a, d) bind(c, name='rm_hepspectral_thrust') result(st)
+      import; type(shape64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_thrust_u(a, d) bind(c, name='rm_hepspectral_thrust_u') result(st)
+      import; type(shape_u64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_sphericity(a, d) bind(c, name='rm_hepspectral_sphericity') result(st)
+      import; type(shape64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_sphericity_u(a, d) bind(c, name='rm_hepspectral_sphericity_u') result(st)
+      import; type(shape_u64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_linear_tensor(a, d) bind(c, name='rm_hepspectral_linear_tensor') result(st)
+      import; type(shape64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_linear_tensor_u(a, d) bind(c, name='rm_hepspectral_linear_tensor_u') result(st)
+      import; type(shape_u64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_iso_len(a, d) bind(c, name='rm_hepspectral_event_isotropy_work_len') result(st)
+      import; type(iso_len64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
+    function c_iso(a, d) bind(c, name='rm_hepspectral_event_isotropy') result(st)
+      import; type(iso64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
+    end function
     function c_jet(a, d) bind(c, name='rm_hepspectral_jet_image_filter') result(st)
       import; type(jet64), value :: a; type(detail_c) :: d; integer(c_int32_t) :: st
     end function
@@ -297,6 +340,7 @@ module hepspectral
   public :: hs_smear, hs_smear_kernel, hs_langaus_pdf, hs_langaus_cdf, hs_langaus_mode
   public :: hs_fox_wolfram, hs_jet_image_filter, hs_compound_poisson, hs_compound_poisson_panjer
   public :: hs_wiener_deconvolve, hs_optimal_filter, hs_apply_filter, hs_beam_tune
+  public :: hs_thrust, hs_sphericity, hs_linear_tensor, hs_event_isotropy, hs_event_isotropy_work_len
   public :: hs_density_at, hs_distribution_at, hs_transverse_momentum
 
 contains
@@ -611,6 +655,130 @@ contains
       if (err%kind == 0) out = o%d(1:moments)
     end if
   end subroutine hs_fox_wolfram
+
+
+  ! ---- event shapes. momenta(3, n): one column for each momentum vector. ----
+  ! which: 1 thrust (12 values, 1 uncertainty), 2 sphericity (5, 2), 3 linear tensor (5, 2).
+  subroutine shape_any(which, momenta, out, err, std_dev, out_std_dev)
+    integer, intent(in) :: which
+    real(c_double), contiguous, target, intent(in) :: momenta(:, :)
+    real(c_double), allocatable, intent(out) :: out(:)
+    type(hs_error), intent(out) :: err
+    real(c_double), contiguous, target, intent(in), optional :: std_dev(:, :)
+    real(c_double), allocatable, intent(out), optional :: out_std_dev(:)
+    real(c_double), target :: o(12), e(2)
+    type(detail_c) :: d
+    integer :: nout, nerr
+    nout = merge(12, 5, which == 1)
+    nerr = merge(1, 2, which == 1)
+    o = 0.0_c_double; e = 0.0_c_double
+    allocate(out(0))
+    if (size(momenta, 1) /= 3) then
+      call fail(err, HS_LENGTH, 'momenta', 'each vector must have three components'); return
+    end if
+    if (.not. pair_ok(present(std_dev), present(out_std_dev), err)) return
+    if (present(out_std_dev)) allocate(out_std_dev(0))
+    if (present(std_dev)) then
+      if (size(std_dev, 1) /= 3) then
+        call fail(err, HS_LENGTH, 'std_dev', 'each vector must have three components'); return
+      end if
+      if (.not. std_ok(reshape(std_dev, [size(std_dev)]), 'std_dev', err)) return
+      select case (which)
+      case (1)
+        call finish(c_thrust_u(shape_u64(mk_tri(momenta, size(momenta, 2)), mk_tri(std_dev, size(std_dev, 2)), &
+                               c_loc(o), c_loc(e)), d), d, err)
+      case (2)
+        call finish(c_sphericity_u(shape_u64(mk_tri(momenta, size(momenta, 2)), mk_tri(std_dev, size(std_dev, 2)), &
+                                    c_loc(o), c_loc(e)), d), d, err)
+      case default
+        call finish(c_linear_tensor_u(shape_u64(mk_tri(momenta, size(momenta, 2)), mk_tri(std_dev, size(std_dev, 2)), &
+                                      c_loc(o), c_loc(e)), d), d, err)
+      end select
+      if (err%kind == 0) then
+        out = o(1:nout); out_std_dev = e(1:nerr)
+      end if
+    else
+      select case (which)
+      case (1)
+        call finish(c_thrust(shape64(mk_tri(momenta, size(momenta, 2)), c_loc(o)), d), d, err)
+      case (2)
+        call finish(c_sphericity(shape64(mk_tri(momenta, size(momenta, 2)), c_loc(o)), d), d, err)
+      case default
+        call finish(c_linear_tensor(shape64(mk_tri(momenta, size(momenta, 2)), c_loc(o)), d), d, err)
+      end select
+      if (err%kind == 0) out = o(1:nout)
+    end if
+  end subroutine shape_any
+
+  ! Thrust: out = [thrust, axis(3), major, major axis(3), minor, minor axis(3)]; out_std_dev = [thrust uncertainty].
+  subroutine hs_thrust(momenta, out, err, std_dev, out_std_dev)
+    real(c_double), contiguous, target, intent(in) :: momenta(:, :)
+    real(c_double), allocatable, intent(out) :: out(:)
+    type(hs_error), intent(out) :: err
+    real(c_double), contiguous, target, intent(in), optional :: std_dev(:, :)
+    real(c_double), allocatable, intent(out), optional :: out_std_dev(:)
+    call shape_any(1, momenta, out, err, std_dev, out_std_dev)
+  end subroutine hs_thrust
+
+  ! Sphericity: out = [sphericity, aplanarity, eigenvalue 1, 2, 3]; out_std_dev has two items.
+  subroutine hs_sphericity(momenta, out, err, std_dev, out_std_dev)
+    real(c_double), contiguous, target, intent(in) :: momenta(:, :)
+    real(c_double), allocatable, intent(out) :: out(:)
+    type(hs_error), intent(out) :: err
+    real(c_double), contiguous, target, intent(in), optional :: std_dev(:, :)
+    real(c_double), allocatable, intent(out), optional :: out_std_dev(:)
+    call shape_any(2, momenta, out, err, std_dev, out_std_dev)
+  end subroutine hs_sphericity
+
+  ! Linear tensor: out = [C, D, eigenvalue 1, 2, 3]; out_std_dev has two items.
+  subroutine hs_linear_tensor(momenta, out, err, std_dev, out_std_dev)
+    real(c_double), contiguous, target, intent(in) :: momenta(:, :)
+    real(c_double), allocatable, intent(out) :: out(:)
+    type(hs_error), intent(out) :: err
+    real(c_double), contiguous, target, intent(in), optional :: std_dev(:, :)
+    real(c_double), allocatable, intent(out), optional :: out_std_dev(:)
+    call shape_any(3, momenta, out, err, std_dev, out_std_dev)
+  end subroutine hs_linear_tensor
+
+  subroutine hs_event_isotropy_work_len(particles, length, err)
+    integer, intent(in) :: particles
+    integer(c_size_t), intent(out) :: length
+    type(hs_error), intent(out) :: err
+    integer(c_size_t), target :: v
+    type(detail_c) :: d
+    v = 0; length = 0
+    if (particles < 0) then
+      call fail(err, HS_INVALID, 'particles', 'must not be negative'); return
+    end if
+    call finish(c_iso_len(iso_len64(int(particles, c_size_t), c_loc(v)), d), d, err)
+    if (err%kind == 0) length = v
+  end subroutine hs_event_isotropy_work_len
+
+  ! Event isotropy in radians of the transverse plane against a ring of ring_points points.
+  subroutine hs_event_isotropy(momenta, ring_points, value, err)
+    real(c_double), contiguous, target, intent(in) :: momenta(:, :)
+    integer, intent(in) :: ring_points
+    real(c_double), intent(out) :: value
+    type(hs_error), intent(out) :: err
+    real(c_double), allocatable, target :: work(:)
+    real(c_double), target :: v
+    integer(c_size_t) :: n
+    type(detail_c) :: d
+    value = 0.0_c_double; v = 0.0_c_double
+    if (size(momenta, 1) /= 3) then
+      call fail(err, HS_LENGTH, 'momenta', 'each vector must have three components'); return
+    end if
+    if (ring_points < 0) then
+      call fail(err, HS_INVALID, 'ring_points', 'must not be negative'); return
+    end if
+    call hs_event_isotropy_work_len(size(momenta, 2), n, err)
+    if (err%kind /= 0) return
+    allocate(work(max(int(n), 1)))
+    work = 0.0_c_double
+    call finish(c_iso(iso64(mk_tri(momenta, size(momenta, 2)), int(ring_points, c_size_t), c_loc(work(1)), n, &
+                      c_loc(v)), d), d, err)
+    if (err%kind == 0) value = v
+  end subroutine hs_event_isotropy
 
   ! ---- jet image filter. image is flat, row after row; shape is (rows, columns). ----
   subroutine hs_jet_image_filter(image, shape, kernel, kernel_shape, out, err, std_dev, out_std_dev)
