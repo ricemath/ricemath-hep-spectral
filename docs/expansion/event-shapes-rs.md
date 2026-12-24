@@ -50,4 +50,5 @@ The tests compare with `tests/fixtures/event_shapes.tsv`, made by `tools/oracle/
 - Rust: all functions.
 - Go: all functions (`go/event_shapes.go`), as `ComputeThrust`, `ComputeSphericity`, `ComputeLinearTensor`, `EventIsotropy` and their `U` forms.
 - WebAssembly and JavaScript: all functions (`wasm/src/exports.rs`, `wasm/js/index.js`).
-- Ada and the Excel add-in: not yet.
+- Ada: all functions (`ada/src/ricemath_hep_spectral-event_shapes.ads`), as the generic package `Event_Shapes` with `Thrust`, `Sphericity`, `Linear_Tensor`, `Event_Isotropy` and their `_U` forms.
+- Excel add-in: all functions (`excel/src/functions.ts`), as `HEPSPECTRAL.THRUST`, `SPHERICITY`, `LINEAR_TENSOR`, `EVENT_ISOTROPY`, `EVENT_ISOTROPY_WORK_LEN` and the `_U` forms.
