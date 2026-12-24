@@ -79,7 +79,8 @@ is
                Twiddle (Q) :=
                  Ops.Sin_Cos
                    (Ops.From_F64
-                      (Sign * Tau * Long_Float (First + Q) / Long_Float (Len)));
+                      (Sign * Tau * Long_Float (First + Q)
+                       / Long_Float (Len)));
             end loop;
             Block := 0;
             while Block < M loop
@@ -308,7 +309,8 @@ is
       Fft (Data, Kre, Kim, M, True);
       for I in 0 .. Output'Length - 1 loop
          Var := Data (Kre + I) * Scale;
-         Output (Output'First + I) := (if Var > 0.0 then Ops.Sqrt (Var) else 0.0);
+         Output (Output'First + I) :=
+           (if Var > 0.0 then Ops.Sqrt (Var) else 0.0);
       end loop;
    end Variance;
 
@@ -446,7 +448,8 @@ is
       Scale := 1.0 / Ops.From_F64 (Long_Float (M));
       for I in 0 .. M - 1 loop
          Scratch (Dim + I) := 0.0;
-         Scratch (Dre + I) := (if I < N then Density (Density'First + I) else 0.0);
+         Scratch (Dre + I) :=
+           (if I < N then Density (Density'First + I) else 0.0);
       end loop;
       Fft (Scratch, Dre, Dim, M, False);
       Multiply (Scratch, Dre, Dim, Kre, Kim, M);
