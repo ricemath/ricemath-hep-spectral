@@ -730,7 +730,7 @@ def transverse_momentum(
     return [result.first, result.second]
 
 
-def _triples(name: str, items: Triples) -> tuple[str, type, object, object]:
+def _tri(name: str, items: Triples) -> tuple[str, type, object, object]:
     rows = [[float(v) for v in row] for row in items]
     if any(len(row) != 3 for row in rows):
         raise HepSpectralError(1, name, "each item must have 3 values")
@@ -738,10 +738,10 @@ def _triples(name: str, items: Triples) -> tuple[str, type, object, object]:
     return name, native.Triples, native.Triples(array, len(rows)), array
 
 
-def _shape(name: str, momenta: Triples, std_dev: Triples | None, size: int, extra: int) -> tuple[list[float], list[float]]:
-    fields = [_triples("momenta", momenta)]
+def _event(name: str, momenta: Triples, std_dev: Triples | None, size: int, extra: int) -> tuple[list[float], list[float]]:
+    fields = [_tri("momenta", momenta)]
     if std_dev is not None:
-        fields.append(_triples("std_dev", std_dev))
+        fields.append(_tri("std_dev", std_dev))
     out = (native.D * size)()
     err = (native.D * max(extra, 1))()
     request: list[Field] = [(k, t, v) for k, t, v, _ in fields]
@@ -762,7 +762,7 @@ def thrust(momenta: Triples, std_dev: Triples | None = None) -> list[float]:
     >>> round(thrust([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]])[0], 12)
     1.0
     """
-    values, err = _shape("thrust", momenta, std_dev, 12, 1)
+    values, err = _event("thrust", momenta, std_dev, 12, 1)
     return values + err if std_dev is not None else values
 
 
@@ -774,7 +774,7 @@ def sphericity(momenta: Triples, std_dev: Triples | None = None) -> list[float]:
     >>> round(sphericity([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]])[0], 12)
     0.0
     """
-    values, err = _shape("sphericity", momenta, std_dev, 5, 2)
+    values, err = _event("sphericity", momenta, std_dev, 5, 2)
     return values + err if std_dev is not None else values
 
 
@@ -786,7 +786,7 @@ def linear_tensor(momenta: Triples, std_dev: Triples | None = None) -> list[floa
     >>> round(linear_tensor([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]])[0], 12)
     0.0
     """
-    values, err = _shape("linear_tensor", momenta, std_dev, 5, 2)
+    values, err = _event("linear_tensor", momenta, std_dev, 5, 2)
     return values + err if std_dev is not None else values
 
 
@@ -798,13 +798,8 @@ def event_isotropy(momenta: Triples, ring_points: int = 64) -> float:
     >>> event_isotropy([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], 4) > 0
     True
     """
-    particles = native.Z()
-    _run(
-        "event_isotropy_work_len",
-        [("particles", native.Z, native.count("particles", len(momenta))),
-         ("result", c.POINTER(native.Z), c.pointer(particles))],
-    )
-    name, kind, value, keep = _triples("momenta", momenta)
+    particles = native.Z(event_isotropy_work_len(len(momenta)))
+    name, kind, value, keep = _tri("momenta", momenta)
     work = (native.D * max(particles.value, 1))()
     out = native.D()
     _run(
@@ -817,3 +812,50 @@ def event_isotropy(momenta: Triples, ring_points: int = 64) -> float:
     )
     del keep
     return out.value
+
+
+def thrust_u(momenta: Triples, std_dev: Triples) -> list[float]:
+    """Return thrust values (12 items, see thrust) and the thrust uncertainty last.
+
+    std_dev has one [px, py, pz] item per momentum, in momentum units.
+    Raises HepSpectralError for invalid momenta or std_dev.
+    >>> thrust_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0] * 3] * 2)[-1]
+    0.0
+    """
+    return thrust(momenta, std_dev)
+
+
+def sphericity_u(momenta: Triples, std_dev: Triples) -> list[float]:
+    """Return the 5 sphericity values (see sphericity) and 2 uncertainties.
+
+    Raises HepSpectralError for invalid momenta or std_dev.
+    >>> sphericity_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0] * 3] * 2)[-1]
+    0.0
+    """
+    return sphericity(momenta, std_dev)
+
+
+def linear_tensor_u(momenta: Triples, std_dev: Triples) -> list[float]:
+    """Return the 5 linear tensor values (see linear_tensor) and 2 uncertainties.
+
+    Raises HepSpectralError for invalid momenta or std_dev.
+    >>> linear_tensor_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0] * 3] * 2)[-1]
+    0.0
+    """
+    return linear_tensor(momenta, std_dev)
+
+
+def event_isotropy_work_len(particles: int) -> int:
+    """Return the number of work items that event_isotropy needs (2 per particle).
+
+    Raises HepSpectralError when particles is negative.
+    >>> event_isotropy_work_len(3)
+    6
+    """
+    result = native.Z()
+    _run(
+        "event_isotropy_work_len",
+        [("particles", native.Z, native.count("particles", particles)),
+         ("result", c.POINTER(native.Z), c.pointer(result))],
+    )
+    return int(result.value)
