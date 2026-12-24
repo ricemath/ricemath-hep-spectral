@@ -109,6 +109,9 @@ sub fields_of {
         res   => sub { return ( opaque => 'result' ) },
     );
     $shape{tri} = $shape{in};
+    $shape{wk}  = $shape{in};
+    $shape{ptr} = $shape{f};
+    $shape{ptr} = sub { return ( opaque => $name ) };
     $shape{cb1} = $shape{cb};
     my $make = $shape{$kind} or die "unknown argument kind $kind\n";    ## no critic (RequireCarping) -- table fault
     return $make->();

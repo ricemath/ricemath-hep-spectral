@@ -8,7 +8,7 @@ use Math::RiceMath::HepSpectral ();
 
 my $NS    = 'Math::RiceMath::HepSpectral';
 my @names = @Math::RiceMath::HepSpectral::EXPORT_OK;
-is( scalar @names, 58, 'twenty-nine functions and twenty-nine _f32 twins are exported' );
+is( scalar @names, 74, 'thirty-seven functions and thirty-seven _f32 twins are exported' );
 
 # Every exported name has POD.
 my $root = -d 'perl' ? 'perl' : q{.};
