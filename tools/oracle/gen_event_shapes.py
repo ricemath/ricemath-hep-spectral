@@ -18,13 +18,13 @@ from typing import Any
 import mpmath as mp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_fixtures import text  # noqa: E402  (reuse the argument formatter)
+from gen_fixtures import text  # reuse the argument formatter
 
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests" / "fixtures"
 OUT = FIX / "event_shapes.tsv"
 ROWS: list[str] = []
-mp.mp.prec = 170  # about 50 decimal digits
+mp.mp.dps = 50  # 50 decimal digits
 Num = Any  # an mpmath number
 Vec = list[Any]  # a vector of mpmath numbers
 
