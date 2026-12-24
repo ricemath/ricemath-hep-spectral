@@ -42,6 +42,11 @@ is
    procedure Unit_Of
      (Momenta : Kinds.Momentum_List;
       Unit    : out Real;
+      Error   : out Error_Value);
+
+   procedure Unit_Of
+     (Momenta : Kinds.Momentum_List;
+      Unit    : out Real;
       Error   : out Error_Value)
    is
       Top : Real := 0.0;
@@ -74,6 +79,9 @@ is
    end Unit_Of;
 
    procedure Check_Deviations
+     (Momenta, Std_Dev : Kinds.Momentum_List; Error : out Error_Value);
+
+   procedure Check_Deviations
      (Momenta, Std_Dev : Kinds.Momentum_List; Error : out Error_Value) is
    begin
       Error := (Kind => Ok);
@@ -94,6 +102,9 @@ is
    end Check_Deviations;
 
    function Scaled
+     (Momenta : Kinds.Momentum_List; Unit : Real) return Kinds.Momentum_List;
+
+   function Scaled
      (Momenta : Kinds.Momentum_List; Unit : Real) return Kinds.Momentum_List
    is
       Result : Kinds.Momentum_List (1 .. Momenta'Length);
@@ -105,6 +116,8 @@ is
    end Scaled;
 
    ---------------------------------------------------------------- Thrust
+
+   function Best_Signs (V : Kinds.Momentum_List) return Interfaces.Unsigned_32;
 
    function Best_Signs (V : Kinds.Momentum_List) return Interfaces.Unsigned_32
    is
@@ -146,6 +159,9 @@ is
    end Best_Signs;
 
    function Signed_Sum
+     (V : Kinds.Momentum_List; Mask : Interfaces.Unsigned_32) return Vector3;
+
+   function Signed_Sum
      (V : Kinds.Momentum_List; Mask : Interfaces.Unsigned_32) return Vector3
    is
       Sum : Vector3 := Zero3;
@@ -156,12 +172,15 @@ is
              (Sum,
               Scale
                 (V (V'First + J),
-                 (if J < 32 and then (Interfaces.Shift_Right (Mask, J) and 1) = 1
+                 (if J < 32
+                    and then (Interfaces.Shift_Right (Mask, J) and 1) = 1
                   then -1.0
                   else 1.0)));
       end loop;
       return Sum;
    end Signed_Sum;
+
+   function Unit_Vector (A : Vector3; Found : out Boolean) return Vector3;
 
    function Unit_Vector (A : Vector3; Found : out Boolean) return Vector3 is
       Size : constant Real := Length_Of (A);
@@ -169,6 +188,8 @@ is
       Found := Size > 0.0;
       return (if Found then Scale (A, 1.0 / Size) else Zero3);
    end Unit_Vector;
+
+   function Perpendicular (A : Vector3) return Vector3;
 
    function Perpendicular (A : Vector3) return Vector3 is
       Helper : constant Vector3 :=
@@ -189,6 +210,14 @@ is
       Mask    : out Interfaces.Unsigned_32;
       Total   : out Real;
       Unit    : out Real;
+      Error   : out Error_Value);
+
+   procedure Search
+     (Momenta : Kinds.Momentum_List;
+      Result  : out Thrust_Value;
+      Mask    : out Interfaces.Unsigned_32;
+      Total   : out Real;
+      Unit    : out Real;
       Error   : out Error_Value)
    is
       Found : Boolean;
@@ -202,7 +231,8 @@ is
          return;
       end if;
       if Momenta'Length > Max_Thrust_Particles then
-         Error := Invalid_Input_Error ("momenta", "has more than 24 particles");
+         Error :=
+           Invalid_Input_Error ("momenta", "has more than 24 particles");
          return;
       end if;
       declare
@@ -317,10 +347,14 @@ is
      return Vector3
    is (Add (Scale (First, C), Scale (Second, S)));
 
+   function Jacobi (Start : Matrix) return Eigen_List;
+
    function Jacobi (Start : Matrix) return Eigen_List is
       A : Matrix := Start;
       V : Matrix := [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
       E : Eigen_List;
+
+      procedure Rotate (P, Q : Positive);
 
       procedure Rotate (P, Q : Positive) is
          Apq   : constant Real := A (P) (Q);
@@ -358,6 +392,8 @@ is
          end;
       end Rotate;
 
+      procedure Swap (I, J : Positive);
+
       procedure Swap (I, J : Positive) is
          Hold : constant Eigen_Pair := E (I);
       begin
@@ -385,6 +421,9 @@ is
 
    --  Weight of one momentum: 1 / quad (sphericity) or 1 / (|p| total).
    function Tensor
+     (P : Kinds.Momentum_List; Linear : Boolean; Norm : Real) return Matrix;
+
+   function Tensor
      (P : Kinds.Momentum_List; Linear : Boolean; Norm : Real) return Matrix
    is
       M    : Matrix := [others => Zero3];
@@ -406,6 +445,13 @@ is
       end loop;
       return M;
    end Tensor;
+
+   procedure Sphere_Eigen
+     (Momenta : Kinds.Momentum_List;
+      E       : out Eigen_List;
+      Quad    : out Real;
+      Unit    : out Real;
+      Error   : out Error_Value);
 
    procedure Sphere_Eigen
      (Momenta : Kinds.Momentum_List;
@@ -436,6 +482,13 @@ is
       E       : out Eigen_List;
       Total   : out Real;
       Unit    : out Real;
+      Error   : out Error_Value);
+
+   procedure Linear_Eigen
+     (Momenta : Kinds.Momentum_List;
+      E       : out Eigen_List;
+      Total   : out Real;
+      Unit    : out Real;
       Error   : out Error_Value) is
    begin
       E := [others => (0.0, Zero3)];
@@ -455,15 +508,20 @@ is
       end;
    end Linear_Eigen;
 
+   function Sphericity_Of (E : Eigen_List) return Sphericity_Value;
+
    function Sphericity_Of (E : Eigen_List) return Sphericity_Value is
       Half  : constant Real := 1.5;
-      Floor : constant Real := (if E (3).Value > 0.0 then E (3).Value else 0.0);
+      Floor : constant Real :=
+        (if E (3).Value > 0.0 then E (3).Value else 0.0);
    begin
       return
         (Sphericity  => Half * (E (2).Value + E (3).Value),
          Aplanarity  => Half * Floor,
          Eigenvalues => [E (1).Value, E (2).Value, E (3).Value]);
    end Sphericity_Of;
+
+   function Linear_Of (E : Eigen_List) return Linear_Tensor_Value;
 
    function Linear_Of (E : Eigen_List) return Linear_Tensor_Value is
       A : constant Real := E (1).Value;
@@ -516,6 +574,8 @@ is
             P : constant Vector3 :=
               Scale (Momenta (Momenta'First + J), 1.0 / Unit);
             S : constant Vector3 := Std_Dev (Std_Dev'First + J);
+
+            function Part (K : Positive) return Real;
 
             function Part (K : Positive) return Real is
                V : constant Vector3 := E (K).Vector;
@@ -588,6 +648,8 @@ is
             GC, GD : Vector3 := Zero3;
             G      : Vector3;
 
+            function Part (V : Vector3) return Real;
+
             function Part (V : Vector3) return Real is
                X : constant Vector3 :=
                  [V (1) * S (1), V (2) * S (2), V (3) * S (3)];
@@ -625,6 +687,14 @@ is
 
    --  The two sums of the Rust sweep: Level is the median guess (Count_Below)
    --  or the shift c (Distance).
+   function Sweep
+     (Work   : Kinds.Real_List;
+      N      : Natural;
+      Count  : Natural;
+      Ring   : Natural;
+      Mode   : Sweep_Mode;
+      Level  : Real) return Real;
+
    function Sweep
      (Work   : Kinds.Real_List;
       N      : Natural;
