@@ -82,6 +82,52 @@ int32_t FN(fox_wolfram_u)(const T *momenta, size_t nvec, const T *sd, size_t nsd
     return pool_done(&P, st);
 }
 
+/* Event shapes. The result buffers are plain pointers in the C library, so there is no staging. */
+int32_t FN(thrust)(const T *momenta, size_t nvec, T *out, Detail *d)
+{
+    TYP(ThrustArgs) a = {TRI(momenta, nvec), out};
+    return RMF(thrust)(a, d);
+}
+int32_t FN(thrust_u)(const T *momenta, size_t nvec, const T *sd, size_t nsd, T *out, T *out_sd, Detail *d)
+{
+    TYP(ThrustUArgs) a = {TRI(momenta, nvec), TRI(sd, nsd), out, out_sd};
+    return RMF(thrust_u)(a, d);
+}
+int32_t FN(sphericity)(const T *momenta, size_t nvec, T *out, Detail *d)
+{
+    TYP(SphericityArgs) a = {TRI(momenta, nvec), out};
+    return RMF(sphericity)(a, d);
+}
+int32_t FN(sphericity_u)(const T *momenta, size_t nvec, const T *sd, size_t nsd, T *out, T *out_sd, Detail *d)
+{
+    TYP(SphericityUArgs) a = {TRI(momenta, nvec), TRI(sd, nsd), out, out_sd};
+    return RMF(sphericity_u)(a, d);
+}
+int32_t FN(linear_tensor)(const T *momenta, size_t nvec, T *out, Detail *d)
+{
+    TYP(LinearTensorArgs) a = {TRI(momenta, nvec), out};
+    return RMF(linear_tensor)(a, d);
+}
+int32_t FN(linear_tensor_u)(const T *momenta, size_t nvec, const T *sd, size_t nsd, T *out, T *out_sd, Detail *d)
+{
+    TYP(LinearTensorUArgs) a = {TRI(momenta, nvec), TRI(sd, nsd), out, out_sd};
+    return RMF(linear_tensor_u)(a, d);
+}
+int32_t FN(event_isotropy_work_len)(size_t particles, size_t *result, Detail *d)
+{
+    TYP(IsoLen) a = {particles, result};
+    return RMF(event_isotropy_work_len)(a, d);
+}
+int32_t FN(event_isotropy)(const T *momenta, size_t nvec, size_t ring_points, T *out, Detail *d)
+{
+    struct pool P = {{NULL}, 0};
+    size_t n = nvec <= SIZE_MAX / 2 ? 2 * nvec : 0;
+    T *work = (T *)pool_get(&P, n, sizeof(T));
+    TYP(Iso) a = {TRI(momenta, nvec), ring_points, work, n, out};
+    int32_t st = work == NULL ? out_of_memory(d) : RMF(event_isotropy)(a, d);
+    return pool_done(&P, st);
+}
+
 int32_t FN(jet_image_filter)(const T *image, size_t rows, size_t cols, const T *kernel, size_t krows, size_t kcols, T *out, Detail *d)
 {
     struct pool P = {{NULL}, 0};
