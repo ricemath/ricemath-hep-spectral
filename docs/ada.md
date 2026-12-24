@@ -33,6 +33,7 @@ with Ada.Long_Float_Text_IO;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Text_IO;
 with Ricemath_Hep_Spectral.Energy_Loss;
+with Ricemath_Hep_Spectral.Event_Shapes;
 with Ricemath_Hep_Spectral.Fox_Wolfram;
 with Ricemath_Hep_Spectral.Inversion;
 with Ricemath_Hep_Spectral.Jet_Image;
@@ -50,6 +51,7 @@ package body Doc_Example is
 
    package Kinds is new Ricemath_Hep_Spectral.Types (Long_Float);
    package Loss is new Ricemath_Hep_Spectral.Energy_Loss (Long_Float, Kinds);
+   package Shapes is new Ricemath_Hep_Spectral.Event_Shapes (Long_Float, Kinds);
    package Fox is new Ricemath_Hep_Spectral.Fox_Wolfram (Long_Float, Kinds);
    package Inv is new Ricemath_Hep_Spectral.Inversion (Long_Float, Kinds);
    package Jet is new Ricemath_Hep_Spectral.Jet_Image (Long_Float, Kinds, Fox);
@@ -162,6 +164,14 @@ The Ada name is the Rust name in `Mixed_Case`. Each unit is a generic package wi
 | [`Transverse_Momentum`](#transverse_momentum) | `transverse_momentum` |
 | [`Beam_Tune`](#beam_tune) | `beam_tune` |
 | [`Beam_Tune_U`](#beam_tune_u) | `beam_tune_u` |
+| [`Thrust`](#thrust) | `thrust` |
+| [`Thrust_U`](#thrust_u) | `thrust_u` |
+| [`Sphericity`](#sphericity) | `sphericity` |
+| [`Sphericity_U`](#sphericity_u) | `sphericity_u` |
+| [`Linear_Tensor`](#linear_tensor) | `linear_tensor` |
+| [`Linear_Tensor_U`](#linear_tensor_u) | `linear_tensor_u` |
+| [`Event_Isotropy_Work_Len`](#event_isotropy_work_len) | `event_isotropy_work_len` |
+| [`Event_Isotropy`](#event_isotropy) | `event_isotropy` |
 
 ### `Pdf`
 
@@ -1652,6 +1662,437 @@ uncertainty: 0.00006920
 ```
 
 **Method:** The steps are the steps of the Rust function `beam_tune_u`; see its doc comment in `src/`. The comment of the spec in `ada/src/` names the rule.
+
+### `Thrust`
+
+**In plain words:** Gives the thrust of an event: how much of the momentum lies along one axis. It is near 1 for two jets and near 1/2 for a round event, and it also gives the thrust major and minor. (Rust `thrust`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Thrust (Momenta : Kinds.Momentum_List;
+                  Result  : out Thrust_Value;
+                  Error   : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Result` | `Thrust_Value` (out) | none | Thrust, Axis, Major, Major_Axis, Minor, Minor_Axis | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `Result.Thrust` is from 1/2 to 1. `Major` and `Minor` are from 0 to 1. The axes are unit vectors. The result has no unit.
+
+**Errors:** `Length` (empty list) or `Invalid_Input` (`momenta`: not finite, all 0, or more than 24 particles). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Thrust -->
+
+```ada
+   procedure Example_Thrust is
+      Momenta : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+      Result  : Shapes.Thrust_Value;
+      Error   : Error_Value;
+   begin
+      Shapes.Thrust (Momenta, Result, Error);
+      if not Failed (Error) then
+         Show ("thrust", Result.Thrust);
+         Show ("major", Result.Major);
+      end if;
+   end Example_Thrust;
+```
+
+<!-- output: Thrust -->
+
+```text
+thrust: 1.00000000
+major: 0.00000000
+```
+
+**Method:** The steps are the steps of the Rust function `thrust`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Thrust_U`
+
+**In plain words:** Gives the thrust and its standard uncertainty. (Rust `thrust_u`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Thrust_U (Momenta : Kinds.Momentum_List;
+                    Std_Dev : Kinds.Momentum_List;
+                    Result  : out Thrust_Value;
+                    Std     : out Real;
+                    Error   : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Std_Dev` | `Kinds.Momentum_List` | momentum | Standard uncertainty of each component; one item for each momentum | finite, not negative |
+| `Result` | `Thrust_Value` (out) | none | Same bits as `Thrust` | |
+| `Std` | `Real` (out) | none | Uncertainty of the thrust | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `Result` is the result of `Thrust`. `Std` is the standard uncertainty of the thrust; the major and the minor have none.
+
+**Errors:** `Length` (`momenta` or `std_dev`) or `Invalid_Input` (`momenta`, `std_dev`). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Thrust_U -->
+
+```ada
+   procedure Example_Thrust_U is
+      Momenta : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+      Std_Dev : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      Result  : Shapes.Thrust_Value;
+      Std     : Long_Float;
+      Error   : Error_Value;
+   begin
+      Shapes.Thrust_U (Momenta, Std_Dev, Result, Std, Error);
+      if not Failed (Error) then
+         Show ("thrust", Result.Thrust);
+         Show ("uncertainty", Std);
+      end if;
+   end Example_Thrust_U;
+```
+
+<!-- output: Thrust_U -->
+
+```text
+thrust: 1.00000000
+uncertainty: 0.00000000
+```
+
+**Method:** The steps are the steps of the Rust function `thrust_u`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Sphericity`
+
+**In plain words:** Gives the sphericity and the aplanarity of an event, and the three eigenvalues of its momentum tensor. (Rust `sphericity`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Sphericity (Momenta : Kinds.Momentum_List;
+                      Result  : out Sphericity_Value;
+                      Error   : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Result` | `Sphericity_Value` (out) | none | Sphericity, Aplanarity, Eigenvalues | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `Sphericity` is from 0 (two jets) to 1 (round). `Aplanarity` is from 0 to 1/2. `Eigenvalues` are largest first. The result has no unit.
+
+**Errors:** `Length` (empty list) or `Invalid_Input` (`momenta`). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Sphericity -->
+
+```ada
+   procedure Example_Sphericity is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Result  : Shapes.Sphericity_Value;
+      Error   : Error_Value;
+   begin
+      Shapes.Sphericity (Momenta, Result, Error);
+      if not Failed (Error) then
+         Show ("sphericity", Result.Sphericity);
+         Show ("aplanarity", Result.Aplanarity);
+      end if;
+   end Example_Sphericity;
+```
+
+<!-- output: Sphericity -->
+
+```text
+sphericity: 1.00000000
+aplanarity: 0.50000000
+```
+
+**Method:** The steps are the steps of the Rust function `sphericity`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Sphericity_U`
+
+**In plain words:** Gives the sphericity and the aplanarity, with their standard uncertainties. (Rust `sphericity_u`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Sphericity_U (Momenta : Kinds.Momentum_List;
+                        Std_Dev : Kinds.Momentum_List;
+                        Result  : out Sphericity_Value;
+                        Std     : out Real_Pair;
+                        Error   : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Std_Dev` | `Kinds.Momentum_List` | momentum | Standard uncertainty of each component; one item for each momentum | finite, not negative |
+| `Result` | `Sphericity_Value` (out) | none | Same bits as `Sphericity` | |
+| `Std` | `Real_Pair` (out) | none | Uncertainty of [sphericity, aplanarity] | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `Result` is the result of `Sphericity`. `Std (1)` is the uncertainty of the sphericity and `Std (2)` is that of the aplanarity.
+
+**Errors:** `Length` (`momenta` or `std_dev`) or `Invalid_Input` (`momenta`, `std_dev`). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Sphericity_U -->
+
+```ada
+   procedure Example_Sphericity_U is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Std_Dev : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      Result  : Shapes.Sphericity_Value;
+      Std     : Shapes.Real_Pair;
+      Error   : Error_Value;
+   begin
+      Shapes.Sphericity_U (Momenta, Std_Dev, Result, Std, Error);
+      if not Failed (Error) then
+         Show ("sphericity", Result.Sphericity);
+         Show ("uncertainty", Std (1));
+      end if;
+   end Example_Sphericity_U;
+```
+
+<!-- output: Sphericity_U -->
+
+```text
+sphericity: 1.00000000
+uncertainty: 0.00000000
+```
+
+**Method:** The steps are the steps of the Rust function `sphericity_u`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Linear_Tensor`
+
+**In plain words:** Gives the shapes C and D of an event, from the linear momentum tensor. C is large for a round event. (Rust `linear_tensor`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Linear_Tensor (Momenta : Kinds.Momentum_List;
+                         Result  : out Linear_Tensor_Value;
+                         Error   : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Result` | `Linear_Tensor_Value` (out) | none | C, D, Eigenvalues | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `C` and `D` are from 0 to 1. `Eigenvalues` are largest first. The result has no unit.
+
+**Errors:** `Length` (empty list) or `Invalid_Input` (`momenta`). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Linear_Tensor -->
+
+```ada
+   procedure Example_Linear_Tensor is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Result  : Shapes.Linear_Tensor_Value;
+      Error   : Error_Value;
+   begin
+      Shapes.Linear_Tensor (Momenta, Result, Error);
+      if not Failed (Error) then
+         Show ("C", Result.C);
+         Show ("D", Result.D);
+      end if;
+   end Example_Linear_Tensor;
+```
+
+<!-- output: Linear_Tensor -->
+
+```text
+C: 1.00000000
+D: 1.00000000
+```
+
+**Method:** The steps are the steps of the Rust function `linear_tensor`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Linear_Tensor_U`
+
+**In plain words:** Gives C and D with their standard uncertainties. (Rust `linear_tensor_u`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Linear_Tensor_U (Momenta : Kinds.Momentum_List;
+                           Std_Dev : Kinds.Momentum_List;
+                           Result  : out Linear_Tensor_Value;
+                           Std     : out Real_Pair;
+                           Error   : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Std_Dev` | `Kinds.Momentum_List` | momentum | Standard uncertainty of each component; one item for each momentum | finite, not negative |
+| `Result` | `Linear_Tensor_Value` (out) | none | Same bits as `Linear_Tensor` | |
+| `Std` | `Real_Pair` (out) | none | Uncertainty of [C, D] | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `Result` is the result of `Linear_Tensor`. `Std (1)` is the uncertainty of C and `Std (2)` is that of D.
+
+**Errors:** `Length` (`momenta` or `std_dev`) or `Invalid_Input` (`momenta`, `std_dev`). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Linear_Tensor_U -->
+
+```ada
+   procedure Example_Linear_Tensor_U is
+      Momenta : constant Kinds.Momentum_List :=
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+      Std_Dev : constant Kinds.Momentum_List :=
+        [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]];
+      Result  : Shapes.Linear_Tensor_Value;
+      Std     : Shapes.Real_Pair;
+      Error   : Error_Value;
+   begin
+      Shapes.Linear_Tensor_U (Momenta, Std_Dev, Result, Std, Error);
+      if not Failed (Error) then
+         Show ("C", Result.C);
+         Show ("uncertainty of C", Std (1));
+      end if;
+   end Example_Linear_Tensor_U;
+```
+
+<!-- output: Linear_Tensor_U -->
+
+```text
+C: 1.00000000
+uncertainty of C: 0.00000000
+```
+
+**Method:** The steps are the steps of the Rust function `linear_tensor_u`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Event_Isotropy_Work_Len`
+
+**In plain words:** Gives the number of work items that `Event_Isotropy` needs for a number of particles. (Rust `event_isotropy_work_len`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+function Event_Isotropy_Work_Len (Particles : Natural) return Natural;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Particles` | `Natural` | none | Number of momenta | |
+
+**Result:** The function returns 2 times `Particles`.
+
+**Errors:** None. The function raises no error.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Event_Isotropy_Work_Len -->
+
+```ada
+   procedure Example_Event_Isotropy_Work_Len is
+   begin
+      Show ("work items for 4 particles",
+            Long_Float (Shapes.Event_Isotropy_Work_Len (4)));
+   end Example_Event_Isotropy_Work_Len;
+```
+
+<!-- output: Event_Isotropy_Work_Len -->
+
+```text
+work items for 4 particles: 8.00000000
+```
+
+**Method:** The steps are the steps of the Rust function `event_isotropy_work_len`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
+
+### `Event_Isotropy`
+
+**In plain words:** Measures how far the transverse momenta of an event are from an even spread around the beam. The result is the Wasserstein-1 distance on the circle, in radians. (Rust `event_isotropy`.)
+
+**Call:** in the package `Ricemath_Hep_Spectral.Event_Shapes`.
+
+```ada
+procedure Event_Isotropy (Momenta     : Kinds.Momentum_List;
+                          Ring_Points : Natural;
+                          Metric      : Ring_Metric;
+                          Work        : in out Kinds.Real_List;
+                          Result      : out Real;
+                          Error       : out Error_Value);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `Momenta` | `Kinds.Momentum_List` | momentum | Three-vectors [px, py, pz], one unit for all | at least 1 item, finite, not all 0 |
+| `Ring_Points` | `Natural` | none | Number of equal weights on the ring | 1 to 65536 |
+| `Metric` | `Ring_Metric` | none | The ground distance; only `Arc` | |
+| `Work` | `Kinds.Real_List` (in out) | none | Scratch space | at least `Event_Isotropy_Work_Len (Momenta'Length)` items |
+| `Result` | `Real` (out) | radian | The distance | |
+| `Error` | `Error_Value` (out) | none | Kind `Ok` when the call is good | |
+
+**Result:** `Result` is from 0 to pi. The momenta are scaled by the largest transverse momentum; a particle with no transverse momentum has no weight.
+
+**Errors:** `Length` (`work` too short, or empty `momenta`) or `Invalid_Input` (`ring_points`, `momenta`). Cause: an input breaks a limit. Fix: change the input.
+
+**Example:** the program prints the lines below.
+
+<!-- example: Event_Isotropy -->
+
+```ada
+   procedure Example_Event_Isotropy is
+      Momenta : constant Kinds.Momentum_List :=
+        [[3.0, 4.0, 2.0], [-4.0, 3.0, 6.0], [-7.0, 24.0, -2.0]];
+      Work    : Kinds.Real_List
+        (1 .. Shapes.Event_Isotropy_Work_Len (Momenta'Length));
+      Result  : Long_Float;
+      Error   : Error_Value;
+   begin
+      Shapes.Event_Isotropy (Momenta, 5, Shapes.Arc, Work, Result, Error);
+      if not Failed (Error) then
+         Show ("distance in radians", Result);
+      end if;
+   end Example_Event_Isotropy;
+```
+
+<!-- output: Event_Isotropy -->
+
+```text
+distance in radians: 1.40315567
+```
+
+**Method:** The steps are the steps of the Rust function `event_isotropy`; see `docs/expansion/event-shapes-rs.md`. The comment of the spec in `ada/src/` names the rule.
 
 ## Errors
 

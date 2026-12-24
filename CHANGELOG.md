@@ -6,9 +6,10 @@
 ## Unreleased
 
 - COBOL binding in `cobol/` for GnuCOBOL 3 or later: copybooks, a C shim over the C library, tests that replay the fixtures, and a user page (not published).
+
 ## 0.1.0 - 2026-12-24
 
-- Add `thrust`, `sphericity`, `linear_tensor` (C and D), `event_isotropy` of the transverse momenta, their `_u` forms where a first-order rule exists, and `event_isotropy_work_len` (Rust only; see `docs/expansion/event-shapes-rs.md`).
+- Add `thrust`, `sphericity`, `linear_tensor` (C and D), `event_isotropy` of the transverse momenta, their `_u` forms where a first-order rule exists, and `event_isotropy_work_len` (Rust, Go, Ada, WebAssembly and Excel; see `docs/expansion/event-shapes-rs.md`).
 
 - `smear`, `smear_kernel`, `compound_poisson` and their `_u` forms compute the sine and cosine of up to 64 twiddle factors once per stage instead of once per butterfly. The output bits are unchanged; a 1,024-point transform is about 2.4 times faster (see `docs/benchmarks.md`).
 

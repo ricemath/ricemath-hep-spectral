@@ -186,4 +186,52 @@ test("std_dev: a wrong value gives an error that names it", () => {
   rejects(() => hs.compoundPoisson(1, [0, 1], 4, { mean: -1, single: 0 }), "std_dev");
 });
 
+const shapeText = readFileSync(new URL("../../../tests/fixtures/event_shapes.tsv", import.meta.url), "utf8");
+const shapeRows = (name) => shapeText.split("\n").slice(2).map((l) => l.split("\t")).filter((c) => c[0] === name);
+const shapeNear = (got, want, scale, label) => assert.ok(Math.abs(got - want) <= scale * 256 * EPS, `${label}: ${got} ${want}`);
+const triplesOf = (s) => {
+  const v = list(s);
+  return Array.from({ length: v.length / 3 }, (_, i) => v.slice(3 * i, 3 * i + 3));
+};
+
+test("event shape fixtures: thrust, sphericity, linear tensor, isotropy", () => {
+  for (const c of shapeRows("thrust")) {
+    const v = list(c[3]);
+    const t = hs.thrust(triplesOf(c[1]));
+    shapeNear(t.thrust, v[0], 1, "thrust");
+    shapeNear(t.major, v[1], 1, "major");
+    shapeNear(t.minor, v[2], 1, "minor");
+  }
+  for (const c of shapeRows("tensors")) {
+    const v = list(c[3]);
+    const m = triplesOf(c[1]);
+    const s = hs.sphericity(m);
+    const l = hs.linearTensor(m);
+    shapeNear(s.sphericity, v[0], 1, "sphericity");
+    shapeNear(s.aplanarity, v[1], 1, "aplanarity");
+    shapeNear(l.c, v[2], 1, "c");
+    shapeNear(l.d, v[3], 1, "d");
+    for (let k = 0; k < 3; k++) {
+      shapeNear(s.eigenvalues[k], v[4 + k], 1, "sphericity eigenvalue");
+      shapeNear(l.eigenvalues[k], v[7 + k], 1, "linear eigenvalue");
+    }
+  }
+  for (const c of shapeRows("event_isotropy")) {
+    const [momenta, ring] = c[1].split(";");
+    shapeNear(hs.eventIsotropy(triplesOf(momenta), Number(ring)), list(c[3])[0], 4, "event_isotropy");
+  }
+  assert.equal(hs.eventIsotropyWorkLen(5), 10);
+});
+test("event shapes: _u forms keep the bits and one invalid input is an error", () => {
+  const m = [[1, 2, 3], [-1, 0.5, 2], [0.3, -2, 1]];
+  const sd = m.map(() => [0.1, 0.1, 0.1]);
+  assert.equal(bits(hs.thrust(m, sd).value.thrust), bits(hs.thrust(m).thrust));
+  assert.equal(bits(hs.sphericity(m, sd).value.sphericity), bits(hs.sphericity(m).sphericity));
+  assert.equal(bits(hs.linearTensor(m, sd).value.c), bits(hs.linearTensor(m).c));
+  assert.ok(hs.thrust(m, sd).stdDev > 0);
+  assert.throws(() => hs.thrust([[0, 0, 0]]), /momenta/);
+  assert.throws(() => hs.eventIsotropy(m, 0), /ring_points/);
+  assert.throws(() => hs.thrust(m, [[0, 0, 0]]), /std_dev/);
+});
+
 console.log(`${checks} checks passed`);

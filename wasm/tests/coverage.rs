@@ -26,6 +26,7 @@ fn every_public_function_has_an_export_a_function_and_a_type() {
     let mut found = 0;
     for source in [
         include_str!("../../src/energy_loss.rs"),
+        include_str!("../../src/event_shapes/mod.rs"),
         include_str!("../../src/fox_wolfram.rs"),
         include_str!("../../src/image.rs"),
         include_str!("../../src/inversion.rs"),

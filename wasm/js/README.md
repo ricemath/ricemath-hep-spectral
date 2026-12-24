@@ -49,6 +49,10 @@ A function `f` that takes measured samples takes the optional argument `stdDev`.
 | `langausCdf(x, parameters, stdDev?)`, `langausCdfU` | The distribution. |
 | `langausMode(parameters)` | The mode. |
 | `foxWolfram(momenta, count = 7)`, `foxWolframU(momenta, stdDev, count)` | Fox-Wolfram moments of `[px, py, pz]` items. |
+| `thrust(momenta)`, `thrustU(momenta, stdDev)` | Thrust, major and minor with their axes: `{ thrust, axis, major, majorAxis, minor, minorAxis }`. Up to 24 particles. `thrustU` also gives the uncertainty of the thrust. |
+| `sphericity(momenta)`, `sphericityU(momenta, stdDev)` | `{ sphericity, aplanarity, eigenvalues }`. `stdDev` has one `[px, py, pz]` item for each momentum; the uncertainty is `[sphericity, aplanarity]`. |
+| `linearTensor(momenta)`, `linearTensorU(momenta, stdDev)` | `{ c, d, eigenvalues }`; the uncertainty is `[c, d]`. |
+| `eventIsotropy(momenta, ringPoints)`, `eventIsotropyWorkLen(particles)` | Distance in radians of the transverse flow to an even ring of 1 to 65536 points. The work buffer is made inside. |
 | `jetImageFilter(image, shape, kernel, kernelShape, stdDev?)`, `jetImageFilterU` | Filter of a jet image. |
 | `densityAt(phi, x, limits?)`, `distributionAt` | Density and distribution from a characteristic function `phi(t) => [re, im]`. Returns `{ value, error }`. |
 | `transverseMomentum(f, q, step, terms)` | Transverse momentum integral. Returns `{ value, error }`. |

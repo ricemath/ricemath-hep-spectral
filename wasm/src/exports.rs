@@ -485,3 +485,124 @@ pub extern "C" fn wiener_deconvolve_u(
         with_scratch(|s| rs::wiener_deconvolve_u(d, r, nz, sg, sd, out, out_sd, s))
     })
 }
+
+fn thrust_values(t: &rs::Thrust<f64>) -> [f64; 12] {
+    [
+        t.thrust,
+        t.axis[0],
+        t.axis[1],
+        t.axis[2],
+        t.major,
+        t.major_axis[0],
+        t.major_axis[1],
+        t.major_axis[2],
+        t.minor,
+        t.minor_axis[0],
+        t.minor_axis[1],
+        t.minor_axis[2],
+    ]
+}
+fn sphericity_values(s: &rs::Sphericity<f64>) -> [f64; 5] {
+    let e = s.eigenvalues;
+    [s.sphericity, s.aplanarity, e[0], e[1], e[2]]
+}
+fn tensor_values(l: &rs::LinearTensor<f64>) -> [f64; 5] {
+    let e = l.eigenvalues;
+    [l.c, l.d, e[0], e[1], e[2]]
+}
+
+/// Thrust; `out` has 12 values: thrust, axis, major, major axis, minor, minor axis.
+#[unsafe(no_mangle)]
+pub extern "C" fn thrust(m: *const f64, n: usize, out: *mut f64) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        put(out, &thrust_values(&rs::thrust(&p)?))
+    })
+}
+/// Thrust with the uncertainty of the thrust; `out` has 12 values, `out_sd` has 1.
+#[unsafe(no_mangle)]
+pub extern "C" fn thrust_u(
+    m: *const f64,
+    n: usize,
+    s: *const f64,
+    ns: usize,
+    out: *mut f64,
+    out_sd: *mut f64,
+) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        let s = triples(input(s, ns.saturating_mul(3), "std_dev")?);
+        let (t, u) = rs::thrust_u(&p, &s)?;
+        put(out, &thrust_values(&t))?;
+        put(out_sd, &[u])
+    })
+}
+/// Sphericity; `out` has 5 values: sphericity, aplanarity and 3 eigenvalues.
+#[unsafe(no_mangle)]
+pub extern "C" fn sphericity(m: *const f64, n: usize, out: *mut f64) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        put(out, &sphericity_values(&rs::sphericity(&p)?))
+    })
+}
+/// Sphericity with uncertainties; `out` has 5 values, `out_sd` has 2.
+#[unsafe(no_mangle)]
+pub extern "C" fn sphericity_u(
+    m: *const f64,
+    n: usize,
+    s: *const f64,
+    ns: usize,
+    out: *mut f64,
+    out_sd: *mut f64,
+) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        let s = triples(input(s, ns.saturating_mul(3), "std_dev")?);
+        let (v, u) = rs::sphericity_u(&p, &s)?;
+        put(out, &sphericity_values(&v))?;
+        put(out_sd, &u)
+    })
+}
+/// Linear tensor; `out` has 5 values: C, D and 3 eigenvalues.
+#[unsafe(no_mangle)]
+pub extern "C" fn linear_tensor(m: *const f64, n: usize, out: *mut f64) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        put(out, &tensor_values(&rs::linear_tensor(&p)?))
+    })
+}
+/// Linear tensor with uncertainties; `out` has 5 values, `out_sd` has 2.
+#[unsafe(no_mangle)]
+pub extern "C" fn linear_tensor_u(
+    m: *const f64,
+    n: usize,
+    s: *const f64,
+    ns: usize,
+    out: *mut f64,
+    out_sd: *mut f64,
+) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        let s = triples(input(s, ns.saturating_mul(3), "std_dev")?);
+        let (v, u) = rs::linear_tensor_u(&p, &s)?;
+        put(out, &tensor_values(&v))?;
+        put(out_sd, &u)
+    })
+}
+/// Length of the work buffer of the isotropy for `n` particles; `out` has 1 value.
+#[unsafe(no_mangle)]
+pub extern "C" fn event_isotropy_work_len(n: usize, out: *mut f64) -> i32 {
+    run(|| {
+        let len = u32::try_from(rs::event_isotropy_work_len(n)).unwrap_or(u32::MAX);
+        put(out, &[f64::from(len)])
+    })
+}
+/// Ring isotropy in radians with the arc metric; the work buffer is made inside; `out` has 1 value.
+#[unsafe(no_mangle)]
+pub extern "C" fn event_isotropy(m: *const f64, n: usize, ring: usize, out: *mut f64) -> i32 {
+    run(|| {
+        let p = triples(input(m, n.saturating_mul(3), "momenta")?);
+        let d = with_scratch(|w| rs::event_isotropy(&p, ring, rs::RingMetric::default(), w))?;
+        put(out, &[d])
+    })
+}

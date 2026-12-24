@@ -212,9 +212,10 @@ package body Doc_Tests is
    end Test_Changed_Line;
 
    function Public_Names return Lines is
-      --  The public subprograms of the ten units of the API.
-      Units  : constant Text_List (1 .. 10) :=
+      --  The public subprograms of the eleven units of the API.
+      Units  : constant Text_List (1 .. 11) :=
         [new String'("energy_loss"),
+         new String'("event_shapes"),
          new String'("inversion"),
          new String'("fox_wolfram"),
          new String'("jet_image"),
@@ -257,7 +258,7 @@ package body Doc_Tests is
          new String'("**Example:**"),
          new String'("**Method:**")];
    begin
-      Assert (Natural (Names.Length) = 29, "29 public subprograms in ada/src");
+      Assert (Natural (Names.Length) = 37, "37 public subprograms in ada/src");
       for Name of Names loop
          declare
             Head : constant Natural := Find (Doc, "### `" & Name & "`");

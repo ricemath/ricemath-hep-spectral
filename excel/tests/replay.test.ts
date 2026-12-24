@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import * as wrapper from "../../wasm/js/index.js";
 import { setEngine } from "../src/engine.ts";
@@ -152,4 +153,60 @@ await test("every wrapper function has one custom function", (): void => {
     (name) => !NO_CUSTOM_FUNCTION.has(name) && !exported.has(name),
   );
   assert.deepEqual(missing, UNBOUND, `no custom function for: ${missing.join(", ")}`);
+});
+
+await test("the event shape rows of event_shapes.tsv are replayed through the custom functions", async (): Promise<void> => {
+  await load();
+  const text = readFileSync(join(root, "tests", "fixtures", "event_shapes.tsv"), "utf8");
+  let thrust = 0;
+  let tensors = 0;
+  let isotropy = 0;
+  for (const line of text.split("\n")) {
+    const [name = "", args = "", , value = ""] = line.split("\t");
+    const want = numbers(value);
+    const near = (got: number, k: number, factor: number): void => {
+      assert.ok(
+        Math.abs(got - (want[k] ?? Number.NaN)) <= factor * 256 * EPS,
+        `${name}[${String(k)}]`,
+      );
+    };
+    if (name === "thrust") {
+      const r = flat(fn.thrust(rowsOf(numbers(args), 3)));
+      near(r[0] ?? Number.NaN, 0, 1);
+      near(r[1] ?? Number.NaN, 1, 1);
+      near(r[2] ?? Number.NaN, 2, 1);
+      thrust += 1;
+    } else if (name === "tensors") {
+      const m = rowsOf(numbers(args), 3);
+      const s = flat(fn.sphericity(m));
+      const l = flat(fn.linearTensor(m));
+      [s[0], s[1], l[0], l[1], ...s.slice(2), ...l.slice(2)].forEach((g, k) => {
+        near(g ?? Number.NaN, k, 1);
+      });
+      tensors += 1;
+    } else if (name === "event_isotropy") {
+      const [list = "", ring = "1"] = args.split(";");
+      near(fn.eventIsotropy(rowsOf(numbers(list), 3), Number(ring)), 0, 4);
+      isotropy += 1;
+    }
+  }
+  assert.ok(thrust >= 2 && tensors >= 2 && isotropy >= 2, "every function has rows");
+});
+
+await test("an invalid event shape input gives the mapped Excel error", async (): Promise<void> => {
+  await load();
+  assert.throws(() => fn.thrust([[0, 0, 0]]), /^Error: #NUM! momenta/);
+  assert.throws(() => fn.eventIsotropy([[1, 2, 3]], 0), /^Error: #NUM! ring_points/);
+  assert.throws(
+    () =>
+      fn.thrustU(
+        [[1, 2, 3]],
+        [
+          [1, 1, 1],
+          [1, 1, 1],
+        ],
+      ),
+    /^Error: #VALUE! std_dev/,
+  );
+  assert.equal(fn.eventIsotropyWorkLen(4), 8);
 });

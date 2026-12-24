@@ -32,7 +32,15 @@ package Doc_Example is
       Beam_Tune,
       Beam_Tune_U,
       Wiener_Deconvolve,
-      Wiener_Deconvolve_U);
+      Wiener_Deconvolve_U,
+      Thrust,
+      Thrust_U,
+      Sphericity,
+      Sphericity_U,
+      Linear_Tensor,
+      Linear_Tensor_U,
+      Event_Isotropy_Work_Len,
+      Event_Isotropy);
    --  One name for each public function of the library.
 
    procedure Run (Which : Example_Name);

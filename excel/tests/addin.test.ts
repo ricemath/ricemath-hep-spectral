@@ -22,13 +22,13 @@ function run(dir: string, ...args: string[]): { status: number | null; stderr: s
   return { status: r.status, stderr: r.stderr };
 }
 
-await test("functions.json matches the JSDoc and holds 26 functions", (): void => {
+await test("functions.json matches the JSDoc and holds 34 functions", (): void => {
   const r = run(join(excel, ".."), "functions-json", "--check");
   assert.equal(r.status, 0, r.stderr);
   const json = JSON.parse(readFileSync(join(excel, "generated", "functions.json"), "utf8")) as {
     functions: { id: string }[];
   };
-  assert.equal(json.functions.length, 26);
+  assert.equal(json.functions.length, 34);
 });
 
 await test("one changed @param makes --check fail and name the function", (): void => {
