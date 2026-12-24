@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::HepSpectral
@@ -24,3 +26,5 @@ if ( !eval { langaus_mode($bad); 1 } ) {
         printf "field: %s\n", $error->field;
     }
 }
+
+1;

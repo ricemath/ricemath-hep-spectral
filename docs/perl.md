@@ -789,6 +789,8 @@ my $x = 1;    ## no critic (Policy::Name) -- reason
 The script `perl/examples/example.pl`:
 
 ```perl
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::HepSpectral
@@ -815,6 +817,8 @@ if ( !eval { langaus_mode($bad); 1 } ) {
         printf "field: %s\n", $error->field;
     }
 }
+
+1;
 ```
 
 <!-- expected output of perl/examples/example.pl -->

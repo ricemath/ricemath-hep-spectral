@@ -11,7 +11,7 @@ my $top  = File::Spec->catdir( $root, File::Spec->updir );
 sub slurp {
     my ($path) = @_;
     open my $fh, '<', $path or bail_out("cannot open $path: $!");
-    local $INPUT_RECORD_SEPARATOR = undef;
+    local $/ = undef;
     my $text = <$fh>;
     close $fh or bail_out("cannot close $path: $!");
     return $text;
@@ -25,7 +25,10 @@ my ($expected) = $doc =~ m{\Q$marker\E\n```text\n(.*?)```}xms;
 ok( defined $expected, 'the document has the marker and a text block' );
 
 my $lib = File::Spec->catdir( $root, 'lib' );
-my $got = qx{"$^X" -I"$lib" "$root/examples/example.pl" 2>&1};
+open my $pipe, '-|', $^X, "-I$lib", "$root/examples/example.pl"
+    or bail_out("cannot run the example: $!");
+my $got = do { local $/ = undef; <$pipe> };
+close $pipe;
 is( $? >> 8, 0, 'the example exits with 0' );
 
 my @want = split /\n/xms, $expected // q{};
@@ -34,7 +37,7 @@ for my $i ( 0 .. ( @want > @have ? $#want : $#have ) ) {
     is( $have[$i], $want[$i], 'output line ' . ( $i + 1 ) . ' equals the document' );
 }
 
-my ($block) = $doc =~ m{```perl\n(\Quse strict;\E\nuse\swarnings;\nuse\sMath::RiceMath::HepSpectral\n.*?)```}xms;
+my ($block) = $doc =~ m{```perl\n(package\smain;.*?)```}xms;
 is( $block, $script, 'the perl block of the document equals the script' );
 
 require Math::RiceMath::HepSpectral;
