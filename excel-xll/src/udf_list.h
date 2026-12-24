@@ -119,6 +119,30 @@
       "Wiener deconvolution with uncertainties: one row, out values then out_std_dev uncertainties.", \
       "Measured data.", "Response of the instrument.", "Noise power per frequency.", "Signal power per frequency.", \
       "Standard uncertainty of the data.", "Count of output numbers, an integer.", \
-      "Count of output uncertainties, an integer.", "Count of scratch numbers, an integer.")
+      "Count of output uncertainties, an integer.", "Count of scratch numbers, an integer.") \
+    U(thrust, "THRUST", "Q$", "momenta", \
+      "Thrust of the momenta: one row of 12 numbers (thrust, its axis, major, its axis, minor, its axis), without unit. At most 24 particles.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.") \
+    U(thrust_u, "THRUST_U", "QQ$", "momenta,std_dev", \
+      "Thrust with its uncertainty: one row of the 12 numbers of THRUST, then the uncertainty of the thrust.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.", "Standard uncertainty of each momentum number, in the same unit.") \
+    U(sphericity, "SPHERICITY", "Q$", "momenta", \
+      "Sphericity of the momenta: one row of 5 numbers (sphericity, aplanarity, 3 eigenvalues), without unit.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.") \
+    U(sphericity_u, "SPHERICITY_U", "QQ$", "momenta,std_dev", \
+      "Sphericity with uncertainties: one row of the 5 numbers of SPHERICITY, then the uncertainties of sphericity and aplanarity.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.", "Standard uncertainty of each momentum number, in the same unit.") \
+    U(linear_tensor, "LINEAR_TENSOR", "Q$", "momenta", \
+      "Linear momentum tensor of the momenta: one row of 5 numbers (C, D, 3 eigenvalues), without unit.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.") \
+    U(linear_tensor_u, "LINEAR_TENSOR_U", "QQ$", "momenta,std_dev", \
+      "Linear tensor with uncertainties: one row of the 5 numbers of LINEAR_TENSOR, then the uncertainties of C and D.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.", "Standard uncertainty of each momentum number, in the same unit.") \
+    U(event_isotropy_work_len, "EVENT_ISOTROPY_WORK_LEN", "B$", "particles", \
+      "Count of work numbers that the event isotropy needs, an integer.", \
+      "Count of particles, an integer.") \
+    U(event_isotropy, "EVENT_ISOTROPY", "QB$", "momenta,ring_points", \
+      "Event isotropy of the transverse momenta against a ring of equal points, in radians.", \
+      "Momenta, 3 numbers per particle (px, py, pz), in one unit of momentum.", "Count of ring points, an integer from 1 to 65536.")
 
 #endif
