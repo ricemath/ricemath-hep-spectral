@@ -16,6 +16,6 @@ package body Ricemath_Hep_Spectral_Suite is
       AUnit.Test_Suites.Add_Test (Result'Access, Replays'Access);
       AUnit.Test_Suites.Add_Test (Result'Access, Ports'Access);
       AUnit.Test_Suites.Add_Test (Result'Access, Docs'Access);
-
+      return Result'Access;
    end Suite;
 end Ricemath_Hep_Spectral_Suite;

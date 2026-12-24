@@ -19,6 +19,8 @@ package body Doc_Tests is
    Source_Path  : constant String := "ada/src";
    --  The gate runs the tests from the root of the repository.
 
+   type Text_List is array (Positive range <>) of access constant String;
+
    function Lower (Item : String) return String renames Ada.Characters.Handling.To_Lower;
 
    function Read_Lines (Path : String) return Lines is
@@ -164,6 +166,15 @@ package body Doc_Tests is
       Source : constant Lines := Read_Lines (Example_Path);
    begin
       Ada.Directories.Create_Path ("target/ada/tests");
+      --  Keep the real output of each example in a work file, to read it.
+      for N in Doc_Example.Example_Name loop
+         declare
+            Name : constant String := Doc_Example.Example_Name'Image (N);
+            Text : constant Lines := Run_Output (Name, "target/ada/tests/example_" & Lower (Name) & ".txt");
+         begin
+            Assert (Natural (Text.Length) > 0, Name & " prints nothing");
+         end;
+      end loop;
       for N in Doc_Example.Example_Name loop
          declare
             Message : constant String :=
@@ -172,9 +183,9 @@ package body Doc_Tests is
             Assert (Message = "", Message);
          end;
       end loop;
-      for Name of [String'("Setup"), "Error"] loop
+      for Name of Text_List'(new String'("Setup"), new String'("Error")) loop
          declare
-            Message : constant String := Check_Example (Doc, Source, Name);
+            Message : constant String := Check_Example (Doc, Source, Name.all);
          begin
             Assert (Message = "", Message);
          end;
@@ -213,10 +224,10 @@ package body Doc_Tests is
    begin
       for Unit of Units loop
          for Row of Read_Lines (Source_Path & "/ricemath_hep_spectral-" & Unit.all & ".ads") loop
-            for Kind of [String'("   procedure "), "   function "] loop
-               if Row'Length > Kind'Length and then Row (Row'First .. Row'First + Kind'Length - 1) = Kind then
+            for Kind of Text_List'(new String'("   procedure "), new String'("   function ")) loop
+               if Row'Length > Kind.all'Length and then Row (Row'First .. Row'First + Kind.all'Length - 1) = Kind.all then
                   declare
-                     Rest : constant String := Row (Row'First + Kind'Length .. Row'Last);
+                     Rest : constant String := Row (Row'First + Kind.all'Length .. Row'Last);
                      Stop : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
                   begin
                      Result.Append (if Stop = 0 then Rest else Rest (Rest'First .. Stop - 1));
@@ -273,18 +284,8 @@ package body Doc_Tests is
       pragma Unreferenced (T);
       Doc : constant Lines := Read_Lines (Doc_Path);
    begin
-      for Head of
-        [String'("## Install"),
-         "## Quick start",
-         "## Functions",
-         "## Errors",
-         "## Number types",
-         "## Accuracy",
-         "## Release notes",
-         "## Help",
-         "## Technical notes"]
-      loop
-         Assert (Find (Doc, Head) > 0, "no heading " & Head);
+      for Head of Text_List'(new String'("## Install"), new String'("## Quick start"), new String'("## Functions"), new String'("## Errors"), new String'("## Number types"), new String'("## Accuracy"), new String'("## Release notes"), new String'("## Help"), new String'("## Technical notes")) loop
+         Assert (Find (Doc, Head.all) > 0, "no heading " & Head.all);
       end loop;
       Assert (Find (Doc, "https://justanyone.com") > 0, "footer link");
       Assert (Find (Doc, "<!-- user-page -->") > 0, "user page marker");
@@ -306,17 +307,8 @@ package body Doc_Tests is
          return "";
       end Value;
    begin
-      for Key of
-        [String'("description"),
-         "long-description",
-         "website",
-         "authors",
-         "maintainers",
-         "maintainers-logins",
-         "licenses",
-         "tags"]
-      loop
-         Assert (Value (Key) /= "", "alire.toml has no " & Key);
+      for Key of Text_List'(new String'("description"), new String'("long-description"), new String'("website"), new String'("authors"), new String'("maintainers"), new String'("maintainers-logins"), new String'("licenses"), new String'("tags")) loop
+         Assert (Value (Key.all) /= "", "alire.toml has no " & Key.all);
       end loop;
       --  A quoted text has two quote marks around it.
       Assert (Value ("description")'Length - 2 <= 72, "description has at most 72 characters");
