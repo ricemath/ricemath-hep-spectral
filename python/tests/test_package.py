@@ -171,7 +171,8 @@ class PackageTests(unittest.TestCase):
                     t = hs.thrust(moms)
                     got = [t[0], t[4], t[8]]
                 else:
-                    got = hs.sphericity(moms)[:5] + hs.linear_tensor(moms)[:5]
+                    sph, lin = hs.sphericity(moms), hs.linear_tensor(moms)
+                    got = [*sph[:2], *lin[:2], *sph[2:5], *lin[2:5]]
             assert len(got) == len(want)
             for actual, expected in zip(got, want, strict=True):
                 assert abs(actual - expected) <= tolerance
