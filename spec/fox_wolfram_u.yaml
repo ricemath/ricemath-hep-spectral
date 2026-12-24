@@ -9,7 +9,7 @@ signatures: |
       std_dev: &[[T; 3]],
       out: &mut [T],
       out_std_dev: &mut [T],
-  ) -> Result<(), Error> {..}
+  ) -> Result<(), Error>
 summary: |
   Fox-Wolfram moments with a first-order standard uncertainty for each moment.
 fixture: none
@@ -17,7 +17,7 @@ formula: |
   Values as fox_wolfram. out_std_dev[l] = sqrt(sum over i, a of (dH_l / dp_ia * std_dev_ia)^2); the derivative includes the total in the denominator. A zero momentum has derivative 0. Cost O(n^2 l^2).
 range_note: |
   std_dev has one entry for each momentum or one entry for all; values finite and not negative. A std_dev of zeros gives zeros. The first-order rule is not valid for large errors. Overflow when an uncertainty is not finite.
-citations: 
+citations:
   - source: "Fox and Wolfram 1978"
     locator: "missing"
     read: none

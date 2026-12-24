@@ -12,7 +12,7 @@ signatures: |
       kernel_shape: [usize; 2],
       out: &mut [T],
       scratch: &mut [T],
-  ) -> Result<(), Error> {..}
+  ) -> Result<(), Error>
   pub fn jet_image_filter_u<T: Float>(
       image: &[T],
       std_dev: &[T],
@@ -22,10 +22,10 @@ signatures: |
       out: &mut [T],
       out_std_dev: &mut [T],
       scratch: &mut [T],
-  ) -> Result<(), Error> {..}
+  ) -> Result<(), Error>
 summary: |
   Convolution of a jet image with a kernel, periodic in phi, zero outside in eta, with exact uncertainty.
-fixture: 
+fixture:
   file: tests/fixtures/values.tsv
   function: jet_image_filter
 formula: |

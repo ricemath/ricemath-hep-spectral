@@ -4,17 +4,17 @@ status: implemented
 functions:
   - fox_wolfram
 signatures: |
-  pub fn fox_wolfram<T: Float>(momenta: &[[T; 3]], out: &mut [T]) -> Result<(), Error> {..}
+  pub fn fox_wolfram<T: Float>(momenta: &[[T; 3]], out: &mut [T]) -> Result<(), Error>
 summary: |
   Normalised Fox-Wolfram moments H_0, H_1, ... of the momenta of one event.
-fixture: 
+fixture:
   file: tests/fixtures/values.tsv
   function: fox_wolfram
 formula: |
   H_l = sum over i and j of |p_i| |p_j| P_l(cos angle(i, j)) / (sum of |p_i|)^2, with P_l the Legendre polynomial. Direct sum over the pairs.
 range_note: |
   momenta are [px, py, pz] in one unit; the result has no unit. H_0 is 1. H_1 is 0 when the momenta sum to 0. momenta and out are not empty, out has at most 65535 items, every momentum is finite and not all are 0.
-citations: 
+citations:
   - source: "Fox and Wolfram 1978"
     locator: "missing"
     read: none

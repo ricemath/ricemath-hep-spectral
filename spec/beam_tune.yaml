@@ -5,18 +5,18 @@ functions:
   - beam_tune
   - beam_tune_u
 signatures: |
-  pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {..}
-  pub fn beam_tune_u<T: Float>(turns: &[T], std_dev: &[T], work: &mut [T]) -> Result<(T, T), Error> {..}
+  pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error>
+  pub fn beam_tune_u<T: Float>(turns: &[T], std_dev: &[T], work: &mut [T]) -> Result<(T, T), Error>
 summary: |
   Beam tune from turn-by-turn positions: the largest Hann-windowed Fourier line, with first-order uncertainty.
-fixture: 
+fixture:
   file: tests/fixtures/values.tsv
   function: beam_tune
 formula: |
   Largest line of the symmetric Hann-windowed spectrum in [0, 0.5] per turn on a half-bin grid, refined by a safeguarded Newton search. Uncertainty: df/dx_j = -(d2P/df dx_j) / (d2P/df2); the variance is the sum of squared derivatives times the sample variances.
 range_note: |
   No mean is removed: a dominant DC line can return zero. Nearby unresolved lines can move the peak. A spectral peak estimate, not a fit of modes. The uncertainty assumes an isolated peak and small errors. Work takes O(n^2) operations; work has the length of turns. Equal grid peaks select the lower frequency.
-citations: 
+citations:
   - source: "Laskar 1990"
     locator: "missing"
     read: none
