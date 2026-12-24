@@ -1057,8 +1057,8 @@ package body Port_Tests is
       Assert (Message (Error) = "smear: arithmetic overflow" or else
               Error.Kind = Overflow, "grid above 2**30");
       declare
-         Scratch : Kinds.Real_List (1 .. 64) := [others => 0.0];
-         Kernel_Scratch : Kinds.Real_List (1 .. 64) := [others => 0.0];
+         Scratch : Kinds.Real_List (1 .. 256) := [others => 0.0];
+         Kernel_Scratch : Kinds.Real_List (1 .. 256) := [others => 0.0];
       begin
          Sm.Smear_Kernel
            ([0.0, 1.0, 0.0], [0.25, 0.5, 0.25], Out3, Kernel_Scratch, Error);
