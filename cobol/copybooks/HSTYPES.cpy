@@ -1,23 +1,27 @@
-*> The small structs of the header: Langaus, Limits, Pair, Quad and Inverted.
-*> Use: COPY HSTYPES REPLACING LEADING ==:P:== BY ==prefix-== ==:USE:== BY ==COMP-2==.
-*> COMP-2 is double (the 64 forms). COMP-1 is float (the 32 forms).
+*> The small structs of the header for double (COMP-2): Langaus64, Limits64, Pair64,
+*> Quad64 and Inverted64. HSTYPES32 holds the float (COMP-1) forms.
 *> Pass an item of this copybook BY REFERENCE where a function takes a struct.
-01 :P:LANGAUS.
-   05 :P:LANGAUS-LOCATION      USAGE :USE:.
-   05 :P:LANGAUS-WIDTH         USAGE :USE:.
-   05 :P:LANGAUS-SIGMA         USAGE :USE:.
-01 :P:LIMITS.
-   05 :P:LIMITS-TOLERANCE      USAGE :USE:.
-   05 :P:LIMITS-T-MAX          USAGE :USE:.
-   05 :P:LIMITS-MAX-PANELS     BINARY-DOUBLE UNSIGNED.
-01 :P:PAIR.
-   05 :P:PAIR-FIRST            USAGE :USE:.
-   05 :P:PAIR-SECOND           USAGE :USE:.
-01 :P:QUAD.
-   05 :P:QUAD-VALUE-FIRST      USAGE :USE:.
-   05 :P:QUAD-VALUE-SECOND     USAGE :USE:.
-   05 :P:QUAD-STD-FIRST        USAGE :USE:.
-   05 :P:QUAD-STD-SECOND       USAGE :USE:.
-01 :P:INVERTED.
-   05 :P:INVERTED-VALUE        USAGE :USE:.
-   05 :P:INVERTED-ERROR        USAGE :USE:.
+01 HS-LANGAUS.
+   05 HS-LANGAUS-LOCATION      COMP-2.
+   05 HS-LANGAUS-WIDTH         COMP-2.
+   05 HS-LANGAUS-SIGMA         COMP-2.
+*> The same layout, for the std_dev argument of the _u functions.
+01 HS-LANGAUS-STD.
+   05 HS-LANGAUS-STD-LOCATION  COMP-2.
+   05 HS-LANGAUS-STD-WIDTH     COMP-2.
+   05 HS-LANGAUS-STD-SIGMA     COMP-2.
+01 HS-LIMITS.
+   05 HS-LIMITS-TOLERANCE      COMP-2.
+   05 HS-LIMITS-T-MAX          COMP-2.
+   05 HS-LIMITS-MAX-PANELS     BINARY-DOUBLE UNSIGNED.
+01 HS-PAIR.
+   05 HS-PAIR-FIRST            COMP-2.
+   05 HS-PAIR-SECOND           COMP-2.
+01 HS-QUAD.
+   05 HS-QUAD-VALUE-FIRST      COMP-2.
+   05 HS-QUAD-VALUE-SECOND     COMP-2.
+   05 HS-QUAD-STD-FIRST        COMP-2.
+   05 HS-QUAD-STD-SECOND       COMP-2.
+01 HS-INVERTED.
+   05 HS-INVERTED-VALUE        COMP-2.
+   05 HS-INVERTED-ERROR        COMP-2.
