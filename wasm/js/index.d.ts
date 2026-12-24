@@ -12,9 +12,9 @@ export interface Langaus {
   sigma: number;
 }
 /** A value with its standard uncertainty. */
-export interface WithStdDev<T> {
+export interface WithStdDev<T, S = T> {
   value: T;
-  stdDev: T;
+  stdDev: S;
 }
 /** A value with the numeric error of the integral. */
 export interface Inverted {
