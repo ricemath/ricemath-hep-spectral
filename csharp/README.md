@@ -88,7 +88,7 @@ All methods are `static` in the class `HepSpectral`. Each has a `double` form. W
 and returns the standard uncertainty of each result.
 
 Result types are `readonly record struct` values: `Pair<T>`, `Quad<T>`, `Complex<T>`, `Inverted<T>` (value and
-absolute error estimate), `Langaus<T>`, `Limits<T>` and `Uncertain<T>` (array and standard uncertainties).
+absolute error estimate), `Langaus<T>`, `Limits<T>` and `Uncertain<T>` (array and standard uncertainties). Event shapes use `ThrustResult<T>`, `SphericityResult<T>`, `LinearTensorResult<T>` and `WithUncertainty<TValue, TStd>`.
 
 Every function of the C header has a method. Two C functions are not public methods of their own:
 `SmearKernelScratchLen` and `CompoundPoissonScratchLen` only tell the C call how much work space to
@@ -108,6 +108,19 @@ size they return.)
 - `ApplyFilter(samples, amplitudeWeights, timeWeights)`: applies the weights and returns amplitude and time. `ApplyFilterU` adds uncertainties and returns a `Quad`.
 - `BeamTune(turns)`: the tune of a beam from turn-by-turn readings. `BeamTuneU` adds uncertainties.
 - `WienerDeconvolve(data, response, noisePower, signalPower)`: undoes the blur of a detector in a waveform. `WienerDeconvolveU` adds uncertainties.
+- `Thrust(momenta)`: the thrust of an event, its axis, the thrust major and the thrust minor. `momenta` holds `px, py, pz` of each particle in one unit; at most 24 particles. The thrust has no unit. Returns a `ThrustResult`. `ThrustU(momenta, stdDev)` adds the uncertainty of the thrust.
+- `Sphericity(momenta)`: the sphericity, the aplanarity and the three eigenvalues of the momentum tensor (no unit). Returns a `SphericityResult`. `SphericityU` adds the uncertainty of both values as a `Pair`.
+- `LinearTensor(momenta)`: the C and D parameters and the three eigenvalues of the linear momentum tensor (no unit). Returns a `LinearTensorResult`. `LinearTensorU` adds the uncertainty of C and D as a `Pair`.
+- `EventIsotropy(momenta, ringPoints)`: the distance, in radians, between the transverse momentum of an event and an even ring of `ringPoints` points (1 to 65536). `EventIsotropyWorkLen` is the size of the work space of the C call; the library does this for you.
+
+An empty event, a `momenta` length that is not a multiple of three, a non-finite value, or more than 24 particles for the thrust throws a `HepSpectralException`.
+
+```csharp
+double[] momenta = [10, 0, 0, -10, 0, 0];
+var thrust = HepSpectral.Thrust(momenta);   // thrust.Thrust is 1
+double d = HepSpectral.EventIsotropy(momenta, 4);   // pi / 4
+```
+
 - `SmearScratchLen`, `SmearKernelScratchLen`, `CompoundPoissonScratchLen`: the size of the work space of the C call.
 
 For the plain meaning of each function and its units, see the
