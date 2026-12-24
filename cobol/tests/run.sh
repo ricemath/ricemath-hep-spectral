@@ -8,6 +8,8 @@ cd "$(dirname "$0")/../.."
 command -v cobc >/dev/null 2>&1 || { echo "STOP: cobc (GnuCOBOL 3 or later) is not installed; the COBOL steps cannot run" >&2; exit 1; }
 version=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\.[0-9.]*.*/\1/p')
 [ "${version:-0}" -ge 3 ] || { echo "STOP: cobc must be GnuCOBOL 3 or later" >&2; exit 1; }
+# cobc generates C that includes gmp.h: use the system C compiler, not a toolchain earlier in PATH that lacks the system headers.
+if [ -z "${COB_CC:-}" ] && [ -x /usr/bin/gcc ]; then export COB_CC=/usr/bin/gcc; fi
 out=target/cobol
 mkdir -p "$out"
 lib=target/release/libricemath_hep_spectral_capi.a

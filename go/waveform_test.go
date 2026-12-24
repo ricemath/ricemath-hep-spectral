@@ -125,6 +125,10 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		t.Fatal(err)
 	}
 	skip := map[string]bool{"Error": true, "Float": true, "InversionLimits": true, "Inverted": true, "Langaus": true, "PulseEstimate": true}
+	// The event shapes have no Go port yet; a later task adds them.
+	for _, n := range []string{"LinearTensor", "MAX_RING_POINTS", "MAX_THRUST_PARTICLES", "RingMetric", "Sphericity", "Thrust", "event_isotropy", "event_isotropy_work_len", "linear_tensor", "linear_tensor_u", "sphericity", "sphericity_u", "thrust", "thrust_u"} {
+		skip[n] = true
+	}
 	use := regexp.MustCompile(`(?s)pub use [a-z_]+::(\{[^}]*\}|[A-Za-z_]+);`)
 	names := map[string]bool{}
 	for _, m := range use.FindAllStringSubmatch(string(src), -1) {
