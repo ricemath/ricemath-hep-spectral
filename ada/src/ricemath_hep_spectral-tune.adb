@@ -219,7 +219,9 @@ is
          return;
       end if;
       Frequency := Ops.To_F64 (Value) * N;
-      M := Moments_At (Work (Work'First .. Work'First + Count - 1), Frequency, N);
+      M :=
+        Moments_At
+          (Work (Work'First .. Work'First + Count - 1), Frequency, N);
       Curvature := Power (M).Curvature;
       if Frequency <= 0.0 or else Frequency >= N / 2.0 or else Curvature >= 0.0
       then
