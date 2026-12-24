@@ -165,7 +165,10 @@ await test("the event shape rows of event_shapes.tsv are replayed through the cu
     const [name = "", args = "", , value = ""] = line.split("\t");
     const want = numbers(value);
     const near = (got: number, k: number, factor: number): void => {
-      assert.ok(Math.abs(got - (want[k] ?? Number.NaN)) <= factor * 256 * EPS, `${name}[${String(k)}]`);
+      assert.ok(
+        Math.abs(got - (want[k] ?? Number.NaN)) <= factor * 256 * EPS,
+        `${name}[${String(k)}]`,
+      );
     };
     if (name === "thrust") {
       const r = flat(fn.thrust(rowsOf(numbers(args), 3)));
@@ -194,6 +197,16 @@ await test("an invalid event shape input gives the mapped Excel error", async ()
   await load();
   assert.throws(() => fn.thrust([[0, 0, 0]]), /^Error: #NUM! momenta/);
   assert.throws(() => fn.eventIsotropy([[1, 2, 3]], 0), /^Error: #NUM! ring_points/);
-  assert.throws(() => fn.thrustU([[1, 2, 3]], [[1, 1, 1], [1, 1, 1]]), /^Error: #VALUE! std_dev/);
+  assert.throws(
+    () =>
+      fn.thrustU(
+        [[1, 2, 3]],
+        [
+          [1, 1, 1],
+          [1, 1, 1],
+        ],
+      ),
+    /^Error: #VALUE! std_dev/,
+  );
   assert.equal(fn.eventIsotropyWorkLen(4), 8);
 });
