@@ -1,3 +1,4 @@
+with Interfaces; use type Interfaces.Unsigned_32;
 with Ricemath_Hep_Spectral.Filter_Support;
 with Ricemath_Hep_Spectral.Float_Ops;
 
@@ -121,7 +122,7 @@ is
          Shape.Re := O.Kr;
          Shape.Im := O.Ki;
       end if;
-      if N > 0 and then (N and (N - 1)) = 0 then
+      if N > 0 and then (Interfaces.Unsigned_32 (N) and Interfaces.Unsigned_32 (N - 1)) = 0 then
          Radix_Two (Data, Shape.Re, Shape.Im, N, Sign);
       else
          Direct (Data, Shape, N, Sign);
