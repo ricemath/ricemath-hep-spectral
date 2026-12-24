@@ -90,3 +90,7 @@ A pure Go port of every function is in `go/` (package `hepspectral`, standard li
 `python/` provides the typed `pyrmathhepspectral` package over the C library.
 The wheel contains its native library. See [the Python guide](python/README.md).
 It has no Python dependencies and is not published.
+
+## Perl
+
+The Perl dist `perl/` binds the C library with FFI::Platypus. It is not on CPAN. See [docs/perl.md](docs/perl.md).
