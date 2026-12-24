@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/hep-spectral",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Spectral recipes for particle physics: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties.",
   "license": "MIT OR Apache-2.0",
   "type": "module",

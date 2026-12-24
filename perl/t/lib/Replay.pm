@@ -7,7 +7,7 @@ use Carp                        ();
 use Scalar::Util                qw(blessed);
 use Math::RiceMath::HepSpectral ();
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 # The bits of a double as 16 hexadecimal digits, and back.
 sub bits_of { my ($x) = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $x }

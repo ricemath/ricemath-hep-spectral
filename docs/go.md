@@ -11,7 +11,7 @@ This package is a pure Go port of every function of the Rust crate. It smears cu
 The module is `ricemath.com/hep-spectral`. The package is `hepspectral`. You need Go 1.24 or newer. The package is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
-require ricemath.com/hep-spectral v0.0.0
+require ricemath.com/hep-spectral v0.1.0
 replace ricemath.com/hep-spectral => ../ricemath-hep-spectral/go
 ```
 

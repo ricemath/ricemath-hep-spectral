@@ -3,7 +3,7 @@
 #define RICEMATH_HEPSPECTRAL_MEX_TABLE_H
 #include "ricemath_hep_spectral.h"
 
-#define RM_VERSION "0.0.0"
+#define RM_VERSION "0.1.0"
 #define RM_MAX_ARGS 7
 #define RM_MAX_OUT 2
 

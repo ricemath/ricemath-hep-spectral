@@ -9,7 +9,7 @@ use FFI::Platypus::Buffer              qw(scalar_to_pointer);
 use Math::RiceMath::HepSpectral::Error ();
 use Math::RiceMath::HepSpectral::FFI   ();
 
-our $VERSION   = '0.0.0';
+our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
 # One line for each public function: name, argument kinds, kind of result.
