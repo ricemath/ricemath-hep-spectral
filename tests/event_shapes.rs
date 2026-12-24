@@ -25,7 +25,9 @@ fn rows(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>)> {
 #[cfg(test)]
 fn vectors<T: Float>(text: &str) -> Vec<[T; 3]> {
     let v: Vec<f64> = text.split(',').map(|t| t.parse().unwrap()).collect();
-    v.chunks(3).map(|p| [0, 1, 2].map(|i| T::from_f64(p[i]))).collect()
+    v.chunks(3)
+        .map(|p| [0, 1, 2].map(|i| T::from_f64(p[i])))
+        .collect()
 }
 
 #[cfg(test)]
@@ -170,12 +172,18 @@ fn uncertainties_follow_the_first_derivative() {
     assert_eq!(s, sphericity(&m).unwrap());
     let w0 = numeric(&m, &sd, |p| sphericity(p).unwrap().sphericity);
     let w1 = numeric(&m, &sd, |p| sphericity(p).unwrap().aplanarity);
-    assert!((ss[0] - w0).abs() < 1e-7 && (ss[1] - w1).abs() < 1e-7, "{ss:?} {w0} {w1}");
+    assert!(
+        (ss[0] - w0).abs() < 1e-7 && (ss[1] - w1).abs() < 1e-7,
+        "{ss:?} {w0} {w1}"
+    );
     let (l, sl) = linear_tensor_u(&m, &sd).unwrap();
     assert_eq!(l, linear_tensor(&m).unwrap());
     let w0 = numeric(&m, &sd, |p| linear_tensor(p).unwrap().c);
     let w1 = numeric(&m, &sd, |p| linear_tensor(p).unwrap().d);
-    assert!((sl[0] - w0).abs() < 1e-7 && (sl[1] - w1).abs() < 1e-7, "{sl:?} {w0} {w1}");
+    assert!(
+        (sl[0] - w0).abs() < 1e-7 && (sl[1] - w1).abs() < 1e-7,
+        "{sl:?} {w0} {w1}"
+    );
     let zero = vec![[0.0; 3]; m.len()];
     assert_eq!(sphericity_u(&m, &zero).unwrap().1, [0.0, 0.0]);
     assert_eq!(linear_tensor_u(&m, &zero).unwrap().1, [0.0, 0.0]);
@@ -200,7 +208,10 @@ fn input_rules() {
     assert!(thrust(&many).is_err());
     assert!(thrust(&many[..24]).is_ok());
     // std_dev: wrong length, negative, not finite.
-    assert!(matches!(thrust_u(&some, &[[0.0; 3]]), Err(Error::Length { .. })));
+    assert!(matches!(
+        thrust_u(&some, &[[0.0; 3]]),
+        Err(Error::Length { .. })
+    ));
     let negative = [[0.0, -1.0, 0.0], [0.0; 3]];
     assert!(sphericity_u(&some, &negative).is_err());
     let infinite = [[f64::INFINITY, 0.0, 0.0], [0.0; 3]];

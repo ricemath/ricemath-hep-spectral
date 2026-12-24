@@ -249,10 +249,7 @@ pub fn thrust<T: Float>(momenta: &[[T; 3]]) -> Result<Thrust<T>, Error> {
 /// assert_eq!((t.thrust, std), (1.0, 0.0));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
-pub fn thrust_u<T: Float>(
-    momenta: &[[T; 3]],
-    std_dev: &[[T; 3]],
-) -> Result<(Thrust<T>, T), Error> {
+pub fn thrust_u<T: Float>(momenta: &[[T; 3]], std_dev: &[[T; 3]]) -> Result<(Thrust<T>, T), Error> {
     check_deviations(momenta, std_dev)?;
     let found = search(momenta)?;
     let unit = unit_of(momenta)?;
@@ -268,7 +265,10 @@ pub fn thrust_u<T: Float>(
         } else {
             [T::ZERO; 3]
         };
-        let g = scale(add(scale(found.result.axis, sign), scale(toward, -T::ONE)), T::ONE / found.total);
+        let g = scale(
+            add(scale(found.result.axis, sign), scale(toward, -T::ONE)),
+            T::ONE / found.total,
+        );
         let parts = [g[0] * s[0] / unit, g[1] * s[1] / unit, g[2] * s[2] / unit];
         variance = variance + dot(&parts, &parts);
     }
@@ -459,7 +459,11 @@ fn linear_eigen<T: Float>(momenta: &[[T; 3]]) -> Result<([(T, [T; 3]); 3], T, T)
         .fold(T::ZERO, |s, q| s + length(&scale(*q, T::ONE / unit)));
     let m = tensor(momenta, unit, |p| {
         let size = length(p);
-        if size > T::ZERO { T::ONE / (size * total) } else { T::ZERO }
+        if size > T::ZERO {
+            T::ONE / (size * total)
+        } else {
+            T::ZERO
+        }
     });
     Ok((jacobi(m), total, unit))
 }
@@ -529,7 +533,11 @@ pub fn linear_tensor_u<T: Float>(
     let (a, b, c) = (e[0].0, e[1].0, e[2].0);
     let (three, two) = (T::from_f64(3.0), T::from_f64(2.0));
     let dc = [three * (b + c), three * (a + c), three * (a + b)];
-    let dd = [T::from_f64(27.0) * b * c, T::from_f64(27.0) * a * c, T::from_f64(27.0) * a * b];
+    let dd = [
+        T::from_f64(27.0) * b * c,
+        T::from_f64(27.0) * a * c,
+        T::from_f64(27.0) * a * b,
+    ];
     let (mut var_c, mut var_d) = (T::ZERO, T::ZERO);
     for (q, s) in momenta.iter().zip(std_dev) {
         let p = scale(*q, T::ONE / unit);
@@ -656,9 +664,13 @@ pub fn event_isotropy<T: Float>(
             found: work.len(),
         });
     }
-    let top = momenta
-        .iter()
-        .fold(T::ZERO, |s, p| if p[0].hypot(p[1]) > s { p[0].hypot(p[1]) } else { s });
+    let top = momenta.iter().fold(T::ZERO, |s, p| {
+        if p[0].hypot(p[1]) > s {
+            p[0].hypot(p[1])
+        } else {
+            s
+        }
+    });
     if top <= T::ZERO {
         return Err(bad("momenta", "need a transverse momentum that is not 0"));
     }
