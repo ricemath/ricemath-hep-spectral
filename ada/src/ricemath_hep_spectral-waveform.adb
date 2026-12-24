@@ -120,6 +120,14 @@ is
       Use_Kernel : Boolean;
       N       : Natural;
       Inverse : Boolean)
+;
+
+   procedure Transform
+     (Data    : in out Kinds.Real_List;
+      O       : Offsets;
+      Use_Kernel : Boolean;
+      N       : Natural;
+      Inverse : Boolean)
    is
       --  A radix-two transform, or a direct transform for other lengths. The
       --  data is the pair Re, Im, or Kr, Ki when Use_Kernel. Inverses are
@@ -295,6 +303,14 @@ is
          Output (Output'First + K) := Scratch (O.Re + K);
       end loop;
    end Wiener_Deconvolve;
+
+   procedure Propagate
+     (Std_Dev    : Kinds.Real_List;
+      Output_Std : in out Kinds.Real_List;
+      Scratch    : in out Kinds.Real_List;
+      N          : Natural;
+      Error      : out Error_Value)
+;
 
    procedure Propagate
      (Std_Dev    : Kinds.Real_List;

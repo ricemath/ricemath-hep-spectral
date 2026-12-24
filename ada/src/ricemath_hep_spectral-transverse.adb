@@ -81,6 +81,15 @@ is
       Terms : Natural;
       Total : out Sums;
       Error : out Error_Value)
+;
+
+   procedure Sum
+     (F     : not null access function (B : Real) return Real;
+      Q     : F64;
+      H     : F64;
+      Terms : Natural;
+      Total : out Sums;
+      Error : out Error_Value)
    is
       Z, T, Sh, Ch, E, Th, Derivative, X, J1, Part : F64;
       B, Sample                                    : Real;

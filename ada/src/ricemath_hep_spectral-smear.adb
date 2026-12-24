@@ -35,6 +35,14 @@ is
       Im0     : Natural;
       M       : Natural;
       Inverse : Boolean)
+;
+
+   procedure Fft
+     (Data    : in out Kinds.Real_List;
+      Re0     : Natural;
+      Im0     : Natural;
+      M       : Natural;
+      Inverse : Boolean)
    is
       --  In-place FFT of a power-of-two length M. The inverse is not scaled.
       Sign    : constant Long_Float := (if Inverse then 1.0 else -1.0);
@@ -173,6 +181,13 @@ is
       Step       : Real;
       Resolution : Real;
       M          : out Natural;
+      Error      : out Error_Value);
+
+   procedure Gauss_Len
+     (N          : Natural;
+      Step       : Real;
+      Resolution : Real;
+      M          : out Natural;
       Error      : out Error_Value) is
    begin
       M := 0;
@@ -222,6 +237,14 @@ is
       M    : Natural;
       Step : Real;
       Sigma : Real)
+;
+
+   procedure Gauss_Spectrum
+     (Data : in out Kinds.Real_List;
+      Re0  : Natural;
+      M    : Natural;
+      Step : Real;
+      Sigma : Real)
    is
       --  exp (-(k sigma)^2 / 2) at each frequency of the padded grid.
       W      : constant Real :=
@@ -235,6 +258,15 @@ is
          Data (Re0 + Q) := Ops.Exp (-(K * K) / Ops.From_F64 (2.0));
       end loop;
    end Gauss_Spectrum;
+
+   procedure Variance
+     (Data   : in out Kinds.Real_List;
+      B      : Natural;
+      M      : Natural;
+      S      : Kinds.Real_List;
+      Output : in out Kinds.Real_List;
+      Scale  : Real)
+;
 
    procedure Variance
      (Data   : in out Kinds.Real_List;
@@ -293,6 +325,21 @@ is
       Scratch    : Natural;
       M          : out Natural;
       Error      : out Error_Value)
+;
+
+   procedure Check_All
+     (Density    : Kinds.Real_List;
+      Std_Dev    : Kinds.Real_List;
+      Has_Std    : Boolean;
+      Mode       : Kernel_Kind;
+      Step       : Real;
+      Sigma      : Real;
+      Kernel     : Kinds.Real_List;
+      Out_Len    : Natural;
+      Std_Len    : Natural;
+      Scratch    : Natural;
+      M          : out Natural;
+      Error      : out Error_Value)
    is
       --  Every check, in the order of the Rust function.
       N : constant Natural := Density'Length;
@@ -332,6 +379,20 @@ is
          Error := Length_Error ("scratch", 4 * M, Scratch);
       end if;
    end Check_All;
+
+   procedure Run
+     (Density    : Kinds.Real_List;
+      Std_Dev    : Kinds.Real_List;
+      Has_Std    : Boolean;
+      Mode       : Kernel_Kind;
+      Step       : Real;
+      Sigma      : Real;
+      Kernel     : Kinds.Real_List;
+      Output     : in out Kinds.Real_List;
+      Output_Std : in out Kinds.Real_List;
+      Scratch    : in out Kinds.Real_List;
+      Error      : out Error_Value)
+;
 
    procedure Run
      (Density    : Kinds.Real_List;
