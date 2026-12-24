@@ -1,0 +1,9 @@
+Name: ricemath-hepspectral
+Version: 0.0.0
+Date: 2026-12-24
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Title: Ricemath HEP spectral functions
+Description: MATLAB and Octave functions for detector smearing, energy-loss shapes, pulse filters and beam tune. Each numeric result comes from the C library of ricemath-hep-spectral.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
