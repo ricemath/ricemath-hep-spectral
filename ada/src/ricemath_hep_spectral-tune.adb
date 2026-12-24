@@ -26,24 +26,24 @@ is
 
    function Window (J, N : F64) return F64;
 
-   function Window (J, N : F64) return F64 is
-     (0.5 * (1.0 - D.Cos (Tau * J / (N - 1.0))));
+   function Window (J, N : F64) return F64
+   is (0.5 * (1.0 - D.Cos (Tau * J / (N - 1.0))));
    --  The symmetric Hann window at sample J of N.
 
-   function Mid (A, B : F64) return F64 is ((A + B) / 2.0);
+   function Mid (A, B : F64) return F64
+   is ((A + B) / 2.0);
 
    function Moments_At
-     (Windowed : Kinds.Real_List; Frequency, N : F64) return Moments
-;
+     (Windowed : Kinds.Real_List; Frequency, N : F64) return Moments;
 
    function Moments_At
      (Windowed : Kinds.Real_List; Frequency, N : F64) return Moments
    is
-      A, B, C : Complex;
-      J       : F64 := 0.0;
+      A, B, C   : Complex;
+      J         : F64 := 0.0;
       T, Re, Im : F64;
-      Pair    : D.Pair;
-      V       : F64;
+      Pair      : D.Pair;
+      V         : F64;
    begin
       for X of Windowed loop
          V := Ops.To_F64 (X);
@@ -79,13 +79,13 @@ is
    function Peak (Windowed : Kinds.Real_List; N : F64) return F64;
 
    function Peak (Windowed : Kinds.Real_List; N : F64) return F64 is
-      Best    : F64 := 0.0;
-      Top     : F64 := -1.0;
-      F       : F64 := 0.0;
-      Lo, Hi  : F64;
-      X       : F64;
-      Next    : F64;
-      P       : Power_Terms;
+      Best   : F64 := 0.0;
+      Top    : F64 := -1.0;
+      F      : F64 := 0.0;
+      Lo, Hi : F64;
+      X      : F64;
+      Next   : F64;
+      P      : Power_Terms;
    begin
       while F <= N / 2.0 loop
          P := Power (Moments_At (Windowed, F, N));
@@ -141,9 +141,9 @@ is
       Value : out Real;
       Error : out Error_Value)
    is
-      Count : constant Natural := Turns'Length;
-      N     : constant F64 := F64 (Count);
-      Scale : F64;
+      Count    : constant Natural := Turns'Length;
+      N        : constant F64 := F64 (Count);
+      Scale    : F64;
       All_Zero : Boolean := True;
    begin
       Value := 0.0;
@@ -161,8 +161,7 @@ is
       end if;
       Scale := Scale_Of (Turns);
       if Scale = 0.0 then
-         Error :=
-           Invalid_Input_Error ("turns", "must have a nonzero sample");
+         Error := Invalid_Input_Error ("turns", "must have a nonzero sample");
          return;
       end if;
       for I in 0 .. Count - 1 loop
@@ -179,8 +178,7 @@ is
          return;
       end if;
       Value :=
-        Ops.From_F64
-          (Peak (Work (Work'First .. Work'First + Count - 1), N));
+        Ops.From_F64 (Peak (Work (Work'First .. Work'First + Count - 1), N));
    end Beam_Tune;
 
    procedure Beam_Tune_U
@@ -191,16 +189,16 @@ is
       Uncertainty : out Real;
       Error       : out Error_Value)
    is
-      Count     : constant Natural := Turns'Length;
-      N         : constant F64 := F64 (Count);
-      Frequency : F64;
-      M         : Moments;
-      Curvature : F64;
-      Scale     : F64;
-      Total     : F64 := 0.0;
+      Count        : constant Natural := Turns'Length;
+      N            : constant F64 := F64 (Count);
+      Frequency    : F64;
+      M            : Moments;
+      Curvature    : F64;
+      Scale        : F64;
+      Total        : F64 := 0.0;
       T, Mixed, Sd : F64;
-      Pair      : D.Pair;
-      Zero      : Boolean := True;
+      Pair         : D.Pair;
+      Zero         : Boolean := True;
    begin
       Value := 0.0;
       Uncertainty := 0.0;
@@ -220,8 +218,7 @@ is
       end if;
       Frequency := Ops.To_F64 (Value) * N;
       M :=
-        Moments_At
-          (Work (Work'First .. Work'First + Count - 1), Frequency, N);
+        Moments_At (Work (Work'First .. Work'First + Count - 1), Frequency, N);
       Curvature := Power (M).Curvature;
       if Frequency <= 0.0 or else Frequency >= N / 2.0 or else Curvature >= 0.0
       then
@@ -235,12 +232,16 @@ is
          T := Tau * (F64 (I) - 0.5 * (N - 1.0)) / N;
          Pair := D.Sin_Cos (Frequency * T);
          Mixed :=
-           2.0 * Window (F64 (I), N)
-           * (T * (-Pair.Sin * M (1).Re - Pair.Cos * M (1).Im)
-              + Pair.Cos * M (2).Re - Pair.Sin * M (2).Im);
+           2.0
+           * Window (F64 (I), N)
+           * (T
+              * (-Pair.Sin * M (1).Re - Pair.Cos * M (1).Im)
+              + Pair.Cos * M (2).Re
+              - Pair.Sin * M (2).Im);
          Sd :=
            Ops.To_F64
-             (if Std_Dev'Length = 1 then Std_Dev (Std_Dev'First)
+             (if Std_Dev'Length = 1
+              then Std_Dev (Std_Dev'First)
               else Std_Dev (Std_Dev'First + I));
          Total := D.Hypot (Total, Mixed / Curvature * (Sd / Scale) / N);
       end loop;

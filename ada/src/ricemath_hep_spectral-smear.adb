@@ -34,8 +34,7 @@ is
       Re0     : Natural;
       Im0     : Natural;
       M       : Natural;
-      Inverse : Boolean)
-;
+      Inverse : Boolean);
 
    procedure Fft
      (Data    : in out Kinds.Real_List;
@@ -79,7 +78,9 @@ is
                Twiddle (Q) :=
                  Ops.Sin_Cos
                    (Ops.From_F64
-                      (Sign * Tau * Long_Float (First + Q)
+                      (Sign
+                       * Tau
+                       * Long_Float (First + Q)
                        / Long_Float (Len)));
             end loop;
             Block := 0;
@@ -88,10 +89,12 @@ is
                   X := Block + First + Q;
                   Y := X + Half;
                   Tr :=
-                    Data (Re0 + Y) * Twiddle (Q).Cos
+                    Data (Re0 + Y)
+                    * Twiddle (Q).Cos
                     - Data (Im0 + Y) * Twiddle (Q).Sin;
                   Ti :=
-                    Data (Re0 + Y) * Twiddle (Q).Sin
+                    Data (Re0 + Y)
+                    * Twiddle (Q).Sin
                     + Data (Im0 + Y) * Twiddle (Q).Cos;
                   Data (Re0 + Y) := Data (Re0 + X) - Tr;
                   Data (Im0 + Y) := Data (Im0 + X) - Ti;
@@ -107,8 +110,7 @@ is
    end Fft;
 
    procedure Multiply
-     (Data : in out Kinds.Real_List; A_Re, A_Im, B_Re, B_Im, M : Natural)
-;
+     (Data : in out Kinds.Real_List; A_Re, A_Im, B_Re, B_Im, M : Natural);
 
    procedure Multiply
      (Data : in out Kinds.Real_List; A_Re, A_Im, B_Re, B_Im, M : Natural)
@@ -118,10 +120,12 @@ is
    begin
       for I in 0 .. M - 1 loop
          R :=
-           Data (A_Re + I) * Data (B_Re + I)
+           Data (A_Re + I)
+           * Data (B_Re + I)
            - Data (A_Im + I) * Data (B_Im + I);
          Data (A_Im + I) :=
-           Data (A_Re + I) * Data (B_Im + I)
+           Data (A_Re + I)
+           * Data (B_Im + I)
            + Data (A_Im + I) * Data (B_Re + I);
          Data (A_Re + I) := R;
       end loop;
@@ -153,8 +157,9 @@ is
       end if;
       for V of S loop
          if not (Ops.Is_Finite (V) and then V >= 0.0) then
-            return Invalid_Input_Error
-              ("std_dev", "must be finite and not negative");
+            return
+              Invalid_Input_Error
+                ("std_dev", "must be finite and not negative");
          end if;
       end loop;
       return (Kind => Ok);
@@ -233,18 +238,17 @@ is
    end Smear_Kernel_Scratch_Len;
 
    procedure Gauss_Spectrum
-     (Data : in out Kinds.Real_List;
-      Re0  : Natural;
-      M    : Natural;
-      Step : Real;
-      Sigma : Real)
-;
+     (Data  : in out Kinds.Real_List;
+      Re0   : Natural;
+      M     : Natural;
+      Step  : Real;
+      Sigma : Real);
 
    procedure Gauss_Spectrum
-     (Data : in out Kinds.Real_List;
-      Re0  : Natural;
-      M    : Natural;
-      Step : Real;
+     (Data  : in out Kinds.Real_List;
+      Re0   : Natural;
+      M     : Natural;
+      Step  : Real;
       Sigma : Real)
    is
       --  exp (-(k sigma)^2 / 2) at each frequency of the padded grid.
@@ -266,8 +270,7 @@ is
       M      : Natural;
       S      : Kinds.Real_List;
       Output : in out Kinds.Real_List;
-      Scale  : Real)
-;
+      Scale  : Real);
 
    procedure Variance
      (Data   : in out Kinds.Real_List;
@@ -315,33 +318,32 @@ is
    end Variance;
 
    procedure Check_All
-     (Density    : Kinds.Real_List;
-      Std_Dev    : Kinds.Real_List;
-      Has_Std    : Boolean;
-      Mode       : Kernel_Kind;
-      Step       : Real;
-      Sigma      : Real;
-      Kernel     : Kinds.Real_List;
-      Out_Len    : Natural;
-      Std_Len    : Natural;
-      Scratch    : Natural;
-      M          : out Natural;
-      Error      : out Error_Value)
-;
+     (Density : Kinds.Real_List;
+      Std_Dev : Kinds.Real_List;
+      Has_Std : Boolean;
+      Mode    : Kernel_Kind;
+      Step    : Real;
+      Sigma   : Real;
+      Kernel  : Kinds.Real_List;
+      Out_Len : Natural;
+      Std_Len : Natural;
+      Scratch : Natural;
+      M       : out Natural;
+      Error   : out Error_Value);
 
    procedure Check_All
-     (Density    : Kinds.Real_List;
-      Std_Dev    : Kinds.Real_List;
-      Has_Std    : Boolean;
-      Mode       : Kernel_Kind;
-      Step       : Real;
-      Sigma      : Real;
-      Kernel     : Kinds.Real_List;
-      Out_Len    : Natural;
-      Std_Len    : Natural;
-      Scratch    : Natural;
-      M          : out Natural;
-      Error      : out Error_Value)
+     (Density : Kinds.Real_List;
+      Std_Dev : Kinds.Real_List;
+      Has_Std : Boolean;
+      Mode    : Kernel_Kind;
+      Step    : Real;
+      Sigma   : Real;
+      Kernel  : Kinds.Real_List;
+      Out_Len : Natural;
+      Std_Len : Natural;
+      Scratch : Natural;
+      M       : out Natural;
+      Error   : out Error_Value)
    is
       --  Every check, in the order of the Rust function.
       N : constant Natural := Density'Length;
@@ -393,8 +395,7 @@ is
       Output     : in out Kinds.Real_List;
       Output_Std : in out Kinds.Real_List;
       Scratch    : in out Kinds.Real_List;
-      Error      : out Error_Value)
-;
+      Error      : out Error_Value);
 
    procedure Run
      (Density    : Kinds.Real_List;
@@ -421,8 +422,18 @@ is
       At_I  : Natural;
    begin
       Check_All
-        (Density, Std_Dev, Has_Std, Mode, Step, Sigma, Kernel,
-         Output'Length, Output_Std'Length, Scratch'Length, M, Error);
+        (Density,
+         Std_Dev,
+         Has_Std,
+         Mode,
+         Step,
+         Sigma,
+         Kernel,
+         Output'Length,
+         Output_Std'Length,
+         Scratch'Length,
+         M,
+         Error);
       if Error.Kind /= Ok then
          return;
       end if;
@@ -479,8 +490,18 @@ is
    is
       Unused : Kinds.Real_List (1 .. 0) := [];
    begin
-      Run (Density, Empty, False, Gauss, Step, Resolution, Empty,
-           Output, Unused, Scratch, Error);
+      Run
+        (Density,
+         Empty,
+         False,
+         Gauss,
+         Step,
+         Resolution,
+         Empty,
+         Output,
+         Unused,
+         Scratch,
+         Error);
    end Smear;
 
    procedure Smear_Kernel
@@ -492,8 +513,18 @@ is
    is
       Unused : Kinds.Real_List (1 .. 0) := [];
    begin
-      Run (Density, Empty, False, Table, 1.0, 0.0, Kernel,
-           Output, Unused, Scratch, Error);
+      Run
+        (Density,
+         Empty,
+         False,
+         Table,
+         1.0,
+         0.0,
+         Kernel,
+         Output,
+         Unused,
+         Scratch,
+         Error);
    end Smear_Kernel;
 
    procedure Smear_U
@@ -506,8 +537,18 @@ is
       Scratch    : in out Kinds.Real_List;
       Error      : out Error_Value) is
    begin
-      Run (Density, Std_Dev, True, Gauss, Step, Resolution, Empty,
-           Output, Output_Std, Scratch, Error);
+      Run
+        (Density,
+         Std_Dev,
+         True,
+         Gauss,
+         Step,
+         Resolution,
+         Empty,
+         Output,
+         Output_Std,
+         Scratch,
+         Error);
    end Smear_U;
 
    procedure Smear_Kernel_U
@@ -519,7 +560,17 @@ is
       Scratch    : in out Kinds.Real_List;
       Error      : out Error_Value) is
    begin
-      Run (Density, Std_Dev, True, Table, 1.0, 0.0, Kernel,
-           Output, Output_Std, Scratch, Error);
+      Run
+        (Density,
+         Std_Dev,
+         True,
+         Table,
+         1.0,
+         0.0,
+         Kernel,
+         Output,
+         Output_Std,
+         Scratch,
+         Error);
    end Smear_Kernel_U;
 end Ricemath_Hep_Spectral.Smear;

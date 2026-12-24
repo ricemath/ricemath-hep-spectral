@@ -1,4 +1,5 @@
-with Interfaces; use type Interfaces.Unsigned_32;
+with Interfaces;
+use type Interfaces.Unsigned_32;
 with Ricemath_Hep_Spectral.Filter_Support;
 with Ricemath_Hep_Spectral.Float_Ops;
 
@@ -29,8 +30,7 @@ is
    end Swap;
 
    procedure Radix_Two
-     (Data : in out Kinds.Real_List; Re, Im, N : Natural; Sign : Long_Float)
-;
+     (Data : in out Kinds.Real_List; Re, Im, N : Natural; Sign : Long_Float);
 
    procedure Radix_Two
      (Data : in out Kinds.Real_List; Re, Im, N : Natural; Sign : Long_Float)
@@ -84,8 +84,7 @@ is
      (Data : in out Kinds.Real_List;
       O    : Offsets;
       N    : Natural;
-      Sign : Long_Float)
-;
+      Sign : Long_Float);
 
    procedure Direct
      (Data : in out Kinds.Real_List;
@@ -106,8 +105,7 @@ is
                 ((Long_Long_Integer (K) * Long_Long_Integer (J))
                  mod Long_Long_Integer (N));
             Pair :=
-              Ops.Sin_Cos
-                (Ops.From_F64 (Sign * Tau * Turns / Long_Float (N)));
+              Ops.Sin_Cos (Ops.From_F64 (Sign * Tau * Turns / Long_Float (N)));
             A := Data (O.Re + J);
             B := Data (O.Im + J);
             Data (O.Tr + K) := Data (O.Tr + K) + A * Pair.Cos - B * Pair.Sin;
@@ -121,19 +119,18 @@ is
    end Direct;
 
    procedure Transform
-     (Data    : in out Kinds.Real_List;
-      O       : Offsets;
+     (Data       : in out Kinds.Real_List;
+      O          : Offsets;
       Use_Kernel : Boolean;
-      N       : Natural;
-      Inverse : Boolean)
-;
+      N          : Natural;
+      Inverse    : Boolean);
 
    procedure Transform
-     (Data    : in out Kinds.Real_List;
-      O       : Offsets;
+     (Data       : in out Kinds.Real_List;
+      O          : Offsets;
       Use_Kernel : Boolean;
-      N       : Natural;
-      Inverse : Boolean)
+      N          : Natural;
+      Inverse    : Boolean)
    is
       --  A radix-two transform, or a direct transform for other lengths. The
       --  data is the pair Re, Im, or Kr, Ki when Use_Kernel. Inverses are
@@ -147,8 +144,9 @@ is
          Shape.Im := O.Ki;
       end if;
       if N > 0
-        and then
-          (Interfaces.Unsigned_32 (N) and Interfaces.Unsigned_32 (N - 1)) = 0
+        and then (Interfaces.Unsigned_32 (N)
+                  and Interfaces.Unsigned_32 (N - 1))
+                 = 0
       then
          Radix_Two (Data, Shape.Re, Shape.Im, N, Sign);
       else
@@ -162,8 +160,8 @@ is
       end if;
    end Transform;
 
-   procedure Multiply (Data : in out Kinds.Real_List; O : Offsets; N : Natural)
-;
+   procedure Multiply
+     (Data : in out Kinds.Real_List; O : Offsets; N : Natural);
 
    procedure Multiply (Data : in out Kinds.Real_List; O : Offsets; N : Natural)
    is
@@ -171,18 +169,19 @@ is
    begin
       for K in 0 .. N - 1 loop
          V :=
-           Data (O.Re + K) * Data (O.Kr + K)
+           Data (O.Re + K)
+           * Data (O.Kr + K)
            - Data (O.Im + K) * Data (O.Ki + K);
          Data (O.Im + K) :=
-           Data (O.Re + K) * Data (O.Ki + K)
+           Data (O.Re + K)
+           * Data (O.Ki + K)
            + Data (O.Im + K) * Data (O.Kr + K);
          Data (O.Re + K) := V;
       end loop;
    end Multiply;
 
    function Check_Inputs
-     (Data, Response, Noise, Signal : Kinds.Real_List) return Error_Value
-;
+     (Data, Response, Noise, Signal : Kinds.Real_List) return Error_Value;
 
    function Check_Inputs
      (Data, Response, Noise, Signal : Kinds.Real_List) return Error_Value
@@ -202,25 +201,26 @@ is
          declare
             Name : constant String :=
               (case Part is
-                 when 1 => "response",
-                 when 2 => "noise_power",
+                 when 1      => "response",
+                 when 2      => "noise_power",
                  when others => "signal_power");
          begin
             Error :=
               FS.Length_Check
                 (Name,
                  (case Part is
-                    when 1 => Response'Length,
-                    when 2 => Noise'Length,
+                    when 1      => Response'Length,
+                    when 2      => Noise'Length,
                     when others => Signal'Length),
-                 N, True);
+                 N,
+                 True);
             if Error.Kind = Ok then
                Error :=
                  FS.Finite_Check
                    (Name,
                     (case Part is
-                       when 1 => Response,
-                       when 2 => Noise,
+                       when 1      => Response,
+                       when 2      => Noise,
                        when others => Signal));
             end if;
             if Error.Kind /= Ok then
@@ -246,9 +246,13 @@ is
 
    function Layout (First, N : Natural) return Offsets;
 
-   function Layout (First, N : Natural) return Offsets is
-     (Re => First, Im => First + N, Kr => First + 2 * N,
-      Ki => First + 3 * N, Tr => First + 4 * N, Ti => First + 5 * N);
+   function Layout (First, N : Natural) return Offsets
+   is (Re => First,
+       Im => First + N,
+       Kr => First + 2 * N,
+       Ki => First + 3 * N,
+       Tr => First + 4 * N,
+       Ti => First + 5 * N);
 
    procedure Wiener_Deconvolve
      (Data         : Kinds.Real_List;
@@ -281,7 +285,8 @@ is
       Transform (Scratch, O, True, N, False);
       for K in 0 .. N - 1 loop
          D :=
-           Scratch (O.Kr + K) * Scratch (O.Kr + K)
+           Scratch (O.Kr + K)
+           * Scratch (O.Kr + K)
            + Scratch (O.Ki + K) * Scratch (O.Ki + K)
            + Noise_Power (Noise_Power'First + K)
              / Signal_Power (Signal_Power'First + K);
@@ -321,8 +326,7 @@ is
       Output_Std : in out Kinds.Real_List;
       Scratch    : in out Kinds.Real_List;
       N          : Natural;
-      Error      : out Error_Value)
-;
+      Error      : out Error_Value);
 
    procedure Propagate
      (Std_Dev    : Kinds.Real_List;
@@ -348,8 +352,10 @@ is
       end loop;
       Transform (Scratch, O, True, N, False);
       for J in 0 .. N - 1 loop
-         S := (if Std_Dev'Length = 1 then Std_Dev (Std_Dev'First)
-               else Std_Dev (Std_Dev'First + J));
+         S :=
+           (if Std_Dev'Length = 1
+            then Std_Dev (Std_Dev'First)
+            else Std_Dev (Std_Dev'First + J));
          Scratch (O.Re + J) := S * S;
          Error := FS.Computed_Check (Scratch (O.Re + J), Fn_U);
          if Error.Kind /= Ok then
@@ -368,7 +374,8 @@ is
       end loop;
       for K in 0 .. N - 1 loop
          Output_Std (Output_Std'First + K) :=
-           (if Scratch (O.Re + K) > 0.0 then Ops.Sqrt (Scratch (O.Re + K))
+           (if Scratch (O.Re + K) > 0.0
+            then Ops.Sqrt (Scratch (O.Re + K))
             else 0.0);
       end loop;
    end Propagate;

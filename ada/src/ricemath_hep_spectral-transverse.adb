@@ -43,10 +43,17 @@ is
          exit when abs Next > abs Term;
          Term := Next;
          case K mod 4 is
-            when 0 => P := P + Term;
-            when 1 => Q := Q + Term;
-            when 2 => P := P - Term;
-            when others => Q := Q - Term;
+            when 0      =>
+               P := P + Term;
+
+            when 1      =>
+               Q := Q + Term;
+
+            when 2      =>
+               P := P - Term;
+
+            when others =>
+               Q := Q - Term;
          end case;
          exit when abs Term < Eps;
       end loop;
@@ -80,8 +87,7 @@ is
       H     : F64;
       Terms : Natural;
       Total : out Sums;
-      Error : out Error_Value)
-;
+      Error : out Error_Value);
 
    procedure Sum
      (F     : not null access function (B : Real) return Real;
@@ -124,8 +130,13 @@ is
          end if;
          J1 := Bessel (Z, 1);
          Part :=
-           2.0 * Derivative / (Z * J1 * J1) * Bessel (X, 0) * (X / Q)
-           * Ops.To_F64 (Sample) / Q;
+           2.0
+           * Derivative
+           / (Z * J1 * J1)
+           * Bessel (X, 0)
+           * (X / Q)
+           * Ops.To_F64 (Sample)
+           / Q;
          Total.Value := Total.Value + Part;
          Total.Absolute := Total.Absolute + abs Part;
          if K > Natural'Max (Terms, 8) - 8 then
@@ -159,18 +170,17 @@ is
          Sum (F, Ops.To_F64 (Q), Ops.To_F64 (Step), Terms, Coarse, Error);
          if Error.Kind = Ok then
             Sum
-              (F, Ops.To_F64 (Q), Ops.To_F64 (Step) / 2.0, Terms, Fine,
-               Error);
+              (F, Ops.To_F64 (Q), Ops.To_F64 (Step) / 2.0, Terms, Fine, Error);
          end if;
          Result.Error := Error;
          if Error.Kind = Ok then
             Value := Ops.From_F64 (Fine.Value);
             Bound :=
               Ops.From_F64
-                (abs (Fine.Value - Coarse.Value) + Fine.Tail
+                (abs (Fine.Value - Coarse.Value)
+                 + Fine.Tail
                  + 64.0 * Ops.To_F64 (Ops.Epsilon) * Fine.Absolute);
-            if not Ops.Is_Finite (Value) or else not Ops.Is_Finite (Bound)
-            then
+            if not Ops.Is_Finite (Value) or else not Ops.Is_Finite (Bound) then
                Result.Error := Overflow_Error ("transverse_momentum");
             else
                Result.Item := (Value => Value, Error => Bound);
