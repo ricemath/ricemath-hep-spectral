@@ -19,7 +19,8 @@ package body Doc_Tests is
    Source_Path  : constant String := "ada/src";
    --  The gate runs the tests from the root of the repository.
 
-   type Text_List is array (Positive range <>) of access constant String;
+   type Text_Access is access constant String;
+   type Text_List is array (Positive range <>) of Text_Access;
 
    function Lower (Item : String) return String renames Ada.Characters.Handling.To_Lower;
 
@@ -209,7 +210,7 @@ package body Doc_Tests is
 
    function Public_Names return Lines is
       --  The public subprograms of the ten units of the API.
-      Units  : constant array (1 .. 10) of access constant String :=
+      Units  : constant Text_List (1 .. 10) :=
         [new String'("energy_loss"),
          new String'("inversion"),
          new String'("fox_wolfram"),
@@ -243,7 +244,7 @@ package body Doc_Tests is
       pragma Unreferenced (T);
       Doc   : constant Lines := Read_Lines (Doc_Path);
       Names : constant Lines := Public_Names;
-      Labels : constant array (1 .. 8) of access constant String :=
+      Labels : constant Text_List (1 .. 8) :=
         [new String'("**In plain words:**"),
          new String'("**Call:**"),
          new String'("**Inputs:**"),
