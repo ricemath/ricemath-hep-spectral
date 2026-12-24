@@ -4,12 +4,15 @@
 identification division.
 program-id. phi-normal.
 data division.
+working-storage section.
+01 w comp-2.
 linkage section.
 01 t comp-2.
 01 re comp-2.
 01 im comp-2.
 procedure division using by reference t re im.
-    compute re = function exp(0 - t * t / 2)
+    compute w = 0 - t * t / 2
+    call "exp" using by value w returning re
     move 0 to im
     goback.
 end program phi-normal.
@@ -17,12 +20,19 @@ end program phi-normal.
 identification division.
 program-id. phi-cauchy.
 data division.
+working-storage section.
+01 w comp-2.
 linkage section.
 01 t comp-2.
 01 re comp-2.
 01 im comp-2.
 procedure division using by reference t re im.
-    compute re = function exp(0 - function abs(t))
+    if t < 0
+        compute w = t
+    else
+        compute w = 0 - t
+    end-if
+    call "exp" using by value w returning re
     move 0 to im
     goback.
 end program phi-cauchy.
@@ -72,24 +82,32 @@ end program phi-one.
 identification division.
 program-id. int-gauss.
 data division.
+working-storage section.
+01 w comp-2.
 linkage section.
 01 b comp-2.
 01 y comp-2.
 01 spare comp-2.
 procedure division using by reference b y spare.
-    compute y = function exp(0 - b * b / 2)
+    compute w = 0 - b * b / 2
+    call "exp" using by value w returning y
     goback.
 end program int-gauss.
 
 identification division.
 program-id. int-power.
 data division.
+working-storage section.
+01 w comp-2.
+01 w1 comp-2.
 linkage section.
 01 b comp-2.
 01 y comp-2.
 01 spare comp-2.
 procedure division using by reference b y spare.
-    compute y = 1 / ((1 + b * b) * function sqrt(1 + b * b))
+    compute w = 1 + b * b
+    call "sqrt" using by value w returning w1
+    compute y = 1 / (w * w1)
     goback.
 end program int-power.
 
@@ -110,12 +128,17 @@ end program phi-one-f32.
 identification division.
 program-id. int-gauss-f32.
 data division.
+working-storage section.
+01 w comp-2.
+01 w1 comp-2.
 linkage section.
 01 b comp-1.
 01 y comp-1.
 01 spare comp-1.
 procedure division using by reference b y spare.
-    compute y = function exp(0 - b * b / 2)
+    compute w = 0 - b * b / 2
+    call "exp" using by value w returning w1
+    move w1 to y
     goback.
 end program int-gauss-f32.
 
