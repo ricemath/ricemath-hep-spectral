@@ -114,6 +114,22 @@ if have dotnet; then
   case "$(uname -s)" in Darwin) CSEXT=dylib; CSPRE=lib ;; MINGW*|MSYS*|CYGWIN*) CSEXT=dll; CSPRE="" ;; *) CSEXT=so; CSPRE=lib ;; esac
   RICEMATH_HEP_SPECTRAL_LIB="$PWD/target/release/${CSPRE}ricemath_hep_spectral_capi.$CSEXT" \
     dotnet target/csharp/RiceMath.HepSpectral.Tests/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
+  CS_VER=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) CS_RID=osx-arm64 ;; Darwin-*) CS_RID=osx-x64 ;;
+    MINGW*-aarch64|MSYS*-aarch64) CS_RID=win-arm64 ;; MINGW*|MSYS*|CYGWIN*) CS_RID=win-x64 ;;
+    *-aarch64|*-arm64) CS_RID=linux-arm64 ;; *) CS_RID=linux-x64 ;;
+  esac
+  echo "-- pack for $CS_RID, replay against the package from the local folder only"
+  rm -rf target/nuget-native target/nuget-pkg target/nuget-cache target/csharp-pkg
+  mkdir -p "target/nuget-native/runtimes/$CS_RID/native" target/nuget-pkg
+  cp "target/release/${CSPRE}ricemath_hep_spectral_capi.$CSEXT" "target/nuget-native/runtimes/$CS_RID/native/"
+  dotnet pack csharp/src/RiceMath.HepSpectral.csproj -c Release --configfile csharp/NuGet.config -o target/nuget-pkg
+  test -f "target/nuget-pkg/RiceMath.HepSpectral.$CS_VER.nupkg"
+  python3 -I csharp/tools/check_nupkg.py "target/nuget-pkg/RiceMath.HepSpectral.$CS_VER.nupkg" "$CS_VER" "$CS_RID"
+  printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/target/nuget-pkg" > target/nuget-pkg-source.config
+  NUGET_PACKAGES="$PWD/target/nuget-cache" dotnet build csharp/tests/RiceMath.HepSpectral.Tests.csproj -c Release --configfile target/nuget-pkg-source.config -p:ReplayPackageVersion="$CS_VER" -p:RepoTarget="$PWD/target/csharp-pkg/"
+  env -u RICEMATH_HEP_SPECTRAL_LIB dotnet target/csharp-pkg/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
 else
   echo "STOP: dotnet is not installed; the C# step cannot run" >&2
   exit 1

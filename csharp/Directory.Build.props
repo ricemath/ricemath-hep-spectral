@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <RepoTarget>$(MSBuildThisFileDirectory)../target/csharp/$(MSBuildProjectName)/</RepoTarget>
+    <RepoTarget Condition="'$(RepoTarget)' == ''">$(MSBuildThisFileDirectory)../target/csharp/$(MSBuildProjectName)/</RepoTarget>
     <BaseIntermediateOutputPath>$(RepoTarget)obj/</BaseIntermediateOutputPath>
     <BaseOutputPath>$(RepoTarget)bin/</BaseOutputPath>
   </PropertyGroup>
