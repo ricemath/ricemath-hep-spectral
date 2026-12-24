@@ -88,4 +88,14 @@ public static unsafe partial class HepSpectral
         Check(Native.CompoundPoissonScratchLen(args, &d), &d);
         return (long)r;
     }
+
+    /// <summary>The work length that <c>EventIsotropy</c> needs for a number of particles (the same for double and float).</summary>
+    public static long EventIsotropyWorkLen(int particles)
+    {
+        nuint r = 0;
+        Detail d = default;
+        var args = new EventIsotropyWorkLenArgs64 { Particles = Dim("particles", particles), Result = &r };
+        Check(Native.EventIsotropyWorkLen(args, &d), &d);
+        return (long)r;
+    }
 }
