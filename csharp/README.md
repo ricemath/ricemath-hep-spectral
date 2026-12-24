@@ -141,7 +141,7 @@ Both print `0.9897`.
 
 ## Release notes
 
-- 0.0.0: first release of the C# binding.
+- 0.1.0: first release of the C# binding.
 
 More: <https://github.com/ricemath/ricemath-hep-spectral/tree/main/csharp>
 

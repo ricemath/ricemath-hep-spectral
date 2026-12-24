@@ -8,14 +8,14 @@ Maven:
 <dependency>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-hep-spectral</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.ricemath:ricemath-hep-spectral:0.0.0'
+implementation 'com.ricemath:ricemath-hep-spectral:0.1.0'
 ```
 
 Start the JVM with `--enable-native-access=ALL-UNNAMED`. Java 22 or later.

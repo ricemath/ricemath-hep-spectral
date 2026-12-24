@@ -1,7 +1,7 @@
 # First release
 
 This page lists the steps of the owner. The factory does not publish, push or tag.
-The version stays `0.0.0` until the owner changes it. `publish = false` in `Cargo.toml` stays until step 1 of crates.io.
+The version stays `0.1.0` until the owner changes it. `publish = false` in `Cargo.toml` stays until step 1 of crates.io.
 
 ## crates.io
 
