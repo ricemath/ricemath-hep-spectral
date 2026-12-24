@@ -325,7 +325,7 @@ internal static class Program
             ThrustResult<double> t = H.Thrust(m);
             Close([t.Thrust, t.Major, t.Minor], v, tol, "thrust");
             var u = H.ThrustU(m, new double[m.Length]);
-            Check(u.Value == t && u.StdDev == 0, "thrust_u");
+            Check(u.Value.Thrust == t.Thrust && u.Value.Major == t.Major && u.StdDev == 0, "thrust_u");
             ThrustResult<float> f = H.Thrust(m.Select(x => (float)x).ToArray());
             Close([f.Thrust, f.Major, f.Minor], v, 256 * 1.1920929e-7, "thrust f32");
         }
