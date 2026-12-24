@@ -24,11 +24,17 @@ is
       Value, Slope, Curvature : F64;
    end record;
 
+   function Window (J, N : F64) return F64;
+
    function Window (J, N : F64) return F64 is
      (0.5 * (1.0 - D.Cos (Tau * J / (N - 1.0))));
    --  The symmetric Hann window at sample J of N.
 
    function Mid (A, B : F64) return F64 is ((A + B) / 2.0);
+
+   function Moments_At
+     (Windowed : Kinds.Real_List; Frequency, N : F64) return Moments
+;
 
    function Moments_At
      (Windowed : Kinds.Real_List; Frequency, N : F64) return Moments
@@ -56,6 +62,8 @@ is
       return [A, B, C];
    end Moments_At;
 
+   function Power (M : Moments) return Power_Terms;
+
    function Power (M : Moments) return Power_Terms is
       A : constant Complex := M (1);
       B : constant Complex := M (2);
@@ -67,6 +75,8 @@ is
          Curvature =>
            2.0 * (B.Re * B.Re + B.Im * B.Im + A.Re * C.Re + A.Im * C.Im));
    end Power;
+
+   function Peak (Windowed : Kinds.Real_List; N : F64) return F64;
 
    function Peak (Windowed : Kinds.Real_List; N : F64) return F64 is
       Best    : F64 := 0.0;
@@ -113,6 +123,8 @@ is
       end loop;
       return X / N;
    end Peak;
+
+   function Scale_Of (Turns : Kinds.Real_List) return F64;
 
    function Scale_Of (Turns : Kinds.Real_List) return F64 is
       Scale : F64 := 0.0;

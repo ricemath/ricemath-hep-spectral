@@ -20,6 +20,8 @@ is
 
    Empty : constant Kinds.Real_List (1 .. 0) := [];
 
+   procedure Swap (Data : in out Kinds.Real_List; A, B : Natural);
+
    procedure Swap (Data : in out Kinds.Real_List; A, B : Natural) is
       Tmp : constant Real := Data (A);
    begin
@@ -97,6 +99,10 @@ is
 
    procedure Multiply
      (Data : in out Kinds.Real_List; A_Re, A_Im, B_Re, B_Im, M : Natural)
+;
+
+   procedure Multiply
+     (Data : in out Kinds.Real_List; A_Re, A_Im, B_Re, B_Im, M : Natural)
    is
       --  a = a * b for complex spectra.
       R : Real;
@@ -113,6 +119,9 @@ is
    end Multiply;
 
    function Check_Samples
+     (Name : String; V : Kinds.Real_List) return Error_Value;
+
+   function Check_Samples
      (Name : String; V : Kinds.Real_List) return Error_Value is
    begin
       if V'Length = 0 then
@@ -125,6 +134,8 @@ is
       end loop;
       return (Kind => Ok);
    end Check_Samples;
+
+   function Check_Std (S : Kinds.Real_List; N : Natural) return Error_Value;
 
    function Check_Std (S : Kinds.Real_List; N : Natural) return Error_Value is
    begin
@@ -139,6 +150,9 @@ is
       end loop;
       return (Kind => Ok);
    end Check_Std;
+
+   procedure Padded
+     (Need : Long_Float; M : out Natural; Error : out Error_Value);
 
    procedure Padded
      (Need : Long_Float; M : out Natural; Error : out Error_Value) is

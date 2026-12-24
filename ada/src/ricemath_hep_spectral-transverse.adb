@@ -11,6 +11,8 @@ is
    Pi  : constant F64 := 3.141592653589793;
    Eps : constant F64 := F64'Epsilon;
 
+   function Bessel (X : F64; Order : Natural) return F64;
+
    function Bessel (X : F64; Order : Natural) return F64 is
       --  J_order (X) for order 0 or 1: series below 12, asymptotic above.
       Term, Sum, Correction, Y, Next : F64;
@@ -51,6 +53,8 @@ is
       Pair := D.Sin_Cos (X - (F64 (Order) / 2.0 + 0.25) * Pi);
       return D.Sqrt (2.0 / (Pi * X)) * (P * Pair.Cos - Q * Pair.Sin);
    end Bessel;
+
+   function Zero (K : Natural) return F64;
 
    function Zero (K : Natural) return F64 is
       --  The K-th zero of J_0, by Newton steps from the McMahon start.

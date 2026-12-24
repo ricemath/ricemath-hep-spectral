@@ -19,12 +19,18 @@ is
    end record;
    --  The first index of each of the six buffers of Scratch.
 
+   procedure Swap (Data : in out Kinds.Real_List; A, B : Natural);
+
    procedure Swap (Data : in out Kinds.Real_List; A, B : Natural) is
       Tmp : constant Real := Data (A);
    begin
       Data (A) := Data (B);
       Data (B) := Tmp;
    end Swap;
+
+   procedure Radix_Two
+     (Data : in out Kinds.Real_List; Re, Im, N : Natural; Sign : Long_Float)
+;
 
    procedure Radix_Two
      (Data : in out Kinds.Real_List; Re, Im, N : Natural; Sign : Long_Float)
@@ -73,6 +79,10 @@ is
          Width := Width * 2;
       end loop;
    end Radix_Two;
+
+   procedure Direct
+     (Data : in out Kinds.Real_List; O : Offsets; N : Natural; Sign : Long_Float)
+;
 
    procedure Direct
      (Data : in out Kinds.Real_List; O : Offsets; N : Natural; Sign : Long_Float)
@@ -136,6 +146,9 @@ is
    end Transform;
 
    procedure Multiply (Data : in out Kinds.Real_List; O : Offsets; N : Natural)
+;
+
+   procedure Multiply (Data : in out Kinds.Real_List; O : Offsets; N : Natural)
    is
       V : Real;
    begin
@@ -146,6 +159,10 @@ is
          Data (O.Re + K) := V;
       end loop;
    end Multiply;
+
+   function Check_Inputs
+     (Data, Response, Noise, Signal : Kinds.Real_List) return Error_Value
+;
 
    function Check_Inputs
      (Data, Response, Noise, Signal : Kinds.Real_List) return Error_Value
@@ -206,6 +223,8 @@ is
       end if;
       return (Kind => Ok);
    end Check_Inputs;
+
+   function Layout (First, N : Natural) return Offsets;
 
    function Layout (First, N : Natural) return Offsets is
      (Re => First, Im => First + N, Kr => First + 2 * N,
