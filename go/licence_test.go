@@ -1,6 +1,7 @@
 package hepspectral
 
 import (
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -9,11 +10,11 @@ import (
 // Given the go directory, when the licence files are read, then they equal the files of the root.
 func TestLicenceFilesEqualTheRootFiles(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		here, err := os.ReadFile(name)
+		here, err := fs.ReadFile(os.DirFS(".."), "go/"+name)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		root, err := os.ReadFile("../" + name)
+		root, err := fs.ReadFile(os.DirFS(".."), name)
 		if err != nil {
 			t.Fatalf("../%s: %v", name, err)
 		}
@@ -25,7 +26,7 @@ func TestLicenceFilesEqualTheRootFiles(t *testing.T) {
 
 // Given go.mod, when read, then the module path is ricemath.com/hep-spectral.
 func TestModulePath(t *testing.T) {
-	mod, err := os.ReadFile("go.mod")
+	mod, err := fs.ReadFile(os.DirFS("."), "go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
