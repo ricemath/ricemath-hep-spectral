@@ -1,0 +1,51 @@
+name: tensors
+module: src/event_shapes/mod.rs
+status: implemented
+functions:
+  - sphericity
+  - sphericity_u
+  - linear_tensor
+  - linear_tensor_u
+signatures: |
+  pub fn sphericity<T: Float>(momenta: &[[T; 3]]) -> Result<Sphericity<T>, Error> {..}
+  pub fn sphericity_u<T: Float>(
+      momenta: &[[T; 3]],
+      std_dev: &[[T; 3]],
+  ) -> Result<(Sphericity<T>, [T; 2]), Error> {..}
+  pub fn linear_tensor<T: Float>(momenta: &[[T; 3]]) -> Result<LinearTensor<T>, Error> {..}
+  pub fn linear_tensor_u<T: Float>(
+      momenta: &[[T; 3]],
+      std_dev: &[[T; 3]],
+  ) -> Result<(LinearTensor<T>, [T; 2]), Error> {..}
+summary: |
+  Sphericity, aplanarity and the C and D parameters of the quadratic and linear momentum tensors, with uncertainty.
+fixture: 
+  file: tests/fixtures/event_shapes.tsv
+  function: tensors
+formula: |
+  Quadratic tensor S_ab = sum p_a p_b / sum |p|^2 with eigenvalues l1 >= l2 >= l3: sphericity 3 (l2 + l3) / 2, aplanarity 3 l3 / 2. Linear tensor Theta_ab = sum p_a p_b / |p| / sum |p| with eigenvalues m1 >= m2 >= m3: C = 3 (m1 m2 + m1 m3 + m2 m3), D = 27 m1 m2 m3. Eigenvalues by Jacobi rotations. Uncertainty from d l_k / d p_i = 2 ((v_k . p_i) v_k - l_k p_i) / sum |p|^2 and the matching linear-tensor derivative.
+range_note: |
+  momenta are [px, py, pz] in one unit; results have no unit. A zero momentum has no weight in the linear tensor. The uncertainty rule is not valid where two eigenvalues are equal.
+citations: 
+  - source: "definition of the shape in the module text of src/event_shapes/mod.rs"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the tensors fixture rows in f64 and f32"
+    test: "tests/event_shapes.rs::replays_the_fixtures"
+  - route: P
+    what: "even spread is round"
+    test: "tests/event_shapes.rs::even_spread_is_round"
+  - route: P
+    what: "uncertainty follows the first derivative"
+    test: "tests/event_shapes.rs::uncertainties_follow_the_first_derivative"
+  - route: P
+    what: "values do not change when the event turns"
+    test: "tests/event_shapes.rs::rotation_changes_no_value"
+  - route: P
+    what: "input rules and errors"
+    test: "tests/event_shapes.rs::input_rules"
+types: 
+  - Sphericity
+  - LinearTensor

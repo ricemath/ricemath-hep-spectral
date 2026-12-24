@@ -1,0 +1,43 @@
+name: characteristic_inversion
+module: src/inversion.rs
+status: implemented
+functions:
+  - density_at
+  - distribution_at
+signatures: |
+  pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
+      phi: F,
+      x: T,
+      limits: &InversionLimits<T>,
+  ) -> Result<Inverted<T>, Error> {..}
+  pub fn distribution_at<T: Float, F: Fn(T) -> (T, T)>(
+      phi: F,
+      x: T,
+      limits: &InversionLimits<T>,
+  ) -> Result<Inverted<T>, Error> {..}
+summary: |
+  Density and distribution function at one point of a law known only by its characteristic function, with an error value.
+fixture: 
+  file: tests/fixtures/values.tsv
+  function: characteristic_inversion
+formula: |
+  f(x) = 1/pi * integral_0^inf Re(exp(-i t x) phi(t)) dt and F(x) = 1/2 - 1/pi * integral_0^inf Im(exp(-i t x) phi(t)) / t dt (Gil-Pelaez). The integral is cut into panels of at most 6/|x| width; a 16-point Gauss-Legendre rule runs on each panel; the panel error is the gap between the rule on the whole panel and on its two halves.
+range_note: |
+  phi(t) gives (Re, Im) for t >= 0, finite. x is finite. The tail estimate assumes that |phi| falls like a power or faster. When max_panels or t_max ends the run the result still comes with its error value. The estimate has a safety factor of 2.
+citations: 
+  - source: "Gil-Pelaez 1951"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the characteristic_inversion fixture rows in f64 and f32"
+    test: "tests/inversion.rs::inversion_replays_the_fixtures"
+  - route: P
+    what: "the error value is not below the true error"
+    test: "tests/inversion.rs::the_error_value_is_not_below_the_true_error"
+  - route: P
+    what: "a hard limit still gives an error value"
+    test: "tests/inversion.rs::a_hard_limit_still_gives_an_error_value"
+types: 
+  - Inverted
+  - InversionLimits

@@ -1,0 +1,46 @@
+name: wiener_deconvolve
+module: src/waveform.rs
+status: implemented
+functions:
+  - wiener_deconvolve
+  - wiener_deconvolve_u
+signatures: |
+  pub fn wiener_deconvolve<T: Float>(
+      data: &[T],
+      response: &[T],
+      noise_power: &[T],
+      signal_power: &[T],
+      out: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error> {..}
+  pub fn wiener_deconvolve_u<T: Float>(
+      data: &[T],
+      response: &[T],
+      noise_power: &[T],
+      signal_power: &[T],
+      std_dev: &[T],
+      out: &mut [T],
+      out_std_dev: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error> {..}
+summary: |
+  Circular Wiener deconvolution of a real waveform, with exact independent sample uncertainty.
+fixture: 
+  file: tests/fixtures/values.tsv
+  function: wiener_deconvolve
+formula: |
+  With the unscaled forward DFT H of response, the gain is conj(H) / (|H|^2 + noise_power / signal_power); the result is the real part of the inverse DFT of the filtered data. The output variance is the circular convolution of g*g with std_dev^2 for the real impulse response g.
+range_note: |
+  All four inputs have length n > 0; powers are in DFT order and even, so the filter is real and circular. out has n entries and scratch 6*n. The response and spectra are treated as exact. Radix-two lengths use an FFT, other lengths the direct DFT. std_dev has one value or one per sample.
+citations: []
+validation:
+  - route: O
+    what: "replay of the wiener_deconvolve fixture rows in f64 and f32"
+    test: "tests/waveform.rs::waveform_fixtures"
+  - route: P
+    what: "identity response at other sizes"
+    test: "tests/waveform.rs::identity_response_at_other_sizes"
+  - route: P
+    what: "uncertainties are exact and values keep their bits"
+    test: "tests/waveform.rs::waveform_uncertainties_are_exact_and_values_keep_bits"
+types: []

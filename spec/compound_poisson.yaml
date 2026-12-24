@@ -1,0 +1,54 @@
+name: compound_poisson
+module: src/pileup.rs
+status: implemented
+functions:
+  - compound_poisson
+  - compound_poisson_panjer
+  - compound_poisson_scratch_len
+  - compound_poisson_u
+signatures: |
+  pub fn compound_poisson<T: Float>(
+      mean: T,
+      single: &[T],
+      out: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error> {..}
+  pub fn compound_poisson_panjer<T: Float>(
+      mean: T,
+      single: &[T],
+      out: &mut [T],
+  ) -> Result<(), Error> {..}
+  pub fn compound_poisson_scratch_len(n: usize, single_len: usize) -> Result<usize, Error> {..}
+  pub fn compound_poisson_u<T: Float>(
+      mean: T,
+      single: &[T],
+      std_mean: T,
+      std_single: &[T],
+      out: &mut [T],
+      out_std_dev: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error> {..}
+summary: |
+  Law of the sum of a Poisson number of deposits, by FFT with a tilt or by the Panjer recursion, with first-order uncertainty.
+fixture: 
+  file: tests/fixtures/values.tsv
+  function: compound_poisson
+formula: |
+  The sum has the transform exp(mean (phi - 1)) with phi the transform of single. Panjer: g_0 = exp(mean (p_0 - 1)) and g_k = (mean / k) * sum over j of j p_j g_(k-j). The FFT version tilts the input with exp(-8 k / m), m the padded length, and removes the tilt after the inverse transform. The derivative with respect to p_j is mean * g_(k-j).
+range_note: |
+  mean finite and not negative; single not empty, finite and not negative. The wrapped part of the FFT result is at most exp(-8) times the probability above the padded length. Panjer starts with exp(mean (p_0 - 1)) and underflows for a mean above about 700. The padded grid has at most 2^30 points.
+citations: 
+  - source: "Panjer 1981"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the compound_poisson fixture rows, FFT and Panjer, in f64 and f32"
+    test: "tests/pileup.rs::compound_poisson_replays_the_fixtures"
+  - route: P
+    what: "the two methods agree and the mean is right"
+    test: "tests/pileup.rs::the_two_methods_agree_and_the_mean_is_right"
+  - route: P
+    what: "uncertainties against Monte Carlo and value bits"
+    test: "tests/pileup.rs::uncertainties_match_monte_carlo_and_values_keep_their_bits"
+types: []
