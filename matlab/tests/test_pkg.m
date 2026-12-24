@@ -18,11 +18,12 @@ end
 
 %!test
 %! % build_pkg, pkg install -local, pkg load, one call, uninstall.
-%! here = fileparts(which('test_pkg'));
+%! old_path = path();
+%! here = fileparts(which('ricemath_hepspectral_call'));
 %! root = fullfile(here, '..', '..');
+%! addpath(fullfile(root, 'matlab', 'pkg'));
 %! mex_file = which('ricemath_hepspectral_mex');
 %! assert(~isempty(mex_file));
-%! old_path = path();
 %! tmp = tempname();
 %! prefix = [tmp '_prefix'];
 %! out_dir = [tmp '_out'];

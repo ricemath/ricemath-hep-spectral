@@ -32,7 +32,6 @@ function tarball = build_pkg(out_dir, mex_file)
     tar(plain, name, stage);
     gzip(plain);
     delete(plain);
-    movefile([plain '.gz'], tarball);
 end
 
 function write_index(path, mex_file)
