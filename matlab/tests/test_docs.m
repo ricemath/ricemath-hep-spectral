@@ -69,13 +69,14 @@ end
 %! check_lines(have, strsplit(script, sprintf('\n')), 'example script');
 
 %!test
-%! % the document has a section for every bound function.
+%! % the document has a section for every bound function (a _f32 name has the section of its base).
 %! root = repo_root();
 %! lines = doc_lines(root);
 %! names = ricemath.hepspectral.functions();
 %! assert(numel(names) > 0);
 %! for k = 1:numel(names)
-%!   if isempty(find(strcmp(lines, ['### `' names{k} '`']), 1))
+%!   base = regexprep(names{k}, '_f32$', '');
+%!   if isempty(find(strcmp(lines, ['### `' base '`']), 1))
 %!     error('docs/matlab.md has no section for %s', names{k});
 %!   end
 %! end
