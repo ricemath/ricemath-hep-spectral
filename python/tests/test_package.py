@@ -152,6 +152,34 @@ class PackageTests(unittest.TestCase):
                     assert parameter in hints
                 assert ">>>" in (function.__doc__ or "")
 
+    def test_event_shapes(self) -> None:
+        """Given event shape fixtures, Python matches them and rejects bad input."""
+        rows = (ROOT / "tests/fixtures/event_shapes.tsv").read_text().splitlines()[2:]
+        for row in rows:
+            name, args, error, value, scale = row.split("\t")
+            assert not error
+            want = numbers(value)
+            tolerance = 1024 * math.ulp(1.0) * float(scale)
+            if name == "event_isotropy":
+                flat, ring = args.split(";")
+                nums = numbers(flat)
+                got = [hs.event_isotropy(list(zip(*[iter(nums)] * 3, strict=True)), int(ring))]
+            else:
+                nums = numbers(args)
+                moms = list(zip(*[iter(nums)] * 3, strict=True))
+                if name == "thrust":
+                    t = hs.thrust(moms)
+                    got = [t[0], t[4], t[8]]
+                else:
+                    got = hs.sphericity(moms)[:5] + hs.linear_tensor(moms)[:5]
+            assert len(got) == len(want)
+            for actual, expected in zip(got, want, strict=True):
+                assert abs(actual - expected) <= tolerance
+        with Rejection(hs.HepSpectralError):
+            hs.thrust([])
+        with Rejection(hs.HepSpectralError):
+            hs.event_isotropy([[1.0, 0.0, 0.0]], 0)
+
     def test_fixture_replay(self) -> None:
         """Given generated fixtures, Python reproduces each recipe's reference values."""
         rows = (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]
