@@ -12,7 +12,7 @@ linkage section.
 01 im comp-2.
 procedure division using by reference t re im.
     compute w = 0 - t * t / 2
-    call "hs_exp" using by value w returning re
+    call "hs_exp" using by reference w re
     move 0 to im
     goback.
 end program phi-normal.
@@ -32,7 +32,7 @@ procedure division using by reference t re im.
     else
         compute w = 0 - t
     end-if
-    call "hs_exp" using by value w returning re
+    call "hs_exp" using by reference w re
     move 0 to im
     goback.
 end program phi-cauchy.
@@ -90,7 +90,7 @@ linkage section.
 01 spare comp-2.
 procedure division using by reference b y spare.
     compute w = 0 - b * b / 2
-    call "hs_exp" using by value w returning y
+    call "hs_exp" using by reference w y
     goback.
 end program int-gauss.
 
@@ -106,7 +106,7 @@ linkage section.
 01 spare comp-2.
 procedure division using by reference b y spare.
     compute w = 1 + b * b
-    call "hs_sqrt" using by value w returning w1
+    call "hs_sqrt" using by reference w w1
     compute y = 1 / (w * w1)
     goback.
 end program int-power.
@@ -137,7 +137,7 @@ linkage section.
 01 spare comp-1.
 procedure division using by reference b y spare.
     compute w = 0 - b * b / 2
-    call "hs_exp" using by value w returning w1
+    call "hs_exp" using by reference w w1
     move w1 to y
     goback.
 end program int-gauss-f32.

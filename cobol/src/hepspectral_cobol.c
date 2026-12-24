@@ -107,11 +107,11 @@ int32_t hs_parse_list(const char *text, size_t len, double *out, size_t max)
 
 /* Test helpers: exp and sqrt of libm for the callbacks of the tests (COBOL intrinsic functions use
  * decimal arithmetic, which is slow and not the bits of libm). */
-double hs_exp(double x)
+void hs_exp(const double *x, double *y)
 {
-    return exp(x);
+    *y = exp(*x);
 }
-double hs_sqrt(double x)
+void hs_sqrt(const double *x, double *y)
 {
-    return sqrt(x);
+    *y = sqrt(*x);
 }
