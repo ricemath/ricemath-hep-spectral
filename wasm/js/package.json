@@ -13,6 +13,5 @@
   },
   "files": ["index.js", "index.d.ts", "hep_spectral.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
   "sideEffects": false,
-  "repository": "https://github.com/ricemath/ricemath-hep-spectral",
-  "private": true
+  "repository": "https://github.com/ricemath/ricemath-hep-spectral"
 }
