@@ -46,6 +46,9 @@ package body Doc_Tests is
       return 0;
    end Find;
 
+   function Is_Heading (Text : String) return Boolean
+   is (Text'Length >= 2 and then Text (Text'First .. Text'First + 1) = "##");
+
    function Contains (Text, Part : String) return Boolean
    is (Ada.Strings.Fixed.Index (Text, Part) > 0);
 
@@ -262,7 +265,7 @@ package body Doc_Tests is
          begin
             Assert (Head > 0, Name & " has no section in " & Doc_Path);
             while Last < Natural (Doc.Length)
-              and then (Doc (Last + 1)'Length < 2 or else Doc (Last + 1) (1 .. 2) /= "##")
+              and then not Is_Heading (Doc (Last + 1))
             loop
                Last := Last + 1;
             end loop;
