@@ -14,8 +14,8 @@ package Ricemath_Hep_Spectral.Transverse with SPARK_Mode => Off is
       Step  : Real;
       Terms : Natural) return Kinds.Inverted_Result;
    --  The transform g (q) = integral 0..inf of f (b) J_0 (q b) b db, by the
-   --  rule at nodes x_k / q, with x_k = z_k tanh (pi sinh (h z_k / pi) / 2) and
-   --  z_k the zeros of J_0. Step is h, Terms the number of zeros. The rule
+   --  rule at nodes x_k / q, with x_k = z_k tanh (pi sinh (h z_k / pi) / 2)
+   --  and z_k the zeros of J_0. Step is h, Terms the number of zeros. The rule
    --  runs with h and h / 2; the error value adds their gap, the last 8
    --  terms and a rounding term. Units: if b has the unit L, q has 1/L and g
    --  has the unit of f times L^2.
