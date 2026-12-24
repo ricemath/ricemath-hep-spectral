@@ -8,6 +8,7 @@ Spectral recipes for particle physics for f32 and f64: resolution smearing, Land
 ## Functions
 
 - `fox_wolfram`: fox_wolfram(momenta, out) (seed)
+- `event_shapes`: thrust(momenta) -> Thrust, sphericity(momenta) -> Sphericity, linear_tensor(momenta) -> LinearTensor, their `_u` forms, event_isotropy(momenta, ring_points, metric, work) -> T
 - `smear`: smear(density, step, resolution, out, scratch), smear_kernel(density, kernel, out, scratch), smear_u
 - `energy_loss`: Langaus { location, width, sigma }, langaus_pdf(x, parameters) -> T, langaus_cdf(x, parameters) -> T, langaus_pdf_u(x, parameters, std_dev: Langaus) -> (T, T), langaus_cdf_u
 - `pileup`: compound_poisson(mean, single: &[T], out, scratch), compound_poisson_panjer(mean, single, out), compound_poisson_u (std_dev of the mean and of each probability)
@@ -23,7 +24,7 @@ Signatures are the short form: a function that can fail gives `Result<_, Error>`
 
 ## Limits of the scope
 
-The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
+The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy of the transverse momenta is in: the distance to an even ring has a closed form on a circle. The isotropy on the full sphere is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
 
 ## Design
 

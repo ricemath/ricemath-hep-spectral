@@ -533,6 +533,171 @@ A detector channel gives a list of samples in time. The functions below clean a 
 
 **How it fits:** See [jet_image_filter](#jet_image_filter) for the values.
 
+## Thrust, sphericity and event isotropy
+
+All functions here take `momenta` as `[px, py, pz]` items in one unit (for example `GeV`). The results have no unit, except the isotropy (radians). Each function fails with `Length` for an empty `momenta` and with `InvalidInput` for a value that is not finite or for momenta that are all 0.
+
+### thrust
+
+**In plain words:** Tells how much of the momentum of an event lies along one axis.
+
+**Inputs:** `momenta` (1 to 24 particles).
+
+**Result:** A `Thrust` with `thrust` (1/2 to 1), `axis`, `major`, `major_axis`, `minor`, `minor_axis`.
+
+**It fails when:** the input rules above break, or there are more than 24 particles.
+
+**Method:** An exact search over all sign choices (`2^(n - 1)` signed sums, by a Gray code) of `|sum s_i p_i| / sum |p_i|`. The major repeats it for the momenta projected perpendicular to the axis.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::thrust;
+let t = thrust(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]])?;
+assert_eq!(t.thrust, 1.0);
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
+### thrust_u
+
+**In plain words:** The thrust and the standard uncertainty of its value.
+
+**Inputs:** `momenta`, `std_dev` (one `[px, py, pz]` uncertainty for each momentum).
+
+**Result:** `(Thrust, uncertainty of thrust)`. The value part has the same bits as `thrust`.
+
+**It fails when:** as `thrust`; `std_dev` has another length, or a value that is negative or not finite.
+
+**Method:** First derivative with the signs of the best axis fixed. No uncertainty for the major and minor: their axes change in jumps.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::thrust_u;
+let m = [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+let (t, std) = thrust_u(&m, &[[0.0; 3]; 2])?;
+assert_eq!((t.thrust, std), (1.0, 0.0));
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
+### sphericity
+
+**In plain words:** Tells how round an event is, from its momentum tensor.
+
+**Inputs:** `momenta`.
+
+**Result:** A `Sphericity` with `sphericity` (0 to 1), `aplanarity` (0 to 1/2) and the three `eigenvalues`.
+
+**It fails when:** the input rules above break.
+
+**Method:** The eigenvalues of `sum p_a p_b / sum |p|^2` by Jacobi rotations.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::sphericity;
+let s = sphericity(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]])?;
+assert_eq!(s.sphericity, 0.0);
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
+### sphericity_u
+
+**In plain words:** The sphericity and the aplanarity with their standard uncertainties.
+
+**Inputs:** `momenta`, `std_dev`.
+
+**Result:** `(Sphericity, [uncertainty of sphericity, uncertainty of aplanarity])`.
+
+**It fails when:** as `sphericity`; `std_dev` is wrong as in `thrust_u`.
+
+**Method:** First derivative of the eigenvalues. Not valid where two eigenvalues are equal.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::sphericity_u;
+let m = [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+let (s, std) = sphericity_u(&m, &[[0.0; 3]; 2])?;
+assert_eq!((s.sphericity, std), (0.0, [0.0, 0.0]));
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
+### linear_tensor
+
+**In plain words:** The C and D parameters of the linear momentum tensor.
+
+**Inputs:** `momenta`.
+
+**Result:** A `LinearTensor` with `c`, `d` and the three `eigenvalues` (their sum is 1).
+
+**It fails when:** the input rules above break.
+
+**Method:** The eigenvalues of `sum p_a p_b / |p| / sum |p|`; `C = 3 (m1 m2 + m1 m3 + m2 m3)`, `D = 27 m1 m2 m3`.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::linear_tensor;
+let t = linear_tensor(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]])?;
+assert_eq!((t.c, t.d), (0.0, 0.0));
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
+### linear_tensor_u
+
+**In plain words:** C and D with their standard uncertainties.
+
+**Inputs:** `momenta`, `std_dev`.
+
+**Result:** `(LinearTensor, [uncertainty of C, uncertainty of D])`.
+
+**It fails when:** as `linear_tensor`; `std_dev` is wrong as in `thrust_u`.
+
+**Method:** First derivative of the eigenvalues, combined with the derivatives of C and D. Not valid where two eigenvalues are equal.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::linear_tensor_u;
+let m = [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]];
+let (t, std) = linear_tensor_u(&m, &[[0.0; 3]; 2])?;
+assert_eq!((t.c, std), (0.0, [0.0, 0.0]));
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
+### event_isotropy_work_len
+
+**In plain words:** The length of the `work` slice for `event_isotropy`.
+
+**Inputs:** `particles`, the number of momenta.
+
+**Result:** `2 * particles`.
+
+**It fails when:** never.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::event_isotropy_work_len;
+assert_eq!(event_isotropy_work_len(5), 10);
+```
+
+### event_isotropy
+
+**In plain words:** Tells how evenly the transverse momentum of an event spreads around the beam. 0 is even.
+
+**Inputs:** `momenta`; `ring_points` (1 to 65536); `metric` (`RingMetric::default()`, the arc length, is the plain choice); `work` (at least `event_isotropy_work_len(momenta.len())` items).
+
+**Result:** The Wasserstein-1 distance in radians between the event (weights `pT / sum pT` at the angles of the particles) and a ring of `ring_points` equal weights at the angles `2 pi k / ring_points`.
+
+**It fails when:** the input rules above break, all transverse momenta are 0, `ring_points` is out of range, or `work` is too short (`Length`).
+
+**Method:** The distance on a circle equals the least value over `c` of the integral of `|F - G - c|`, with `F` and `G` the cumulative weights along the angle. A 60-step search finds `c`. The isotropy on the full sphere is not in this function. No uncertainty version: the result depends on the median of a step function, which has no useful first-order rule.
+
+**Example:**
+```rust
+use ricemath_hep_spectral::{event_isotropy, RingMetric};
+let m = [[10.0, 0.0, 0.0], [-10.0, 0.0, 0.0]];
+let mut work = [0.0; 4];
+let d = event_isotropy(&m, 4, RingMetric::default(), &mut work)?;
+assert!((d - core::f64::consts::PI / 4.0).abs() < 1e-12);
+# Ok::<(), ricemath_hep_spectral::Error>(())
+```
+
 ## Beam tune and transverse momentum
 
 ### beam_tune

@@ -34,6 +34,8 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `langaus_pdf_u`, `langaus_cdf_u`: first-order independent parameter uncertainties.
 - `Langaus`, `langaus_mode`: parameters and most probable value.
 - `fox_wolfram`, `fox_wolfram_u`
+- `thrust`, `thrust_u`, `sphericity`, `sphericity_u`, `linear_tensor`, `linear_tensor_u`: event shapes.
+- `event_isotropy`, `event_isotropy_work_len`: distance of the transverse momenta to an even ring.
 - `jet_image_filter`, `jet_image_filter_u`
 - `smear`, `smear_kernel`: smear a density on a grid.
 - `smear_u`, `smear_kernel_u`: smear with independent sample uncertainties.

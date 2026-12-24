@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Add `thrust`, `sphericity`, `linear_tensor` (C and D), `event_isotropy` of the transverse momenta, their `_u` forms where a first-order rule exists, and `event_isotropy_work_len` (Rust only; see `docs/expansion/event-shapes-rs.md`).
+
 - `smear`, `smear_kernel`, `compound_poisson` and their `_u` forms compute the sine and cosine of up to 64 twiddle factors once per stage instead of once per butterfly. The output bits are unchanged; a 1,024-point transform is about 2.4 times faster (see `docs/benchmarks.md`).
 
 - The FFT of `smear` and `compound_poisson` computes the sine and cosine once per stage. The output bits do not change; see docs/benchmarks.md.
