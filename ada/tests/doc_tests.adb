@@ -338,7 +338,12 @@ package body Doc_Tests is
    procedure Test_Readme (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Find (Read_Lines (Readme_Path), "docs/ada.md") > 0, "README names docs/ada.md");
+      for Row of Read_Lines (Readme_Path) loop
+         if Contains (Row, "(docs/ada.md)") then
+            return;
+         end if;
+      end loop;
+      Assert (False, "README names docs/ada.md");
    end Test_Readme;
 
    overriding procedure Register_Tests (T : in out Test_Case) is

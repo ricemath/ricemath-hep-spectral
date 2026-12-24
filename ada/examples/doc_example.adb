@@ -120,7 +120,7 @@ package body Doc_Example is
    begin
       if not Failed (R.Error) then
          Show ("density at 0", R.Item.Value);
-         Show ("error estimate below 1e-8", Long_Float (Boolean'Pos (R.Item.Error < 1.0E-8)));
+         Put_Line ("error estimate below 1e-8: " & Boolean'Image (R.Item.Error < 1.0E-8));
       end if;
    end Example_Density_At;
    --  end example
@@ -422,7 +422,7 @@ package body Doc_Example is
    begin
       if not Failed (R.Error) then
          Show ("transform at q = 1", R.Item.Value);
-         Show ("error estimate below 1e-6", Long_Float (Boolean'Pos (R.Item.Error < 1.0E-6)));
+         Put_Line ("error estimate below 1e-6: " & Boolean'Image (R.Item.Error < 1.0E-6));
       end if;
    end Example_Transverse_Momentum;
    --  end example
