@@ -168,6 +168,24 @@ static int32_t rm_call_smear_kernel_scratch_len_f32(const double *in, double *ou
     return status;
 }
 
+static int32_t rm_call_event_isotropy_work_len(const double *in, double *out, Detail *detail)
+{
+    size_t result = 0;
+    IsoLen64 args = { (size_t)in[0], &result };
+    int32_t status = rm_hepspectral_event_isotropy_work_len(args, detail);
+    out[0] = (double)result;
+    return status;
+}
+
+static int32_t rm_call_event_isotropy_work_len_f32(const double *in, double *out, Detail *detail)
+{
+    size_t result = 0;
+    IsoLen32 args = { (size_t)in[0], &result };
+    int32_t status = rm_hepspectral_event_isotropy_work_len_f32(args, detail);
+    out[0] = (double)result;
+    return status;
+}
+
 static rm_entry rm_table[] = {
     { "langaus_pdf", 4, 1, 0, "dddd", NULL, rm_call_langaus_pdf },
     { "langaus_cdf", 4, 1, 0, "dddd", NULL, rm_call_langaus_cdf },
@@ -185,8 +203,10 @@ static rm_entry rm_table[] = {
     { "compound_poisson_scratch_len_f32", 2, 1, 1, "ss", NULL, rm_call_compound_poisson_scratch_len_f32 },
     { "smear_scratch_len_f32", 3, 1, 1, "sdd", NULL, rm_call_smear_scratch_len_f32 },
     { "smear_kernel_scratch_len_f32", 2, 1, 1, "ss", NULL, rm_call_smear_kernel_scratch_len_f32 },
+    { "event_isotropy_work_len", 1, 1, 0, "s", NULL, rm_call_event_isotropy_work_len },
+    { "event_isotropy_work_len_f32", 1, 1, 1, "s", NULL, rm_call_event_isotropy_work_len_f32 },
 };
-#define RM_TABLE_LEN 16
+#define RM_TABLE_LEN 18
 
 #define RV_MAX_SC 4
 #define RV_MAX_SL 5
@@ -1066,6 +1086,306 @@ static int32_t rv_call_wiener_deconvolve_u_f32(rv_ctx *c, Detail *detail)
     return status;
 }
 
+static int32_t rv_size_thrust(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 12U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_thrust(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    ThrustArgs64 args = { { triples0, c->sn[0] / 3U }, (double *)c->buf[0] };
+    const int32_t status = rm_hepspectral_thrust(args, detail);
+    return status;
+}
+
+static int32_t rv_size_thrust_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 12U;
+    c->bn[1] = 1U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_thrust_u(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const double (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    ThrustUArgs64 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, (double *)c->buf[0], (double *)c->buf[1] };
+    const int32_t status = rm_hepspectral_thrust_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_sphericity(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_sphericity(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    SphericityArgs64 args = { { triples0, c->sn[0] / 3U }, (double *)c->buf[0] };
+    const int32_t status = rm_hepspectral_sphericity(args, detail);
+    return status;
+}
+
+static int32_t rv_size_sphericity_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    c->bn[1] = 2U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_sphericity_u(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const double (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    SphericityUArgs64 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, (double *)c->buf[0], (double *)c->buf[1] };
+    const int32_t status = rm_hepspectral_sphericity_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_linear_tensor(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_linear_tensor(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    LinearTensorArgs64 args = { { triples0, c->sn[0] / 3U }, (double *)c->buf[0] };
+    const int32_t status = rm_hepspectral_linear_tensor(args, detail);
+    return status;
+}
+
+static int32_t rv_size_linear_tensor_u(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    c->bn[1] = 2U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_linear_tensor_u(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const double (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    LinearTensorUArgs64 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, (double *)c->buf[0], (double *)c->buf[1] };
+    const int32_t status = rm_hepspectral_linear_tensor_u(args, detail);
+    return status;
+}
+
+static int32_t rv_size_event_isotropy(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 2U * (c->sn[0] / 3U);
+    c->bn[1] = 1U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_event_isotropy(rv_ctx *c, Detail *detail)
+{
+    const double (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    Iso64 args = { { triples0, c->sn[0] / 3U }, (size_t)c->sc[0], (double *)c->buf[0], c->bn[0], (double *)c->buf[1] };
+    const int32_t status = rm_hepspectral_event_isotropy(args, detail);
+    return status;
+}
+
+static int32_t rv_size_thrust_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 12U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_thrust_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    ThrustArgs32 args = { { triples0, c->sn[0] / 3U }, (float *)c->buf[0] };
+    const int32_t status = rm_hepspectral_thrust_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_thrust_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 12U;
+    c->bn[1] = 1U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_thrust_u_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const float (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    ThrustUArgs32 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, (float *)c->buf[0], (float *)c->buf[1] };
+    const int32_t status = rm_hepspectral_thrust_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_sphericity_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_sphericity_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    SphericityArgs32 args = { { triples0, c->sn[0] / 3U }, (float *)c->buf[0] };
+    const int32_t status = rm_hepspectral_sphericity_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_sphericity_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    c->bn[1] = 2U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_sphericity_u_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const float (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    SphericityUArgs32 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, (float *)c->buf[0], (float *)c->buf[1] };
+    const int32_t status = rm_hepspectral_sphericity_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_linear_tensor_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_linear_tensor_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    LinearTensorArgs32 args = { { triples0, c->sn[0] / 3U }, (float *)c->buf[0] };
+    const int32_t status = rm_hepspectral_linear_tensor_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_linear_tensor_u_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 5U;
+    c->bn[1] = 2U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_linear_tensor_u_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    const float (*triples1)[3] = NULL;
+    (void)memcpy(&triples1, &c->sl[1], sizeof triples1);
+    LinearTensorUArgs32 args = { { triples0, c->sn[0] / 3U }, { triples1, c->sn[1] / 3U }, (float *)c->buf[0], (float *)c->buf[1] };
+    const int32_t status = rm_hepspectral_linear_tensor_u_f32(args, detail);
+    return status;
+}
+
+static int32_t rv_size_event_isotropy_f32(rv_ctx *c, Detail *detail)
+{
+    int32_t status = RM_HEPSPECTRAL_OK;
+    size_t tmp = 0;
+    (void)detail;
+    c->bn[0] = 2U * (c->sn[0] / 3U);
+    c->bn[1] = 1U;
+    (void)tmp;
+    (void)c;
+    return status;
+}
+
+static int32_t rv_call_event_isotropy_f32(rv_ctx *c, Detail *detail)
+{
+    const float (*triples0)[3] = NULL;
+    (void)memcpy(&triples0, &c->sl[0], sizeof triples0);
+    Iso32 args = { { triples0, c->sn[0] / 3U }, (size_t)c->sc[0], (float *)c->buf[0], c->bn[0], (float *)c->buf[1] };
+    const int32_t status = rm_hepspectral_event_isotropy_f32(args, detail);
+    return status;
+}
+
 static const rv_entry rv_table[] = {
     { "fox_wolfram", 0, "ts", "1", '0', '0', 1, rv_size_fox_wolfram, rv_call_fox_wolfram },
     { "jet_image_filter", 0, "vssvss", "10", '0', '0', 2, rv_size_jet_image_filter, rv_call_jet_image_filter },
@@ -1109,7 +1429,21 @@ static const rv_entry rv_table[] = {
     { "beam_tune_u_f32", 1, "vv", "0", 'p', '0', 1, rv_size_beam_tune_u_f32, rv_call_beam_tune_u_f32 },
     { "wiener_deconvolve_f32", 1, "vvvv", "10", '0', '0', 2, rv_size_wiener_deconvolve_f32, rv_call_wiener_deconvolve_f32 },
     { "wiener_deconvolve_u_f32", 1, "vvvvv", "110", '0', '0', 3, rv_size_wiener_deconvolve_u_f32, rv_call_wiener_deconvolve_u_f32 },
+    { "thrust", 0, "t", "1", '0', '0', 1, rv_size_thrust, rv_call_thrust },
+    { "thrust_u", 0, "tt", "11", '0', '0', 2, rv_size_thrust_u, rv_call_thrust_u },
+    { "sphericity", 0, "t", "1", '0', '0', 1, rv_size_sphericity, rv_call_sphericity },
+    { "sphericity_u", 0, "tt", "11", '0', '0', 2, rv_size_sphericity_u, rv_call_sphericity_u },
+    { "linear_tensor", 0, "t", "1", '0', '0', 1, rv_size_linear_tensor, rv_call_linear_tensor },
+    { "linear_tensor_u", 0, "tt", "11", '0', '0', 2, rv_size_linear_tensor_u, rv_call_linear_tensor_u },
+    { "event_isotropy", 0, "ts", "01", '0', '0', 2, rv_size_event_isotropy, rv_call_event_isotropy },
+    { "thrust_f32", 1, "t", "1", '0', '0', 1, rv_size_thrust_f32, rv_call_thrust_f32 },
+    { "thrust_u_f32", 1, "tt", "11", '0', '0', 2, rv_size_thrust_u_f32, rv_call_thrust_u_f32 },
+    { "sphericity_f32", 1, "t", "1", '0', '0', 1, rv_size_sphericity_f32, rv_call_sphericity_f32 },
+    { "sphericity_u_f32", 1, "tt", "11", '0', '0', 2, rv_size_sphericity_u_f32, rv_call_sphericity_u_f32 },
+    { "linear_tensor_f32", 1, "t", "1", '0', '0', 1, rv_size_linear_tensor_f32, rv_call_linear_tensor_f32 },
+    { "linear_tensor_u_f32", 1, "tt", "11", '0', '0', 2, rv_size_linear_tensor_u_f32, rv_call_linear_tensor_u_f32 },
+    { "event_isotropy_f32", 1, "ts", "01", '0', '0', 2, rv_size_event_isotropy_f32, rv_call_event_isotropy_f32 },
 };
-#define RV_TABLE_LEN 42
+#define RV_TABLE_LEN 56
 
 #endif

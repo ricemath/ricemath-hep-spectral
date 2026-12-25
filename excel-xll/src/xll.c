@@ -627,6 +627,73 @@ XLL_UDF(xll_fox_wolfram_u, (XLOPER12 * momenta, XLOPER12 *std_dev, double out_le
     return finish_row(&arena, status, parts, 2U);
 }
 
+/* Event shapes: the result buffers are plain numbers, so the UDFs use the arena blocks directly. */
+#define XLL_SHAPE_UDF(name, Args, call, count) \
+    XLL_UDF(xll_##name, (XLOPER12 * momenta)) \
+    { \
+        Arena arena = ARENA_INIT; \
+        Detail detail; \
+        Args args = {take_triples(&arena, momenta), arena_take(&arena, (count))}; \
+        const Part parts[1] = {{args.out, (count)}}; \
+        const int32_t status = CALL(arena, call(args, &detail)); \
+        return finish_row(&arena, status, parts, 1U); \
+    }
+#define XLL_SHAPE_UDF_U(name, Args, call, count, extra) \
+    XLL_UDF(xll_##name, (XLOPER12 * momenta, XLOPER12 *std_dev)) \
+    { \
+        Arena arena = ARENA_INIT; \
+        Detail detail; \
+        Args args = {NO_IN, NO_IN, NULL, NULL}; \
+        Part parts[2]; \
+        int32_t status; \
+        args.momenta = take_triples(&arena, momenta); \
+        args.std_dev = take_triples(&arena, std_dev); \
+        args.out = arena_take(&arena, (count)); \
+        args.out_std_dev = arena_take(&arena, (extra)); \
+        parts[0].data = args.out; \
+        parts[0].len = (count); \
+        parts[1].data = args.out_std_dev; \
+        parts[1].len = (extra); \
+        status = CALL(arena, call(args, &detail)); \
+        return finish_row(&arena, status, parts, 2U); \
+    }
+
+XLL_SHAPE_UDF(thrust, ThrustArgs64, rm_hepspectral_thrust, 12U)
+XLL_SHAPE_UDF_U(thrust_u, ThrustUArgs64, rm_hepspectral_thrust_u, 12U, 1U)
+XLL_SHAPE_UDF(sphericity, SphericityArgs64, rm_hepspectral_sphericity, 5U)
+XLL_SHAPE_UDF_U(sphericity_u, SphericityUArgs64, rm_hepspectral_sphericity_u, 5U, 2U)
+XLL_SHAPE_UDF(linear_tensor, LinearTensorArgs64, rm_hepspectral_linear_tensor, 5U)
+XLL_SHAPE_UDF_U(linear_tensor_u, LinearTensorUArgs64, rm_hepspectral_linear_tensor_u, 5U, 2U)
+
+XLL_UDF(xll_event_isotropy_work_len, (double particles))
+{
+    Arena arena = ARENA_INIT;
+    Detail detail;
+    size_t result = 0U;
+    IsoLen64 args = {0U, &result};
+    int32_t status;
+    args.particles = take_count(&arena, particles);
+    status = CALL(arena, rm_hepspectral_event_isotropy_work_len(args, &detail));
+    return finish_number(&arena, status, (double)result);
+}
+
+XLL_UDF(xll_event_isotropy, (XLOPER12 * momenta, double ring_points))
+{
+    Arena arena = ARENA_INIT;
+    Detail detail;
+    Iso64 args = {NO_IN, 0U, NULL, 0U, NULL};
+    double *value;
+    int32_t status;
+    args.momenta = take_triples(&arena, momenta);
+    args.ring_points = take_count(&arena, ring_points);
+    args.work_len = args.momenta.len <= XLL_MAX_LEN / 2U ? 2U * args.momenta.len : 0U;
+    args.work = arena_take(&arena, args.work_len);
+    value = arena_take(&arena, 1U);
+    args.out = value;
+    status = CALL(arena, rm_hepspectral_event_isotropy(args, &detail));
+    return finish_number(&arena, status, value != NULL ? *value : 0.0);
+}
+
 XLL_UDF(xll_compound_poisson_scratch_len, (double n, double single_len))
 {
     Arena arena = ARENA_INIT;

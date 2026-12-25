@@ -123,6 +123,9 @@ Every function returns the status. Each function has the last argument `HS-DETAI
 - `hs_apply_filter_u(samples, n, amplitude_weights, n_a, time_weights, n_t, std_dev, n_std, result)`: the same. `result` is `HS-QUAD`: the two values and their two uncertainties.
 - `hs_fox_wolfram(momenta, n_vectors, moments, out)`: the Fox-Wolfram moments, numbers that describe the angular shape of an event. `momenta` has three numbers for each vector. `moments`: how many moments to compute.
 - `hs_fox_wolfram_u(momenta, n_vectors, std_dev, n_std_vectors, moments, out, out_std_dev)`: the same with uncertainties. `std_dev` has one vector for each particle, or one for all.
+- `hs_thrust(momenta, n_vectors, out)`: the thrust of an event. `out` has 12 numbers: thrust, axis, major, major axis, minor, minor axis. `hs_thrust_u(momenta, n_vectors, std_dev, n_std_vectors, out, out_std_dev)` adds the uncertainty of the thrust (1 number). More than 24 particles give a status that is not zero.
+- `hs_sphericity` and `hs_linear_tensor`, and their `_u` forms, have the same arguments; `out` has 5 numbers and `out_std_dev` has 2.
+- `hs_event_isotropy(momenta, n_vectors, ring_points, out)`: the event isotropy in radians (1 number). `ring_points` is 1 to 65536. `hs_event_isotropy_work_len(particles, result)` gives `2 * particles`.
 - `hs_jet_image_filter(image, rows, columns, kernel, kernel_rows, kernel_columns, out)`: filters a jet image. `image` and `kernel` are flat, row after row. Rows have zero padding and columns wrap.
 - `hs_jet_image_filter_u(image, rows, columns, std_dev, n_std, kernel, kernel_rows, kernel_columns, out, out_std_dev)`: the same with uncertainties.
 - `hs_beam_tune(turns, n, result)`: the tune of a beam from turn-by-turn readings, in cycles for each turn, between 0 and one half. `turns` has at least four finite samples and is not all zero.

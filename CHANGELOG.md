@@ -8,6 +8,8 @@
 - The Linux wheel jobs hand `target/` and `python/` back to the job user, the test command makes the reference data on its own line under `set -euo pipefail`, and `test_uncertainties` fails at once when the reference data is empty or a function has no line in it.
 - A spec file in `spec/` for each public function, `tools/check_specs.py` to check them, and `docs/validation-report.json` that the gate makes again with `examples/validation_report.rs`.
 - COBOL binding in `cobol/` for GnuCOBOL 3 or later: copybooks, a C shim over the C library, tests that replay the fixtures, and a user page (not published).
+- Add `thrust`, `sphericity`, `linear_tensor` (C and D), `event_isotropy` of the transverse momenta, their `_u` forms where a first-order rule exists, and `event_isotropy_work_len` (Rust).
+- Bindings for these event shape functions in C, C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL.
 
 ## 0.1.0 - 2026-12-24
 

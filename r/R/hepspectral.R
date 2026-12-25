@@ -233,3 +233,27 @@ transverse_momentum <- function(f, q, step, terms) {
                     .count(terms, "terms")))
   c(value = r[[1]], error = r[[2]])
 }
+
+.shape_call <- function(plain, uncertain, momenta, std_dev) {
+  m <- .triples(momenta, "momenta")
+  if (is.null(std_dev)) return(.check(.Call(plain, m)))
+  .wrap(.check(.Call(uncertain, m, .triples(std_dev, "std_dev", TRUE))))
+}
+
+thrust <- function(momenta, std_dev = NULL) .shape_call(C_hs_thrust, C_hs_thrust_u, momenta, std_dev)
+thrust_u <- function(momenta, std_dev) thrust(momenta, std_dev)
+sphericity <- function(momenta, std_dev = NULL) .shape_call(C_hs_sphericity, C_hs_sphericity_u, momenta, std_dev)
+sphericity_u <- function(momenta, std_dev) sphericity(momenta, std_dev)
+linear_tensor <- function(momenta, std_dev = NULL) {
+  .shape_call(C_hs_linear_tensor, C_hs_linear_tensor_u, momenta, std_dev)
+}
+linear_tensor_u <- function(momenta, std_dev) linear_tensor(momenta, std_dev)
+
+event_isotropy_work_len <- function(particles) {
+  .check(.Call(C_hs_iso_work_len, .count(particles, "particles")))
+}
+
+event_isotropy <- function(momenta, ring_points = 64L) {
+  m <- .triples(momenta, "momenta")
+  .check(.Call(C_hs_isotropy, m, .count(ring_points, "ring_points"), event_isotropy_work_len(length(m) / 3)))
+}

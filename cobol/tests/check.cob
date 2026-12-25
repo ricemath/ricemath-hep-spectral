@@ -67,6 +67,9 @@ copy HSTYPES32.
 01 krows-n binary-double unsigned.
 01 kcols-n binary-double unsigned.
 01 sl binary-double unsigned.
+01 ring-n binary-double unsigned.
+01 efname pic x(1024).
+01 efs pic xx.
 01 tol comp-2.
 01 scale comp-2.
 01 diff comp-2.
@@ -104,6 +107,7 @@ main.
     perform test-fixtures
     perform test-functions
     perform test-float-functions
+    perform test-event-shapes
     perform test-errors
     compute passed = checks - failures
     display "hepspectral cobol: " function trim(passed) " of " checks " checks passed"
@@ -676,6 +680,160 @@ test-float-functions.
         returning st
     move "transverse_momentum_f32" to what
     perform check-status.
+
+*> ok-flag is 1 when o3(1..nw) agrees with w(1..nw) at tol.
+compare-o3.
+    move 1 to ok-flag
+    perform varying i from 1 by 1 until i > nw
+        compute diff = function abs(eo3(i) - ew(i))
+        if diff <= tol
+            continue
+        else
+            move 0 to ok-flag
+        end-if
+    end-perform
+    perform do-check.
+
+*> Given the event shape fixtures, each function agrees within 1024 epsilons; the uncertainty
+*> forms keep the value; rejected input gives a status.
+test-event-shapes.
+    accept fname from environment "HEP_SPECTRAL_EVENT_FIXTURES"
+    if fname = spaces
+        move "tests/fixtures/event_shapes.tsv" to fname
+    end-if
+    move 0 to eof-flag
+    move 0 to rows
+    open input fix
+    move "the event shape fixture file opens" to what
+    if fs = "00"
+        move 1 to ok-flag
+    else
+        move 0 to ok-flag
+    end-if
+    perform do-check
+    if fs not = "00"
+        exit paragraph
+    end-if
+    perform until eof-flag = 1
+        read fix at end
+            move 1 to eof-flag
+        not at end
+            if fix-rec(1:1) not = "#" and fix-rec(1:9) not = hdr
+                perform event-row
+            end-if
+        end-read
+    end-perform
+    close fix
+    move "event shape fixture rows were replayed" to what
+    if rows > 10
+        move 1 to ok-flag
+    else
+        move 0 to ok-flag
+    end-if
+    perform do-check
+    perform event-extra.
+
+event-row.
+    move spaces to f-name f-args f-err f-val f-scale
+    unstring fix-rec delimited by tab into f-name f-args f-err f-val f-scale
+    end-unstring
+    add 1 to rows
+    perform parse-args
+    call "listparse" using f-val t6 nw
+    move t6 to w
+    call "listparse" using f-scale t6 n6
+    compute tol = 1024 * 2.220446049250313E-16 * e6(1)
+    call "listparse" using a1 t1 n1
+    compute nvec = n1 / 3
+    move spaces to what
+    string "event shape fixture " function trim(f-name) delimited by size into what
+    evaluate function trim(f-name)
+        when "thrust"
+            call "hs_thrust" using by reference t1 by value nvec by reference o1 hs-detail returning st
+            move eo1(1) to eo3(1)
+            move eo1(5) to eo3(2)
+            move eo1(9) to eo3(3)
+        when "tensors"
+            call "hs_sphericity" using by reference t1 by value nvec by reference o1 hs-detail returning st
+            call "hs_linear_tensor" using by reference t1 by value nvec by reference o2 hs-detail returning st
+            move eo1(1) to eo3(1)
+            move eo1(2) to eo3(2)
+            move eo2(1) to eo3(3)
+            move eo2(2) to eo3(4)
+            move eo1(3) to eo3(5)
+            move eo1(4) to eo3(6)
+            move eo1(5) to eo3(7)
+            move eo2(3) to eo3(8)
+            move eo2(4) to eo3(9)
+            move eo2(5) to eo3(10)
+        when "event_isotropy"
+            call "listparse" using a2 t2 n2
+            compute ring-n = e2(1)
+            call "hs_event_isotropy" using by reference t1 by value nvec ring-n by reference o3 hs-detail
+                returning st
+        when other
+            move 8 to st
+    end-evaluate
+    perform check-status
+    if st = HS-OK
+        perform compare-o3
+    end-if.
+
+event-extra.
+    move 1 to e1(1)
+    move 2 to e1(2)
+    move 3 to e1(3)
+    move -1 to e1(4)
+    move 0.5 to e1(5)
+    move 2 to e1(6)
+    move 0.2 to e1(7)
+    move -1 to e1(8)
+    move 1 to e1(9)
+    move 0.01 to e2(1) e2(2) e2(3) e2(4) e2(5) e2(6) e2(7) e2(8) e2(9)
+    move 3 to nvec
+    call "hs_thrust" using by reference t1 by value nvec by reference o1 hs-detail returning st
+    call "hs_thrust_u" using by reference t1 by value nvec by reference t2 by value nvec by reference o2 o3
+        hs-detail returning st
+    move "thrust_u has the same value as thrust" to what
+    move 12 to nn
+    perform same-and-nonnegative
+    call "hs_sphericity" using by reference t1 by value nvec by reference o1 hs-detail returning st
+    call "hs_sphericity_u" using by reference t1 by value nvec by reference t2 by value nvec by reference o2 o3
+        hs-detail returning st
+    move "sphericity_u has the same value as sphericity" to what
+    move 5 to nn
+    perform same-and-nonnegative
+    call "hs_linear_tensor" using by reference t1 by value nvec by reference o1 hs-detail returning st
+    call "hs_linear_tensor_u" using by reference t1 by value nvec by reference t2 by value nvec by reference o2 o3
+        hs-detail returning st
+    move "linear_tensor_u has the same value as linear_tensor" to what
+    move 5 to nn
+    perform same-and-nonnegative
+    call "hs_event_isotropy_work_len" using by value nvec by reference sl hs-detail returning st
+    move "event_isotropy_work_len" to what
+    perform check-status
+    move "event_isotropy_work_len is two for each particle" to what
+    move 0 to ok-flag
+    if sl = 6
+        move 1 to ok-flag
+    end-if
+    perform do-check
+    move 0 to ring-n
+    call "hs_event_isotropy" using by reference t1 by value nvec ring-n by reference o3 hs-detail returning st
+    move "event_isotropy with 0 ring points is rejected" to what
+    move 0 to ok-flag
+    if st = HS-INVALID
+        move 1 to ok-flag
+    end-if
+    perform do-check
+    move 0 to nvec
+    call "hs_thrust" using by reference t1 by value nvec by reference o1 hs-detail returning st
+    move "thrust of no momenta is rejected" to what
+    move 0 to ok-flag
+    if st not = HS-OK
+        move 1 to ok-flag
+    end-if
+    perform do-check.
 
 test-errors.
     perform load-x4

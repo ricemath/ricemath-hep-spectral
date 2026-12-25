@@ -773,4 +773,70 @@ final class Engine {
             return new HepSpectral.Uncertain(out.read(), dev.read());
         }
     }
+
+    private static double[][] shape(boolean f, String base, double[][] momenta, double[][] stdDev, int n, int u) {
+        try (Arena a = Arena.ofConfined()) {
+            Req r = new Req(a, f).tri("momenta", momenta);
+            if (stdDev != null) {
+                r.tri("std_dev", stdDev);
+            }
+            MemorySegment out = r.result((long) n * r.es());
+            MemorySegment dev = u > 0 ? r.result((long) u * r.es()) : null;
+            run(base, r);
+            double[] values = new double[n];
+            for (int i = 0; i < n; i++) {
+                values[i] = r.get(out, i);
+            }
+            double[] spread = new double[u];
+            for (int i = 0; i < u; i++) {
+                spread[i] = r.get(dev, i);
+            }
+            return new double[][] {values, spread};
+        }
+    }
+
+    static double[][] thrust(boolean f, double[][] momenta) {
+        return shape(f, "thrust", momenta, null, 12, 0);
+    }
+
+    static double[][] thrustU(boolean f, double[][] momenta, double[][] stdDev) {
+        return shape(f, "thrust_u", momenta, stdDev, 12, 1);
+    }
+
+    static double[][] sphericity(boolean f, double[][] momenta) {
+        return shape(f, "sphericity", momenta, null, 5, 0);
+    }
+
+    static double[][] sphericityU(boolean f, double[][] momenta, double[][] stdDev) {
+        return shape(f, "sphericity_u", momenta, stdDev, 5, 2);
+    }
+
+    static double[][] linearTensor(boolean f, double[][] momenta) {
+        return shape(f, "linear_tensor", momenta, null, 5, 0);
+    }
+
+    static double[][] linearTensorU(boolean f, double[][] momenta, double[][] stdDev) {
+        return shape(f, "linear_tensor_u", momenta, stdDev, 5, 2);
+    }
+
+    static long eventIsotropyWorkLen(boolean f, long particles) {
+        try (Arena a = Arena.ofConfined()) {
+            Req r = new Req(a, f).z(count("particles", particles));
+            MemorySegment res = r.result(8);
+            run("event_isotropy_work_len", r);
+            return res.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    static double eventIsotropy(boolean f, double[][] momenta, long ringPoints) {
+        long work = eventIsotropyWorkLen(f, momenta.length);
+        try (Arena a = Arena.ofConfined()) {
+            Req r = new Req(a, f).tri("momenta", momenta).z(count("ring_points", ringPoints));
+            MemorySegment w = r.result(Math.max(work, 1) * r.es());
+            r.z(work);
+            MemorySegment out = r.result(r.es());
+            run("event_isotropy", r);
+            return r.get(out, 0);
+        }
+    }
 }

@@ -1405,8 +1405,219 @@ Type `help ricemath.hepspectral.<name>` in Octave or MATLAB. The help text names
 
 **MATLAB.** The gate does not run `mex` or `checkcode`: it has no MATLAB licence.
 
+### `thrust`
+
+**In plain words:** Gives the thrust of an event, with its axis, the major and the minor.
+
+**Call:** `r = ricemath.hepspectral.thrust(momenta)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** A column of 12 numbers: the thrust, its axis (3), the major, its axis (3), the minor, its axis (3). A `single` input gives `single`.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+r = ricemath.hepspectral.thrust(m);
+fprintf('thrust = %s\n', mat2str(r(1), 12));
+```
+
+Output:
+
+```text
+thrust = 0.7453559925
+```
+
+### `thrust_u`
+
+**In plain words:** Gives the thrust as `thrust` does, with its uncertainty.
+
+**Call:** `[r, u] = ricemath.hepspectral.thrust_u(momenta, std_dev)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** `r` as for `thrust`. `u` has 1 number: the uncertainty of the thrust. `std_dev` has the length of `momenta`, each value finite and not negative.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+[r, u] = ricemath.hepspectral.thrust_u(m, 0.01 * ones(1, 12));
+fprintf('u = %s\n', mat2str(u, 12));
+```
+
+Output:
+
+```text
+u = 0.00496903995
+```
+
+### `sphericity`
+
+**In plain words:** Gives the sphericity and the aplanarity of an event, with the tensor eigenvalues and axes.
+
+**Call:** `r = ricemath.hepspectral.sphericity(momenta)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** A column of 5 numbers. The first is the sphericity.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+r = ricemath.hepspectral.sphericity(m);
+fprintf('sphericity = %s\n', mat2str(r(1), 12));
+```
+
+Output:
+
+```text
+sphericity = 0.3
+```
+
+### `sphericity_u`
+
+**In plain words:** Gives the sphericity as `sphericity` does, with uncertainties.
+
+**Call:** `[r, u] = ricemath.hepspectral.sphericity_u(momenta, std_dev)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** `r` as for `sphericity`. `u` has 2 numbers. `std_dev` has the length of `momenta`.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+[r, u] = ricemath.hepspectral.sphericity_u(m, 0.01 * ones(1, 12));
+fprintf('%d\n', numel(u));
+```
+
+Output:
+
+```text
+2
+```
+
+### `linear_tensor`
+
+**In plain words:** Gives the linear sphericity tensor values of an event.
+
+**Call:** `r = ricemath.hepspectral.linear_tensor(momenta)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** A column of 5 numbers. The first is the linear sphericity.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+r = ricemath.hepspectral.linear_tensor(m);
+fprintf('linear = %s\n', mat2str(r(1), 12));
+```
+
+Output:
+
+```text
+linear = 0.666666666667
+```
+
+### `linear_tensor_u`
+
+**In plain words:** Gives the linear tensor as `linear_tensor` does, with uncertainties.
+
+**Call:** `[r, u] = ricemath.hepspectral.linear_tensor_u(momenta, std_dev)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** `r` as for `linear_tensor`. `u` has 2 numbers.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+[r, u] = ricemath.hepspectral.linear_tensor_u(m, 0.01 * ones(1, 12));
+fprintf('%d\n', numel(u));
+```
+
+Output:
+
+```text
+2
+```
+
+### `event_isotropy`
+
+**In plain words:** Gives the distance, in radians, between an event and a uniform sphere of momentum.
+
+**Call:** `r = ricemath.hepspectral.event_isotropy(momenta, ring_points)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** One real number: the distance in radians. `ring_points` is an integer of at least 1.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite. `ricemath:hepspectral:overflow` when the work size is too large.
+
+**Example:**
+
+```matlab
+m = [1 0 0 -1 0 0 0 0.5 0 0 -0.5 0];
+r = ricemath.hepspectral.event_isotropy(m, 64);
+fprintf('d = %s\n', mat2str(r, 12));
+```
+
+Output:
+
+```text
+d = 0.43565054376
+```
+
+### `event_isotropy_work_len`
+
+**In plain words:** Tells you how long the work buffer of `event_isotropy` must be.
+
+**Call:** `r = ricemath.hepspectral.event_isotropy_work_len(particles)`. One extra output `err` gives the error form.
+
+**Inputs:** `momenta` is a real vector of `px, py, pz` for each particle, in one momentum unit. At least one particle. Every value is finite.
+
+**Result:** One real number: two times `particles`.
+
+**Errors:** `ricemath:hepspectral:length` when the count of values is not a multiple of 3 or is 0. `ricemath:hepspectral:domain` when a value is not finite.
+
+**Example:**
+
+```matlab
+r = ricemath.hepspectral.event_isotropy_work_len(4);
+fprintf('r = %d\n', r);
+```
+
+Output:
+
+```text
+r = 8
+```
+
 ---
 
 https://justanyone.com
 
 <!-- user-page -->
+
+## Event shapes
+
+`ricemath.hepspectral.thrust(momenta)` returns a column of 12 numbers: the thrust, its axis, the major, its axis, the minor and its axis. `sphericity` and `linear_tensor` return a column of 5 numbers. `momenta` is a vector of `px, py, pz` for each particle in one unit. With `_u` and a `std_dev` vector the second output holds the uncertainties (1 for the thrust, 2 for the others). `event_isotropy(momenta, ring_points)` returns the distance in radians; `event_isotropy_work_len(particles)` gives `2 * particles`. A single input calls the float export. Bad input throws `ricemath:hepspectral:<kind>`.

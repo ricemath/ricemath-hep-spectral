@@ -698,7 +698,41 @@ assert!((d - core::f64::consts::PI / 4.0).abs() < 1e-12);
 # Ok::<(), ricemath_hep_spectral::Error>(())
 ```
 
-### In other languages
+### Event shapes in other languages
+
+Every language of the library has `thrust`, `sphericity`, `linear_tensor`, `event_isotropy`, their `_u` forms (not `event_isotropy`) and `event_isotropy_work_len`. Call the plain form first; add `std_dev` (one `[px, py, pz]` item for each momentum) when you need the uncertainty. The `_f32` forms exist in C, C#, Perl and MATLAB (a single input calls them).
+
+| Language | Names | Result of `thrust` |
+|---|---|---|
+| C | `rm_hepspectral_thrust`, `rm_hepspectral_sphericity`, `rm_hepspectral_linear_tensor`, `rm_hepspectral_event_isotropy` | `out`: 12 numbers |
+| C# | `HepSpectral.Thrust`, `Sphericity`, `LinearTensor`, `EventIsotropy` | `ThrustResult` |
+| Java | `HepSpectral.thrust`, `sphericity`, `linearTensor`, `eventIsotropy` | result object |
+| Python | `thrust`, `sphericity`, `linear_tensor`, `event_isotropy` | list of 12 numbers |
+| Perl | `thrust`, `sphericity`, `linear_tensor`, `event_isotropy` | `out` array of 12 numbers |
+| MATLAB, Octave | `ricemath.hepspectral.thrust` and the same names | column of 12 numbers |
+| R | `thrust`, `sphericity`, `linear_tensor`, `event_isotropy` | vector of 12 numbers |
+| Fortran | `hs_thrust`, `hs_sphericity`, `hs_linear_tensor`, `hs_event_isotropy` | `out(12)` |
+| COBOL | `hs_thrust`, `hs_sphericity`, `hs_linear_tensor`, `hs_event_isotropy` | table of 12 `COMP-2` |
+| Excel | `HEPSPECTRAL.THRUST`, `SPHERICITY`, `LINEAR_TENSOR`, `EVENT_ISOTROPY` | one row of 12 numbers |
+
+The 12 numbers of `thrust` are the thrust, its axis (3), the major, its axis (3), the minor and its axis (3). `sphericity` and `linear_tensor` give 5 numbers: two shape values and 3 eigenvalues. `sphericity_u` and `linear_tensor_u` add 2 uncertainties; `thrust_u` adds 1. The same rules and errors apply as in Rust: an empty event, a value that is not finite, or more than 24 particles for the thrust, is an error in each language. Each language page lists the exact call.
+
+**Example** (Python; the other languages give the same values):
+```python
+from pyrmathhepspectral import thrust, sphericity, event_isotropy_work_len
+moms = [[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]]
+print("thrust =", thrust(moms)[0])
+print("sphericity =", sphericity(moms)[0])
+print("event_isotropy_work_len(2) =", event_isotropy_work_len(2))
+```
+<!-- expected output of the event shape example -->
+```text
+thrust = 1.0
+sphericity = 0.0
+event_isotropy_work_len(2) = 4
+```
+
+### In Rust, Go, Ada, WebAssembly and Excel
 
 Rust, Go, Ada, WebAssembly (JavaScript) and the Excel add-in have these functions now. The JavaScript names are `thrust`, `sphericity`, `linearTensor`, `eventIsotropy`, `eventIsotropyWorkLen` and the `U` forms (see the [WebAssembly page](../../wasm/js/README.md)); a result with several values is an object. The Go names are `ComputeThrust`, `ComputeThrustU`, `ComputeSphericity`, `ComputeSphericityU`, `ComputeLinearTensor`, `ComputeLinearTensorU`, `EventIsotropyWorkLen` and `EventIsotropy`. A result with several values is a Go struct. The [Go page](../go.md) has the inputs and an example that the tests check. The Ada names are `Thrust`, `Thrust_U`, `Sphericity`, `Sphericity_U`, `Linear_Tensor`, `Linear_Tensor_U`, `Event_Isotropy_Work_Len` and `Event_Isotropy`, in the package `Ricemath_Hep_Spectral.Event_Shapes`; a result with several values is an Ada record, and an error is an `Error_Value` (see the [Ada page](../ada.md)). The Excel names are `HEPSPECTRAL.THRUST`, `THRUST_U`, `SPHERICITY`, `SPHERICITY_U`, `LINEAR_TENSOR`, `LINEAR_TENSOR_U`, `EVENT_ISOTROPY_WORK_LEN` and `EVENT_ISOTROPY`; a result with several values is one row of cells (see the [Excel page](../excel.md)).
 

@@ -153,6 +153,13 @@ RULES = {
         "extra": ["orders"],
         "sizes": {"out": "@S_orders@", "out_std_dev": "@S_orders@"},
     },
+    "thrust": {"sizes": {"out": "12U"}},
+    "thrust_u": {"sizes": {"out": "12U", "out_std_dev": "1U"}},
+    "sphericity": {"sizes": {"out": "5U"}},
+    "sphericity_u": {"sizes": {"out": "5U", "out_std_dev": "2U"}},
+    "linear_tensor": {"sizes": {"out": "5U"}},
+    "linear_tensor_u": {"sizes": {"out": "5U", "out_std_dev": "2U"}},
+    "event_isotropy": {"sizes": {"out": "1U", "work": "2U * (@L_momenta@ / 3U)"}},
     "jet_image_filter": {"sizes": {"out": "@L_image@", "scratch": "@S_shape_2@"}},
     "jet_image_filter_u": {
         "sizes": {"out": "@L_image@", "out_std_dev": "@L_image@", "scratch": "@S_shape_2@"}
@@ -229,6 +236,10 @@ def layout_field(structs: dict, ftype: str, fname: str) -> tuple | None:
         return ("result", res) if res else None
     if kind in plain:
         return ("args", [(plain[kind], fname, (fname,))])
+    if ftype in ("double *", "float *"):
+        return ("buf", fname)
+    if fname == "work_len":
+        return ("len", None)
     if kind in CALLBACKS:
         return ("callback", CALLBACKS[kind])
     simple = {"Output": ("buf", fname), "void *": ("skip", None)}
@@ -270,6 +281,8 @@ def vector_layout(structs: dict, short: str, text: str) -> dict | None:
             args.extend(value)
         elif what == "buf":
             bufs.append(value)
+        elif what == "len":
+            continue
         elif what == "result":
             res_kind = value
         elif what == "callback":
@@ -322,6 +335,10 @@ def init_item(f: dict, tables: tuple, ftype: str, fname: str, path: tuple) -> st
 
     if fname == "result":
         return "&result"
+    if fname == "work_len":
+        return f"c->bn[{buf_at.get('work')}]"
+    if ftype in ("double *", "float *"):
+        return f"({ctype} *)c->buf[{buf_at.get(fname)}]"
     if count:
         parts = [scalar((*path, count.group(1), i)) for i in range(int(count.group(2)))]
         return "{ " + ", ".join(parts) + " }"

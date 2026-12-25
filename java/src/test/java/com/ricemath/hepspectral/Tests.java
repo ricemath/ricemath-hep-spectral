@@ -113,6 +113,15 @@ public final class Tests {
             check(Engine.platform("Mac OS X", "aarch64").equals("macos-aarch64"), "macos");
             check(Engine.platform("Windows 11", "amd64").equals("windows-x86_64"), "windows");
         });
+        test("event shape fixtures", Tests::eventShapes);
+        test("event shape invalid input", () -> {
+            double[][] one = {{1, 0, 0}};
+            check(rejected(() -> HepSpectral.eventIsotropy(one, 0)).name().equals("ring_points"), "ring_points");
+            check(rejected(() -> HepSpectral.thrust(new double[][] {{1, 2}})).kind()
+                    == HepSpectralException.Kind.LENGTH, "length");
+            check(rejected(() -> HepSpectral.eventIsotropy(new float[][] {{1, 0, 0}}, 70000)).name()
+                    .equals("ring_points"), "f32 ring_points");
+        });
         test("fox_wolfram fixtures", () -> {
             for (Row r : rows("fox_wolfram")) {
                 double[] want = list(r.value());
@@ -312,7 +321,7 @@ public final class Tests {
     }
 
     /** The functions whose f32 form has the same Java signature as the f64 form. */
-    private static final Set<String> SAME_SIGNATURE = Set.of("smearKernelScratchLen", "compoundPoissonScratchLen");
+    private static final Set<String> SAME_SIGNATURE = Set.of("smearKernelScratchLen", "compoundPoissonScratchLen", "eventIsotropyWorkLen");
 
     private static String camel(String snake) {
         StringBuilder b = new StringBuilder();
@@ -338,6 +347,66 @@ public final class Tests {
         return false;
     }
 
+    private static List<String[]> shapeRows(String name) throws IOException {
+        List<String[]> out = new ArrayList<>();
+        for (String line : Files.readAllLines(Path.of("tests/fixtures/event_shapes.tsv"))) {
+            String[] c = line.split("\t", -1);
+            if (c[0].equals(name)) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    private static float[][] narrow(double[][] v) {
+        float[][] r = new float[v.length][3];
+        for (int i = 0; i < v.length; i++) {
+            for (int j = 0; j < 3; j++) {
+                r[i][j] = (float) v[i][j];
+            }
+        }
+        return r;
+    }
+
+    private static void eventShapes() throws IOException {
+        double tol = 256 * EPS;
+        double tolF = 256 * Math.ulp(1.0f);
+        for (String[] c : shapeRows("thrust")) {
+            double[][] m = triples(list(c[1]));
+            double[] want = list(c[3]);
+            HepSpectral.ThrustResult t = HepSpectral.thrust(m);
+            close(new double[] {t.thrust(), t.major(), t.minor()}, want, tol, "thrust");
+            HepSpectral.ThrustU u = HepSpectral.thrustU(m, new double[m.length][3]);
+            check(u.value().thrust() == t.thrust() && u.stdDev() == 0.0, "thrustU");
+            HepSpectral.ThrustResult f = HepSpectral.thrust(narrow(m));
+            close(new double[] {f.thrust(), f.major(), f.minor()}, want, tolF, "thrust f32");
+        }
+        for (String[] c : shapeRows("tensors")) {
+            double[][] m = triples(list(c[1]));
+            double[] v = list(c[3]);
+            HepSpectral.SphericityResult s = HepSpectral.sphericity(m);
+            HepSpectral.LinearTensorResult l = HepSpectral.linearTensor(m);
+            double[] got = {s.sphericity(), s.aplanarity(), l.c(), l.d(), s.eigenvalues()[0], s.eigenvalues()[1],
+                s.eigenvalues()[2], l.eigenvalues()[0], l.eigenvalues()[1], l.eigenvalues()[2]};
+            close(got, v, tol, "tensors");
+            HepSpectral.SphericityU su = HepSpectral.sphericityU(m, new double[m.length][3]);
+            HepSpectral.LinearTensorU lu = HepSpectral.linearTensorU(m, new double[m.length][3]);
+            check(su.value().sphericity() == s.sphericity() && su.stdDev().first() == 0.0, "sphericityU");
+            check(lu.value().c() == l.c() && lu.stdDev().second() == 0.0, "linearTensorU");
+            HepSpectral.SphericityResult sf = HepSpectral.sphericity(narrow(m));
+            close(new double[] {sf.sphericity(), sf.aplanarity()}, new double[] {v[0], v[1]}, tolF, "sphericity f32");
+        }
+        for (String[] c : shapeRows("event_isotropy")) {
+            double[][] m = triples(list(c[1].split(";")[0]));
+            long ring = Long.parseLong(c[1].split(";")[1]);
+            double[] want = list(c[3]);
+            check(HepSpectral.eventIsotropyWorkLen(m.length) == 2L * m.length, "work len");
+            close(new double[] {HepSpectral.eventIsotropy(m, ring)}, want, 1024 * EPS, "event_isotropy");
+            close(new double[] {HepSpectral.eventIsotropy(narrow(m), ring)}, want, 1024 * Math.ulp(1.0f),
+                    "event_isotropy f32");
+        }
+    }
+
     private static void coverage() throws IOException {
         String header = Files.readString(Path.of("capi/include/ricemath_hep_spectral.h"));
         String readme = Files.readString(Path.of("java/README.md"));
@@ -361,7 +430,7 @@ public final class Tests {
             }
             check(reason, "java/README.md does not name " + name);
         }
-        check(found == 58, "functions in the header: " + found);
+        check(found == 74, "functions in the header: " + found);
         check(missing.isEmpty(), "no Java method for " + missing);
     }
 }

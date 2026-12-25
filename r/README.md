@@ -281,6 +281,19 @@ Measures how the momenta of one collision event are spread in angle. Use it to t
 
 **It fails when:** `momenta` or); a momentum is not finite or all are 0 (invalid input).
 
+### thrust, sphericity and linear_tensor
+
+`thrust(momenta, std_dev = NULL)` gives a vector of 12 numbers: the thrust, its axis, the major, its axis, the minor and its axis. `sphericity(momenta)` and `linear_tensor(momenta)` give 5 numbers: two shape values and 3 eigenvalues. `momenta` is an n by 3 matrix in one unit of momentum. With `std_dev` (same shape) the result is a list with `value` and `std_dev` (1 number for the thrust, 2 for the others); the `_u` names do the same. An empty matrix, a value that is not finite or more than 24 particles for the thrust raises a `hepspectral_error`.
+
+```r
+thrust(matrix(c(0, 0, 45, 0, 0, -45), ncol = 3, byrow = TRUE))[1]
+#> [1] 1
+```
+
+### event_isotropy
+
+`event_isotropy(momenta, ring_points = 64L)` gives the distance in radians between the transverse momenta and a ring of equal points. `ring_points` is an integer from 1 to 65536. `event_isotropy_work_len(particles)` gives `2 * particles`.
+
 ### fox_wolfram_u
 
 Measures the angular spread of an event like `fox_wolfram` and gives an uncertainty for each moment.

@@ -61,7 +61,15 @@ my @TABLE = (
         'data:in response:in noise_power:in signal_power:in std_dev:in out:out out_std_dev:out scratch:out',
         'out'
     ],
-    [ 'apply_filter',   'samples:in amplitude_weights:in time_weights:in',            'pair' ],
+    [ 'thrust',                  'momenta:tri out:ptr',                               'out' ],
+    [ 'thrust_u',                'momenta:tri std_dev:tri out:ptr out_std_dev:ptr',   'out' ],
+    [ 'sphericity',              'momenta:tri out:ptr',                               'out' ],
+    [ 'sphericity_u',            'momenta:tri std_dev:tri out:ptr out_std_dev:ptr',   'out' ],
+    [ 'linear_tensor',           'momenta:tri out:ptr',                               'out' ],
+    [ 'linear_tensor_u',         'momenta:tri std_dev:tri out:ptr out_std_dev:ptr',   'out' ],
+    [ 'event_isotropy_work_len', 'particles:n',                                       'n' ],
+    [ 'event_isotropy',          'momenta:tri ring_points:n work:wk out:ptr',         'out' ],
+    [ 'apply_filter',            'samples:in amplitude_weights:in time_weights:in',   'pair' ],
     [ 'apply_filter_u', 'samples:in amplitude_weights:in time_weights:in std_dev:in', 'quad' ],
 );
 
@@ -172,6 +180,27 @@ sub _put_out {
     return;
 }
 
+# A caller array that the C call fills through a bare pointer (no length field).
+sub _put_ptr {
+    my ( $ctx, $name, $value ) = @_;
+    _need( $name, $value, 'ARRAY' );
+    my $data = _zero_buffer( $ctx, scalar @{$value} );
+    $ctx->{fields}{$name} = _pointer_of( $ctx, $data );
+    push @{ $ctx->{out} },  $value;
+    push @{ $ctx->{post} }, sub { @{$value} = unpack( "$ctx->{fmt}*", ${$data} ) };
+    return;
+}
+
+# A scratch array with a length field; the caller does not read it back.
+sub _put_work {
+    my ( $ctx, $name, $value ) = @_;
+    _need( $name, $value, 'ARRAY' );
+    my $data = _zero_buffer( $ctx, scalar @{$value} );
+    $ctx->{fields}{"${name}_data"} = _pointer_of( $ctx, $data );
+    $ctx->{fields}{"${name}_len"}  = scalar @{$value};
+    return;
+}
+
 sub _put_callback {
     my ( $ctx, $name, $value ) = @_;
     _need( $name, $value, 'CODE' );
@@ -206,6 +235,8 @@ my %PUT = (
     in    => sub { _put_in( @_[ 0 .. 2 ], 0 ) },
     tri   => sub { _put_in( @_[ 0 .. 2 ], 1 ) },
     out   => \&_put_out,
+    ptr   => \&_put_ptr,
+    wk    => \&_put_work,
     cb    => \&_put_callback,
     cb1   => \&_put_integrand,
     shape => \&_put_shape,
@@ -368,6 +399,70 @@ Returns the normalized Fox-Wolfram moments. C<momenta> is an array ref of C<[px,
 =item fox_wolfram_f32(momenta, out)
 
 The C<float> form of C<fox_wolfram>.
+
+=item thrust(momenta, out)
+
+Returns the thrust event shape. C<momenta> is an array ref of C<[px, py, pz]> triples in one unit. C<out> is an array ref of 12 items that the call fills in place: thrust, axis (3), major, major axis (3), minor, minor axis (3). It returns C<out>. The shapes have no unit. More than 24 particles, no particles or a non-finite value throw an error.
+
+=item thrust_f32(momenta, out)
+
+The C<float> form of C<thrust>.
+
+=item thrust_u(momenta, std_dev, out, out_std_dev)
+
+As C<thrust>, with one C<[px, py, pz]> uncertainty triple for each momentum. C<out_std_dev> has one item: the uncertainty of the thrust.
+
+=item thrust_u_f32(momenta, std_dev, out, out_std_dev)
+
+The C<float> form of C<thrust_u>.
+
+=item sphericity(momenta, out)
+
+Returns sphericity and aplanarity. C<out> has 5 items: sphericity, aplanarity and the three eigenvalues.
+
+=item sphericity_f32(momenta, out)
+
+The C<float> form of C<sphericity>.
+
+=item sphericity_u(momenta, std_dev, out, out_std_dev)
+
+As C<sphericity>. C<out_std_dev> has 2 items: the uncertainties of sphericity and aplanarity.
+
+=item sphericity_u_f32(momenta, std_dev, out, out_std_dev)
+
+The C<float> form of C<sphericity_u>.
+
+=item linear_tensor(momenta, out)
+
+Returns the linear tensor values C and D. C<out> has 5 items: C, D and the three eigenvalues.
+
+=item linear_tensor_f32(momenta, out)
+
+The C<float> form of C<linear_tensor>.
+
+=item linear_tensor_u(momenta, std_dev, out, out_std_dev)
+
+As C<linear_tensor>. C<out_std_dev> has 2 items: the uncertainties of C and D.
+
+=item linear_tensor_u_f32(momenta, std_dev, out, out_std_dev)
+
+The C<float> form of C<linear_tensor_u>.
+
+=item event_isotropy_work_len(particles)
+
+Returns the number of work items that C<event_isotropy> needs (2 for each particle).
+
+=item event_isotropy_work_len_f32(particles)
+
+The C<float> form of C<event_isotropy_work_len>.
+
+=item event_isotropy(momenta, ring_points, work, out)
+
+Returns the event isotropy in radians, in the transverse plane, against a ring of C<ring_points> equal weights (1 to 65536). C<work> is an array ref with C<event_isotropy_work_len> items. C<out> is an array ref of one item that the call fills.
+
+=item event_isotropy_f32(momenta, ring_points, work, out)
+
+The C<float> form of C<event_isotropy>.
 
 =item density_at(phi, x, limits)
 

@@ -393,4 +393,79 @@ public static unsafe partial class HepSpectral
         Check(Native.WienerDeconvolveUF32(args, &d), &d);
         return new(Read(o), Read(e));
     }
+
+    public static ThrustResult<float> Thrust(ReadOnlySpan<float> momenta)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        float* o = a.Alloc<float>(12);
+        var args = new ThrustArgs32 { Momenta = Tri(a, "momenta", momenta), Out = o };
+        Check(Native.ThrustF32(args, &d), &d);
+        return new ThrustResult<float>(o[0], [o[1], o[2], o[3]], o[4], [o[5], o[6], o[7]], o[8], [o[9], o[10], o[11]]);
+    }
+
+    public static WithUncertainty<ThrustResult<float>, float> ThrustU(ReadOnlySpan<float> momenta, ReadOnlySpan<float> stdDev)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        float* o = a.Alloc<float>(12);
+        float* e = a.Alloc<float>(1);
+        var args = new ThrustUArgs32 { Momenta = Tri(a, "momenta", momenta), StdDev = Tri(a, "std_dev", stdDev), Out = o, OutStdDev = e };
+        Check(Native.ThrustUF32(args, &d), &d);
+        return new(new ThrustResult<float>(o[0], [o[1], o[2], o[3]], o[4], [o[5], o[6], o[7]], o[8], [o[9], o[10], o[11]]), e[0]);
+    }
+
+    public static SphericityResult<float> Sphericity(ReadOnlySpan<float> momenta)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        float* o = a.Alloc<float>(5);
+        var args = new SphericityArgs32 { Momenta = Tri(a, "momenta", momenta), Out = o };
+        Check(Native.SphericityF32(args, &d), &d);
+        return new SphericityResult<float>(o[0], o[1], [o[2], o[3], o[4]]);
+    }
+
+    public static WithUncertainty<SphericityResult<float>, Pair<float>> SphericityU(ReadOnlySpan<float> momenta, ReadOnlySpan<float> stdDev)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        float* o = a.Alloc<float>(5);
+        float* e = a.Alloc<float>(2);
+        var args = new SphericityUArgs32 { Momenta = Tri(a, "momenta", momenta), StdDev = Tri(a, "std_dev", stdDev), Out = o, OutStdDev = e };
+        Check(Native.SphericityUF32(args, &d), &d);
+        return new(new SphericityResult<float>(o[0], o[1], [o[2], o[3], o[4]]), new Pair<float>(e[0], e[1]));
+    }
+
+    public static LinearTensorResult<float> LinearTensor(ReadOnlySpan<float> momenta)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        float* o = a.Alloc<float>(5);
+        var args = new LinearTensorArgs32 { Momenta = Tri(a, "momenta", momenta), Out = o };
+        Check(Native.LinearTensorF32(args, &d), &d);
+        return new LinearTensorResult<float>(o[0], o[1], [o[2], o[3], o[4]]);
+    }
+
+    public static WithUncertainty<LinearTensorResult<float>, Pair<float>> LinearTensorU(ReadOnlySpan<float> momenta, ReadOnlySpan<float> stdDev)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        float* o = a.Alloc<float>(5);
+        float* e = a.Alloc<float>(2);
+        var args = new LinearTensorUArgs32 { Momenta = Tri(a, "momenta", momenta), StdDev = Tri(a, "std_dev", stdDev), Out = o, OutStdDev = e };
+        Check(Native.LinearTensorUF32(args, &d), &d);
+        return new(new LinearTensorResult<float>(o[0], o[1], [o[2], o[3], o[4]]), new Pair<float>(e[0], e[1]));
+    }
+
+    public static float EventIsotropy(ReadOnlySpan<float> momenta, int ringPoints)
+    {
+        using var a = new Arena();
+        Detail d = default;
+        var m = Tri(a, "momenta", momenta);
+        long work = EventIsotropyWorkLen((int)m.Len);
+        float r = 0;
+        var args = new EventIsotropyArgs32 { Momenta = m, RingPoints = Dim("ring_points", ringPoints), Work = a.Alloc<float>((nuint)work), WorkLen = (nuint)work, Out = &r };
+        Check(Native.EventIsotropyF32(args, &d), &d);
+        return r;
+    }
 }

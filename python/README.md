@@ -58,6 +58,11 @@ The `_u` functions give the same result as the optional `std_dev` form.
 | --- | --- |
 | `fox_wolfram(momenta, moments=7, std_dev=None)` | Dimensionless moments |
 | `fox_wolfram_u(momenta, std_dev, moments=7)` | Moments and standard uncertainties |
+| `thrust(momenta, std_dev=None)` | 12 numbers: thrust, axis, major, major axis, minor, minor axis (one more with `std_dev`) |
+| `sphericity(momenta, std_dev=None)`, `linear_tensor(momenta, std_dev=None)` | 5 numbers each (two more with `std_dev`) |
+| `thrust_u`, `sphericity_u`, `linear_tensor_u` | The same with `std_dev` |
+| `event_isotropy(momenta, ring_points=64)` | Distance in radians |
+| `event_isotropy_work_len(particles)` | `2 * particles` |
 | `smear(density, step, resolution, std_dev=None)` | Gaussian-smeared density |
 | `smear_u(density, std_dev, step, resolution)` | Density and standard uncertainties |
 | `smear_kernel(density, kernel, std_dev=None)` | Density convolved with a fixed kernel |

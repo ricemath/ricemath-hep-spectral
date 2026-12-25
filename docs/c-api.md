@@ -90,6 +90,14 @@ The Rust function documents give the mathematical rules and input limits.
 | `transverse_momentum` | `f`, `context`, `q`, `step`, `terms`: radial integrand, positive inverse radius, quadrature step, and count | `result`: Bessel integral and absolute error estimate |
 | `beam_tune` | `turns`, `work`: equally spaced real samples and workspace | `result`: cycles per turn, between zero and one half |
 | `beam_tune_u` | Same inputs and `std_dev` in sample units | `result`: pair of tune and its standard uncertainty |
+| `thrust` | `momenta`: triples in one momentum unit (at most 24) | `out`: 12 numbers: thrust, axis, major, major axis, minor, minor axis |
+| `thrust_u` | `momenta`, `std_dev`: triples | `out` as `thrust`; `out_std_dev`: 1 number |
+| `sphericity` | `momenta`: triples | `out`: sphericity, aplanarity, 3 eigenvalues |
+| `sphericity_u` | `momenta`, `std_dev`: triples | `out` as `sphericity`; `out_std_dev`: 2 numbers |
+| `linear_tensor` | `momenta`: triples | `out`: C, D, 3 eigenvalues |
+| `linear_tensor_u` | `momenta`, `std_dev`: triples | `out` as `linear_tensor`; `out_std_dev`: 2 numbers |
+| `event_isotropy_work_len` | `particles`: count | `result`: `2 * particles` |
+| `event_isotropy` | `momenta`, `ring_points` (1 to 65536), `work` of `work_len` numbers | `out`: one number, radians |
 
 For `optimal_filter`, `time_weights` estimates amplitude times time. Its variance
 has the square of those units. The amplitude variance has squared amplitude units.

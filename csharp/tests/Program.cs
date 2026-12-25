@@ -123,6 +123,15 @@ internal static class Program
             Check(m.Contains("RICEMATH_HEP_SPECTRAL_LIB") && m.Contains("ricemath_hep_spectral_capi"), m);
         });
 #endif
+        Test("event shape fixtures", EventShapes);
+        Test("event shape invalid input", () =>
+        {
+            double[] m = [1, 0, 0];
+            Check(Rejected(() => H.EventIsotropy(m, 0)).Message.Contains("ring_points", StringComparison.Ordinal), "ring_points");
+            Check(Rejected(() => H.Thrust(new double[] { 1, 2 })).Kind == HepSpectralErrorKind.Length, "length");
+            Check(Rejected(() => H.SphericityU(m, new double[] { 1 })) is not null, "std_dev");
+            Check(Rejected(() => H.EventIsotropy(new float[] { 1, 0, 0 }, 70000)).Message.Contains("ring_points", StringComparison.Ordinal), "f32");
+        });
         Test("fox_wolfram fixtures", () =>
         {
             foreach (Row r in Rows("fox_wolfram"))
@@ -302,6 +311,49 @@ internal static class Program
 
     private static string Pascal(string s) => string.Concat(s.Split('_').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
 
+    private static List<(string[] Args, double[] Value)> ShapeRows(string name) =>
+        File.ReadAllLines(Path.Combine(Root, "tests", "fixtures", "event_shapes.tsv"))
+            .Skip(2).Select(l => l.Split('\t')).Where(c => c[0] == name)
+            .Select(c => (c[1].Split(';'), List(c[3]))).ToList();
+
+    private static void EventShapes()
+    {
+        double tol = 256 * Eps;
+        foreach (var (a, v) in ShapeRows("thrust"))
+        {
+            double[] m = List(a[0]);
+            ThrustResult<double> t = H.Thrust(m);
+            Close([t.Thrust, t.Major, t.Minor], v, tol, "thrust");
+            var u = H.ThrustU(m, new double[m.Length]);
+            Check(u.Value.Thrust == t.Thrust && u.Value.Major == t.Major && u.StdDev == 0, "thrust_u");
+            ThrustResult<float> f = H.Thrust(m.Select(x => (float)x).ToArray());
+            Close([f.Thrust, f.Major, f.Minor], v, 256 * 1.1920929e-7, "thrust f32");
+        }
+
+        foreach (var (a, v) in ShapeRows("tensors"))
+        {
+            double[] m = List(a[0]);
+            SphericityResult<double> s = H.Sphericity(m);
+            LinearTensorResult<double> l = H.LinearTensor(m);
+            Close([s.Sphericity, s.Aplanarity, l.C, l.D, .. s.Eigenvalues, .. l.Eigenvalues], v, tol, "tensors");
+            var su = H.SphericityU(m, new double[m.Length]);
+            var lu = H.LinearTensorU(m, new double[m.Length]);
+            Check(su.Value.Sphericity == s.Sphericity && su.StdDev == new Pair<double>(0, 0), "sphericity_u");
+            Check(lu.Value.C == l.C && lu.StdDev == new Pair<double>(0, 0), "linear_tensor_u");
+            SphericityResult<float> sf = H.Sphericity(m.Select(x => (float)x).ToArray());
+            Close([sf.Sphericity, sf.Aplanarity], v[..2], 256 * 1.1920929e-7, "sphericity f32");
+        }
+
+        foreach (var (a, v) in ShapeRows("event_isotropy"))
+        {
+            double[] m = List(a[0]);
+            int ring = int.Parse(a[1], CultureInfo.InvariantCulture);
+            Check(H.EventIsotropyWorkLen(m.Length / 3) == m.Length / 3 * 2, "work len");
+            Close([H.EventIsotropy(m, ring)], v, 1024 * Eps, "event_isotropy");
+            Close([H.EventIsotropy(m.Select(x => (float)x).ToArray(), ring)], v, 1024 * 1.1920929e-7, "event_isotropy f32");
+        }
+    }
+
     private static void Coverage()
     {
         string header = File.ReadAllText(Path.Combine(Root, "capi", "include", "ricemath_hep_spectral.h"));
@@ -309,7 +361,7 @@ internal static class Program
         var names = Regex.Matches(header, @"int32_t rm_hepspectral_(\w+)\(").Select(m => m.Groups[1].Value).ToList();
         Check(names.Count >= 58, "header functions found: " + names.Count);
         MethodInfo[] methods = typeof(H).GetMethods(BindingFlags.Public | BindingFlags.Static);
-        var shared = new HashSet<string> { "SmearKernelScratchLen", "CompoundPoissonScratchLen" };
+        var shared = new HashSet<string> { "SmearKernelScratchLen", "CompoundPoissonScratchLen", "EventIsotropyWorkLen" };
         foreach (string n in names)
         {
             bool f32 = n.EndsWith("_f32", StringComparison.Ordinal);

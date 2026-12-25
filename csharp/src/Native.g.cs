@@ -700,6 +700,136 @@ internal unsafe struct WienerDeconvolveU32
     public Output32 Scratch;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct ThrustArgs64
+{
+    public Triples64 Momenta;
+    public double* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct ThrustUArgs64
+{
+    public Triples64 Momenta;
+    public Triples64 StdDev;
+    public double* Out;
+    public double* OutStdDev;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct SphericityArgs64
+{
+    public Triples64 Momenta;
+    public double* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct SphericityUArgs64
+{
+    public Triples64 Momenta;
+    public Triples64 StdDev;
+    public double* Out;
+    public double* OutStdDev;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinearTensorArgs64
+{
+    public Triples64 Momenta;
+    public double* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinearTensorUArgs64
+{
+    public Triples64 Momenta;
+    public Triples64 StdDev;
+    public double* Out;
+    public double* OutStdDev;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct EventIsotropyWorkLenArgs64
+{
+    public nuint Particles;
+    public nuint* Result;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct EventIsotropyArgs64
+{
+    public Triples64 Momenta;
+    public nuint RingPoints;
+    public double* Work;
+    public nuint WorkLen;
+    public double* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct ThrustArgs32
+{
+    public Triples32 Momenta;
+    public float* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct ThrustUArgs32
+{
+    public Triples32 Momenta;
+    public Triples32 StdDev;
+    public float* Out;
+    public float* OutStdDev;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct SphericityArgs32
+{
+    public Triples32 Momenta;
+    public float* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct SphericityUArgs32
+{
+    public Triples32 Momenta;
+    public Triples32 StdDev;
+    public float* Out;
+    public float* OutStdDev;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinearTensorArgs32
+{
+    public Triples32 Momenta;
+    public float* Out;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinearTensorUArgs32
+{
+    public Triples32 Momenta;
+    public Triples32 StdDev;
+    public float* Out;
+    public float* OutStdDev;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct EventIsotropyWorkLenArgs32
+{
+    public nuint Particles;
+    public nuint* Result;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct EventIsotropyArgs32
+{
+    public Triples32 Momenta;
+    public nuint RingPoints;
+    public float* Work;
+    public nuint WorkLen;
+    public float* Out;
+}
+
 internal static unsafe partial class Native
 {
     [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_langaus_pdf")]
@@ -876,4 +1006,51 @@ internal static unsafe partial class Native
     [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_wiener_deconvolve_u_f32")]
     internal static partial int WienerDeconvolveUF32(WienerDeconvolveU32 args, Detail* detail);
 
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_thrust")]
+    internal static partial int Thrust(ThrustArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_thrust_u")]
+    internal static partial int ThrustU(ThrustUArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_sphericity")]
+    internal static partial int Sphericity(SphericityArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_sphericity_u")]
+    internal static partial int SphericityU(SphericityUArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_linear_tensor")]
+    internal static partial int LinearTensor(LinearTensorArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_linear_tensor_u")]
+    internal static partial int LinearTensorU(LinearTensorUArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_event_isotropy_work_len")]
+    internal static partial int EventIsotropyWorkLen(EventIsotropyWorkLenArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_event_isotropy")]
+    internal static partial int EventIsotropy(EventIsotropyArgs64 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_thrust_f32")]
+    internal static partial int ThrustF32(ThrustArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_thrust_u_f32")]
+    internal static partial int ThrustUF32(ThrustUArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_sphericity_f32")]
+    internal static partial int SphericityF32(SphericityArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_sphericity_u_f32")]
+    internal static partial int SphericityUF32(SphericityUArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_linear_tensor_f32")]
+    internal static partial int LinearTensorF32(LinearTensorArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_linear_tensor_u_f32")]
+    internal static partial int LinearTensorUF32(LinearTensorUArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_event_isotropy_work_len_f32")]
+    internal static partial int EventIsotropyWorkLenF32(EventIsotropyWorkLenArgs32 args, Detail* detail);
+
+    [LibraryImport(NativeLoader.LibraryName, EntryPoint = "rm_hepspectral_event_isotropy_f32")]
+    internal static partial int EventIsotropyF32(EventIsotropyArgs32 args, Detail* detail);
 }

@@ -474,6 +474,88 @@ typedef struct WienerDeconvolveU32 {
     Output32 out_std_dev;
     Output32 scratch;
 } WienerDeconvolveU32;
+typedef struct ThrustArgs64 {
+    Triples64 momenta;
+    double * out;
+} ThrustArgs64;
+typedef struct ThrustUArgs64 {
+    Triples64 momenta;
+    Triples64 std_dev;
+    double * out;
+    double * out_std_dev;
+} ThrustUArgs64;
+typedef struct SphericityArgs64 {
+    Triples64 momenta;
+    double * out;
+} SphericityArgs64;
+typedef struct SphericityUArgs64 {
+    Triples64 momenta;
+    Triples64 std_dev;
+    double * out;
+    double * out_std_dev;
+} SphericityUArgs64;
+typedef struct LinearTensorArgs64 {
+    Triples64 momenta;
+    double * out;
+} LinearTensorArgs64;
+typedef struct LinearTensorUArgs64 {
+    Triples64 momenta;
+    Triples64 std_dev;
+    double * out;
+    double * out_std_dev;
+} LinearTensorUArgs64;
+typedef struct IsoLen64 {
+    size_t particles;
+    size_t * result;
+} IsoLen64;
+typedef struct Iso64 {
+    Triples64 momenta;
+    size_t ring_points;
+    double * work;
+    size_t work_len;
+    double * out;
+} Iso64;
+typedef struct ThrustArgs32 {
+    Triples32 momenta;
+    float * out;
+} ThrustArgs32;
+typedef struct ThrustUArgs32 {
+    Triples32 momenta;
+    Triples32 std_dev;
+    float * out;
+    float * out_std_dev;
+} ThrustUArgs32;
+typedef struct SphericityArgs32 {
+    Triples32 momenta;
+    float * out;
+} SphericityArgs32;
+typedef struct SphericityUArgs32 {
+    Triples32 momenta;
+    Triples32 std_dev;
+    float * out;
+    float * out_std_dev;
+} SphericityUArgs32;
+typedef struct LinearTensorArgs32 {
+    Triples32 momenta;
+    float * out;
+} LinearTensorArgs32;
+typedef struct LinearTensorUArgs32 {
+    Triples32 momenta;
+    Triples32 std_dev;
+    float * out;
+    float * out_std_dev;
+} LinearTensorUArgs32;
+typedef struct IsoLen32 {
+    size_t particles;
+    size_t * result;
+} IsoLen32;
+typedef struct Iso32 {
+    Triples32 momenta;
+    size_t ring_points;
+    float * work;
+    size_t work_len;
+    float * out;
+} Iso32;
 int32_t rm_hepspectral_langaus_pdf(LangausPdf64 args, Detail *detail);
 int32_t rm_hepspectral_langaus_cdf(LangausCdf64 args, Detail *detail);
 int32_t rm_hepspectral_langaus_pdf_u(LangausPdfU64 args, Detail *detail);
@@ -532,6 +614,22 @@ int32_t rm_hepspectral_beam_tune_f32(BeamTune32 args, Detail *detail);
 int32_t rm_hepspectral_beam_tune_u_f32(BeamTuneU32 args, Detail *detail);
 int32_t rm_hepspectral_wiener_deconvolve_f32(WienerDeconvolve32 args, Detail *detail);
 int32_t rm_hepspectral_wiener_deconvolve_u_f32(WienerDeconvolveU32 args, Detail *detail);
+int32_t rm_hepspectral_thrust(ThrustArgs64 args, Detail *detail);
+int32_t rm_hepspectral_thrust_u(ThrustUArgs64 args, Detail *detail);
+int32_t rm_hepspectral_sphericity(SphericityArgs64 args, Detail *detail);
+int32_t rm_hepspectral_sphericity_u(SphericityUArgs64 args, Detail *detail);
+int32_t rm_hepspectral_linear_tensor(LinearTensorArgs64 args, Detail *detail);
+int32_t rm_hepspectral_linear_tensor_u(LinearTensorUArgs64 args, Detail *detail);
+int32_t rm_hepspectral_event_isotropy_work_len(IsoLen64 args, Detail *detail);
+int32_t rm_hepspectral_event_isotropy(Iso64 args, Detail *detail);
+int32_t rm_hepspectral_thrust_f32(ThrustArgs32 args, Detail *detail);
+int32_t rm_hepspectral_thrust_u_f32(ThrustUArgs32 args, Detail *detail);
+int32_t rm_hepspectral_sphericity_f32(SphericityArgs32 args, Detail *detail);
+int32_t rm_hepspectral_sphericity_u_f32(SphericityUArgs32 args, Detail *detail);
+int32_t rm_hepspectral_linear_tensor_f32(LinearTensorArgs32 args, Detail *detail);
+int32_t rm_hepspectral_linear_tensor_u_f32(LinearTensorUArgs32 args, Detail *detail);
+int32_t rm_hepspectral_event_isotropy_work_len_f32(IsoLen32 args, Detail *detail);
+int32_t rm_hepspectral_event_isotropy_f32(Iso32 args, Detail *detail);
 #ifdef __cplusplus
 }
 #endif
