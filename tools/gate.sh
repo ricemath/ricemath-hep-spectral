@@ -361,7 +361,24 @@ gprbuild -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"
 step "Ada: gnatcheck"
-gnatcheck -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules"
+# gnatcheck writes its findings to gnatcheck.out in the object folder and prints nothing with -q.
+# Remove an old report first, so that the gate cannot print findings of an earlier run.
+GNATCHECK_OUT="$ADA_BUILD/lib/gnatcheck.out"
+rm -f "$GNATCHECK_OUT"
+if ! GNATCHECK_LOG=$(gnatcheck -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules" 2>&1); then
+  FINDINGS=""
+  if [ -f "$GNATCHECK_OUT" ]; then
+    FINDINGS=$(grep -E '[^[:space:]]+:[0-9]+:[0-9]+:' "$GNATCHECK_OUT" || true)
+  fi
+  if [ -n "$FINDINGS" ]; then
+    printf '%s\n' "$FINDINGS" >&2
+  else
+    printf 'gnatcheck output:\n%s\n' "$GNATCHECK_LOG" >&2
+    echo "no finding with a file, line and column in: $GNATCHECK_OUT" >&2
+  fi
+  echo "STOP: gnatcheck found a rule violation (findings above)" >&2
+  exit 1
+fi
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 gnatprove -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" --level=2 --mode=silver --warnings=continue -j2
 step "Ada: AUnit tests, and Version equals Cargo.toml"

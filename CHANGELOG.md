@@ -6,6 +6,7 @@
 ## Unreleased
 
 - `tools/check_language_functions.py` compares each language folder with the functions of the C header, `docs/language-coverage.md` lists the exceptions, and `tools/gate.sh` runs the check and its self-test.
+- When the Ada `gnatcheck` step fails, `tools/gate.sh` prints each finding of `gnatcheck.out` (file, line, column and rule text), or the gnatcheck output and the path it looked for; it deletes an old `gnatcheck.out` first.
 - The Linux wheel jobs hand `target/` and `python/` back to the job user, the test command makes the reference data on its own line under `set -euo pipefail`, and `test_uncertainties` fails at once when the reference data is empty or a function has no line in it.
 - A spec file in `spec/` for each public function, `tools/check_specs.py` to check them, and `docs/validation-report.json` that the gate makes again with `examples/validation_report.rs`.
 - COBOL binding in `cobol/` for GnuCOBOL 3 or later: copybooks, a C shim over the C library, tests that replay the fixtures, and a user page (not published).
