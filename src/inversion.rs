@@ -247,7 +247,7 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/inversion.md#density_at
+/// - Method: `docs/methods/inversion.md#density_at`
 /// - Gil-Pelaez 1951, Note on the inversion theorem (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
 pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
@@ -290,7 +290,7 @@ pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/inversion.md#distribution_at
+/// - Method: `docs/methods/inversion.md#distribution_at`
 /// - Gil-Pelaez 1951, Note on the inversion theorem (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
 pub fn distribution_at<T: Float, F: Fn(T) -> (T, T)>(

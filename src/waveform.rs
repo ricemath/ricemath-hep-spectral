@@ -150,7 +150,7 @@ fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Res
 ///
 /// # References
 ///
-/// - Method: docs/methods/waveform.md#wiener_deconvolve
+/// - Method: `docs/methods/waveform.md#wiener_deconvolve`
 /// - No outside source is cited.
 /// - Gap: no source named in the spec; derivation not written.
 pub fn wiener_deconvolve<T: Float>(

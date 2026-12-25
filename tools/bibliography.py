@@ -203,7 +203,7 @@ def refs_text(reg: dict, name: str) -> list[str]:
     ent = reg["funcs"][name]
     if ent.get("kind") == "same-as":
         return [f"Same method as `{ent['of']}`."]
-    lines = [f"Method: {ent['method']}"]
+    lines = [f"Method: `{ent['method']}`"]
     for ref in ent.get("refs", []):
         w = reg["works"].get(ref.get("work"))
         if w is None:

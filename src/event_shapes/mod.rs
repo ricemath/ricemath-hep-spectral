@@ -228,7 +228,7 @@ fn search<T: Float>(momenta: &[[T; 3]]) -> Result<Search<T>, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/event_shapes.md#thrust
+/// - Method: `docs/methods/event_shapes.md#thrust`
 /// - No outside source is cited.
 pub fn thrust<T: Float>(momenta: &[[T; 3]]) -> Result<Thrust<T>, Error> {
     search(momenta).map(|found| found.result)
@@ -405,7 +405,7 @@ fn sphericity_of<T: Float>(e: &[(T, [T; 3]); 3]) -> Sphericity<T> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/event_shapes.md#sphericity
+/// - Method: `docs/methods/event_shapes.md#sphericity`
 /// - No outside source is cited.
 pub fn sphericity<T: Float>(momenta: &[[T; 3]]) -> Result<Sphericity<T>, Error> {
     let (e, _, _) = sphere_eigen(momenta)?;
@@ -520,7 +520,7 @@ fn linear_of<T: Float>(e: &[(T, [T; 3]); 3]) -> LinearTensor<T> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/event_shapes.md#linear_tensor
+/// - Method: `docs/methods/event_shapes.md#linear_tensor`
 /// - No outside source is cited.
 pub fn linear_tensor<T: Float>(momenta: &[[T; 3]]) -> Result<LinearTensor<T>, Error> {
     let (e, _, _) = linear_eigen(momenta)?;
@@ -608,7 +608,7 @@ pub enum RingMetric {
 ///
 /// # References
 ///
-/// - Method: docs/methods/event_shapes.md#event_isotropy
+/// - Method: `docs/methods/event_shapes.md#event_isotropy`
 /// - No outside source is cited.
 #[must_use]
 pub fn event_isotropy_work_len(particles: usize) -> usize {

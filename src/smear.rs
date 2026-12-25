@@ -157,7 +157,7 @@ fn gauss_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error>
 ///
 /// # References
 ///
-/// - Method: docs/methods/smear.md#smear
+/// - Method: `docs/methods/smear.md#smear`
 /// - No outside source is cited.
 pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error> {
     Ok(4 * gauss_len(n, step, resolution)?)
@@ -185,7 +185,7 @@ pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<u
 ///
 /// # References
 ///
-/// - Method: docs/methods/smear.md#smear_kernel
+/// - Method: `docs/methods/smear.md#smear_kernel`
 /// - No outside source is cited.
 pub fn smear_kernel_scratch_len(n: usize, kernel_len: usize) -> Result<usize, Error> {
     let need = index_f64(n) + index_f64(kernel_len);

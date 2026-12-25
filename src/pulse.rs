@@ -105,7 +105,7 @@ fn solve<T: Float>(lower: &[T], values: &mut [T], n: usize) -> Result<(), Error>
 ///
 /// # References
 ///
-/// - Method: docs/methods/pulse.md#optimal_filter
+/// - Method: `docs/methods/pulse.md#optimal_filter`
 /// - Gatti and Manfredi 1986, Processing the signals from solid-state detectors in elementary-particle physics (formula, locator missing): nobody read it.
 /// - Cleland and Stern 1994, Signal processing considerations for liquid ionization calorimeters in a high rate environment (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
@@ -216,7 +216,7 @@ fn check<T: Float>(samples: &[T], a: &[T], b: &[T]) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/pulse.md#apply_filter
+/// - Method: `docs/methods/pulse.md#apply_filter`
 /// - No outside source is cited.
 pub fn apply_filter<T: Float>(
     samples: &[T],

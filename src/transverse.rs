@@ -133,7 +133,7 @@ fn sum<T: Float, F: Fn(T) -> T>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/transverse.md#transverse_momentum
+/// - Method: `docs/methods/transverse.md#transverse_momentum`
 /// - Ogata 2005, Numerical integration formulas based on the Bessel functions (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
 pub fn transverse_momentum<T: Float>(

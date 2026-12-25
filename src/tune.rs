@@ -122,7 +122,7 @@ fn peak<T: Float>(windowed: &[T], n: f64) -> f64 {
 ///
 /// # References
 ///
-/// - Method: docs/methods/tune.md#beam_tune
+/// - Method: `docs/methods/tune.md#beam_tune`
 /// - Laskar 1990, The chaotic motion of the solar system: a numerical estimate of the size of the chaotic zones (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
 pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {

@@ -103,7 +103,7 @@ fn apply<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/image.md#jet_image_filter
+/// - Method: `docs/methods/image.md#jet_image_filter`
 /// - No outside source is cited.
 pub fn jet_image_filter<T: Float>(
     image: &[T],

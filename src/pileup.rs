@@ -152,7 +152,7 @@ fn padded(n: usize, s: usize) -> Result<usize, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/pileup.md#compound_poisson
+/// - Method: `docs/methods/pileup.md#compound_poisson`
 /// - Panjer 1981, Recursive evaluation of a family of compound distributions (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
 pub fn compound_poisson_scratch_len(n: usize, single_len: usize) -> Result<usize, Error> {
@@ -262,7 +262,7 @@ pub fn compound_poisson<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/pileup.md#compound_poisson_panjer
+/// - Method: `docs/methods/pileup.md#compound_poisson_panjer`
 /// - Panjer 1981, Recursive evaluation of a family of compound distributions (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
 pub fn compound_poisson_panjer<T: Float>(

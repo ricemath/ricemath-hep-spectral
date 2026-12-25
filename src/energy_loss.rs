@@ -194,7 +194,7 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/energy_loss.md#langaus_pdf
+/// - Method: `docs/methods/energy_loss.md#langaus_pdf`
 /// - Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it.
 /// - Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
@@ -231,7 +231,7 @@ pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/energy_loss.md#langaus_cdf
+/// - Method: `docs/methods/energy_loss.md#langaus_cdf`
 /// - Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it.
 /// - Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
@@ -381,7 +381,7 @@ pub fn langaus_cdf_u<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/energy_loss.md#langaus_mode
+/// - Method: `docs/methods/energy_loss.md#langaus_mode`
 /// - Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it.
 /// - Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it.
 /// - Gap: published; the work was not read (read: none).
