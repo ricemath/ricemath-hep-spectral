@@ -41,7 +41,7 @@ static int ev_row_numbers(const XLOPER12 *got, double *out, size_t want)
 }
 
 /* The values of one fixture row, in the order of the fixture file. */
-static int ev_got(HMODULE xll, const char *name, char *args, double *got)
+static int ev_got(HMODULE xll, const char *name, const char *args, double *got)
 {
     double mom[EV_NUMS];
     double a[12];
@@ -51,13 +51,10 @@ static int ev_got(HMODULE xll, const char *name, char *args, double *got)
     XLOPER12 *(*lin)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *)) (void (*)(void))GetProcAddress(xll, "xll_linear_tensor");
     XLOPER12 *(*iso)(XLOPER12 *, double) =
         (XLOPER12 * (*)(XLOPER12 *, double)) (void (*)(void))GetProcAddress(xll, "xll_event_isotropy");
-    char *semi = strchr(args, ';');
+    const char *semi = strchr(args, ';');
     size_t n;
     if (thrust == NULL || sph == NULL || lin == NULL || iso == NULL) {
         return 0;
-    }
-    if (semi != NULL) {
-        *semi = '\0';
     }
     n = ev_numbers(args, mom, EV_NUMS);
     if (strcmp(name, "event_isotropy") == 0 && semi != NULL) {
@@ -158,7 +155,7 @@ static void check_events(HMODULE xll, const char *folder)
     XLOPER12 *(*iso)(XLOPER12 *, double) =
         (XLOPER12 * (*)(XLOPER12 *, double)) (void (*)(void))GetProcAddress(xll, "xll_event_isotropy");
     XLOPER12 *(*len)(double) = (XLOPER12 * (*)(double)) (void (*)(void))GetProcAddress(xll, "xll_event_isotropy_work_len");
-    XLOPER12 *got;
+    const XLOPER12 *got;
     double a[12] = {0.0};
     check(thrust != NULL && thrust_u != NULL && iso != NULL && len != NULL, "event shape UDFs are exported");
     if (thrust == NULL || thrust_u == NULL || iso == NULL || len == NULL) {
