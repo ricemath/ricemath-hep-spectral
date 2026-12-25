@@ -731,7 +731,7 @@ def transverse_momentum(
 
 
 def _tri(name: str, items: Triples) -> tuple[str, type, object, object]:
-    rows = [[float(v) for v in row] for row in items]
+    rows = [list(row) for row in items]
     if any(len(row) != 3 for row in rows):
         raise HepSpectralError(1, name, "each item must have 3 values")
     array = (native.D * 3 * len(rows))(*[(native.D * 3)(*row) for row in rows])
@@ -814,37 +814,6 @@ def event_isotropy(momenta: Triples, ring_points: int = 64) -> float:
     )
     del keep
     return out.value
-
-
-def thrust_u(momenta: Triples, std_dev: Triples) -> list[float]:
-    """Return thrust values (12 items, see thrust) and the thrust uncertainty last.
-
-    std_dev has one [px, py, pz] item per momentum, in momentum units.
-    Raises HepSpectralError for invalid momenta or std_dev.
-    >>> thrust_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0] * 3] * 2)[-1]
-    0.0
-    """
-    return thrust(momenta, std_dev)
-
-
-def sphericity_u(momenta: Triples, std_dev: Triples) -> list[float]:
-    """Return the 5 sphericity values (see sphericity) and 2 uncertainties.
-
-    Raises HepSpectralError for invalid momenta or std_dev.
-    >>> sphericity_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0] * 3] * 2)[-1]
-    0.0
-    """
-    return sphericity(momenta, std_dev)
-
-
-def linear_tensor_u(momenta: Triples, std_dev: Triples) -> list[float]:
-    """Return the 5 linear tensor values (see linear_tensor) and 2 uncertainties.
-
-    Raises HepSpectralError for invalid momenta or std_dev.
-    >>> linear_tensor_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0] * 3] * 2)[-1]
-    0.0
-    """
-    return linear_tensor(momenta, std_dev)
 
 
 def event_isotropy_work_len(particles: int) -> int:
