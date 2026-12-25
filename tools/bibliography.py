@@ -124,18 +124,17 @@ def check_entry(root: Path, reg: dict, name: str, ent: dict) -> list[str]:
 def check_ref(reg: dict, name: str, ref: dict) -> list[str]:
     """List the problems of one reference."""
     bad: list[str] = []
-    if True:
-        if ref.get("work") not in reg["works"]:
-            return [f"{name}: ref names no work: {ref.get('work')!r}; add it to works.toml"]
-        read = ref.get("read")
-        if read not in READ_ORDER:
-            bad.append(f"{name}: read must be direct, via or none")
-        if ref.get("role") not in ROLES:
-            bad.append(f"{name}: role must be one of {sorted(ROLES)}")
-        if read == "via" and ref.get("via") not in reg["works"]:
-            bad.append(f"{name}: read = via needs `via` = the key of the work that was read")
-        if read in ("direct", "via") and ref.get("locator") in (None, "", "missing"):
-            bad.append(f"{name}: a direct or via ref needs a locator (page, section, equation)")
+    if ref.get("work") not in reg["works"]:
+        return [f"{name}: ref names no work: {ref.get('work')!r}; add it to works.toml"]
+    read = ref.get("read")
+    if read not in READ_ORDER:
+        bad.append(f"{name}: read must be direct, via or none")
+    if ref.get("role") not in ROLES:
+        bad.append(f"{name}: role must be one of {sorted(ROLES)}")
+    if read == "via" and ref.get("via") not in reg["works"]:
+        bad.append(f"{name}: read = via needs `via` = the key of the work that was read")
+    if read in ("direct", "via") and ref.get("locator") in (None, "", "missing"):
+        bad.append(f"{name}: a direct or via ref needs a locator (page, section, equation)")
     return bad
 
 
@@ -144,12 +143,12 @@ def check_register(root: Path, reg: dict) -> list[str]:
     bad: list[str] = []
     funcs = reg["funcs"]
     public = public_functions(root)
-    for name in sorted(public):
-        if name not in funcs and name not in reg["gaps"]:
-            bad.append(
-                f"{name}: public function has no entry; add it to functions.toml with a method "
-                "section, or to docs/missing-citations.txt with a reason"
-            )
+    bad += [
+        f"{name}: public function has no entry; add it to functions.toml with a method "
+        "section, or to docs/missing-citations.txt with a reason"
+        for name in sorted(public)
+        if name not in funcs and name not in reg["gaps"]
+    ]
     for name, ent in funcs.items():
         if name not in public:
             bad.append(f"{name}: no such public function in src/")
