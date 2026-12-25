@@ -54,7 +54,9 @@ fn hides_status(line: &str) -> bool {
 #[test]
 fn command_substitution_is_never_an_assignment_before_a_command() {
     // Given the detector, when it reads a bad, a good and a plain line, then it tells them apart.
-    assert!(hides_status(r#"HEP="$(cargo run --example x)" python -m unittest"#));
+    assert!(hides_status(
+        r#"HEP="$(cargo run --example x)" python -m unittest"#
+    ));
     assert!(hides_status("  VALUE=$(make) make install"));
     assert!(!hides_status(r#"HEP="$(cargo run --example x)""#));
     assert!(!hides_status("python -m unittest discover"));
