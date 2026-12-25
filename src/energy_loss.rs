@@ -191,6 +191,13 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
 /// assert!((0.17..0.19).contains(&langaus_pdf(0.0, p)?));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/energy_loss.md#langaus_pdf`
+/// - Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it.
+/// - Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
     let value = T::from_f64(evaluate(x, parameters)?.pdf / parameters.width.to_f64());
     if !value.is_finite() {
@@ -221,6 +228,13 @@ pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
 /// assert!((0.28..0.29).contains(&langaus_cdf(0.0, p)?));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/energy_loss.md#langaus_cdf`
+/// - Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it.
+/// - Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn langaus_cdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
     Ok(T::from_f64(evaluate(x, parameters)?.cdf))
 }
@@ -292,6 +306,10 @@ fn uncertainty<T: Float>(x: T, p: Langaus<T>, sd: Langaus<T>, density: bool) -> 
 /// assert!(langaus_pdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `langaus_pdf`.
 pub fn langaus_pdf_u<T: Float>(
     x: T,
     parameters: Langaus<T>,
@@ -321,6 +339,10 @@ pub fn langaus_pdf_u<T: Float>(
 /// assert!(langaus_cdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `langaus_cdf`.
 pub fn langaus_cdf_u<T: Float>(
     x: T,
     parameters: Langaus<T>,
@@ -356,6 +378,13 @@ pub fn langaus_cdf_u<T: Float>(
 /// assert!((langaus_mode(p)? + 0.222782981256).abs() < 1e-10);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/energy_loss.md#langaus_mode`
+/// - Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it.
+/// - Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error> {
     check(parameters)?;
     let s = parameters.sigma.to_f64() / parameters.width.to_f64();

@@ -26,6 +26,7 @@ range_note: |
   phi(t) gives (Re, Im) for t >= 0, finite. x is finite. The tail estimate assumes that |phi| falls like a power or faster. When max_panels or t_max ends the run the result still comes with its error value. The estimate has a safety factor of 2.
 citations:
   - source: "Gil-Pelaez 1951"
+    work: gilpelaez1951
     locator: "missing"
     read: none
 validation:

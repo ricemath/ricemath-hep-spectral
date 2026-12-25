@@ -130,6 +130,12 @@ fn sum<T: Float, F: Fn(T) -> T>(
 /// assert!((integral.value-libm::exp(-0.5)).abs() < 1e-9);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/transverse.md#transverse_momentum`
+/// - Ogata 2005, Numerical integration formulas based on the Bessel functions (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn transverse_momentum<T: Float>(
     f: impl Fn(T) -> T,
     q: T,

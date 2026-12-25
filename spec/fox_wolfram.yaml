@@ -16,6 +16,7 @@ range_note: |
   momenta are [px, py, pz] in one unit; the result has no unit. H_0 is 1. H_1 is 0 when the momenta sum to 0. momenta and out are not empty, out has at most 65535 items, every momentum is finite and not all are 0.
 citations:
   - source: "Fox and Wolfram 1978"
+    work: fox1978
     locator: "missing"
     read: none
 validation:

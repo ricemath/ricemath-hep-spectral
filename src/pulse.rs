@@ -102,6 +102,13 @@ fn solve<T: Float>(lower: &[T], values: &mut [T], n: usize) -> Result<(), Error>
 /// assert_eq!(apply_filter(&[3.0, -0.6], &a, &b)?, (3.0, 0.6));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/pulse.md#optimal_filter`
+/// - Gatti and Manfredi 1986, Processing the signals from solid-state detectors in elementary-particle physics (formula, locator missing): nobody read it.
+/// - Cleland and Stern 1994, Signal processing considerations for liquid ionization calorimeters in a high rate environment (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn optimal_filter<T: Float>(
     pulse: &[T],
     slope: &[T],
@@ -206,6 +213,11 @@ fn check<T: Float>(samples: &[T], a: &[T], b: &[T]) -> Result<(), Error> {
 ///     (2.0, 0.5));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/pulse.md#apply_filter`
+/// - No outside source is cited.
 pub fn apply_filter<T: Float>(
     samples: &[T],
     amplitude_weights: &[T],
@@ -248,6 +260,10 @@ pub fn apply_filter<T: Float>(
 /// assert_eq!(sd, (0.2, 0.2));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `apply_filter`.
 pub fn apply_filter_u<T: Float>(
     samples: &[T],
     amplitude_weights: &[T],

@@ -147,6 +147,12 @@ fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Res
 /// assert_eq!(out, [1.0, 2.0]);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/waveform.md#wiener_deconvolve`
+/// - No outside source is cited.
+/// - Gap: no source named in the spec; derivation not written.
 pub fn wiener_deconvolve<T: Float>(
     data: &[T],
     response: &[T],
@@ -226,6 +232,10 @@ pub fn wiener_deconvolve<T: Float>(
 /// assert!((sd[0] - 0.1).abs() < 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `wiener_deconvolve`.
 pub fn wiener_deconvolve_u<T: Float>(
     data: &[T],
     response: &[T],

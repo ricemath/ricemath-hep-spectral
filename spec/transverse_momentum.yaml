@@ -21,6 +21,7 @@ range_note: |
   q and step finite and positive; terms is a positive u32-sized limit. The callback returns finite values and decays enough for the integral to exist. The error estimate is not a bound for arbitrary callbacks; check convergence with more terms and a smaller step. Work is in f64.
 citations:
   - source: "Ogata 2005"
+    work: ogata2005
     locator: "missing"
     read: none
 validation:

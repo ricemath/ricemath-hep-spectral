@@ -111,6 +111,8 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 
 **Method:** The padded length is the smallest power of two that is at least `n + 16 * resolution / step`.
 
+**Sources:** Method: `docs/methods/smear.md#smear_scratch_len` No outside source is cited.
+
 **More detail:** The FFT needs a grid of a power-of-two length. The extra room on each side stops the blur from wrapping round the ends of the grid. A wider `resolution` needs more room and a longer buffer. The doc test shows that 100 samples with step 0.25 and resolution 1.0 need 4 × 256 entries.
 
 **How it fits:** Pass the result as the length of `scratch` in [smear](#smear) or [smear_u](#smear_u). For a kernel that you choose, use [smear_kernel_scratch_len](#smear_kernel_scratch_len).
@@ -126,6 +128,8 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 **It fails when:** the padded grid has more than 2^30 points (`Overflow`).
 
 **Method:** The padded length is the smallest power of two that holds the samples and the kernel.
+
+**Sources:** Method: `docs/methods/smear.md#smear_kernel_scratch_len` No outside source is cited.
 
 **More detail:** The padding is long enough that the [convolution](https://en.wikipedia.org/wiki/Convolution) does not wrap round. The doc test shows that 100 samples and a kernel of 5 entries need 4 × 128 entries. The buffer holds the complex spectra of the signal and of the kernel.
 
@@ -143,6 +147,8 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 
 **Method:** The code pads the grid with zeros, multiplies the spectrum by `exp(-(k sigma)^2 / 2)` and transforms back.
 
+**Sources:** Method: `docs/methods/smear.md#smear` No outside source is cited.
+
 **More detail:** A detector never measures a sharp value: it adds a random error. The result of that error on a curve is a [convolution](https://en.wikipedia.org/wiki/Convolution) with a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution). In Fourier space a convolution is a simple product, so the code uses the [fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform). If some weight moves beyond the ends of the grid, the sum of `out` is smaller than the sum of `density`. To renormalise, multiply `out` by the sum of `density` over the sum of `out`. The spectrum has a cut at the [Nyquist frequency](https://en.wikipedia.org/wiki/Nyquist_frequency), so use a `resolution` of at least 2 steps. A smaller value gives a small ripple.
 
 **How it fits:** Size the buffer with [smear_scratch_len](#smear_scratch_len). Use [smear_u](#smear_u) for uncertainties and [smear_kernel](#smear_kernel) for a kernel that is not a Gaussian.
@@ -158,6 +164,8 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 **It fails when:** `density` or `kernel` is not finite, or `kernel` has an even length (`InvalidInput`); `density` or `kernel` is empty, or `out` or `scratch` is too short (`Length`); the padded grid has more than 2^30 points (`Overflow`). `out` is then unchanged.
 
 **Method:** Linear [convolution](https://en.wikipedia.org/wiki/Convolution) by the FFT with enough zero padding.
+
+**Sources:** Method: `docs/methods/smear.md#smear_kernel` No outside source is cited.
 
 **More detail:** Each output sample is a weighted sum of the nearby input samples. The kernel is the answer of the detector to a single spike. Because the padding is long enough, nothing wraps round. Weight beyond the grid is lost, as in [smear](#smear). The doc test uses a spike and the kernel `[0.25, 0.5, 0.25]`: the output repeats the kernel.
 
@@ -175,6 +183,8 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 
 **Method:** The blur is linear, so the uncertainty is exact: the square root of the convolution of the squared kernel with the squared `std_dev`.
 
+**Sources:** Same method as `smear`.
+
 **More detail:** The errors of two samples are independent. Each output sample mixes many input samples, and its uncertainty adds their errors in quadrature with the squared kernel weights. In the doc test the input samples are 1.0 with an uncertainty of 0.5; the middle output has an uncertainty above 0 and below 0.5, because the blur averages the errors. A `std_dev` of zeros gives zeros.
 
 **How it fits:** It gives the same values as [smear](#smear). Size `scratch` with [smear_scratch_len](#smear_scratch_len). For your own kernel use [smear_kernel_u](#smear_kernel_u).
@@ -190,6 +200,8 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 **It fails when:** as [smear_kernel](#smear_kernel) and [smear_u](#smear_u).
 
 **Method:** The square root of the convolution of the squared kernel with the squared `std_dev`.
+
+**Sources:** Same method as `smear_kernel`.
 
 **More detail:** The result is exact for independent sample errors, because the blur is linear. In the doc test four samples of 1.0 have an uncertainty of 1.0 and the kernel is `[0.5, 0.5, 0.5]`. The second output sample has an uncertainty of `0.5 * sqrt(3)`: three input samples each add `(0.5 * 1.0)^2`.
 
@@ -213,6 +225,8 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 
 **Method:** The density is the inverse transform of the characteristic function `exp(-pi t/2 - i t ln t)` times the Gauss factor `exp(-(sigma t)^2 / 2)`, computed by contour quadrature.
 
+**Sources:** Method: `docs/methods/energy_loss.md#langaus_pdf` Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it. Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
+
 **More detail:** The law is the sum of a Landau variable and a Gaussian error. The [characteristic function](https://en.wikipedia.org/wiki/Characteristic_function_(probability_theory)) of a sum is the product of the two functions, so the Gauss factor just multiplies the Landau one. The code keeps the right tail through standard `x = 1000`. On the tested grid (`x = 20, 50, 100, 300, 1000` and `sigma/width = 0, 0.5, 2`) the relative density error in `f64` is below 7e-14. In `f32` the tested bound is four machine epsilons. The doc test shows that the pure Landau density at its location is between 0.17 and 0.19.
 
 **How it fits:** [langaus_cdf](#langaus_cdf) gives the probability below `x`. [langaus_mode](#langaus_mode) gives the peak. [langaus_pdf_u](#langaus_pdf_u) adds uncertainties. For any other law with a known characteristic function use [density_at](#density_at).
@@ -228,6 +242,8 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 **It fails when:** as [langaus_pdf](#langaus_pdf).
 
 **Method:** The same contour quadrature as the density, for the distribution integral.
+
+**Sources:** Method: `docs/methods/energy_loss.md#langaus_cdf` Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it. Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
 
 **More detail:** This is the area under the density to the left of `x`. It rises from 0 to 1. The doc test shows that the pure Landau distribution at its location is between 0.28 and 0.29. So about 28 % of the particles lose less than the location value. See [cumulative distribution function](https://en.wikipedia.org/wiki/Cumulative_distribution_function).
 
@@ -245,6 +261,8 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 
 **Method:** First-order [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) from the derivatives of the density.
 
+**Sources:** Same method as `langaus_pdf`.
+
 **More detail:** The three parameter errors are independent. The coordinate `x` is exact. The derivative with respect to `x` is the negative of the derivative with respect to `location`. Zero errors give zero uncertainty. The code uses no list or buffer.
 
 **How it fits:** For the distribution use [langaus_cdf_u](#langaus_cdf_u). The value is the same as from [langaus_pdf](#langaus_pdf).
@@ -261,6 +279,8 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 
 **Method:** First-order propagation with the derivatives of the distribution.
 
+**Sources:** Same method as `langaus_cdf`.
+
 **More detail:** The rules are those of [langaus_pdf_u](#langaus_pdf_u): independent parameter errors, exact `x`, zero errors give zero uncertainty. The result is local: it holds for small parameter errors.
 
 **How it fits:** See [langaus_pdf_u](#langaus_pdf_u) for the density.
@@ -276,6 +296,8 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 **It fails when:** a parameter is invalid (as [langaus_pdf](#langaus_pdf)), or the standardised resolution or the result does not fit (`Overflow`).
 
 **Method:** Bisection on the zero of the derivative of the density.
+
+**Sources:** Method: `docs/methods/energy_loss.md#langaus_mode` Landau 1944, On the energy loss of fast particles by ionization (formula, locator missing): nobody read it. Koelbig and Schorr 1984, A program package for the Landau distribution (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
 
 **More detail:** The [mode](https://en.wikipedia.org/wiki/Mode_(statistics)) is where the density is largest. The standard Landau peak lies below the location. For `location = 0`, `width = 1` and `sigma = 0` the doc test gives -0.222782981256. A Gaussian resolution changes the mode. The [bisection method](https://en.wikipedia.org/wiki/Bisection_method) halves an interval around the zero until it is small.
 
@@ -297,6 +319,8 @@ When many particles hit a detector in one readout, their energies add up. If the
 
 **Method:** Doubling a power of two until it is at least `4 * max(n, single_len)`.
 
+**Sources:** Method: `docs/methods/pileup.md#compound_poisson_scratch_len` No outside source is cited.
+
 **More detail:** The extra room keeps the part of the sum above the grid from wrapping round. The doc test shows that 40 outputs and 4 probabilities need 2 × 256 entries.
 
 **How it fits:** Pass the result as `scratch` in [compound_poisson](#compound_poisson) or [compound_poisson_u](#compound_poisson_u). [compound_poisson_panjer](#compound_poisson_panjer) needs no buffer.
@@ -312,6 +336,8 @@ When many particles hit a detector in one readout, their energies add up. If the
 **It fails when:** `mean` or `single` is invalid (`InvalidInput`); `out` or `single` is empty, or `scratch` is too short (`Length`); the padded grid is too large (`Overflow`).
 
 **Method:** The transform of the total is `exp(mean (phi - 1))`; the code uses an FFT on a padded grid with an exponential tilt.
+
+**Sources:** Method: `docs/methods/pileup.md#compound_poisson` Panjer 1981, Recursive evaluation of a family of compound distributions (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
 
 **More detail:** The sum has no upper end, but the FFT grid does. Without care, the part above the grid wraps round into the result. The code multiplies the input by `exp(-8 k / m)`, where `m` is the padded length, and removes this factor after the inverse transform. The wrapped part is then at most `exp(-8)` times the probability above the padded length. The tilt costs at most a factor `exp(2)` in rounding error. The doc test uses a deposit of exactly 1: the total is then a Poisson number, and `out[1]` equals `exp(-1)` within 1e-12.
 
@@ -329,6 +355,8 @@ When many particles hit a detector in one readout, their energies add up. If the
 
 **Method:** The [Panjer recursion](https://en.wikipedia.org/wiki/Panjer_recursion): `g_0 = exp(mean (p_0 - 1))` and `g_k = (mean / k) * sum over j of j p_j g_(k-j)`.
 
+**Sources:** Method: `docs/methods/pileup.md#compound_poisson_panjer` Panjer 1981, Recursive evaluation of a family of compound distributions (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
+
 **More detail:** Each probability follows from the earlier ones, so no [FFT](https://en.wikipedia.org/wiki/Fast_Fourier_transform) is needed. The start value `exp(mean (p_0 - 1))` can underflow when the mean is above about 700; then use [compound_poisson](#compound_poisson). The doc test shows that for a deposit of 1 and a mean of 1, `out[2]` is `exp(-1) / 2`.
 
 **How it fits:** Use it for small means and short outputs; use [compound_poisson](#compound_poisson) for a large mean. There is no `_u` twin: [compound_poisson_u](#compound_poisson_u) gives uncertainties.
@@ -344,6 +372,8 @@ When many particles hit a detector in one readout, their energies add up. If the
 **It fails when:** as [compound_poisson](#compound_poisson); a standard uncertainty is negative or not finite, or `std_single` has a wrong length (`InvalidInput` or `Length`); `out_std_dev` is too short (`Length`).
 
 **Method:** First-order propagation with the derivative `mean * g_(k-j)` for a probability `p_j`. For the mean the derivative is the convolution of `single - delta_0` with the result.
+
+**Sources:** Same method as `compound_poisson`.
 
 **More detail:** The errors of the mean and of each probability are independent. The result is not linear in the inputs, so the variance is a first-order value. A zero error gives zero uncertainty. In the doc test all errors are 0, and so all uncertainties are 0.
 
@@ -365,6 +395,8 @@ Sometimes you know the [characteristic function](https://en.wikipedia.org/wiki/C
 
 **Method:** The Gil-Pelaez formula `f(x) = 1/pi * integral from 0 to infinity of Re(exp(-i t x) phi(t)) dt`, with Gauss-Legendre panels.
 
+**Sources:** Method: `docs/methods/inversion.md#density_at` Gil-Pelaez 1951, Note on the inversion theorem (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
+
 **More detail:** The integral is cut into panels. Each panel is at most `6 / |x|` wide, so it holds a bounded phase. A 16-point [Gauss-Legendre](https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_quadrature) rule runs on each panel. The error value of a panel is the gap between the rule on the whole panel and the rule on its two halves. The error value also adds a rounding term and an estimate of the cut tail, with a safety factor of 2. The tail estimate assumes that `|phi|` falls like a power or faster. When `max_panels` or `t_max` ends the run, you still get the result with its error value. The doc test uses the standard normal law at 0: the value is 0.3989422804014327 within the error value.
 
 **How it fits:** [distribution_at](#distribution_at) gives the probability below a point. [langaus_pdf](#langaus_pdf) is a special case for the Landau law.
@@ -380,6 +412,8 @@ Sometimes you know the [characteristic function](https://en.wikipedia.org/wiki/C
 **It fails when:** as [density_at](#density_at).
 
 **Method:** The Gil-Pelaez formula `F(x) = 1/2 - 1/pi * integral from 0 to infinity of Im(exp(-i t x) phi(t)) / t dt`.
+
+**Sources:** Method: `docs/methods/inversion.md#distribution_at` Gil-Pelaez 1951, Note on the inversion theorem (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
 
 **More detail:** The panels, the rule and the error value are those of [density_at](#density_at). The doc test uses the standard normal law: the distribution at 0 is 0.5 within the error value.
 
@@ -401,6 +435,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 
 **Method:** The Wiener gain `conj(H) / (|H|^2 + noise_power / signal_power)` applied in the Fourier domain, where `H` is the DFT of `response`.
 
+**Sources:** Method: `docs/methods/waveform.md#wiener_deconvolve` No outside source is cited. Gap: no source named in the spec; derivation not written.
+
 **More detail:** A plain division by `H` would blow up the noise at frequencies where the response is small. The Wiener gain gives up a little signal there. See [Wiener deconvolution](https://en.wikipedia.org/wiki/Wiener_deconvolution). The data are treated as circular. Lengths that are a power of two use the [FFT](https://en.wikipedia.org/wiki/Fast_Fourier_transform); other lengths use the direct [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform). The response and both powers are treated as exact. The doc test uses the response `[1, 0]` (no blur), and the data `[2, 4]` come back as `[1, 2]` because noise power equals signal power and halves them.
 
 **How it fits:** [wiener_deconvolve_u](#wiener_deconvolve_u) adds uncertainties. To read one pulse use [optimal_filter](#optimal_filter) and [apply_filter](#apply_filter). A blur like the one that this function removes is made by [smear_kernel](#smear_kernel).
@@ -416,6 +452,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 **It fails when:** as [wiener_deconvolve](#wiener_deconvolve); `std_dev` is invalid or `out_std_dev` is too short. Input errors leave both outputs unchanged.
 
 **Method:** The output variance is the circular convolution of `g*g` and `std_dev^2`, where `g` is the real impulse response of the filter.
+
+**Sources:** Same method as `wiener_deconvolve`.
 
 **More detail:** The filter is linear, so the uncertainty is exact when the sample errors are independent. The response and the spectra have no uncertainty. The code uses Fourier transforms with the same length rule as the value. In the doc test each sample has an error of 0.2. The filter halves each sample, so the first output has an uncertainty of 0.1.
 
@@ -433,6 +471,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 
 **Method:** Constrained minimum variance: a [Cholesky](https://en.wikipedia.org/wiki/Cholesky_decomposition) solve gives `C^-1 p` and `C^-1 s`, then a two by two constraint solve gives the weights.
 
+**Sources:** Method: `docs/methods/pulse.md#optimal_filter` Gatti and Manfredi 1986, Processing the signals from solid-state detectors in elementary-particle physics (formula, locator missing): nobody read it. Cleland and Stern 1994, Signal processing considerations for liquid ionization calorimeters in a high rate environment (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
+
 **More detail:** The weights `a` and `b` obey `a.p = 1`, `a.s = 0`, `b.p = 0` and `b.s = -1`. Among all weights that obey these rules, the code picks the ones with the smallest variance for the noise [covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix). To first order in a small pulse shift `t`, `apply_filter(A*(p - t*s), a, b)` gives `(A, A*t)`. Templates whose normalised Gram determinant is at most machine epsilon count as dependent. The work grows as `n^3`. The doc test uses `pulse = [1, 0]`, `slope = [0, 1]` and covariance diagonal `[1, 4]`: the variances are `(1, 4)`.
 
 **How it fits:** Give the weights to [apply_filter](#apply_filter) or [apply_filter_u](#apply_filter_u). The idea is close to a [matched filter](https://en.wikipedia.org/wiki/Matched_filter).
@@ -449,6 +489,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 
 **Method:** Two dot products of the samples with the weights.
 
+**Sources:** Method: `docs/methods/pulse.md#apply_filter` No outside source is cited.
+
 **More detail:** Both estimates are linear in the samples. To get the time shift, divide the second number by the first. The weights are treated as exact. The doc test uses the samples `[2.0, -0.5]` with simple weights and gets `(2.0, 0.5)`.
 
 **How it fits:** Get the weights from [optimal_filter](#optimal_filter). [apply_filter_u](#apply_filter_u) adds uncertainties.
@@ -464,6 +506,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 **It fails when:** as [apply_filter](#apply_filter), or when `std_dev` is invalid.
 
 **Method:** Each variance is exactly `sum over j of (weight_j * std_dev_j)^2`.
+
+**Sources:** Same method as `apply_filter`.
 
 **More detail:** The sample errors are independent and the weights are exact. This is a diagonal noise rule. For a full covariance, use the variances that [optimal_filter](#optimal_filter) returns. The second uncertainty belongs to the second number, which is the amplitude times the time. The doc test gets `(2.0, 0.5)` with the uncertainties `(0.2, 0.2)`.
 
@@ -483,6 +527,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 
 **Method:** The direct sum over all pairs: `H_l = sum over i and j of |p_i| |p_j| P_l(cos angle(i, j)) / (sum of |p_i|)^2`.
 
+**Sources:** Method: `docs/methods/fox_wolfram.md#fox_wolfram` Fox and Wolfram 1978, Observables for the Analysis of Event Shapes in e+e- Annihilation and Other Processes (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
+
 **More detail:** Each pair of particles adds a term that depends on the angle between them, through a [Legendre polynomial](https://en.wikipedia.org/wiki/Legendre_polynomials) `P_l`. A division by the squared total size makes the moments unit-free. Two particles that fly back to back give `H_0 = 1`, `H_1 = 0`, `H_2 = 1` (the doc test). The cost grows as the square of the number of particles.
 
 **How it fits:** [fox_wolfram_u](#fox_wolfram_u) gives uncertainties. A [jet](https://en.wikipedia.org/wiki/Jet_(particle_physics)) image of the same event can be filtered with [jet_image_filter](#jet_image_filter).
@@ -498,6 +544,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 **It fails when:** as [fox_wolfram](#fox_wolfram); `std_dev` has a wrong length or a negative or non-finite value; `out_std_dev` is shorter than `out`; an uncertainty is not finite (`Overflow`). Nothing is written then.
 
 **Method:** First-order propagation: `sqrt(sum of (dH_l / dp_ia * std_dev_ia)^2)`, with the derivative of the total in the denominator included.
+
+**Sources:** Same method as `fox_wolfram`.
 
 **More detail:** The moments are not linear in the momenta, so the result is a first-order estimate for small errors. The errors of the components are independent. A momentum that is zero has no direction, so its derivative counts as 0. The cost is `O(n^2 l^2)` for `n` momenta and `l` moments. A `std_dev` of zeros gives zeros.
 
@@ -515,6 +563,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 
 **Method:** The direct sum, row by row.
 
+**Sources:** Method: `docs/methods/image.md#jet_image_filter` No outside source is cited.
+
 **More detail:** This is a two-dimensional [convolution](https://en.wikipedia.org/wiki/Convolution). The kernel centre is its middle entry. The second index is the azimuth [phi](https://en.wikipedia.org/wiki/Azimuth), which is an angle, so it wraps round. The first index is the [pseudorapidity](https://en.wikipedia.org/wiki/Pseudorapidity) eta, which does not wrap: pixels outside the image count as zero. In the doc test a kernel with 1 in the middle and 0 elsewhere copies the image.
 
 **How it fits:** [jet_image_filter_u](#jet_image_filter_u) adds uncertainties. [smear_kernel](#smear_kernel) does the same sum for a one-dimensional curve. [fox_wolfram](#fox_wolfram) describes the whole event with a few numbers.
@@ -530,6 +580,8 @@ A detector channel gives a list of samples in time. The functions below clean a 
 **It fails when:** as [jet_image_filter](#jet_image_filter), or when `std_dev` has a wrong length or a negative or non-finite value, or `out_std_dev` is too short. `out` and `out_std_dev` are unchanged, except for `Overflow`.
 
 **Method:** The exact variance of a linear filter with independent pixel errors.
+
+**Sources:** Same method as `jet_image_filter`.
 
 **More detail:** The kernel has no uncertainty. A `std_dev` of zeros gives zeros. In the doc test one row of three pixels of 1.0 has an uncertainty of 2.0 and the kernel is `[0.5, 0.5, 0.5]`; the first output is 1.5 and its uncertainty is `sqrt(3)` times 1.0, because three pixels with `0.5 * 2.0` add in quadrature.
 
@@ -551,6 +603,8 @@ All functions here take `momenta` as `[px, py, pz]` items in one unit (for examp
 
 **Method:** An exact search over all sign choices (`2^(n - 1)` signed sums, by a Gray code) of `|sum s_i p_i| / sum |p_i|`. The major repeats it for the momenta projected perpendicular to the axis.
 
+**Sources:** Method: `docs/methods/event_shapes.md#thrust` No outside source is cited.
+
 **Example:**
 ```rust
 use ricemath_hep_spectral::thrust;
@@ -570,6 +624,8 @@ assert_eq!(t.thrust, 1.0);
 **It fails when:** as `thrust`; `std_dev` has another length, or a value that is negative or not finite.
 
 **Method:** First derivative with the signs of the best axis fixed. No uncertainty for the major and minor: their axes change in jumps.
+
+**Sources:** Same method as `thrust`.
 
 **Example:**
 ```rust
@@ -592,6 +648,8 @@ assert_eq!((t.thrust, std), (1.0, 0.0));
 
 **Method:** The eigenvalues of `sum p_a p_b / sum |p|^2` by Jacobi rotations.
 
+**Sources:** Method: `docs/methods/event_shapes.md#sphericity` No outside source is cited.
+
 **Example:**
 ```rust
 use ricemath_hep_spectral::sphericity;
@@ -611,6 +669,8 @@ assert_eq!(s.sphericity, 0.0);
 **It fails when:** as `sphericity`; `std_dev` is wrong as in `thrust_u`.
 
 **Method:** First derivative of the eigenvalues. Not valid where two eigenvalues are equal.
+
+**Sources:** Same method as `sphericity`.
 
 **Example:**
 ```rust
@@ -633,6 +693,8 @@ assert_eq!((s.sphericity, std), (0.0, [0.0, 0.0]));
 
 **Method:** The eigenvalues of `sum p_a p_b / |p| / sum |p|`; `C = 3 (m1 m2 + m1 m3 + m2 m3)`, `D = 27 m1 m2 m3`.
 
+**Sources:** Method: `docs/methods/event_shapes.md#linear_tensor` No outside source is cited.
+
 **Example:**
 ```rust
 use ricemath_hep_spectral::linear_tensor;
@@ -652,6 +714,8 @@ assert_eq!((t.c, t.d), (0.0, 0.0));
 **It fails when:** as `linear_tensor`; `std_dev` is wrong as in `thrust_u`.
 
 **Method:** First derivative of the eigenvalues, combined with the derivatives of C and D. Not valid where two eigenvalues are equal.
+
+**Sources:** Same method as `linear_tensor`.
 
 **Example:**
 ```rust
@@ -689,6 +753,8 @@ assert_eq!(event_isotropy_work_len(5), 10);
 **It fails when:** the input rules above break, all transverse momenta are 0, `ring_points` is out of range, or `work` is too short (`Length`).
 
 **Method:** The distance on a circle equals the least value over `c` of the integral of `|F - G - c|`, with `F` and `G` the cumulative weights along the angle. A 60-step search finds `c`. The isotropy on the full sphere is not in this function. No uncertainty version: the result depends on the median of a step function, which has no useful first-order rule.
+
+**Sources:** Method: `docs/methods/event_shapes.md#event_isotropy` No outside source is cited.
 
 **Example:**
 ```rust
@@ -752,6 +818,8 @@ Rust, Go, Ada, WebAssembly (JavaScript) and the Excel add-in have these function
 
 **Method:** The largest [Hann-windowed](https://en.wikipedia.org/wiki/Hann_function) Fourier line, found on a half-bin grid and then refined by a safeguarded [Newton](https://en.wikipedia.org/wiki/Newton%27s_method) search.
 
+**Sources:** Method: `docs/methods/tune.md#beam_tune` Laskar 1990, The chaotic motion of the solar system: a numerical estimate of the size of the chaotic zones (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
+
 **More detail:** The tune is the [frequency](https://en.wikipedia.org/wiki/Fourier_transform) with the largest power in the readings. The window fades the ends of the data. No mean is removed, so a dominant constant offset can return 0. Nearby lines that the data cannot separate can move the peak. This is a peak estimate, not a fit of single modes. The work takes `O(n^2)` operations. The doc test uses 64 readings of a cosine with a tune of 0.25 and finds it within 1e-6.
 
 **How it fits:** [beam_tune_u](#beam_tune_u) adds an uncertainty. For another function that works on a series of samples in time, see [wiener_deconvolve](#wiener_deconvolve).
@@ -768,6 +836,8 @@ Rust, Go, Ada, WebAssembly (JavaScript) and the Excel add-in have these function
 
 **Method:** The derivative of the peak: `df/dx_j = -(d²P/df dx_j) / (d²P/df²)`, where `P` is the windowed power.
 
+**Sources:** Same method as `beam_tune`.
+
 **More detail:** The variance is the sum of the squared derivatives times the sample variances. The sample errors are independent. The estimate is local: it assumes an isolated peak and small errors, and it does not cover a change of the largest line. Zero errors give zero uncertainty.
 
 **How it fits:** See [beam_tune](#beam_tune) for the value.
@@ -783,6 +853,8 @@ Rust, Go, Ada, WebAssembly (JavaScript) and the Excel add-in have these function
 **It fails when:** `q`, `step`, `terms` or `f` breaks its rule (`InvalidInput` with the name); a result does not fit (`Overflow`). The caller data are not changed.
 
 **Method:** Ogata's double exponential rule for the order-zero [Hankel transform](https://en.wikipedia.org/wiki/Hankel_transform).
+
+**Sources:** Method: `docs/methods/transverse.md#transverse_momentum` Ogata 2005, Numerical integration formulas based on the Bessel functions (formula, locator missing): nobody read it. Gap: published; the work was not read (read: none).
 
 **More detail:** The kernel `J_0` is a [Bessel function](https://en.wikipedia.org/wiki/Bessel_function). The code runs two sums, one with `step` and one with `step / 2`, each with at most `terms` nodes, and returns the finer. The error estimate adds the gap between them, the absolute last eight terms and a rounding term. This is not a bound for any callback: check convergence with a smaller `step` and more `terms`. The work is in `f64`. The doc test integrates `exp(-b^2/2)` with `q = 1`, `step = 0.001` and `terms = 4096`, and gets `exp(-1/2)` within 1e-9.
 

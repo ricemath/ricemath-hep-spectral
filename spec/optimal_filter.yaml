@@ -36,9 +36,11 @@ range_note: |
   C is symmetric positive definite with n*n entries in row order; out buffers have n entries; work has n*n + 2*n entries; all slices have the same nonzero length. Templates, covariance and weights are treated as exact. Cost O(n^3). Time estimate is first order in the pulse shift.
 citations:
   - source: "Gatti and Manfredi 1986"
+    work: gatti1986
     locator: "missing"
     read: none
   - source: "Cleland and Stern 1994"
+    work: cleland1994
     locator: "missing"
     read: none
 validation:
