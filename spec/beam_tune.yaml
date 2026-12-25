@@ -18,6 +18,7 @@ range_note: |
   No mean is removed: a dominant DC line can return zero. Nearby unresolved lines can move the peak. A spectral peak estimate, not a fit of modes. The uncertainty assumes an isolated peak and small errors. Work takes O(n^2) operations; work has the length of turns. Equal grid peaks select the lower frequency.
 citations:
   - source: "Laskar 1990"
+    work: laskar1990
     locator: "missing"
     read: none
 validation:

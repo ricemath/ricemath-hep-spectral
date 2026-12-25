@@ -32,9 +32,11 @@ range_note: |
   location and x finite; width finite and positive; sigma finite and not negative. Measured relative density error below 7e-14 in f64 on x = 20, 50, 100, 300, 1000 and sigma/width = 0, 0.5, 2; four machine epsilons in f32. The location is not the mode. Overflow is returned when an intermediate value or the result does not fit.
 citations:
   - source: "Landau 1944"
+    work: landau1944
     locator: "missing"
     read: none
   - source: "Koelbig and Schorr 1984"
+    work: koelbig1984
     locator: "missing"
     read: none
 validation:

@@ -39,6 +39,7 @@ range_note: |
   mean finite and not negative; single not empty, finite and not negative. The wrapped part of the FFT result is at most exp(-8) times the probability above the padded length. Panjer starts with exp(mean (p_0 - 1)) and underflows for a mean above about 700. The padded grid has at most 2^30 points.
 citations:
   - source: "Panjer 1981"
+    work: panjer1981
     locator: "missing"
     read: none
 validation:

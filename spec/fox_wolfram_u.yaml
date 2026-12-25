@@ -19,6 +19,7 @@ range_note: |
   std_dev has one entry for each momentum or one entry for all; values finite and not negative. A std_dev of zeros gives zeros. The first-order rule is not valid for large errors. Overflow when an uncertainty is not finite.
 citations:
   - source: "Fox and Wolfram 1978"
+    work: fox1978
     locator: "missing"
     read: none
 validation:
