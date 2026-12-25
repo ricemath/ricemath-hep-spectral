@@ -330,7 +330,8 @@ def make_functions_page(root: Path, reg: dict) -> str | None:
         if ln.startswith("### "):
             name = ln[4:].strip()
         out.append(ln)
-        if ln.startswith("**Method:**") and name is not None and name in reg["funcs"] and not drop_blank:
+        known = name is not None and name in reg["funcs"]
+        if ln.startswith("**Method:**") and known and not drop_blank:
             rows = refs_text(reg, name)
             out += ["", "**Sources:** " + " ".join(rows)]
     return "\n".join(out)

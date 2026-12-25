@@ -96,3 +96,5 @@ The three routines that take a function (`hs_density_at`, `hs_distribution_at`, 
 Source: https://github.com/ricemath/ricemath-hep-spectral/tree/main/fortran
 
 <!-- user-page -->
+
+The `_u` form is the optional `std_dev` argument of the base routine, and there is no 32-bit form. See [language coverage](../docs/language-coverage.md).

@@ -779,3 +779,5 @@ for (const [formula, run] of rows) console.log(`${formula.padEnd(44)} ${cell(run
 https://justanyone.com
 
 <!-- user-page -->
+
+See [language coverage](language-coverage.md): this add-in has no `density_at`, `distribution_at` or `transverse_momentum`, and no 32-bit form.
