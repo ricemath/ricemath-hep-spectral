@@ -27,6 +27,8 @@ F32_MODE = {
 }
 # Name rules per language: prefixes that the language adds to the C name (after the C prefix is removed).
 ALIAS_PREFIX = {"go": ("compute",), "cobol": ("hs",), "fortran": ("hs",)}
+# Ada puts the function in a package: the Langaus functions are in Energy_Loss (Pdf, Cdf, Mode).
+ALIAS_SUB = {"ada": (("langaus", "energyloss"),)}
 LANGS = list(F32_MODE)
 
 
@@ -90,7 +92,12 @@ def extract(root, lang):
     if lang == "csharp":
         return scan(root, lang, ["src/*.cs"], r"public static (?:unsafe )?[\w<>\[\],?. ]+? (\w+)\(")
     if lang == "ada":
-        return scan(root, lang, ["src/*.ads"], r"^\s*(?:function|procedure)\s+(\w+)", re.M | re.I)
+        names = set()
+        for path in files(root, lang, ["src/*.ads"]):
+            pkg = path.stem.split("-", 1)[-1]
+            for m in re.finditer(r"^\s*(?:function|procedure)\s+(\w+)", read(path), re.M | re.I):
+                names.update((m.group(1), pkg + m.group(1)))
+        return names
     if lang == "fortran":
         return scan(root, lang, ["src/*.f90"], r"^\s*(?:function|subroutine)\s+(\w+)", re.M | re.I)
     if lang == "matlab":
@@ -109,7 +116,11 @@ def extract(root, lang):
 
 def candidates(lang, base):
     n = norm(base)
-    return {n} | {p + n for p in ALIAS_PREFIX.get(lang, ())}
+    out = {n} | {p + n for p in ALIAS_PREFIX.get(lang, ())}
+    for old, new in ALIAS_SUB.get(lang, ()):
+        if n.startswith(old):
+            out.add(new + n[len(old):])
+    return out
 
 
 def parse_exceptions(root):
@@ -164,10 +175,8 @@ def check(root, langs=None):
                 used.add((lang, fn))
             elif not optional:
                 errors.append(f"{lang}: {fn}: function of the C header is absent")
-            if rows and (lang, fn + F32) in excepted:
+            if (lang, fn + F32) in excepted:
                 errors.append(f"{lang}: {fn + F32}: use one line with *{F32} for the language")
-            if not any(f"{x}{F32}" == fn + F32 for x in ()):
-                pass
         mode = F32_MODE[lang]
         f32_total = 0
         for h in header:
@@ -182,11 +191,8 @@ def check(root, langs=None):
             elif mode == "same":
                 ok = bool(candidates(lang, fn) & have)
             else:
-                ok = False
-                if (lang, "*" + F32) not in excepted:
-                    errors.append(f"{lang}: {h}: no 32-bit form; add one line {lang} | *{F32} | reason")
-                    continue
-            if mode == "none":
+                if (lang, "*" + F32) not in excepted and not any(e.startswith(f"{lang}: *{F32}") for e in errors):
+                    errors.append(f"{lang}: *{F32}: no 32-bit form; add one line {lang} | *{F32} | reason")
                 continue
             if not ok:
                 errors.append(f"{lang}: {h}: 32-bit function of the C header is absent")

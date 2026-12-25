@@ -4,6 +4,8 @@
 
 This library turns the measured signals of a particle-physics experiment into the numbers that a physicist wants. It smears curves like a real detector, models energy loss and pileup, and reads pulses and beam frequencies from noisy samples. Each result can come with an <abbr title="A number that says how far a result may be from the true value.">uncertainty</abbr>.
 
+**Language coverage:** `tools/check_language_functions.py` checks each language folder against the C header. The exceptions are in [docs/language-coverage.md](../language-coverage.md): the XLL has the four Langaus value functions, the Excel add-in has no `density_at`, `distribution_at` or `transverse_momentum`, Fortran gives the `_u` form with the optional `std_dev` argument, and Python, WebAssembly, R, Excel and Fortran have no 32-bit (`_f32`) form.
+
 **What you can do with it:**
 
 - Blur a curve on a grid with a Gaussian or any other kernel, to see what a detector with limited resolution would measure: [smear](#smear), [smear_kernel](#smear_kernel).
