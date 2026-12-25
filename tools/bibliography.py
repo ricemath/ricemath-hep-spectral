@@ -69,7 +69,7 @@ def public_functions(root: Path) -> dict[str, Path]:
 
 def section(root: Path, method: str) -> str | None:
     """Text of the section of a method heading, or None when the heading is missing."""
-    m = re.fullmatch(METHOD_RE, method or "")
+    m = re.fullmatch(METHOD_RE, method)
     path = root / "docs" / "methods" / m.group(1) if m else None
     if not m or not path or not path.is_file():
         return None
@@ -330,7 +330,7 @@ def make_functions_page(root: Path, reg: dict) -> str | None:
         if ln.startswith("### "):
             name = ln[4:].strip()
         out.append(ln)
-        if ln.startswith("**Method:**") and name in reg["funcs"] and not drop_blank:
+        if ln.startswith("**Method:**") and name is not None and name in reg["funcs"] and not drop_blank:
             rows = refs_text(reg, name)
             out += ["", "**Sources:** " + " ".join(rows)]
     return "\n".join(out)
