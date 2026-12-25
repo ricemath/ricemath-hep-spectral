@@ -254,9 +254,12 @@ end
 %! assert(all(ismember(row_wrappers, bound)));
 %! no_line = sort(setdiff(bound, row_wrappers));
 %! printf('bound functions without a fixture line: %s\n', strjoin(no_line, ' '));
-%! listed = {'apply_filter', 'apply_filter_u', 'beam_tune_u', 'compound_poisson_panjer', ...
-%!           'compound_poisson_scratch_len', 'compound_poisson_u', 'fox_wolfram_u', ...
-%!           'jet_image_filter_u', 'langaus_cdf_u', 'langaus_mode', 'langaus_pdf_u', ...
-%!           'smear_kernel', 'smear_kernel_scratch_len', 'smear_kernel_u', ...
-%!           'smear_scratch_len', 'smear_u', 'wiener_deconvolve_u'};
+%! listed = {'apply_filter', 'apply_filter_u', 'beam_tune_u',
+%!           'compound_poisson_panjer', 'compound_poisson_scratch_len',
+%!           'compound_poisson_u', 'event_isotropy', 'event_isotropy_work_len',
+%!           'fox_wolfram_u', 'jet_image_filter_u', 'langaus_cdf_u', 'langaus_mode',
+%!           'langaus_pdf_u', 'linear_tensor', 'linear_tensor_u', 'smear_kernel',
+%!           'smear_kernel_scratch_len', 'smear_kernel_u', 'smear_scratch_len',
+%!           'smear_u', 'sphericity', 'sphericity_u', 'thrust', 'thrust_u',
+%!           'wiener_deconvolve_u'};
 %! assert(no_line(:)', listed);
