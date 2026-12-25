@@ -17,3 +17,4 @@ fix: add event-shape names to listed in matlab/tests/test_replay.m; rerun gate
 - 2026-12-25T04:11:42Z launcher: no commit for 60 s; 1032 s elapsed. Files changed so far: docs/worker-notes/demand-7dc3376788bc4ea3aa9ac86123fa5faf.md, matlab/tests/test_replay.m.
 - 2026-12-25T04:12:43Z launcher: no commit for 60 s; 1093 s elapsed. Files changed so far: docs/worker-notes/demand-7dc3376788bc4ea3aa9ac86123fa5faf.md, matlab/tests/test_replay.m.
 - 2026-12-25T04:13:44Z launcher: no commit for 60 s; 1154 s elapsed. Files changed so far: docs/worker-notes/demand-7dc3376788bc4ea3aa9ac86123fa5faf.md, matlab/tests/test_replay.m.
+replay list fixed; rc=1 now, investigating tail
