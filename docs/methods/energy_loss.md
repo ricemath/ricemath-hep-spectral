@@ -32,8 +32,8 @@ What it calculates: the most probable value of the law (the location is not the 
 
 Equation: the zero of the derivative of the density.
 
-Steps: bracket the maximum; bisect on the sign of the derivative of the density.
+Steps: with `s = sigma / width`, bisect 48 times on the standard variable in `[-1, 2 + 2 ln(1 + s)]`, keeping the upper half when the derivative of the standard density is positive; the mode is `location + width * (lo + hi) / 2`.
 
-Range and errors: as `langaus_pdf`; `Overflow` when the search does not end in range.
+Range and errors: as `langaus_pdf`; `Overflow` when `sigma / width` or the result does not fit.
 
 Source: Landau 1944 for the law (not read); stays in the gap list.

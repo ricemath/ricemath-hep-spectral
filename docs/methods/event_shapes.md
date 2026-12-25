@@ -32,7 +32,7 @@ Equation: `S_ab = sum p_a p_b / sum |p|^2` with eigenvalues `l1 >= l2 >= l3`; sp
 
 Steps: form the symmetric tensor; find the eigenvalues by Jacobi rotations; sort; combine.
 
-Range and errors: at least one non-zero momentum.
+Range and errors: as named in the doc comment of the function.
 
 Definition: both numbers are defined by the formulas above.
 
@@ -44,7 +44,7 @@ Equation: `Theta_ab = sum p_a p_b / |p| / sum |p|` with eigenvalues `m1 >= m2 >=
 
 Steps: as `sphericity`, with the weight `1/|p|`; a zero momentum has no weight.
 
-Range and errors: as `sphericity`.
+Range and errors: as named in the doc comment of the function.
 
 Definition: C and D are defined by the formulas above.
 
@@ -54,7 +54,7 @@ What it calculates: the distance on a circle between the transverse-momentum flo
 
 Equation: `phi_i = atan2(py, px)` with weights `pT_i / sum pT`, against `ring_points` points at angles `2 pi k / ring_points` with weight `1 / ring_points`. The distance is the minimum over `c` of the integral of `|F - G - c|`, with `F` and `G` the cumulative weights along the angle.
 
-Steps: sort the points by angle in `work`; build the two cumulative step functions; search for `c` (the median) with 60 steps; integrate.
+Steps: take each angle in `[0, 2 pi)` and each weight `pT / max pT`, skipping a particle with no transverse momentum; keep them sorted by angle (insertion) in `work` and divide the weights by their sum; bisect 60 times on `c` in `[-1, 1]`, using the length of the arcs where the difference of the cumulative distributions is below `c` against `pi`; then integrate `|F - G - c|`.
 
 Range and errors: result in radians, 0 for an even event; `pi / 2` for one particle on a very fine ring. `ring_points` is 1 to 65536; `pz` is not used; a particle with `px = py = 0` has no weight. `work` content is not kept.
 

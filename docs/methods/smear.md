@@ -12,17 +12,17 @@ Steps: check `step` and `resolution`; add the padding `16 * resolution / step` (
 
 Range and errors: `InvalidInput` when `step` is not finite and positive or `resolution` is negative or not finite. `Overflow` above 2^30 points.
 
-Definition: the result is the number of f64-sized slots that `smear` uses (four arrays of the padded length). It is a count, not a physical quantity.
+Definition: the result is the number of slots of type `T` that `smear` uses (four arrays of the padded length). It is a count, not a physical quantity.
 
 ## smear_kernel_scratch_len
 
 What it calculates: the length of the `scratch` buffer of `smear_kernel` and `smear_kernel_u`.
 
-Equation: `L = 2^ceil(log2(n + kernel_len - 1))`, and the result is `4 * L`.
+Equation: `L = 2^ceil(log2(n + kernel_len))`, and the result is `4 * L`.
 
-Steps: add the sample count and the kernel length; round up to a power of two; multiply by 4.
+Steps: add the sample count and the kernel length; round up to a power of two (at most 2^30); multiply by 4.
 
-Range and errors: `Overflow` above 2^30 points; `Length` for an empty kernel or an even kernel length where the code requires odd.
+Range and errors: `Overflow` above 2^30 points.
 
 Definition: the result is a count of slots; the padded length holds the full linear convolution.
 

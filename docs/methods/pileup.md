@@ -34,6 +34,6 @@ Equation: `g_0 = exp(mean (p_0 - 1))` and `g_k = (mean / k) * sum over j of j p_
 
 Steps: set `g_0`; for each `k` up to the output length sum the products; store `g_k`.
 
-Range and errors: `exp(mean (p_0 - 1))` underflows for a mean above about 700; the result is then wrong and the doc comment says so.
+Range and errors: `exp(mean (p_0 - 1))` underflows for a mean above about 700; the result is then wrong.
 
 Source: Panjer 1981 (not read); stays in the gap list.
