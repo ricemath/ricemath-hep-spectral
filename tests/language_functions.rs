@@ -26,11 +26,23 @@ fn the_check_passes_and_prints_one_line_for_each_language() {
     let (ok, text) = run(None);
     assert!(ok, "{text}");
     for lang in [
-        "go:", "python:", "wasm:", "r:", "perl:", "java:", "csharp:", "ada:", "fortran:",
-        "matlab:", "excel:", "excel-xll:", "cobol:",
+        "go:",
+        "python:",
+        "wasm:",
+        "r:",
+        "perl:",
+        "java:",
+        "csharp:",
+        "ada:",
+        "fortran:",
+        "matlab:",
+        "excel:",
+        "excel-xll:",
+        "cobol:",
     ] {
         assert!(
-            text.lines().any(|l| l.starts_with(lang) && l.contains(" functions")),
+            text.lines()
+                .any(|l| l.starts_with(lang) && l.contains(" functions")),
             "{lang} {text}"
         );
     }
