@@ -119,6 +119,12 @@ fn peak<T: Float>(windowed: &[T], n: f64) -> f64 {
 /// assert!((tune-0.25).abs() < 1e-6);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/tune.md#beam_tune
+/// - Laskar 1990, The chaotic motion of the solar system: a numerical estimate of the size of the chaotic zones (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {
     if turns.len() < 4 {
         return Err(bad("turns", "needs at least four samples"));
@@ -176,6 +182,10 @@ pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {
 /// assert!((tune-0.25).abs() < 1e-6 && uncertainty > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `beam_tune`.
 pub fn beam_tune_u<T: Float>(turns: &[T], std_dev: &[T], work: &mut [T]) -> Result<(T, T), Error> {
     deviations(std_dev, turns.len())?;
     let value = beam_tune(turns, work)?;

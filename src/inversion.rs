@@ -244,6 +244,12 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
 /// assert!((r.value - 0.398_942_280_401_432_7).abs() <= r.error + 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/inversion.md#density_at
+/// - Gil-Pelaez 1951, Note on the inversion theorem (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
     phi: F,
     x: T,
@@ -281,6 +287,12 @@ pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
 /// assert!((r.value - 0.5).abs() <= r.error + 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/inversion.md#distribution_at
+/// - Gil-Pelaez 1951, Note on the inversion theorem (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn distribution_at<T: Float, F: Fn(T) -> (T, T)>(
     phi: F,
     x: T,

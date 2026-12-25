@@ -52,6 +52,8 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 - `transverse_momentum`: Ogata Bessel integral with an error estimate (`Inverted`).
 - `beam_tune`, `beam_tune_u`: Hann-windowed tune and first-order independent sample uncertainty.
 
+<!-- bibliography --> Sources: 19 of 37 public functions show a complete source and method; 18 are in the gap list. See [the bibliography](docs/pages/bibliography.md).
+
 ## Specs and validation report
 
 `spec/<name>.yaml` holds the formula, the range, the citations and the checks of each public function; `python3 -I tools/check_specs.py` checks them. `docs/validation-report.json` lists the largest error in units of `eps * scale` of each fixture function in `f64` and `f32`; the gate makes it again with `cargo run --example validation_report` and compares it with `cmp`.

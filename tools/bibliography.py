@@ -86,7 +86,7 @@ def section(root: Path, method: str) -> str | None:
 
 
 def is_complete(root: Path, reg: dict, name: str, seen: tuple = ()) -> bool:
-    """The completeness rule of docs/bibliography/README.md."""
+    """Apply the completeness rule of docs/bibliography/README.md."""
     ent = reg["funcs"].get(name)
     if ent is None or name in seen:
         return False
@@ -117,9 +117,16 @@ def check_entry(root: Path, reg: dict, name: str, ent: dict) -> list[str]:
     if section(root, ent.get("method", "")) is None:
         bad.append(f"{name}: write a heading for method = {ent.get('method')!r}")
     for ref in ent.get("refs", []):
+        bad += check_ref(reg, name, ref)
+    return bad
+
+
+def check_ref(reg: dict, name: str, ref: dict) -> list[str]:
+    """List the problems of one reference."""
+    bad: list[str] = []
+    if True:
         if ref.get("work") not in reg["works"]:
-            bad.append(f"{name}: ref names no work: {ref.get('work')!r}; add it to works.toml")
-            continue
+            return [f"{name}: ref names no work: {ref.get('work')!r}; add it to works.toml"]
         read = ref.get("read")
         if read not in READ_ORDER:
             bad.append(f"{name}: read must be direct, via or none")
@@ -161,7 +168,7 @@ def check_register(root: Path, reg: dict) -> list[str]:
 
 
 def check_specs(root: Path, reg: dict) -> list[str]:
-    """A spec citation with `work:` may not say more than the register."""
+    """Check that a spec citation with `work:` says no more than the register."""
     bad: list[str] = []
     top = {
         key: max(
@@ -173,9 +180,9 @@ def check_specs(root: Path, reg: dict) -> list[str]:
     }
     for path in sorted((root / "spec").glob("*.yaml")):
         text = path.read_text(encoding="utf-8")
-        for block in re.split(r"^\s*- source:", text, flags=re.M)[1:]:
-            work = re.search(r"^\s+work: \"?([\w-]+)\"?\s*$", block, re.M)
-            read = re.search(r"^\s+read: (\w+)\s*$", block, re.M)
+        for block in re.split(r"^\s*- source:", text, flags=re.MULTILINE)[1:]:
+            work = re.search(r"^\s+work: \"?([\w-]+)\"?\s*$", block, re.MULTILINE)
+            read = re.search(r"^\s+read: (\w+)\s*$", block, re.MULTILINE)
             if not work:
                 continue
             if work.group(1) not in reg["works"]:
@@ -196,19 +203,21 @@ def refs_text(reg: dict, name: str) -> list[str]:
     lines = [f"Method: {ent['method']}"]
     for ref in ent.get("refs", []):
         w = reg["works"][ref["work"]]
-        first = w["authors"][0].split(",")[0]
-        more = " and others" if len(w["authors"]) > 2 else ""
+        who = [a.split(",")[0] for a in w["authors"]]
+        first = " and ".join(who) if len(who) <= 2 else who[0] + " et al."
         lines.append(
-            f"{first}{more} {w['year']}, {w['title']} ({ref.get('role')}, locator "
+            f"{first} {w['year']}, {w['title']} ({ref.get('role')}, locator "
             f"{ref.get('locator', 'missing')}): {READ_WORDS[ref['read']]}."
         )
+    if not ent.get("refs"):
+        lines.append("No outside source is cited.")
     if name in reg["gaps"]:
         lines.append(f"Gap: {reg['gaps'][name]}.")
     return lines
 
 
 def make_rustdoc(reg: dict, public: dict) -> dict[Path, str]:
-    """New text of each src file with the `# References` block of each function."""
+    """Make the text of each src file with the `# References` block of each function."""
     out: dict[Path, str] = {}
     for path in sorted(set(public.values())):
         lines = path.read_text(encoding="utf-8").split("\n")
@@ -228,7 +237,7 @@ def make_rustdoc(reg: dict, public: dict) -> dict[Path, str]:
                 if lines[i].rstrip() == REFS_HEAD:
                     at = i - 1 if lines[i - 1].rstrip() == "///" else i
                     break
-            block = ["///", REFS_HEAD, "///", *(f"/// {t}" for t in refs_text(reg, name))]
+            block = ["///", REFS_HEAD, "///", *(f"/// - {t}" for t in refs_text(reg, name))]
             lines[at:end] = block
         out[path] = "\n".join(lines)
     return out
@@ -268,7 +277,7 @@ def make_page(reg: dict) -> str:
 
 
 def counts(root: Path, reg: dict) -> str:
-    """The README line with the true counts."""
+    """Make the README line with the true counts."""
     public = public_functions(root)
     total = len(public)
     gaps = len([n for n in reg["gaps"] if n in public])
@@ -280,7 +289,7 @@ def counts(root: Path, reg: dict) -> str:
 
 
 def make_functions_page(root: Path, reg: dict) -> str | None:
-    """New text of docs/pages/functions.md with a Sources line in each function section."""
+    """Make docs/pages/functions.md with a Sources line in each function section."""
     path = root / "docs" / "pages" / "functions.md"
     if not path.is_file():
         return None
@@ -299,17 +308,20 @@ def make_functions_page(root: Path, reg: dict) -> str | None:
         out.append(ln)
         if ln.startswith("**Method:**") and name in reg["funcs"] and not drop_blank:
             rows = refs_text(reg, name)
-            out += ["", "**Sources:** " + " ".join(rows[1:] if len(rows) > 1 else rows)]
+            out += ["", "**Sources:** " + " ".join(rows)]
     return "\n".join(out)
 
 
 def make_readme(root: Path, reg: dict) -> str | None:
-    """New text of README.md with the counts line."""
+    """Make README.md with the counts line."""
     path = root / "README.md"
     if not path.is_file():
         return None
-    lines = [ln for ln in path.read_text(encoding="utf-8").split("\n")
-             if not ln.startswith(README_MARK)]
+    lines = path.read_text(encoding="utf-8").split("\n")
+    for i, ln in enumerate(lines):
+        if ln.startswith(README_MARK):
+            del lines[i : i + 2]
+            break
     at = next((i for i, ln in enumerate(lines) if ln.startswith("## Specs and validation")),
               len(lines))
     lines[at:at] = [counts(root, reg), ""]

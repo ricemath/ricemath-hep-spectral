@@ -149,6 +149,12 @@ fn padded(n: usize, s: usize) -> Result<usize, Error> {
 /// assert_eq!(compound_poisson_scratch_len(40, 4)?, 2 * 256);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/pileup.md#compound_poisson
+/// - Panjer 1981, Recursive evaluation of a family of compound distributions (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn compound_poisson_scratch_len(n: usize, single_len: usize) -> Result<usize, Error> {
     if n == 0 {
         return Err(empty("out"));
@@ -253,6 +259,12 @@ pub fn compound_poisson<T: Float>(
 /// assert!((out[2] - (-1.0_f64).exp() / 2.0).abs() < 1e-15);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/pileup.md#compound_poisson_panjer
+/// - Panjer 1981, Recursive evaluation of a family of compound distributions (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn compound_poisson_panjer<T: Float>(
     mean: T,
     single: &[T],
@@ -307,6 +319,10 @@ pub fn compound_poisson_panjer<T: Float>(
 /// assert_eq!(sd, [0.0; 3]);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `compound_poisson`.
 pub fn compound_poisson_u<T: Float>(
     mean: T,
     single: &[T],

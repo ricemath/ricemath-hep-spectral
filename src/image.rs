@@ -100,6 +100,11 @@ fn apply<T: Float>(
 /// assert_eq!(out, image);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/image.md#jet_image_filter
+/// - No outside source is cited.
 pub fn jet_image_filter<T: Float>(
     image: &[T],
     shape: [usize; 2],
@@ -153,6 +158,10 @@ pub fn jet_image_filter<T: Float>(
 /// assert!((sd[0] - 3.0_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `jet_image_filter`.
 pub fn jet_image_filter_u<T: Float>(
     image: &[T],
     std_dev: &[T],
@@ -229,6 +238,10 @@ pub fn jet_image_filter_u<T: Float>(
 /// assert_eq!(sd[0], 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `fox_wolfram`.
 pub fn fox_wolfram_u<T: Float>(
     momenta: &[[T; 3]],
     std_dev: &[[T; 3]],

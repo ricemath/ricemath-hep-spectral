@@ -225,6 +225,11 @@ fn search<T: Float>(momenta: &[[T; 3]]) -> Result<Search<T>, Error> {
 /// assert_eq!(t.thrust, 1.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/event_shapes.md#thrust
+/// - No outside source is cited.
 pub fn thrust<T: Float>(momenta: &[[T; 3]]) -> Result<Thrust<T>, Error> {
     search(momenta).map(|found| found.result)
 }
@@ -249,6 +254,10 @@ pub fn thrust<T: Float>(momenta: &[[T; 3]]) -> Result<Thrust<T>, Error> {
 /// assert_eq!((t.thrust, std), (1.0, 0.0));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `thrust`.
 pub fn thrust_u<T: Float>(momenta: &[[T; 3]], std_dev: &[[T; 3]]) -> Result<(Thrust<T>, T), Error> {
     check_deviations(momenta, std_dev)?;
     let found = search(momenta)?;
@@ -393,6 +402,11 @@ fn sphericity_of<T: Float>(e: &[(T, [T; 3]); 3]) -> Sphericity<T> {
 /// assert_eq!(s.sphericity, 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/event_shapes.md#sphericity
+/// - No outside source is cited.
 pub fn sphericity<T: Float>(momenta: &[[T; 3]]) -> Result<Sphericity<T>, Error> {
     let (e, _, _) = sphere_eigen(momenta)?;
     Ok(sphericity_of(&e))
@@ -418,6 +432,10 @@ pub fn sphericity<T: Float>(momenta: &[[T; 3]]) -> Result<Sphericity<T>, Error> 
 /// assert_eq!((s.sphericity, std), (0.0, [0.0, 0.0]));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `sphericity`.
 pub fn sphericity_u<T: Float>(
     momenta: &[[T; 3]],
     std_dev: &[[T; 3]],
@@ -499,6 +517,11 @@ fn linear_of<T: Float>(e: &[(T, [T; 3]); 3]) -> LinearTensor<T> {
 /// assert_eq!((t.c, t.d), (0.0, 0.0));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/event_shapes.md#linear_tensor
+/// - No outside source is cited.
 pub fn linear_tensor<T: Float>(momenta: &[[T; 3]]) -> Result<LinearTensor<T>, Error> {
     let (e, _, _) = linear_eigen(momenta)?;
     Ok(linear_of(&e))
@@ -525,6 +548,10 @@ pub fn linear_tensor<T: Float>(momenta: &[[T; 3]]) -> Result<LinearTensor<T>, Er
 /// assert_eq!((t.c, std), (0.0, [0.0, 0.0]));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `linear_tensor`.
 pub fn linear_tensor_u<T: Float>(
     momenta: &[[T; 3]],
     std_dev: &[[T; 3]],
@@ -578,6 +605,11 @@ pub enum RingMetric {
 /// The length of the `work` slice that [`event_isotropy`] needs for `particles` momenta.
 ///
 /// The length is twice the number of particles (an angle and a weight for each).
+///
+/// # References
+///
+/// - Method: docs/methods/event_shapes.md#event_isotropy
+/// - No outside source is cited.
 #[must_use]
 pub fn event_isotropy_work_len(particles: usize) -> usize {
     particles.saturating_mul(2)

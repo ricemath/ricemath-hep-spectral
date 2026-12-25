@@ -1,2 +1,3 @@
 Plan: write tools/bibliography.py + tests + register for 11 modules; others go to gap list. Then gate parts.
 - survey done; writing toml register, tools/bibliography.py, tests/bibliography/main.rs
+- tool written, register passes; next: write, tests, gate step, AGENTS/README docs

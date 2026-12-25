@@ -29,6 +29,12 @@ use crate::{Error, Float};
 /// assert_eq!(h, [1.0, 0.0, 1.0]);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/fox_wolfram.md#fox_wolfram
+/// - Fox and Wolfram 1978, Observables for the Analysis of Event Shapes in e+e- Annihilation and Other Processes (formula, locator missing): nobody read it.
+/// - Gap: published; the work was not read (read: none).
 pub fn fox_wolfram<T: Float>(momenta: &[[T; 3]], out: &mut [T]) -> Result<(), Error> {
     if momenta.is_empty() {
         return Err(Error::Length {

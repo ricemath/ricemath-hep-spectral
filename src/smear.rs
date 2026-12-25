@@ -154,6 +154,11 @@ fn gauss_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error>
 /// assert_eq!(smear_scratch_len::<f64>(100, 0.25, 1.0)?, 4 * 256);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/smear.md#smear
+/// - No outside source is cited.
 pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error> {
     Ok(4 * gauss_len(n, step, resolution)?)
 }
@@ -177,6 +182,11 @@ pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<u
 /// assert_eq!(smear_kernel_scratch_len(100, 5)?, 4 * 128);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: docs/methods/smear.md#smear_kernel
+/// - No outside source is cited.
 pub fn smear_kernel_scratch_len(n: usize, kernel_len: usize) -> Result<usize, Error> {
     let need = index_f64(n) + index_f64(kernel_len);
     Ok(4 * padded(need)?)
@@ -458,6 +468,10 @@ pub fn smear_kernel<T: Float>(
 /// assert!(sd[16] > 0.0 && sd[16] < 0.5);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `smear`.
 pub fn smear_u<T: Float>(
     density: &[T],
     std_dev: &[T],
@@ -497,6 +511,10 @@ pub fn smear_u<T: Float>(
 /// assert!((sd[1] - 0.5 * 3.0_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same method as `smear_kernel`.
 pub fn smear_kernel_u<T: Float>(
     density: &[T],
     std_dev: &[T],
