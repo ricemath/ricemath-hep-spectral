@@ -54,7 +54,7 @@ What it calculates: the distance on a circle between the transverse-momentum flo
 
 Equation: `phi_i = atan2(py, px)` with weights `pT_i / sum pT`, against `ring_points` points at angles `2 pi k / ring_points` with weight `1 / ring_points`. The distance is the minimum over `c` of the integral of `|F - G - c|`, with `F` and `G` the cumulative weights along the angle.
 
-Steps: take each angle in `[0, 2 pi)` and each weight `pT / max pT`, skipping a particle with no transverse momentum; keep them sorted by angle (insertion) in `work` and divide the weights by their sum; bisect 60 times on `c` in `[-1, 1]`, using the length of the arcs where the difference of the cumulative distributions is below `c` against `pi`; then integrate `|F - G - c|`.
+Steps: take each angle in `[0, 2 pi)` and each weight `pT / max pT`, skipping a particle with no transverse momentum; keep them sorted by angle (insertion) in `work` and divide the weights by their sum; bisect 60 times on `c` in `[-1, 1]`, moving the lower bound when the total arc length where `F - G` is below the trial value is less than `pi` (half of the circle); then integrate `|F - G - c|`.
 
 Range and errors: result in radians, 0 for an even event; `pi / 2` for one particle on a very fine ring. `ring_points` is 1 to 65536; `pz` is not used; a particle with `px = py = 0` has no weight. `work` content is not kept.
 
