@@ -1,6 +1,8 @@
 # ricemath-hep-spectral for Java
 
-One dependency. No C library to install: the jar holds it.
+One dependency. The released jar holds the C library, so you install no other file.
+
+The package is not on Maven Central yet. When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -17,6 +19,15 @@ Gradle:
 ```groovy
 implementation 'com.ricemath:ricemath-hep-spectral:0.1.0'
 ```
+
+To use the source today:
+
+1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
+2. Compile the classes: `javac --release 22 -d java/classes $(find java/src/main/java -name '*.java')`
+3. Make the jar: `jar --create --file ricemath-hep-spectral.jar -C java/classes .`
+4. Start the JVM with the jar on the class path and the system property
+   `-Dricemath.hep-spectral.lib=<path of the C library file>`
+   (for example `target/release/libricemath_hep_spectral_capi.so` on Linux).
 
 Start the JVM with `--enable-native-access=ALL-UNNAMED`. Java 22 or later.
 
