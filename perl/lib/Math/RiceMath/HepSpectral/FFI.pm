@@ -11,7 +11,7 @@ use FFI::Platypus 2.00;
 use FFI::Platypus::Record              ();
 use Math::RiceMath::HepSpectral::Error ();
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 my $FFI;
 my %CLASS_OF;

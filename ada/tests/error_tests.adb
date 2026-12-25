@@ -10,7 +10,7 @@ package body Error_Tests is
    begin
       --  The gate compares this value with Cargo.toml.
       pragma Warnings (Off, "condition is always True", Reason => "a constant is under test");
-      Assert (Version = "0.0.0", "Version equals Cargo.toml");
+      Assert (Version = "0.1.0", "Version equals Cargo.toml");
       pragma Warnings (On, "condition is always True");
    end Test_Version;
 

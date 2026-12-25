@@ -1312,7 +1312,7 @@ out_std_dev = [0.0977238790272;0.0977238790272;0.0977238790272;0.0977238790272]
 
 None.
 
-**Result:** `r` is a character vector. The version text, for example `0.0.0`.
+**Result:** `r` is a character vector. The version text, for example `0.1.0`.
 
 **Errors:**
 
@@ -1329,7 +1329,7 @@ fprintf('r = %s\n', r);
 Output:
 
 ```text
-r = 0.0.0
+r = 0.1.0
 ```
 
 **Method:** The text comes from the C library.

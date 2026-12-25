@@ -1,0 +1,33 @@
+name: transverse_momentum
+module: src/transverse.rs
+status: implemented
+functions:
+  - transverse_momentum
+signatures: |
+  pub fn transverse_momentum<T: Float>(
+      f: impl Fn(T) -> T,
+      q: T,
+      step: T,
+      terms: usize,
+  ) -> Result<Inverted<T>, Error>
+summary: |
+  The order-zero Hankel integral that turns a function of impact distance into a function of transverse momentum, with an error estimate.
+fixture:
+  file: tests/fixtures/values.tsv
+  function: transverse_momentum
+formula: |
+  integral_0^infinity b f(b) J_0(q b) db by the double exponential rule of Ogata. Two sums with step and step/2, each with at most terms nodes; the finer sum is returned. The error estimate adds the gap between them, the absolute last eight terms and a rounding term.
+range_note: |
+  q and step finite and positive; terms is a positive u32-sized limit. The callback returns finite values and decays enough for the integral to exist. The error estimate is not a bound for arbitrary callbacks; check convergence with more terms and a smaller step. Work is in f64.
+citations:
+  - source: "Ogata 2005"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the transverse_momentum fixture rows in f64 and f32"
+    test: "tests/transverse.rs::fixtures_in_both_precisions"
+  - route: P
+    what: "scaling at other scales and term counts"
+    test: "tests/transverse.rs::other_scales_and_term_counts"
+types: []

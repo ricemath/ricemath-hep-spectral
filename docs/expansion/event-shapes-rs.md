@@ -43,8 +43,16 @@ The tests compare with `tests/fixtures/event_shapes.tsv`, made by `tools/oracle/
 - Other ground distances (`RingMetric` is `non_exhaustive`, so a variant can be added): the closed form holds for the arc length only.
 - `event_isotropy_u`: the distance depends on a median of a step function; it has no useful first-order rule.
 - Uncertainties of thrust major and minor, and the axes of sphericity: the axes change in jumps.
-- wasm: a later task.
 
 ## Languages that have these functions now
 
 C (`capi/`), C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL. Each has the plain form, the `_u` forms and `event_isotropy_work_len`; the tests replay `tests/fixtures/event_shapes.tsv` and test one invalid input. A callback is not used by these functions.
+
+
+Also:
+
+- Rust: all functions.
+- Go: all functions (`go/event_shapes.go`), as `ComputeThrust`, `ComputeSphericity`, `ComputeLinearTensor`, `EventIsotropy` and their `U` forms.
+- WebAssembly and JavaScript: all functions (`wasm/src/exports.rs`, `wasm/js/index.js`).
+- Ada: all functions (`ada/src/ricemath_hep_spectral-event_shapes.ads`), as the generic package `Event_Shapes` with `Thrust`, `Sphericity`, `Linear_Tensor`, `Event_Isotropy` and their `_U` forms.
+- Excel add-in: all functions (`excel/src/functions.ts`), as `HEPSPECTRAL.THRUST`, `SPHERICITY`, `LINEAR_TENSOR`, `EVENT_ISOTROPY`, `EVENT_ISOTROPY_WORK_LEN` and the `_U` forms.

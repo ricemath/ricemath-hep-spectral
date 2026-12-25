@@ -1,0 +1,67 @@
+name: smear
+module: src/smear.rs
+status: implemented
+functions:
+  - smear
+  - smear_kernel
+  - smear_u
+  - smear_kernel_u
+  - smear_scratch_len
+  - smear_kernel_scratch_len
+signatures: |
+  pub fn smear<T: Float>(
+      density: &[T],
+      step: T,
+      resolution: T,
+      out: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error>
+  pub fn smear_kernel<T: Float>(
+      density: &[T],
+      kernel: &[T],
+      out: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error>
+  pub fn smear_u<T: Float>(
+      density: &[T],
+      std_dev: &[T],
+      step: T,
+      resolution: T,
+      out: &mut [T],
+      out_std_dev: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error>
+  pub fn smear_kernel_u<T: Float>(
+      density: &[T],
+      std_dev: &[T],
+      kernel: &[T],
+      out: &mut [T],
+      out_std_dev: &mut [T],
+      scratch: &mut [T],
+  ) -> Result<(), Error>
+  pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error>
+  pub fn smear_kernel_scratch_len(n: usize, kernel_len: usize) -> Result<usize, Error>
+summary: |
+  Resolution smearing of a density on a regular grid by a Gaussian or by any odd kernel, with exact uncertainty.
+fixture:
+  file: tests/fixtures/values.tsv
+  function: smear
+formula: |
+  Gaussian: the spectrum is multiplied by exp(-(k sigma)^2 / 2) after zero padding of at least 8 sigma on each side. Kernel: out[i] = sum over j of kernel[c + i - j] density[j], c the middle index. Uncertainty: var(y_k) = sum over j of (A_kj std_dev_j)^2, a convolution of the squared kernel with the squared std_dev.
+range_note: |
+  Weight that leaves the grid is lost. Use a resolution of at least 2 steps, or the result has a small ripple from the Nyquist cut. The kernel length is odd. std_dev has one entry for each sample or one for all, finite and not negative. scratch has at least the length that the _scratch_len function gives.
+citations: []
+validation:
+  - route: O
+    what: "replay of the smear fixture rows in f64 and f32"
+    test: "tests/smear.rs::smear_replays_the_fixtures"
+  - route: P
+    what: "kernel smearing equals the direct convolution"
+    test: "tests/smear.rs::kernel_matches_direct_convolution"
+  - route: P
+    what: "variances equal the direct sum"
+    test: "tests/smear.rs::variances_match_the_direct_sum"
+  - route: P
+    what: "kernel variances equal the direct sum"
+    test: "tests/smear.rs::kernel_variances_match_the_direct_sum"
+types: []

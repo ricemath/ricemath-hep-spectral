@@ -1,0 +1,36 @@
+name: beam_tune
+module: src/tune.rs
+status: implemented
+functions:
+  - beam_tune
+  - beam_tune_u
+signatures: |
+  pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error>
+  pub fn beam_tune_u<T: Float>(turns: &[T], std_dev: &[T], work: &mut [T]) -> Result<(T, T), Error>
+summary: |
+  Beam tune from turn-by-turn positions: the largest Hann-windowed Fourier line, with first-order uncertainty.
+fixture:
+  file: tests/fixtures/values.tsv
+  function: beam_tune
+formula: |
+  Largest line of the symmetric Hann-windowed spectrum in [0, 0.5] per turn on a half-bin grid, refined by a safeguarded Newton search. Uncertainty: df/dx_j = -(d2P/df dx_j) / (d2P/df2); the variance is the sum of squared derivatives times the sample variances.
+range_note: |
+  No mean is removed: a dominant DC line can return zero. Nearby unresolved lines can move the peak. A spectral peak estimate, not a fit of modes. The uncertainty assumes an isolated peak and small errors. Work takes O(n^2) operations; work has the length of turns. Equal grid peaks select the lower frequency.
+citations:
+  - source: "Laskar 1990"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the beam_tune fixture rows in f64 and f32"
+    test: "tests/tune.rs::fixtures_in_both_precisions"
+  - route: P
+    what: "scaled signals have the same tune"
+    test: "tests/tune.rs::scaled_signals_have_the_same_tune"
+  - route: P
+    what: "uncertainty against Monte Carlo and value bits"
+    test: "tests/tune.rs::uncertainty_matches_monte_carlo_and_value_bits"
+  - route: P
+    what: "sample derivatives against finite differences"
+    test: "tests/tune.rs::sample_derivatives_match_finite_differences"
+types: []

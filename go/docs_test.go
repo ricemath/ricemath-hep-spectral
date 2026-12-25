@@ -112,9 +112,10 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 		"Smear", "SmearKernel", "SmearKernelScratchLen", "SmearKernelU", "SmearScratchLen", "SmearU",
 		"ApplyFilter", "ApplyFilterU", "OptimalFilter", "WienerDeconvolve", "WienerDeconvolveU",
 		"TransverseMomentum", "BeamTune", "BeamTuneU",
+		"ComputeThrust", "ComputeThrustU", "ComputeSphericity", "ComputeSphericityU", "ComputeLinearTensor", "ComputeLinearTensorU", "EventIsotropyWorkLen", "EventIsotropy",
 	}
-	if len(names) != 29 {
-		t.Fatalf("%d names, want 29", len(names))
+	if len(names) != 37 {
+		t.Fatalf("%d names, want 37", len(names))
 	}
 	for _, n := range names {
 		if !strings.Contains(string(doc), "### `"+n+"`") {

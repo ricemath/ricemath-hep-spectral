@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "pyrmathhepspectral"
-version = "0.0.0"
+version = "0.1.0"
 description = "Typed ctypes bindings for particle physics spectral recipes"
 readme = "README.md"
 requires-python = ">=3.10"

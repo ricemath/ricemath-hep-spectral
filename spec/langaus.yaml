@@ -1,0 +1,57 @@
+name: langaus
+module: src/energy_loss.rs
+status: implemented
+functions:
+  - langaus_pdf
+  - langaus_cdf
+  - langaus_pdf_u
+  - langaus_cdf_u
+  - langaus_mode
+signatures: |
+  pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error>
+  pub fn langaus_cdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error>
+  pub fn langaus_pdf_u<T: Float>(
+      x: T,
+      parameters: Langaus<T>,
+      std_dev: Langaus<T>,
+  ) -> Result<(T, T), Error>
+  pub fn langaus_cdf_u<T: Float>(
+      x: T,
+      parameters: Langaus<T>,
+      std_dev: Langaus<T>,
+  ) -> Result<(T, T), Error>
+  pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error>
+summary: |
+  Density, distribution, first-order uncertainty and most probable value of a Landau law with Gaussian resolution.
+fixture:
+  file: tests/fixtures/values.tsv
+  function: langaus
+formula: |
+  Law of location + width * Landau + sigma * Normal(0,1). The standard Landau characteristic function for t > 0 is exp(-pi*t/2 - i*t*ln(t)); the Gaussian adds the factor exp(-(sigma*t)^2/2). The density comes from contour quadrature of the inverse transform. The mode is the zero of the density derivative, found by bisection. The _u forms give a first-order propagation of the standard uncertainties of location, width and sigma.
+range_note: |
+  location and x finite; width finite and positive; sigma finite and not negative. Measured relative density error below 7e-14 in f64 on x = 20, 50, 100, 300, 1000 and sigma/width = 0, 0.5, 2; four machine epsilons in f32. The location is not the mode. Overflow is returned when an intermediate value or the result does not fit.
+citations:
+  - source: "Landau 1944"
+    locator: "missing"
+    read: none
+  - source: "Koelbig and Schorr 1984"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the langaus fixture rows in f64 and f32"
+    test: "tests/energy_loss.rs::langaus_replays_every_fixture_in_both_precisions"
+  - route: P
+    what: "the derivative of the distribution is the density"
+    test: "tests/energy_loss.rs::distribution_derivative_is_density_and_scales"
+  - route: P
+    what: "the mode is a maximum of the density"
+    test: "tests/energy_loss.rs::mode_is_a_maximum_and_location_is_not_the_mode"
+  - route: P
+    what: "uncertainty against fixed-seed scatter and value bits"
+    test: "tests/energy_loss.rs::uncertainty_matches_fixed_seed_scatter_and_value_bits"
+  - route: P
+    what: "tail accuracy through x = 1000"
+    test: "tests/energy_loss.rs::tail_accuracy_through_one_thousand"
+types:
+  - Langaus

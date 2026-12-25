@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-hep-spectral</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
   <name>ricemath-hep-spectral</name>
   <description>Spectral recipes for particle physics: resolution smearing, Landau with Gauss, inversion of characteristic functions, deconvolution, optimal filters and event shapes. The jar holds the C library for each platform.</description>

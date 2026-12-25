@@ -162,6 +162,166 @@
       }
     },
     {
+      "id": "THRUST",
+      "name": "THRUST",
+      "description": "Thrust of an event, with its major and minor and their axes.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "THRUST_U",
+      "name": "THRUST_U",
+      "description": "Thrust of an event with its standard uncertainty.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SPHERICITY",
+      "name": "SPHERICITY",
+      "description": "Sphericity and aplanarity of an event, with the eigenvalues of its momentum tensor.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SPHERICITY_U",
+      "name": "SPHERICITY_U",
+      "description": "Sphericity and aplanarity with their standard uncertainties.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_TENSOR",
+      "name": "LINEAR_TENSOR",
+      "description": "Shapes C and D of an event, from the linear momentum tensor.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_TENSOR_U",
+      "name": "LINEAR_TENSOR_U",
+      "description": "Shapes C and D with their standard uncertainties.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard uncertainty of each momentum component, same shape as momenta, in the unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EVENT_ISOTROPY_WORK_LEN",
+      "name": "EVENT_ISOTROPY_WORK_LEN",
+      "description": "Length of the work space of the event isotropy.",
+      "parameters": [
+        {
+          "name": "particles",
+          "description": "Number of particles, a whole number from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EVENT_ISOTROPY",
+      "name": "EVENT_ISOTROPY",
+      "description": "Distance of the transverse momenta of an event from an even spread around the beam, on the circle.",
+      "parameters": [
+        {
+          "name": "momenta",
+          "description": "Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ring_points",
+          "description": "Number of equal weights on the ring, a whole number from 1 to 65536.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "COMPOUND_POISSON_SCRATCH_LEN",
       "name": "COMPOUND_POISSON_SCRATCH_LEN",
       "description": "Length of the work space of the compound Poisson.",

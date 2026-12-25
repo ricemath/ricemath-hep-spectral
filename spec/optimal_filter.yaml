@@ -1,0 +1,55 @@
+name: optimal_filter
+module: src/pulse.rs
+status: implemented
+functions:
+  - optimal_filter
+  - apply_filter
+  - apply_filter_u
+signatures: |
+  pub fn optimal_filter<T: Float>(
+      pulse: &[T],
+      slope: &[T],
+      covariance: &[T],
+      amplitude_weights: &mut [T],
+      time_weights: &mut [T],
+      work: &mut [T],
+  ) -> Result<(T, T), Error>
+  pub fn apply_filter<T: Float>(
+      samples: &[T],
+      amplitude_weights: &[T],
+      time_weights: &[T],
+  ) -> Result<(T, T), Error>
+  pub fn apply_filter_u<T: Float>(
+      samples: &[T],
+      amplitude_weights: &[T],
+      time_weights: &[T],
+      std_dev: &[T],
+  ) -> Result<(PulseEstimate<T>, PulseEstimate<T>), Error>
+summary: |
+  Minimum-variance amplitude and time weights for a pulse in correlated noise, and their application with uncertainty.
+fixture:
+  file: tests/fixtures/values.tsv
+  function: optimal_filter
+formula: |
+  Constraints a.p = 1, a.s = 0, b.p = 0, b.s = -1 for the pulse p and the slope s; the weights minimise the variance with the covariance C (Cholesky solve of C^-1 p and C^-1 s, then a 2 by 2 constraint solve). optimal_filter returns (a.C.a, b.C.b). apply_filter returns (a.samples, b.samples). apply_filter_u: each variance is sum_j (weight_j * std_dev_j)^2.
+range_note: |
+  C is symmetric positive definite with n*n entries in row order; out buffers have n entries; work has n*n + 2*n entries; all slices have the same nonzero length. Templates, covariance and weights are treated as exact. Cost O(n^3). Time estimate is first order in the pulse shift.
+citations:
+  - source: "Gatti and Manfredi 1986"
+    locator: "missing"
+    read: none
+  - source: "Cleland and Stern 1994"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay of the optimal_filter fixture rows in f64 and f32"
+    test: "tests/pulse.rs::pulse_fixtures"
+  - route: P
+    what: "shifted pulse and minimum variance at other sizes"
+    test: "tests/pulse.rs::shifted_pulse_and_minimum_variance_at_other_sizes"
+  - route: P
+    what: "uncertainty equals the direct sum and values keep their bits"
+    test: "tests/pulse.rs::apply_uncertainty_direct_sum_and_bits"
+types:
+  - PulseEstimate

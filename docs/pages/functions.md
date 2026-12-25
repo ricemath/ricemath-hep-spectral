@@ -732,6 +732,10 @@ sphericity = 0.0
 event_isotropy_work_len(2) = 4
 ```
 
+### In Rust, Go, Ada, WebAssembly and Excel
+
+Rust, Go, Ada, WebAssembly (JavaScript) and the Excel add-in have these functions now. The JavaScript names are `thrust`, `sphericity`, `linearTensor`, `eventIsotropy`, `eventIsotropyWorkLen` and the `U` forms (see the [WebAssembly page](../../wasm/js/README.md)); a result with several values is an object. The Go names are `ComputeThrust`, `ComputeThrustU`, `ComputeSphericity`, `ComputeSphericityU`, `ComputeLinearTensor`, `ComputeLinearTensorU`, `EventIsotropyWorkLen` and `EventIsotropy`. A result with several values is a Go struct. The [Go page](../go.md) has the inputs and an example that the tests check. The Ada names are `Thrust`, `Thrust_U`, `Sphericity`, `Sphericity_U`, `Linear_Tensor`, `Linear_Tensor_U`, `Event_Isotropy_Work_Len` and `Event_Isotropy`, in the package `Ricemath_Hep_Spectral.Event_Shapes`; a result with several values is an Ada record, and an error is an `Error_Value` (see the [Ada page](../ada.md)). The Excel names are `HEPSPECTRAL.THRUST`, `THRUST_U`, `SPHERICITY`, `SPHERICITY_U`, `LINEAR_TENSOR`, `LINEAR_TENSOR_U`, `EVENT_ISOTROPY_WORK_LEN` and `EVENT_ISOTROPY`; a result with several values is one row of cells (see the [Excel page](../excel.md)).
+
 ## Beam tune and transverse momentum
 
 ### beam_tune

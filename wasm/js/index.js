@@ -272,6 +272,71 @@ export function foxWolframU(momenta, stdDev, moments = 7) {
   return { value: /** @type {Float64Array} */ (value), stdDev: /** @type {Float64Array} */ (sdev) };
 }
 
+// ---- Thrust, sphericity, linear tensor and event isotropy ----
+
+/** @param {Float64Array} v */
+const thrustOf = (v) => ({
+  thrust: /** @type {number} */ (v[0]), axis: [v[1], v[2], v[3]],
+  major: /** @type {number} */ (v[4]), majorAxis: [v[5], v[6], v[7]],
+  minor: /** @type {number} */ (v[8]), minorAxis: [v[9], v[10], v[11]],
+});
+/** @param {Float64Array} v @param {"sphericity" | "c"} first @param {"aplanarity" | "d"} second */
+const shapeOf5 = (v, first, second) => ({ [first]: v[0], [second]: v[1], eigenvalues: [v[2], v[3], v[4]] });
+
+/** @param {any} momenta @param {any} [stdDev] */
+export function thrust(momenta, stdDev) {
+  if (stdDev !== undefined) return thrustU(momenta, stdDev);
+  const flat = flatTriples("momenta", momenta);
+  const [r] = call("thrust", [inp(flat), num(triplesLength(flat)), out(12)]);
+  return thrustOf(/** @type {Float64Array} */ (r));
+}
+/** @param {any} momenta @param {any} stdDev */
+export function thrustU(momenta, stdDev) {
+  const flat = flatTriples("momenta", momenta);
+  const sd = flatTriples("stdDev", stdDev);
+  const [r, u] = call("thrust_u", [inp(flat), num(triplesLength(flat)), inp(sd), num(triplesLength(sd)), out(12), out(1)]);
+  return { value: thrustOf(/** @type {Float64Array} */ (r)), stdDev: /** @type {number} */ (u?.[0]) };
+}
+/** @param {any} momenta @param {any} [stdDev] */
+export function sphericity(momenta, stdDev) {
+  if (stdDev !== undefined) return sphericityU(momenta, stdDev);
+  const flat = flatTriples("momenta", momenta);
+  const [r] = call("sphericity", [inp(flat), num(triplesLength(flat)), out(5)]);
+  return shapeOf5(/** @type {Float64Array} */ (r), "sphericity", "aplanarity");
+}
+/** @param {any} momenta @param {any} stdDev */
+export function sphericityU(momenta, stdDev) {
+  const flat = flatTriples("momenta", momenta);
+  const sd = flatTriples("stdDev", stdDev);
+  const [r, u] = call("sphericity_u", [inp(flat), num(triplesLength(flat)), inp(sd), num(triplesLength(sd)), out(5), out(2)]);
+  return { value: shapeOf5(/** @type {Float64Array} */ (r), "sphericity", "aplanarity"), stdDev: [u?.[0], u?.[1]] };
+}
+/** @param {any} momenta @param {any} [stdDev] */
+export function linearTensor(momenta, stdDev) {
+  if (stdDev !== undefined) return linearTensorU(momenta, stdDev);
+  const flat = flatTriples("momenta", momenta);
+  const [r] = call("linear_tensor", [inp(flat), num(triplesLength(flat)), out(5)]);
+  return shapeOf5(/** @type {Float64Array} */ (r), "c", "d");
+}
+/** @param {any} momenta @param {any} stdDev */
+export function linearTensorU(momenta, stdDev) {
+  const flat = flatTriples("momenta", momenta);
+  const sd = flatTriples("stdDev", stdDev);
+  const [r, u] = call("linear_tensor_u", [inp(flat), num(triplesLength(flat)), inp(sd), num(triplesLength(sd)), out(5), out(2)]);
+  return { value: shapeOf5(/** @type {Float64Array} */ (r), "c", "d"), stdDev: [u?.[0], u?.[1]] };
+}
+/** @param {number} particles */
+export function eventIsotropyWorkLen(particles) {
+  const [r] = call("event_isotropy_work_len", [count("particles", particles), out(1)]);
+  return /** @type {number} */ (r?.[0]);
+}
+/** @param {any} momenta @param {number} ringPoints */
+export function eventIsotropy(momenta, ringPoints) {
+  const flat = flatTriples("momenta", momenta);
+  const [r] = call("event_isotropy", [inp(flat), num(triplesLength(flat)), count("ringPoints", ringPoints), out(1)]);
+  return /** @type {number} */ (r?.[0]);
+}
+
 /** @param {string} name @param {ArrayLike<number>} shape */
 function shapeOf(name, shape) {
   if (!shape || shape.length !== 2) throw new HepSpectralError(1, name, "must be [rows, columns]");

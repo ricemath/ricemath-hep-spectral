@@ -12,9 +12,9 @@ export interface Langaus {
   sigma: number;
 }
 /** A value with its standard uncertainty. */
-export interface WithStdDev<T> {
+export interface WithStdDev<T, S = T> {
   value: T;
-  stdDev: T;
+  stdDev: S;
 }
 /** A value with the numeric error of the integral. */
 export interface Inverted {
@@ -54,6 +54,35 @@ export function langausMode(parameters: Langaus): number;
 
 export function foxWolfram(momenta: Momenta, count?: number): Float64Array;
 export function foxWolframU(momenta: Momenta, stdDev: Momenta, count?: number): WithStdDev<Float64Array>;
+export interface ThrustResult {
+  thrust: number;
+  axis: [number, number, number];
+  major: number;
+  majorAxis: [number, number, number];
+  minor: number;
+  minorAxis: [number, number, number];
+}
+export interface SphericityResult {
+  sphericity: number;
+  aplanarity: number;
+  eigenvalues: [number, number, number];
+}
+export interface LinearTensorResult {
+  c: number;
+  d: number;
+  eigenvalues: [number, number, number];
+}
+export function thrust(momenta: Momenta): ThrustResult;
+export function thrust(momenta: Momenta, stdDev: Momenta): WithStdDev<ThrustResult, number>;
+export function thrustU(momenta: Momenta, stdDev: Momenta): WithStdDev<ThrustResult, number>;
+export function sphericity(momenta: Momenta): SphericityResult;
+export function sphericity(momenta: Momenta, stdDev: Momenta): WithStdDev<SphericityResult, [number, number]>;
+export function sphericityU(momenta: Momenta, stdDev: Momenta): WithStdDev<SphericityResult, [number, number]>;
+export function linearTensor(momenta: Momenta): LinearTensorResult;
+export function linearTensor(momenta: Momenta, stdDev: Momenta): WithStdDev<LinearTensorResult, [number, number]>;
+export function linearTensorU(momenta: Momenta, stdDev: Momenta): WithStdDev<LinearTensorResult, [number, number]>;
+export function eventIsotropyWorkLen(particles: number): number;
+export function eventIsotropy(momenta: Momenta, ringPoints: number): number;
 export function jetImageFilter(
   image: Numbers,
   shape: readonly [number, number],

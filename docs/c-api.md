@@ -11,7 +11,7 @@ cc -std=c99 -I capi/include capi/examples/basic.c \
 
 The shared library has the same symbols. Use `-L target/release
 -lricemath_hep_spectral_capi`. Set the loader search path for your application.
-The C99 header also works with C++11. The crate is not published.
+The C99 header also works with C++11.
 
 ## Types and buffers
 
