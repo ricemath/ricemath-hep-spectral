@@ -4,7 +4,7 @@ Read `PLAN.md` first.
 
 ## 1. Sources
 
-1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it.
+1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 2. ROOT and RooFit (LGPL), FFTW and `mcfit` (GPL), and the CERNLIB programs: do not read, run or copy them. `hankel`: its licence is not checked, so do not read it.
 3. Write the code new from the mathematics. The Rust library depends on `libm` only.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
@@ -29,7 +29,7 @@ Read `PLAN.md` first.
 
 1. Lint standard v1 (`tools/lint/`) applies: no `#[allow]`; an exception is `#[expect(..., reason = "...")]` with
    its count in `tools/lint/baseline.txt`. Do not weaken the lint tables.
-2. Each public function has a doc comment with its rule, its errors and a tested example.
+2. Each public function has a doc comment with its rule, its errors and a tested example. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`; run `python3 -I tools/bibliography.py --write`. See `docs/bibliography/README.md`.
 3. No `unsafe`, no panic, no allocation in `src/`.
    In `capi/`, use `unsafe` only at the C boundary. Each use has a `// SAFETY:` comment.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.

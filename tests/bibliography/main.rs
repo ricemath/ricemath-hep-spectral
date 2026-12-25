@@ -16,9 +16,21 @@ fn write(root: &Path, name: &str, text: &str) {
 fn sample(tag: &str, funcs: &str, gaps: &str, first: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("bibtest-{}-{tag}", std::process::id()));
     drop(fs::remove_dir_all(&root));
-    write(&root, "src/lib.rs", "/// Adds.\npub fn plain(x: f64) -> f64 {\n    x\n}\n\n/// Adds, in bulk.\npub fn plain_u(x: f64) -> f64 {\n    x\n}\n");
-    write(&root, "docs/methods/m.md", "# Methods\n\n## plain\n\nDefinition: x.\n\n## other\n\nWhat it does.\n");
-    write(&root, "docs/bibliography/works.toml", "[smith2000]\nkind = \"paper\"\nauthors = [\"Smith, A.\"]\ntitle = \"T\"\nyear = 2000\nchecked = \"no\"\n");
+    write(
+        &root,
+        "src/lib.rs",
+        "/// Adds.\npub fn plain(x: f64) -> f64 {\n    x\n}\n\n/// Adds, in bulk.\npub fn plain_u(x: f64) -> f64 {\n    x\n}\n",
+    );
+    write(
+        &root,
+        "docs/methods/m.md",
+        "# Methods\n\n## plain\n\nDefinition: x.\n\n## other\n\nWhat it does.\n",
+    );
+    write(
+        &root,
+        "docs/bibliography/works.toml",
+        "[smith2000]\nkind = \"paper\"\nauthors = [\"Smith, A.\"]\ntitle = \"T\"\nyear = 2000\nchecked = \"no\"\n",
+    );
     write(&root, "docs/bibliography/functions.toml", funcs);
     write(&root, "docs/missing-citations.txt", gaps);
     write(&root, "docs/bibliography/first-gaps.txt", first);
@@ -40,11 +52,15 @@ fn check(root: &Path) -> (bool, String) {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
-    (out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
 }
 
 #[cfg(test)]
-const PLAIN: &str = "[\"plain\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#plain\"\nrefs = []\n";
+const PLAIN: &str =
+    "[\"plain\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#plain\"\nrefs = []\n";
 #[cfg(test)]
 const SAME: &str = "[\"plain_u\"]\nkind = \"same-as\"\nof = \"plain\"\n";
 
@@ -60,12 +76,20 @@ fn a_public_function_with_no_entry_fails_and_is_named() {
     let root = sample("noentry", PLAIN, "", "");
     let (ok, text) = check(&root);
     assert!(!ok);
-    assert!(text.contains("plain_u: public function has no entry"), "{text}");
+    assert!(
+        text.contains("plain_u: public function has no entry"),
+        "{text}"
+    );
 }
 
 #[test]
 fn a_complete_function_in_the_gap_list_fails() {
-    let root = sample("done", &format!("{PLAIN}\n{SAME}"), "plain\twrong\n", "plain\n");
+    let root = sample(
+        "done",
+        &format!("{PLAIN}\n{SAME}"),
+        "plain\twrong\n",
+        "plain\n",
+    );
     let (ok, text) = check(&root);
     assert!(!ok);
     assert!(text.contains("plain: complete, so remove it"), "{text}");
@@ -75,18 +99,32 @@ fn a_complete_function_in_the_gap_list_fails() {
 fn a_gap_name_not_in_first_gaps_fails() {
     let open = "[\"plain\"]\nkind = \"derived\"\nmethod = \"docs/methods/m.md#other\"\nrefs = []\n";
     let funcs = format!("{open}\n{SAME}");
-    let root = sample("late", &funcs, "plain\tno derivation\nplain_u\tsame-as\n", "plain\n");
+    let root = sample(
+        "late",
+        &funcs,
+        "plain\tno derivation\nplain_u\tsame-as\n",
+        "plain\n",
+    );
     let (ok, text) = check(&root);
     assert!(!ok);
-    assert!(text.contains("plain_u: gap name is not in first-gaps.txt"), "{text}");
-    let root = sample("listed", &funcs, "plain\tno derivation\nplain_u\tsame-as\n", "plain\nplain_u\n");
+    assert!(
+        text.contains("plain_u: gap name is not in first-gaps.txt"),
+        "{text}"
+    );
+    let root = sample(
+        "listed",
+        &funcs,
+        "plain\tno derivation\nplain_u\tsame-as\n",
+        "plain\nplain_u\n",
+    );
     let (ok, text) = check(&root);
     assert!(ok, "{text}");
 }
 
 #[test]
 fn a_name_that_is_not_in_src_fails() {
-    let ghost = "[\"ghost\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#plain\"\nrefs = []\n";
+    let ghost =
+        "[\"ghost\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#plain\"\nrefs = []\n";
     let root = sample("ghost", &format!("{PLAIN}\n{SAME}\n{ghost}"), "", "");
     let (ok, text) = check(&root);
     assert!(!ok);
@@ -96,10 +134,20 @@ fn a_name_that_is_not_in_src_fails() {
 #[test]
 fn a_ref_with_no_work_a_missing_via_or_heading_or_locator_fails() {
     let bad = "[\"plain\"]\nkind = \"published\"\nmethod = \"docs/methods/m.md#nowhere\"\nrefs = [\n  { work = \"nobody1999\", locator = \"p. 1\", read = \"direct\", role = \"formula\" },\n  { work = \"smith2000\", locator = \"p. 2\", read = \"via\", role = \"formula\" },\n  { work = \"smith2000\", locator = \"missing\", read = \"direct\", role = \"formula\" },\n]\n";
-    let root = sample("badref", &format!("{bad}\n{SAME}"), "plain\tx\nplain_u\tx\n", "plain\nplain_u\n");
+    let root = sample(
+        "badref",
+        &format!("{bad}\n{SAME}"),
+        "plain\tx\nplain_u\tx\n",
+        "plain\nplain_u\n",
+    );
     let (ok, text) = check(&root);
     assert!(!ok);
-    for want in ["write a heading", "names no work", "needs `via`", "needs a locator"] {
+    for want in [
+        "write a heading",
+        "names no work",
+        "needs `via`",
+        "needs a locator",
+    ] {
         assert!(text.contains(want), "{want}: {text}");
     }
 }
@@ -116,8 +164,15 @@ fn a_written_file_that_differs_fails() {
 #[test]
 fn a_spec_citation_may_not_say_more_than_the_register() {
     let root = sample("spec", &format!("{PLAIN}\n{SAME}"), "", "");
-    write(&root, "spec/s.yaml", "citations:\n  - source: \"Smith 2000\"\n    work: smith2000\n    locator: \"p. 1\"\n    read: direct\n");
+    write(
+        &root,
+        "spec/s.yaml",
+        "citations:\n  - source: \"Smith 2000\"\n    work: smith2000\n    locator: \"p. 1\"\n    read: direct\n",
+    );
     let (ok, text) = check(&root);
     assert!(!ok);
-    assert!(text.contains("says read direct, more than the register"), "{text}");
+    assert!(
+        text.contains("says read direct, more than the register"),
+        "{text}"
+    );
 }

@@ -6,7 +6,7 @@ The code is written new from the mathematics. No upstream code is ported.
 
 Landau 1944, Koelbig and Schorr 1984 (the paper), Panjer 1981, Gil-Pelaez 1951, Fox and Wolfram 1978, Gatti and Manfredi 1986, Cleland and Stern 1994, Ogata 2005, Laskar 1990, as recalled (`read: none`).
 
-`read: none` means that no text of the source was read for the seed.
+`read: none` means that no text of the source was read for the seed. The register `docs/bibliography/works.toml` keeps the read state of each work. No function has a paid standard as its only source, so the owner decision of 2026-12-25 closes no function here.
 
 ## Not permitted
 
