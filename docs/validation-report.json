@@ -12,6 +12,13 @@
 {"name":"thrust","type":"f64","rows":7,"error_rows":0,"worst":1},
 {"name":"tensors","type":"f64","rows":7,"error_rows":0,"worst":4},
 {"name":"event_isotropy","type":"f64","rows":6,"error_rows":0,"worst":1},
+{"name":"langaus_pdf","type":"f64","rows":21,"error_rows":0,"worst":0.875},
+{"name":"langaus_cdf","type":"f64","rows":21,"error_rows":0,"worst":1.25},
+{"name":"density_at","type":"f64","rows":16,"error_rows":0,"worst":224961954},
+{"name":"distribution_at","type":"f64","rows":16,"error_rows":0,"worst":210832487},
+{"name":"compound_poisson_panjer","type":"f64","rows":6,"error_rows":0,"worst":0.125},
+{"name":"sphericity","type":"f64","rows":7,"error_rows":0,"worst":3.5},
+{"name":"linear_tensor","type":"f64","rows":7,"error_rows":0,"worst":4},
 {"name":"beam_tune","type":"f32","rows":8,"error_rows":0,"worst":0.2667999998666346},
 {"name":"characteristic_inversion","type":"f32","rows":16,"error_rows":0,"worst":7.75},
 {"name":"compound_poisson","type":"f32","rows":6,"error_rows":0,"worst":0.2119605182740827},
@@ -24,5 +31,12 @@
 {"name":"wiener_deconvolve","type":"f32","rows":2,"error_rows":0,"worst":1.643172720883698},
 {"name":"thrust","type":"f32","rows":7,"error_rows":0,"worst":0.6129243578761816},
 {"name":"tensors","type":"f32","rows":7,"error_rows":0,"worst":4.786517662927508},
-{"name":"event_isotropy","type":"f32","rows":6,"error_rows":0,"worst":1.7285525789484382}
+{"name":"event_isotropy","type":"f32","rows":6,"error_rows":0,"worst":1.7285525789484382},
+{"name":"langaus_pdf","type":"f32","rows":21,"error_rows":0,"worst":0.05774438567459583},
+{"name":"langaus_cdf","type":"f32","rows":21,"error_rows":0,"worst":0.2489841291680932},
+{"name":"density_at","type":"f32","rows":16,"error_rows":0,"worst":7.75},
+{"name":"distribution_at","type":"f32","rows":16,"error_rows":0,"worst":6.759308634325862},
+{"name":"compound_poisson_panjer","type":"f32","rows":6,"error_rows":0,"worst":0.1101713553071022},
+{"name":"sphericity","type":"f32","rows":7,"error_rows":0,"worst":2.030957732349634},
+{"name":"linear_tensor","type":"f32","rows":7,"error_rows":0,"worst":4.786517662927508}
 ]
