@@ -792,6 +792,36 @@ def linear_tensor(momenta: Triples, std_dev: Triples | None = None) -> list[floa
     return values + err if std_dev is not None else values
 
 
+def thrust_u(momenta: Triples, std_dev: Triples) -> list[float]:
+    """Return the thrust values with the thrust uncertainty as a last item.
+
+    Raises HepSpectralError for invalid momenta or std_dev in momentum units.
+    >>> len(thrust_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0, 0.0, 0.0]] * 2))
+    13
+    """
+    return thrust(momenta, std_dev)
+
+
+def sphericity_u(momenta: Triples, std_dev: Triples) -> list[float]:
+    """Return the sphericity values with the sphericity and aplanarity uncertainties.
+
+    Raises HepSpectralError for invalid momenta or std_dev in momentum units.
+    >>> len(sphericity_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0, 0.0, 0.0]] * 2))
+    7
+    """
+    return sphericity(momenta, std_dev)
+
+
+def linear_tensor_u(momenta: Triples, std_dev: Triples) -> list[float]:
+    """Return the linear tensor values with the uncertainties of C and D.
+
+    Raises HepSpectralError for invalid momenta or std_dev in momentum units.
+    >>> len(linear_tensor_u([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]], [[0.0, 0.0, 0.0]] * 2))
+    7
+    """
+    return linear_tensor(momenta, std_dev)
+
+
 def event_isotropy(momenta: Triples, ring_points: int = 64) -> float:
     """Return the event isotropy in radians against a ring of ring_points points.
 
