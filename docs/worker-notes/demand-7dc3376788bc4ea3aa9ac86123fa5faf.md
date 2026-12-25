@@ -12,3 +12,4 @@ start: gate fails on ruff-baseline.toml mismatch. Plan: run check_lints, fix bas
 fix: add event-shape names to listed in matlab/tests/test_replay.m; rerun gate
 - 2026-12-25T04:07:09Z launcher: no commit for 60 s; 759 s elapsed. Files changed so far: docs/worker-notes/demand-7dc3376788bc4ea3aa9ac86123fa5faf.md, matlab/tests/test_replay.m.
 - 2026-12-25T04:08:09Z launcher: no commit for 60 s; 819 s elapsed. Files changed so far: docs/worker-notes/demand-7dc3376788bc4ea3aa9ac86123fa5faf.md, matlab/tests/test_replay.m.
+- 2026-12-25T04:09:10Z launcher: no commit for 60 s; 880 s elapsed. Files changed so far: docs/worker-notes/demand-7dc3376788bc4ea3aa9ac86123fa5faf.md, matlab/tests/test_replay.m.
