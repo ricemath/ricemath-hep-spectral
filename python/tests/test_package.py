@@ -213,6 +213,10 @@ class PackageTests(unittest.TestCase):
 
     def test_uncertainties(self) -> None:
         """Given independent errors, value bits match and invalid deviations name std_dev."""
+        text = os.environ.get("HEP_SPECTRAL_REFERENCE_BITS", "")
+        if not text.strip():
+            self.fail("HEP_SPECTRAL_REFERENCE_BITS is empty: the reference data was not made")
+        references = dict(line.split(":", 1) for line in text.splitlines())
         x = [1.0, 2.0, 3.0, 2.0]
         turns = [1.0, 0.0, -1.0, 0.0] * 8
         cases = [
@@ -242,10 +246,10 @@ class PackageTests(unittest.TestCase):
                 ]
                 assert all(v == 0.0 for v in flatten(uncertainty))
                 positive = function(*args, std_dev=0.001)
-                references = dict(
-                    line.split(":", 1)
-                    for line in os.environ["HEP_SPECTRAL_REFERENCE_BITS"].splitlines()
-                )
+                if function.__name__ not in references:
+                    self.fail(
+                        f"no reference line for {function.__name__} in HEP_SPECTRAL_REFERENCE_BITS"
+                    )
                 bits = ",".join(
                     f"{struct.unpack('Q', struct.pack('d', v))[0]:016x}"
                     for v in flatten(positive)
