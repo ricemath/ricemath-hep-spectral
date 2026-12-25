@@ -115,7 +115,12 @@ static void ev_replay(HMODULE xll, const char *folder)
         if (line[0] == '#' || strncmp(line, "function", 8U) == 0) {
             continue;
         }
-        line[strcspn(line, "\r\n")] = '\0';
+        {
+            char *eol = strpbrk(line, "\r\n");
+            if (eol != NULL) {
+                *eol = '\0';
+            }
+        }
         for (size_t i = 0; i < 5U && cursor != NULL; i++) {
             char *next = strchr(cursor, '\t');
             f[i] = cursor;
@@ -154,7 +159,7 @@ static void check_events(HMODULE xll, const char *folder)
         (XLOPER12 * (*)(XLOPER12 *, double)) (void (*)(void))GetProcAddress(xll, "xll_event_isotropy");
     XLOPER12 *(*len)(double) = (XLOPER12 * (*)(double)) (void (*)(void))GetProcAddress(xll, "xll_event_isotropy_work_len");
     XLOPER12 *got;
-    double a[12];
+    double a[12] = {0.0};
     check(thrust != NULL && thrust_u != NULL && iso != NULL && len != NULL, "event shape UDFs are exported");
     if (thrust == NULL || thrust_u == NULL || iso == NULL || len == NULL) {
         return;
@@ -165,6 +170,10 @@ static void check_events(HMODULE xll, const char *folder)
     call_reset(&g_call);
     check(put_vec(&g_call, mom, 9U) && put_vec(&g_call, sd, 9U), "thrust_u arguments build");
     got = thrust_u(g_call.oper[0], g_call.oper[1]);
+    if (got == NULL) {
+        check(0, "thrust_u returns a value");
+        return;
+    }
     check(got->xltype == xltypeMulti && got->val.array.columns == 13, "thrust_u gives 12 values and 1 uncertainty");
     check(bits(got->val.array.lparray[0].val.num) == bits(a[0]), "thrust_u keeps the thrust bits");
     got = len(3.0);
