@@ -111,9 +111,18 @@ fn to_f64<T: Float>(v: &[T]) -> Vec<f64> {
 }
 
 /// The rows of one function of `values.tsv`, with the row count and the rows with an error.
-fn each(name: &'static str, mut f: impl FnMut(&mut Acc, &Row) -> Res<()>) -> Res<Acc> {
+fn each(name: &'static str, f: impl FnMut(&mut Acc, &Row) -> Res<()>) -> Res<Acc> {
+    each_of(name, name, f)
+}
+
+/// Like `each`, for a report entry `name` that replays the rows of the fixture function `fixture`.
+fn each_of(
+    fixture: &str,
+    name: &'static str,
+    mut f: impl FnMut(&mut Acc, &Row) -> Res<()>,
+) -> Res<Acc> {
     let mut acc = Acc::new(name);
-    for r in common::rows(name) {
+    for r in common::rows(fixture) {
         acc.rows += 1;
         if r.error.is_empty() {
             f(&mut acc, &r)?;
@@ -191,6 +200,71 @@ fn poisson<T: Float>() -> Res<Acc> {
         let mut scratch = vec![T::ZERO; compound_poisson_scratch_len(out.len(), single.len())?];
         compound_poisson(mean, &single, &mut out, &mut scratch)?;
         acc.check(&to_f64(&out), &want, T::EPSILON.to_f64(), scale_of(r)?)?;
+        compound_poisson_panjer(mean, &single, &mut out)?;
+        acc.check(&to_f64(&out), &want, T::EPSILON.to_f64(), scale_of(r)?)
+    })
+}
+
+/// One value of `langaus` rows: `part` 0 is the density, 1 is the distribution function.
+fn langaus_part<T: Float>(name: &'static str, part: usize) -> Res<Acc> {
+    each_of("langaus", name, |acc, r| {
+        let x = T::from_f64(num(r, 0)?);
+        let p = Langaus {
+            location: T::ZERO,
+            width: T::ONE,
+            sigma: T::from_f64(num(r, 1)?),
+        };
+        let got = if part == 0 {
+            langaus_pdf(x, p)?
+        } else {
+            langaus_cdf(x, p)?
+        };
+        let want = common::list::<f64>(r.value);
+        acc.check(
+            &[got.to_f64()],
+            want.get(part..=part).ok_or("a short langaus row")?,
+            T::EPSILON.to_f64(),
+            scale_of(r)?,
+        )
+    })
+}
+
+/// One value of `characteristic_inversion` rows: `part` 0 is the density, 1 the distribution.
+fn inversion_part<T: Float>(name: &'static str, part: usize) -> Res<Acc> {
+    each_of("characteristic_inversion", name, |acc, r| {
+        let law = arg(r, 0)?;
+        let x = T::from_f64(num(r, 1)?);
+        let tolerance = if law == "normal" || law == "cauchy" {
+            1e-10
+        } else {
+            1e-7
+        };
+        let lim = InversionLimits {
+            tolerance: T::from_f64(f64::max(tolerance, 16.0 * T::EPSILON.to_f64())),
+            t_max: T::from_f64(1e8),
+            max_panels: 200_000,
+        };
+        let got = if part == 0 {
+            density_at(|t| phi(law, t), x, &lim)?.value
+        } else {
+            distribution_at(|t| phi(law, t), x, &lim)?.value
+        };
+        let want = common::list::<f64>(r.value);
+        acc.check(
+            &[got.to_f64()],
+            want.get(part..=part).ok_or("a short inversion row")?,
+            T::EPSILON.to_f64(),
+            scale_of(r)?,
+        )
+    })
+}
+
+fn panjer<T: Float>() -> Res<Acc> {
+    each_of("compound_poisson", "compound_poisson_panjer", |acc, r| {
+        let mean = T::from_f64(num(r, 0)?);
+        let single = floats::<T>(arg(r, 1)?);
+        let want = common::list::<f64>(r.value);
+        let mut out = vec![T::ZERO; want.len()];
         compound_poisson_panjer(mean, &single, &mut out)?;
         acc.check(&to_f64(&out), &want, T::EPSILON.to_f64(), scale_of(r)?)
     })
@@ -365,7 +439,12 @@ fn vectors<T: Float>(text: &str) -> Vec<[T; 3]> {
 fn shapes<T: Float>(name: &'static str) -> Res<Acc> {
     let mut acc = Acc::new(name);
     let eps = T::EPSILON.to_f64();
-    for (args, want, scale) in shape_rows(name)? {
+    let fixture = if name == "sphericity" || name == "linear_tensor" {
+        "tensors"
+    } else {
+        name
+    };
+    for (args, mut want, scale) in shape_rows(fixture)? {
         acc.rows += 1;
         let m = vectors::<T>(args.first().copied().ok_or("no momenta")?);
         let got: Vec<f64> = match name {
@@ -383,6 +462,26 @@ fn shapes<T: Float>(name: &'static str) -> Res<Acc> {
                 ];
                 v.extend(s.eigenvalues.iter().map(|e| e.to_f64()));
                 v.extend(l.eigenvalues.iter().map(|e| e.to_f64()));
+                v
+            }
+            "sphericity" => {
+                let s = sphericity(&m)?;
+                let mut v = vec![s.sphericity.to_f64(), s.aplanarity.to_f64()];
+                v.extend(s.eigenvalues.iter().map(|e| e.to_f64()));
+                want = [0, 1, 4, 5, 6]
+                    .iter()
+                    .map(|&k| want.get(k).copied().ok_or("a short tensors row"))
+                    .collect::<Result<_, _>>()?;
+                v
+            }
+            "linear_tensor" => {
+                let l = linear_tensor(&m)?;
+                let mut v = vec![l.c.to_f64(), l.d.to_f64()];
+                v.extend(l.eigenvalues.iter().map(|e| e.to_f64()));
+                want = [2, 3, 7, 8, 9]
+                    .iter()
+                    .map(|&k| want.get(k).copied().ok_or("a short tensors row"))
+                    .collect::<Result<_, _>>()?;
                 v
             }
             _ => {
@@ -411,6 +510,13 @@ fn records<T: Float>(kind: &str) -> Res<Vec<String>> {
         shapes::<T>("thrust")?,
         shapes::<T>("tensors")?,
         shapes::<T>("event_isotropy")?,
+        langaus_part::<T>("langaus_pdf", 0)?,
+        langaus_part::<T>("langaus_cdf", 1)?,
+        inversion_part::<T>("density_at", 0)?,
+        inversion_part::<T>("distribution_at", 1)?,
+        panjer::<T>()?,
+        shapes::<T>("sphericity")?,
+        shapes::<T>("linear_tensor")?,
     ];
     Ok(all.iter().map(|a| a.json(kind)).collect())
 }
