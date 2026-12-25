@@ -1,0 +1,190 @@
+# One table for each public function. See README.md for the form.
+
+["smear_scratch_len"]
+kind = "definition"
+method = "docs/methods/smear.md#smear_scratch_len"
+refs = []
+
+["smear_kernel_scratch_len"]
+kind = "definition"
+method = "docs/methods/smear.md#smear_kernel_scratch_len"
+refs = []
+
+["compound_poisson_scratch_len"]
+kind = "definition"
+method = "docs/methods/pileup.md#compound_poisson_scratch_len"
+refs = []
+
+["event_isotropy_work_len"]
+kind = "definition"
+method = "docs/methods/event_shapes.md#event_isotropy_work_len"
+refs = []
+
+["smear_kernel"]
+kind = "definition"
+method = "docs/methods/smear.md#smear_kernel"
+refs = []
+
+["apply_filter"]
+kind = "definition"
+method = "docs/methods/pulse.md#apply_filter"
+refs = []
+
+["jet_image_filter"]
+kind = "definition"
+method = "docs/methods/image.md#jet_image_filter"
+refs = []
+
+["thrust"]
+kind = "definition"
+method = "docs/methods/event_shapes.md#thrust"
+refs = []
+note = "The shape is defined in the module text; no outside source is cited."
+
+["sphericity"]
+kind = "definition"
+method = "docs/methods/event_shapes.md#sphericity"
+refs = []
+note = "The shape is defined in the module text; no outside source is cited."
+
+["linear_tensor"]
+kind = "definition"
+method = "docs/methods/event_shapes.md#linear_tensor"
+refs = []
+note = "The shape is defined in the module text; no outside source is cited."
+
+["event_isotropy"]
+kind = "definition"
+method = "docs/methods/event_shapes.md#event_isotropy"
+refs = []
+note = "The shape is defined in the module text; no outside source is cited."
+
+["smear"]
+kind = "derived"
+method = "docs/methods/smear.md#smear"
+refs = []
+note = "Derived from the convolution theorem and the Fourier transform of a Gaussian; no outside source is cited."
+
+["langaus_pdf"]
+kind = "published"
+method = "docs/methods/energy_loss.md#langaus_pdf"
+refs = [{ work = "landau1944", locator = "missing", read = "none", role = "formula" }, { work = "koelbig1984", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["langaus_cdf"]
+kind = "published"
+method = "docs/methods/energy_loss.md#langaus_cdf"
+refs = [{ work = "landau1944", locator = "missing", read = "none", role = "formula" }, { work = "koelbig1984", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["langaus_mode"]
+kind = "published"
+method = "docs/methods/energy_loss.md#langaus_mode"
+refs = [{ work = "landau1944", locator = "missing", read = "none", role = "formula" }, { work = "koelbig1984", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["density_at"]
+kind = "published"
+method = "docs/methods/inversion.md#density_at"
+refs = [{ work = "gilpelaez1951", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["distribution_at"]
+kind = "published"
+method = "docs/methods/inversion.md#distribution_at"
+refs = [{ work = "gilpelaez1951", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["compound_poisson"]
+kind = "published"
+method = "docs/methods/pileup.md#compound_poisson"
+refs = [{ work = "panjer1981", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["compound_poisson_panjer"]
+kind = "published"
+method = "docs/methods/pileup.md#compound_poisson_panjer"
+refs = [{ work = "panjer1981", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["optimal_filter"]
+kind = "published"
+method = "docs/methods/pulse.md#optimal_filter"
+refs = [{ work = "gatti1986", locator = "missing", read = "none", role = "formula" }, { work = "cleland1994", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["fox_wolfram"]
+kind = "published"
+method = "docs/methods/fox_wolfram.md#fox_wolfram"
+refs = [{ work = "fox1978", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["beam_tune"]
+kind = "published"
+method = "docs/methods/tune.md#beam_tune"
+refs = [{ work = "laskar1990", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["transverse_momentum"]
+kind = "published"
+method = "docs/methods/transverse.md#transverse_momentum"
+refs = [{ work = "ogata2005", locator = "missing", read = "none", role = "formula" }]
+note = "Named in the spec; nobody read the work, so the function stays in the gap list."
+
+["wiener_deconvolve"]
+kind = "derived"
+method = "docs/methods/waveform.md#wiener_deconvolve"
+refs = []
+note = "The spec names no source. The derivation of the gain is not written yet."
+
+["smear_u"]
+kind = "same-as"
+of = "smear"
+
+["smear_kernel_u"]
+kind = "same-as"
+of = "smear_kernel"
+
+["apply_filter_u"]
+kind = "same-as"
+of = "apply_filter"
+
+["jet_image_filter_u"]
+kind = "same-as"
+of = "jet_image_filter"
+
+["thrust_u"]
+kind = "same-as"
+of = "thrust"
+
+["sphericity_u"]
+kind = "same-as"
+of = "sphericity"
+
+["linear_tensor_u"]
+kind = "same-as"
+of = "linear_tensor"
+
+["langaus_pdf_u"]
+kind = "same-as"
+of = "langaus_pdf"
+
+["langaus_cdf_u"]
+kind = "same-as"
+of = "langaus_cdf"
+
+["compound_poisson_u"]
+kind = "same-as"
+of = "compound_poisson"
+
+["fox_wolfram_u"]
+kind = "same-as"
+of = "fox_wolfram"
+
+["beam_tune_u"]
+kind = "same-as"
+of = "beam_tune"
+
+["wiener_deconvolve_u"]
+kind = "same-as"
+of = "wiener_deconvolve"

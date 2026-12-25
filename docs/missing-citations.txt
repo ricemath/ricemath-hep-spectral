@@ -1,0 +1,18 @@
+beam_tune	published; the work was not read (read: none)
+beam_tune_u	same-as of an incomplete function
+compound_poisson	published; the work was not read (read: none)
+compound_poisson_panjer	published; the work was not read (read: none)
+compound_poisson_u	same-as of an incomplete function
+density_at	published; the work was not read (read: none)
+distribution_at	published; the work was not read (read: none)
+fox_wolfram	published; the work was not read (read: none)
+fox_wolfram_u	same-as of an incomplete function
+langaus_cdf	published; the work was not read (read: none)
+langaus_cdf_u	same-as of an incomplete function
+langaus_mode	published; the work was not read (read: none)
+langaus_pdf	published; the work was not read (read: none)
+langaus_pdf_u	same-as of an incomplete function
+optimal_filter	published; the work was not read (read: none)
+transverse_momentum	published; the work was not read (read: none)
+wiener_deconvolve	no source named in the spec; derivation not written
+wiener_deconvolve_u	same-as of an incomplete function

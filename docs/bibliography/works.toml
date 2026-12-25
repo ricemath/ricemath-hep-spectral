@@ -1,0 +1,97 @@
+# One table for each work. `checked` says where the data were checked, or "no".
+# `read` of a function reference says whether a text of the work was read; see README.md.
+
+[fox1978]
+kind = "paper"
+authors = ["Fox, G. C.", "Wolfram, S."]
+title = "Observables for the Analysis of Event Shapes in e+e- Annihilation and Other Processes"
+year = 1978
+container = "Physical Review Letters"
+volume = "41"
+issue = "23"
+pages = "1581-1585"
+doi = "10.1103/physrevlett.41.1581"
+checked = "Crossref register, 2026-12-25"
+
+[gatti1986]
+kind = "paper"
+authors = ["Gatti, E.", "Manfredi, P. F."]
+title = "Processing the signals from solid-state detectors in elementary-particle physics"
+year = 1986
+container = "La Rivista del Nuovo Cimento"
+volume = "9"
+issue = "1"
+pages = "1-146"
+doi = "10.1007/bf02822156"
+checked = "Crossref register, 2026-12-25"
+
+[landau1944]
+kind = "paper"
+authors = ["Landau, L."]
+title = "On the energy loss of fast particles by ionization"
+year = 1944
+container = "Journal of Physics (USSR)"
+volume = "8"
+pages = "201-205"
+checked = "no"
+
+[koelbig1984]
+kind = "paper"
+authors = ["Koelbig, K. S.", "Schorr, B."]
+title = "A program package for the Landau distribution"
+year = 1984
+container = "Computer Physics Communications"
+volume = "31"
+pages = "97-111"
+checked = "no"
+
+[panjer1981]
+kind = "paper"
+authors = ["Panjer, H. H."]
+title = "Recursive evaluation of a family of compound distributions"
+year = 1981
+container = "ASTIN Bulletin"
+volume = "12"
+issue = "1"
+pages = "22-26"
+checked = "no"
+
+[gilpelaez1951]
+kind = "paper"
+authors = ["Gil-Pelaez, J."]
+title = "Note on the inversion theorem"
+year = 1951
+container = "Biometrika"
+volume = "38"
+pages = "481-482"
+checked = "no"
+
+[cleland1994]
+kind = "paper"
+authors = ["Cleland, W. E.", "Stern, E. G."]
+title = "Signal processing considerations for liquid ionization calorimeters in a high rate environment"
+year = 1994
+container = "Nuclear Instruments and Methods in Physics Research A"
+volume = "338"
+pages = "467-497"
+checked = "no"
+
+[ogata2005]
+kind = "paper"
+authors = ["Ogata, H."]
+title = "Numerical integration formulas based on the Bessel functions"
+year = 2005
+container = "Publications of the Research Institute for Mathematical Sciences, Kyoto University"
+volume = "41"
+pages = "949-970"
+checked = "no"
+
+[laskar1990]
+kind = "paper"
+authors = ["Laskar, J."]
+title = "The chaotic motion of the solar system: a numerical estimate of the size of the chaotic zones"
+year = 1990
+container = "Icarus"
+volume = "88"
+pages = "266-291"
+checked = "no"
