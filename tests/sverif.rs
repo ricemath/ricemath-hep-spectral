@@ -47,13 +47,19 @@ fn points(function: &str) -> Vec<Point> {
 /// A list of floats in the number type of the test.
 #[cfg(test)]
 fn items<T: Float>(text: &str) -> Vec<T> {
-    common::list::<f64>(text).into_iter().map(T::from_f64).collect()
+    common::list::<f64>(text)
+        .into_iter()
+        .map(T::from_f64)
+        .collect()
 }
 
 /// Momenta from a flat list.
 #[cfg(test)]
 fn momenta<T: Float>(text: &str) -> Vec<[T; 3]> {
-    items::<T>(text).chunks(3).map(|p| [p[0], p[1], p[2]]).collect()
+    items::<T>(text)
+        .chunks(3)
+        .map(|p| [p[0], p[1], p[2]])
+        .collect()
 }
 
 /// The largest oracle value in size, at least 1.
@@ -68,7 +74,10 @@ fn close<T: Float>(got: &[T], want: &[f64], factor: f64, what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: length");
     let limit = factor * T::EPSILON.to_f64() * size(want);
     for (g, w) in got.iter().zip(want) {
-        assert!((g.to_f64() - w).abs() <= limit, "{what}: {g} {w} limit {limit}");
+        assert!(
+            (g.to_f64() - w).abs() <= limit,
+            "{what}: {g} {w} limit {limit}"
+        );
     }
 }
 
@@ -100,8 +109,16 @@ fn fresh_shapes<T: Float>() {
         let m = momenta::<T>(p.args[0]);
         let (s, l) = (sphericity(&m).unwrap(), linear_tensor(&m).unwrap());
         let got = [
-            s.sphericity, s.aplanarity, l.c, l.d, s.eigenvalues[0], s.eigenvalues[1],
-            s.eigenvalues[2], l.eigenvalues[0], l.eigenvalues[1], l.eigenvalues[2],
+            s.sphericity,
+            s.aplanarity,
+            l.c,
+            l.d,
+            s.eigenvalues[0],
+            s.eigenvalues[1],
+            s.eigenvalues[2],
+            l.eigenvalues[0],
+            l.eigenvalues[1],
+            l.eigenvalues[2],
         ];
         close(&got, &p.want, 256.0, "tensors");
     }
@@ -119,7 +136,11 @@ fn fresh_langaus<T: Float>() {
     for p in points("langaus") {
         let x = T::from_f64(p.args[0].parse().unwrap());
         let sigma = T::from_f64(p.args[1].parse().unwrap());
-        let par = Langaus { location: T::ZERO, width: T::ONE, sigma };
+        let par = Langaus {
+            location: T::ZERO,
+            width: T::ONE,
+            sigma,
+        };
         let got = [langaus_pdf(x, par).unwrap(), langaus_cdf(x, par).unwrap()];
         close(&got, &p.want, 256.0, "langaus");
     }
@@ -140,7 +161,8 @@ fn fresh_convolutions<T: Float>() {
         let mean = T::from_f64(p.args[0].parse().unwrap());
         let single = items::<T>(p.args[1]);
         let mut out = vec![T::ZERO; p.want.len()];
-        let mut scratch = vec![T::ZERO; compound_poisson_scratch_len(out.len(), single.len()).unwrap()];
+        let mut scratch =
+            vec![T::ZERO; compound_poisson_scratch_len(out.len(), single.len()).unwrap()];
         compound_poisson(mean, &single, &mut out, &mut scratch).unwrap();
         close(&out, &p.want, 256.0, "compound_poisson fft");
         compound_poisson_panjer(mean, &single, &mut out).unwrap();
@@ -151,8 +173,15 @@ fn fresh_convolutions<T: Float>() {
         let ks = [p.args[3].parse().unwrap(), p.args[4].parse().unwrap()];
         let mut out = vec![T::ZERO; p.want.len()];
         let mut scratch = vec![T::ZERO; shape[1]];
-        jet_image_filter(&items::<T>(p.args[2]), shape, &items::<T>(p.args[5]), ks, &mut out, &mut scratch)
-            .unwrap();
+        jet_image_filter(
+            &items::<T>(p.args[2]),
+            shape,
+            &items::<T>(p.args[5]),
+            ks,
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap();
         close(&out, &p.want, 64.0, "jet_image_filter");
     }
 }
@@ -163,14 +192,30 @@ fn fresh_filters<T: Float>() {
         let a: Vec<Vec<T>> = p.args.iter().map(|s| items::<T>(s)).collect();
         let n = a[0].len();
         let mut out = vec![T::ZERO; n];
-        wiener_deconvolve(&a[0], &a[1], &a[2], &a[3], &mut out, &mut vec![T::ZERO; 6 * n]).unwrap();
+        wiener_deconvolve(
+            &a[0],
+            &a[1],
+            &a[2],
+            &a[3],
+            &mut out,
+            &mut vec![T::ZERO; 6 * n],
+        )
+        .unwrap();
         close(&out, &p.want, 256.0, "wiener_deconvolve");
     }
     for p in points("optimal_filter") {
         let a: Vec<Vec<T>> = p.args.iter().map(|s| items::<T>(s)).collect();
         let n = a[0].len();
         let (mut w1, mut w2) = (vec![T::ZERO; n], vec![T::ZERO; n]);
-        optimal_filter(&a[0], &a[1], &a[2], &mut w1, &mut w2, &mut vec![T::ZERO; n * n + 2 * n]).unwrap();
+        optimal_filter(
+            &a[0],
+            &a[1],
+            &a[2],
+            &mut w1,
+            &mut w2,
+            &mut vec![T::ZERO; n * n + 2 * n],
+        )
+        .unwrap();
         let got: Vec<T> = w1.iter().chain(&w2).copied().collect();
         close(&got, &p.want, 512.0, "optimal_filter");
     }
@@ -184,7 +229,11 @@ fn fresh_integrals<T: Float>() {
         let got = transverse_momentum(
             |b: T| {
                 let b = b.to_f64();
-                T::from_f64(if gauss { libm::exp(-b * b / 2.0) } else { 1.0 / ((1.0 + b * b) * libm::sqrt(1.0 + b * b)) })
+                T::from_f64(if gauss {
+                    libm::exp(-b * b / 2.0)
+                } else {
+                    1.0 / ((1.0 + b * b) * libm::sqrt(1.0 + b * b))
+                })
             },
             q,
             T::from_f64(0.001),
@@ -192,16 +241,27 @@ fn fresh_integrals<T: Float>() {
         )
         .unwrap();
         let limit = (512.0 * T::EPSILON.to_f64()).max(1e-10);
-        assert!((got.value.to_f64() - p.want[0]).abs() <= limit, "{} {q}: {got:?}", p.args[0]);
+        assert!(
+            (got.value.to_f64() - p.want[0]).abs() <= limit,
+            "{} {q}: {got:?}",
+            p.args[0]
+        );
     }
     for p in points("beam_tune") {
         let n: u32 = p.args[0].parse().unwrap();
         let phase: f64 = p.args[1].parse().unwrap();
         let x: Vec<T> = (0..n)
-            .map(|j| T::from_f64(libm::cos(core::f64::consts::TAU * (p.want[0] * f64::from(j) + phase))))
+            .map(|j| {
+                T::from_f64(libm::cos(
+                    core::f64::consts::TAU * (p.want[0] * f64::from(j) + phase),
+                ))
+            })
             .collect();
         let got = beam_tune(&x, &mut vec![T::ZERO; x.len()]).unwrap();
-        assert!((got.to_f64() - p.want[0]).abs() <= (32.0 * T::EPSILON.to_f64()).max(1e-6), "{n}: {got}");
+        assert!(
+            (got.to_f64() - p.want[0]).abs() <= (32.0 * T::EPSILON.to_f64()).max(1e-6),
+            "{n}: {got}"
+        );
     }
 }
 
@@ -226,7 +286,11 @@ fn fresh_inversion<T: Float>() {
     for p in points("characteristic_inversion") {
         let name = p.args[0];
         let x = T::from_f64(p.args[1].parse().unwrap());
-        let tol: f64 = if name == "normal" || name == "cauchy" { 1e-10 } else { 1e-7 };
+        let tol: f64 = if name == "normal" || name == "cauchy" {
+            1e-10
+        } else {
+            1e-7
+        };
         let limits = InversionLimits {
             tolerance: T::from_f64(tol.max(16.0 * T::EPSILON.to_f64())),
             t_max: T::from_f64(1e8),
@@ -235,8 +299,14 @@ fn fresh_inversion<T: Float>() {
         let d = density_at(|t| phi(name, t), x, &limits).unwrap();
         let c = distribution_at(|t| phi(name, t), x, &limits).unwrap();
         let slack = (4.0 * tol).max(64.0 * T::EPSILON.to_f64());
-        assert!((d.value.to_f64() - p.want[0]).abs() <= d.error.to_f64() + slack, "{name} {x} density {d:?}");
-        assert!((c.value.to_f64() - p.want[1]).abs() <= c.error.to_f64() + slack, "{name} {x} cdf {c:?}");
+        assert!(
+            (d.value.to_f64() - p.want[0]).abs() <= d.error.to_f64() + slack,
+            "{name} {x} density {d:?}"
+        );
+        assert!(
+            (c.value.to_f64() - p.want[1]).abs() <= c.error.to_f64() + slack,
+            "{name} {x} cdf {c:?}"
+        );
     }
 }
 
@@ -280,8 +350,8 @@ fn fresh_points_have_the_generator_line() {
 
 /// The name in an error.
 #[cfg(test)]
-fn named(e: Result<impl Sized, Error>) -> &'static str {
-    match e {
+fn named(e: &Result<impl Sized, Error>) -> &'static str {
+    match *e {
         Err(Error::InvalidInput { name, .. } | Error::Length { name, .. }) => name,
         Err(Error::Overflow { function }) => function,
         Err(_) => "other",
@@ -303,7 +373,10 @@ fn fox_wolfram_edges() {
     let mut h = [0.0; 6];
     fox_wolfram(&[[0.0, 0.0, 3.0], [0.0, 0.0, -3.0]], &mut h).unwrap();
     for (l, v) in h.iter().enumerate() {
-        assert!((v - f64::from(u8::from(l % 2 == 0))).abs() < 1e-12, "{l} {v}");
+        assert!(
+            (v - f64::from(u8::from(l % 2 == 0))).abs() < 1e-12,
+            "{l} {v}"
+        );
     }
 }
 
@@ -316,7 +389,16 @@ fn fox_wolfram_u_has_the_same_bits_and_checks_std_dev() {
     assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
     for bad in [f64::NAN, f64::INFINITY, -1.0] {
         let e = fox_wolfram_u(&m, &[[bad; 3]], &mut b, &mut sd);
-        assert!(matches!(e, Err(Error::InvalidInput { name: "std_dev", .. })), "{bad}");
+        assert!(
+            matches!(
+                e,
+                Err(Error::InvalidInput {
+                    name: "std_dev",
+                    ..
+                })
+            ),
+            "{bad}"
+        );
     }
     let e = fox_wolfram_u(&m, &[[0.1; 3]; 2], &mut b, &mut sd);
     assert!(matches!(e, Err(Error::Length { .. })));
@@ -326,14 +408,22 @@ fn fox_wolfram_u_has_the_same_bits_and_checks_std_dev() {
 fn thrust_particle_limit_and_ranges() {
     let mut s = 7_u64;
     let mut event = |n: usize| -> Vec<[f64; 3]> {
-        (0..n).map(|_| [0, 1, 2].map(|_| uniform(&mut s) - 0.5)).collect()
+        (0..n)
+            .map(|_| [0, 1, 2].map(|_| uniform(&mut s) - 0.5))
+            .collect()
     };
     assert!(thrust(&event(24)).is_ok());
     assert!(thrust(&event(25)).is_err());
     for k in 0..200 {
         let t = thrust(&event(2 + k % 12)).unwrap();
-        assert!(t.thrust >= 0.5 - 1e-12 && t.thrust <= 1.0 + 1e-12, "{}", t.thrust);
-        assert!((-1e-12..=1.0 + 1e-12).contains(&t.major) && (-1e-12..=1.0 + 1e-12).contains(&t.minor));
+        assert!(
+            t.thrust >= 0.5 - 1e-12 && t.thrust <= 1.0 + 1e-12,
+            "{}",
+            t.thrust
+        );
+        assert!(
+            (-1e-12..=1.0 + 1e-12).contains(&t.major) && (-1e-12..=1.0 + 1e-12).contains(&t.minor)
+        );
     }
 }
 
@@ -342,10 +432,16 @@ fn event_isotropy_ring_limits_and_work() {
     let m = [[3.0_f64, 4.0, 1.0], [-4.0, 3.0, 0.0]];
     let mut work = vec![0.0; event_isotropy_work_len(2)];
     for ring in [1, 65_536] {
-        assert!(event_isotropy(&m, ring, RingMetric::default(), &mut work).is_ok(), "{ring}");
+        assert!(
+            event_isotropy(&m, ring, RingMetric::default(), &mut work).is_ok(),
+            "{ring}"
+        );
     }
     for ring in [0, 65_537] {
-        assert!(event_isotropy(&m, ring, RingMetric::default(), &mut work).is_err(), "{ring}");
+        assert!(
+            event_isotropy(&m, ring, RingMetric::default(), &mut work).is_err(),
+            "{ring}"
+        );
     }
     assert!(event_isotropy(&m, 4, RingMetric::default(), &mut work[..1]).is_err());
     assert!(event_isotropy(&[[0.0, 0.0, 5.0]], 4, RingMetric::default(), &mut work).is_err());
@@ -356,7 +452,10 @@ fn scratch_lengths_overflow() {
     assert!(smear_scratch_len(usize::MAX, 1.0_f64, 1.0).is_err());
     assert!(smear_kernel_scratch_len(usize::MAX, 3).is_err());
     assert!(compound_poisson_scratch_len(usize::MAX, 3).is_err());
-    assert_eq!(event_isotropy_work_len(usize::MAX), event_isotropy_work_len(usize::MAX));
+    assert_eq!(
+        event_isotropy_work_len(usize::MAX),
+        event_isotropy_work_len(usize::MAX)
+    );
 }
 
 #[test]
@@ -373,19 +472,41 @@ fn smear_kernel_rules() {
 
 #[test]
 fn langaus_input_rules() {
-    let ok = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.5 };
+    let ok = Langaus {
+        location: 0.0_f64,
+        width: 1.0,
+        sigma: 0.5,
+    };
     for bad in [
         Langaus { width: 0.0, ..ok },
         Langaus { width: -1.0, ..ok },
         Langaus { sigma: -0.1, ..ok },
-        Langaus { width: f64::NAN, ..ok },
-        Langaus { location: f64::INFINITY, ..ok },
-        Langaus { sigma: f64::NAN, ..ok },
+        Langaus {
+            width: f64::NAN,
+            ..ok
+        },
+        Langaus {
+            location: f64::INFINITY,
+            ..ok
+        },
+        Langaus {
+            sigma: f64::NAN,
+            ..ok
+        },
     ] {
-        assert!(matches!(langaus_pdf(0.0, bad), Err(Error::InvalidInput { .. })), "{bad:?}");
-        assert!(matches!(langaus_cdf(0.0, bad), Err(Error::InvalidInput { .. })), "{bad:?}");
+        assert!(
+            matches!(langaus_pdf(0.0, bad), Err(Error::InvalidInput { .. })),
+            "{bad:?}"
+        );
+        assert!(
+            matches!(langaus_cdf(0.0, bad), Err(Error::InvalidInput { .. })),
+            "{bad:?}"
+        );
     }
-    assert!(matches!(langaus_pdf(f64::NAN, ok), Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        langaus_pdf(f64::NAN, ok),
+        Err(Error::InvalidInput { .. })
+    ));
     for x in [f64::MAX, -f64::MAX] {
         if let Ok(v) = langaus_pdf(x, ok) {
             assert!(!v.is_nan());
@@ -396,7 +517,11 @@ fn langaus_input_rules() {
 #[test]
 fn langaus_cdf_is_monotone_and_pdf_not_negative() {
     for sigma in [0.0, 0.5, 2.0] {
-        let p = Langaus { location: 0.0_f64, width: 1.0, sigma };
+        let p = Langaus {
+            location: 0.0_f64,
+            width: 1.0,
+            sigma,
+        };
         let mut last = 0.0;
         for k in 0..200 {
             let x = -5.0 + f64::from(k) * 5.0;
@@ -428,13 +553,34 @@ fn wiener_lengths() {
         let mut out = vec![0.0_f64; n];
         let mut response = vec![0.0; n];
         response[0] = 1.0;
-        let r = wiener_deconvolve(&vec![1.0; n], &response, &vec![0.5; n], &vec![1.0; n], &mut out, &mut vec![0.0; 6 * n]);
+        let r = wiener_deconvolve(
+            &vec![1.0; n],
+            &response,
+            &vec![0.5; n],
+            &vec![1.0; n],
+            &mut out,
+            &mut vec![0.0; 6 * n],
+        );
         assert!(r.is_ok(), "{n}: {r:?}");
     }
     assert!(wiener_deconvolve::<f64>(&[], &[], &[], &[], &mut [], &mut []).is_err());
-    let r = wiener_deconvolve(&[1.0; 4], &[1.0; 3], &[1.0; 4], &[1.0; 4], &mut [0.0; 4], &mut [0.0; 24]);
+    let r = wiener_deconvolve(
+        &[1.0; 4],
+        &[1.0; 3],
+        &[1.0; 4],
+        &[1.0; 4],
+        &mut [0.0; 4],
+        &mut [0.0; 24],
+    );
     assert!(r.is_err());
-    let r = wiener_deconvolve(&[1.0; 4], &[1.0; 4], &[1.0; 4], &[1.0; 4], &mut [0.0; 4], &mut [0.0; 23]);
+    let r = wiener_deconvolve(
+        &[1.0; 4],
+        &[1.0; 4],
+        &[1.0; 4],
+        &[1.0; 4],
+        &mut [0.0; 4],
+        &mut [0.0; 23],
+    );
     assert!(r.is_err());
 }
 
@@ -444,12 +590,38 @@ fn optimal_filter_rules() {
     let [a, b] = &mut w;
     // One weight cannot meet the amplitude and the time rule: n = 1 is a length error.
     let v = optimal_filter(&[1.0], &[1.0], &[2.0], a, b, &mut [0.0; 3]);
-    assert!(matches!(v, Err(Error::Length { name: "pulse", .. })), "{v:?}");
+    assert!(
+        matches!(v, Err(Error::Length { name: "pulse", .. })),
+        "{v:?}"
+    );
     let (mut a, mut b) = ([0.0; 2], [0.0; 2]);
-    for cov in [[0.0; 4], [1.0, 2.0, 2.0, 1.0], [f64::NAN, 0.0, 0.0, 1.0], [-1.0, 0.0, 0.0, -1.0]] {
-        assert!(optimal_filter(&[1.0, 2.0], &[0.5, 1.0], &cov, &mut a, &mut b, &mut [0.0; 8]).is_err(), "{cov:?}");
+    for cov in [
+        [0.0; 4],
+        [1.0, 2.0, 2.0, 1.0],
+        [f64::NAN, 0.0, 0.0, 1.0],
+        [-1.0, 0.0, 0.0, -1.0],
+    ] {
+        assert!(
+            optimal_filter(
+                &[1.0, 2.0],
+                &[0.5, 1.0],
+                &cov,
+                &mut a,
+                &mut b,
+                &mut [0.0; 8]
+            )
+            .is_err(),
+            "{cov:?}"
+        );
     }
-    let short = optimal_filter(&[1.0, 2.0], &[0.5, 1.0], &[1.0, 0.0, 0.0, 1.0], &mut a, &mut b, &mut [0.0; 7]);
+    let short = optimal_filter(
+        &[1.0, 2.0],
+        &[0.5, 1.0],
+        &[1.0, 0.0, 0.0, 1.0],
+        &mut a,
+        &mut b,
+        &mut [0.0; 7],
+    );
     assert!(matches!(short, Err(Error::Length { .. })));
     assert!(apply_filter(&[1.0, 2.0], &[1.0, 0.0], &[0.0, 1.0]).is_ok());
 }
@@ -469,9 +641,20 @@ fn jet_image_filter_rules() {
 #[test]
 fn transverse_momentum_rules() {
     let f = |b: f64| libm::exp(-b * b / 2.0);
-    for (q, step, terms) in [(0.0, 0.01, 100), (-1.0, 0.01, 100), (1.0, 0.0, 100), (1.0, -0.1, 100),
-        (1.0, 0.01, 0), (f64::NAN, 0.01, 100), (1.0, f64::INFINITY, 100), (f64::INFINITY, 0.01, 100)] {
-        assert!(transverse_momentum(f, q, step, terms).is_err(), "{q} {step} {terms}");
+    for (q, step, terms) in [
+        (0.0, 0.01, 100),
+        (-1.0, 0.01, 100),
+        (1.0, 0.0, 100),
+        (1.0, -0.1, 100),
+        (1.0, 0.01, 0),
+        (f64::NAN, 0.01, 100),
+        (1.0, f64::INFINITY, 100),
+        (f64::INFINITY, 0.01, 100),
+    ] {
+        assert!(
+            transverse_momentum(f, q, step, terms).is_err(),
+            "{q} {step} {terms}"
+        );
     }
     assert!(transverse_momentum(|_| f64::NAN, 1.0, 0.01, 100).is_err());
     assert!(transverse_momentum(|_| f64::INFINITY, 1.0, 0.01, 100).is_err());
@@ -490,7 +673,7 @@ fn beam_tune_rules() {
 fn error_display_names_the_argument() {
     let e = fox_wolfram::<f64>(&[], &mut [0.0; 3]).unwrap_err();
     assert!(e.to_string().contains("momenta"), "{e}");
-    assert_eq!(named(fox_wolfram::<f64>(&[], &mut [0.0; 3])), "momenta");
+    assert_eq!(named(&fox_wolfram::<f64>(&[], &mut [0.0; 3])), "momenta");
 }
 
 #[test]
@@ -506,7 +689,34 @@ fn panjer_large_mean_is_not_a_silent_zero_vector() {
 #[ignore = "SVERIF F2: the Go cgo binding has no event-shape function"]
 fn go_cgo_exposes_the_event_shape_functions() {
     let text = include_str!("../go/cgo/hepspectralcgo.go");
-    for name in ["ComputeThrust", "ComputeSphericity", "ComputeLinearTensor", "EventIsotropy"] {
-        assert!(text.contains(&format!("func {name}")), "go/cgo has no {name}");
+    for name in [
+        "ComputeThrust",
+        "ComputeSphericity",
+        "ComputeLinearTensor",
+        "EventIsotropy",
+    ] {
+        assert!(
+            text.contains(&format!("func {name}")),
+            "go/cgo has no {name}"
+        );
+    }
+}
+
+#[test]
+fn fresh_inputs_are_not_fixture_inputs() {
+    for p in points("fox_wolfram") {
+        let new: Vec<f32> = items(p.args[0]);
+        assert!(
+            common::rows("fox_wolfram")
+                .iter()
+                .all(|r| common::list::<f32>(r.args[0]) != new)
+        );
+    }
+    for p in points("langaus") {
+        let new: Vec<f32> = vec![p.args[0].parse().unwrap(), p.args[1].parse().unwrap()];
+        assert!(common::rows("langaus").iter().all(|r| {
+            let old: Vec<f32> = r.args.iter().map(|a| a.parse().unwrap()).collect();
+            old != new
+        }));
     }
 }
