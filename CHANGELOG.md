@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+- The C smoke program (`capi/tests/smoke.c`) keeps its checks out of `assert` calls, so they run under NDEBUG too; the Windows build uses CreateThread.
+- The platform workflow test follows the binfmt version step, which now runs `tools/binfmt_version.sh`.
 - The gate and the platform workflow test the crate package as a user gets it: ten repository tests (and `tests/bibliography/`) are left out of `include`, and the unpacked package runs `cargo test` with no python3, node or git.
 - The platform workflow's Alpine job finds the one `.crate` file with globbing on (`set +f` before the star, `set -f` only around the split of the optional flags), and the emulated job registers QEMU with `tonistiigi/binfmt --install all` before its tests and checks that s390x and powerpc64le have binfmt version 8 or later. `tests/platform_workflow.rs` checks both.
 
