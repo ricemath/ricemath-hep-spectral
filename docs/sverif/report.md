@@ -37,7 +37,7 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out
 ## Tools that were missing
 
 - `cargo public-api`: not installed. SKIPPED. The API list is the `pub use` lines of src/lib.rs compared with the binding names.
-- `cargo llvm-cov --summary-only`: COVERAGE_PLACEHOLDER
+- `cargo llvm-cov --offline --summary-only`: ran. TOTAL regions 95.45%, functions 96.08%, lines 95.04%. Coverage is not correctness evidence.
 - Upstream code (route X): none named by PROVENANCE.md. SKIPPED.
 - Network: not tried. SKIPPED. The cited papers were not read.
 - Task service (open binding rows): not read. SKIPPED.
