@@ -3,7 +3,10 @@
 
 #![cfg(test)]
 
-const WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/platform-tests.yml");
+const WORKFLOW: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/.github/workflows/platform-tests.yml"
+);
 const CRATE_NAME: &str = "ricemath-hep-spectral";
 
 /// Reads the workflow file as text; a missing file is a test failure.
@@ -36,7 +39,8 @@ fn scratch_with_crates(name: &str, count: usize) -> std::path::PathBuf {
     let package = dir.join("target").join("package");
     std::fs::create_dir_all(&package).expect("scratch package folder");
     for i in 0..count {
-        std::fs::write(package.join(format!("{CRATE_NAME}-0.1.{i}.crate")), b"x").expect("crate file");
+        std::fs::write(package.join(format!("{CRATE_NAME}-0.1.{i}.crate")), b"x")
+            .expect("crate file");
     }
     dir
 }
@@ -95,6 +99,12 @@ fn emulator_step_comes_before_the_cross_test_step() {
         .iter()
         .position(|l| l.contains("name: Test root package under cross and QEMU"))
         .expect("the emulated test step exists");
-    assert!(install < version, "install must come before the version check");
-    assert!(version < test, "the version check must come before the test step");
+    assert!(
+        install < version,
+        "install must come before the version check"
+    );
+    assert!(
+        version < test,
+        "the version check must come before the test step"
+    );
 }
