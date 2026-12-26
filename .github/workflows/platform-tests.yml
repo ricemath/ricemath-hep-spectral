@@ -126,15 +126,23 @@ jobs:
               # Split optional flags into arguments without evaluating shell code or globs.
               set -f
               set -- $EXTRA_ARGS
+              set +f
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" "$@"
               cargo package --no-verify --allow-dirty --locked
               package_root="${CARGO_TARGET_DIR:-target}/package"
+              # Globbing must be on here: the star finds the one .crate file.
+              set +f
               set -- "$package_root"/"$CRATE_NAME"-*.crate
-              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file, found $# in $package_root"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
+              # Split the optional flags again without globbing, then expand the star for the unpacked folder.
+              set -f
               set -- $EXTRA_ARGS
-              (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
+              set +f
+              if ! cd /tmp/unpacked/"$CRATE_NAME"-*; then echo "no unpacked folder for $CRATE_NAME"; exit 1; fi
+              CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@"
+              cd /work
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               library="target/release/lib$(printf "%s" "$C_LIBRARY_PACKAGE" | tr - _).a"
               cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c "$library" -ldl -lpthread -lm -o target/capi-smoke
