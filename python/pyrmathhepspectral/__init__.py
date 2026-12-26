@@ -317,12 +317,13 @@ def langaus_mode(parameters: Vector) -> float:
     """
     if len(parameters) != 3:
         raise HepSpectralError(2, "parameters", "needs location, width and sigma")
-    return float(
-        _scalar(
-            "langaus_mode",
-            [("parameters", native.Langaus, native.Langaus(*parameters))],
-        )
+    mode = _scalar(
+        "langaus_mode",
+        [("parameters", native.Langaus, native.Langaus(*parameters))],
     )
+    if isinstance(mode, list):
+        raise HepSpectralError(2, "result", "expected a scalar result")
+    return float(mode)
 
 
 def fox_wolfram(
