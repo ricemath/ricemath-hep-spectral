@@ -501,3 +501,12 @@ fn panjer_large_mean_is_not_a_silent_zero_vector() {
     let sum: f64 = out.iter().sum();
     assert!(r.is_err() || (sum - 1.0).abs() < 1e-6, "{r:?} sum {sum}");
 }
+
+#[test]
+#[ignore = "SVERIF F2: the Go cgo binding has no event-shape function"]
+fn go_cgo_exposes_the_event_shape_functions() {
+    let text = include_str!("../go/cgo/hepspectralcgo.go");
+    for name in ["ComputeThrust", "ComputeSphericity", "ComputeLinearTensor", "EventIsotropy"] {
+        assert!(text.contains(&format!("func {name}")), "go/cgo has no {name}");
+    }
+}
