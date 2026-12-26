@@ -161,7 +161,7 @@ cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || cargo packa
 pkg_crates=(target/package/ricemath-hep-spectral-*.crate)
 if [ "${#pkg_crates[@]}" -ne 1 ] || [ ! -f "${pkg_crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
 mkdir -p "$PKG_TMP/unpacked" "$PKG_TMP/bin"
-python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${pkg_crates[0]}" "$PKG_TMP/unpacked"
+python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2])' "${pkg_crates[0]}" "$PKG_TMP/unpacked"
 for tool in cargo rustc cc gcc ld as ar; do
   tool_path="$(command -v "$tool" || true)"
   if [ -n "$tool_path" ]; then ln -s "$tool_path" "$PKG_TMP/bin/$tool"; fi
