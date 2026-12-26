@@ -2,11 +2,14 @@
 
 use std::{fs, path::Path};
 
+#[cfg(test)]
 fn workflow() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/platform-tests.yml");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/platform-tests.yml");
     fs::read_to_string(path).unwrap()
 }
 
+#[cfg(test)]
 fn job<'a>(text: &'a str, name: &str, next: Option<&str>) -> &'a str {
     let start = text.find(&format!("\n  {name}:\n")).unwrap();
     let rest = &text[start..];
@@ -20,9 +23,16 @@ fn job<'a>(text: &'a str, name: &str, next: Option<&str>) -> &'a str {
 fn each_job_tests_the_unpacked_package() {
     // Given the workflow, when each job is read, then it unpacks the .crate file and tests it there.
     let text = workflow();
-    for (name, next) in [("native", Some("musl")), ("musl", Some("emulated")), ("emulated", None)] {
+    for (name, next) in [
+        ("native", Some("musl")),
+        ("musl", Some("emulated")),
+        ("emulated", None),
+    ] {
         let body = job(&text, name, next);
-        assert!(body.contains("cargo package --no-verify --allow-dirty --locked"), "{name}");
+        assert!(
+            body.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}"
+        );
         assert!(body.contains("tar -xzf"), "{name}");
         assert!(body.contains("unpacked"), "{name}");
     }
@@ -34,7 +44,10 @@ fn native_and_alpine_jobs_check_for_exactly_one_crate_file() {
     // Given the workflow, when the native and Alpine jobs are read, then they check the .crate count.
     let text = workflow();
     for (name, next) in [("native", "musl"), ("musl", "emulated")] {
-        assert!(job(&text, name, Some(next)).contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(&text, name, Some(next)).contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
 }
 
@@ -52,7 +65,11 @@ fn cross_config_has_the_native_runner_for_s390x_and_powerpc() {
     let text = fs::read_to_string(path).unwrap();
     for target in ["s390x-unknown-linux-gnu", "powerpc64le-unknown-linux-gnu"] {
         let at = text.find(&format!("[target.{target}]")).unwrap();
-        let table = text[at..].lines().skip(1).take_while(|l| !l.starts_with('[')).collect::<String>();
+        let table = text[at..]
+            .lines()
+            .skip(1)
+            .take_while(|l| !l.starts_with('['))
+            .collect::<String>();
         assert!(table.contains("runner = \"native\""), "{target}");
     }
 }
