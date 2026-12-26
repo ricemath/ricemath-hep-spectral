@@ -294,7 +294,14 @@ package body Doc_Tests is
       for Head of Text_List'(new String'("## Install"), new String'("## Quick start"), new String'("## Functions"), new String'("## Errors"), new String'("## Number types"), new String'("## Accuracy"), new String'("## Release notes"), new String'("## Help"), new String'("## Technical notes")) loop
          Assert (Find (Doc, Head.all) > 0, "no heading " & Head.all);
       end loop;
-      Assert (Find (Doc, "https://justanyone.com") > 0, "footer link");
+      declare
+         Linked : Boolean := False;
+      begin
+         for Row of Doc loop
+            Linked := Linked or else Contains (Row, "(https://justanyone.com)");
+         end loop;
+         Assert (Linked, "footer link");
+      end;
       Assert (Find (Doc, "<!-- user-page -->") > 0, "user page marker");
       Assert (Find (Doc, "alr with ricemath_hep_spectral") > 0, "alr install line");
    end Test_Page;
