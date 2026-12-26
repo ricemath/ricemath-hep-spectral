@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 from fractions import Fraction
 from itertools import chain
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import mpmath as mp
@@ -30,7 +31,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load(name: str) -> Any:
+def load(name: str) -> ModuleType:
     """Load an oracle module from tools/oracle/ without a change of the import path."""
     path = ROOT / "tools" / "oracle" / f"{name}.py"
     found = importlib.util.spec_from_file_location(name, path)
@@ -46,7 +47,7 @@ shapes = load("gen_event_shapes")
 fixtures = load("gen_fixtures")
 
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
-mp.mp.dps = 30  # noqa: vulture
+mp.mp.dps = 30
 text = fixtures.text
 
 
@@ -159,10 +160,7 @@ def smear_points() -> None:
         x = [(i - (count - 1) / 2) * step for i in range(count)]
         before = [math.exp(-v * v / 2) / math.sqrt(2 * math.pi) for v in x]
         wide = math.hypot(1, s)
-        after = [
-            math.exp(-((v / wide) ** 2) / 2) / (wide * math.sqrt(2 * math.pi))
-            for v in x
-        ]
+        after = [math.exp(-((v / wide) ** 2) / 2) / (wide * math.sqrt(2 * math.pi)) for v in x]
         add("smear", [step, s, before], after)
 
 
@@ -220,9 +218,7 @@ def filter_points() -> None:
     chance = Chance(31)
     for n in (4, 6):
         pulse = [Fraction((i + 2) * (n - i), n * n) for i in range(n)]
-        slope = [
-            Fraction(chance.randint(-8, 8), 16) + Fraction(1, 32) for _ in range(n)
-        ]
+        slope = [Fraction(chance.randint(-8, 8), 16) + Fraction(1, 32) for _ in range(n)]
         cov = [[Fraction(1, 2 + abs(i - j) ** 2) for j in range(n)] for i in range(n)]
         border = mp.matrix(n + 2, n + 2)
         for i in range(n):
@@ -234,9 +230,7 @@ def filter_points() -> None:
         for right in ((1, 0), (0, -1)):
             solved = mp.lu_solve(border, mp.matrix([0] * n + list(right)))
             found += [float(solved[i]) for i in range(n)]
-        args = [
-            [float(v) for v in s] for s in (pulse, slope, list(chain.from_iterable(cov)))
-        ]
+        args = [[float(v) for v in s] for s in (pulse, slope, list(chain.from_iterable(cov)))]
         add("optimal_filter", args, found)
 
 
