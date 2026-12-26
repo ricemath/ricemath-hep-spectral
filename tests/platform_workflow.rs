@@ -93,7 +93,7 @@ fn emulator_step_comes_before_the_cross_test_step() {
         .expect("the emulated job registers the emulators");
     let version = lines
         .iter()
-        .position(|l| l.contains("tonistiigi/binfmt --version"))
+        .position(|l| l.contains("tools/binfmt_version.sh"))
         .expect("the emulated job reads the binfmt version");
     let test = lines
         .iter()
