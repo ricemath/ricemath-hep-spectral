@@ -14,8 +14,8 @@ column holds `-` in the normal run.
 """
 
 import argparse
-import math
 import importlib.util
+import math
 import struct
 import sys
 from datetime import UTC, datetime
@@ -158,7 +158,7 @@ def langaus_points() -> None:
 
 
 def smear_points() -> None:
-    """Smear a Gaussian of width 1: it by s becomes a Gaussian of width sqrt(1 + s^2)."""
+    """Smear a Gaussian of width 1 by s: the result is a Gaussian of width sqrt(1 + s^2)."""
     for step, count, s in ((0.2, 161, 0.7), (0.3, 121, 1.3), (0.15, 201, 0.35)):
         x = [(i - (count - 1) / 2) * step for i in range(count)]
         before = [math.exp(-v * v / 2) / math.sqrt(2 * math.pi) for v in x]
