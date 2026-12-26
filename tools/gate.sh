@@ -427,4 +427,14 @@ gprbuild -q -P ada/tests/ricemath_hep_spectral_tests.gpr -XRICEMATH_ADA_BUILD="$
 if grep -qE 'FAIL|ERROR' "$ADA_BUILD/tests/out.txt"; then echo "STOP: an Ada test failed" >&2; exit 1; fi
 test "$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)" = "$(sed -n 's/^ *Version : constant String := "\([^"]*\)";/\1/p' ada/src/ricemath_hep_spectral.ads)"
 
+step "binfmt version step: reads qemu/v and fails without a version"
+BINFMT_TMP="$(mktemp -d)"
+mkdir "$BINFMT_TMP/good" "$BINFMT_TMP/none"
+printf '#!/bin/sh\necho "binfmt/9f7ad1b qemu/v10.2.1 go/1.25.0"\n' > "$BINFMT_TMP/good/docker"
+printf '#!/bin/sh\nexit 0\n' > "$BINFMT_TMP/none/docker"
+chmod +x "$BINFMT_TMP/good/docker" "$BINFMT_TMP/none/docker"
+PATH="$BINFMT_TMP/good:$PATH" tools/binfmt_version.sh
+if PATH="$BINFMT_TMP/none:$PATH" tools/binfmt_version.sh; then echo "STOP: binfmt step passed without a version" >&2; exit 1; fi
+rm -rf "$BINFMT_TMP"
+
 printf '\nGATE GREEN\n'

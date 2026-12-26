@@ -171,12 +171,7 @@ jobs:
       - name: Check binfmt version is 8 or later
         if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
         shell: bash
-        run: |
-          version="$(docker run --rm --privileged tonistiigi/binfmt --version 2>&1 || true)"
-          major="$(printf '%s\n' "$version" | sed -n 's/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p' | head -n 1)"
-          if [ -z "$major" ]; then echo "no binfmt version found in: $version"; exit 1; fi
-          if [ "$major" -lt 8 ]; then echo "binfmt major version $major is below 8"; exit 1; fi
-          echo "binfmt major version $major"
+        run: tools/binfmt_version.sh
       - name: Test root package under cross and QEMU
         shell: bash
         env:
