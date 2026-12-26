@@ -19,8 +19,8 @@ import math
 import struct
 import sys
 from datetime import UTC, datetime
-from itertools import chain
 from fractions import Fraction
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
