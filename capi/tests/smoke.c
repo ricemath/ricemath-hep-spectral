@@ -151,7 +151,15 @@ int main(void)
     check_exports_3();
     check_exports_4();
     check_exports_5();
-    for (i = 0; i < 4; ++i) { assert(start_thread(&threads[i])); }
-    for (i = 0; i < 4; ++i) { assert(join_thread(threads[i])); }
+    for (i = 0; i < 4; ++i) {
+        const int started = start_thread(&threads[i]);
+        assert(started);
+        (void)started;
+    }
+    for (i = 0; i < 4; ++i) {
+        const int joined = join_thread(threads[i]);
+        assert(joined);
+        (void)joined;
+    }
     return 0;
 }
