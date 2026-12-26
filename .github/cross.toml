@@ -1,0 +1,13 @@
+# Settings of cross for the emulated test jobs. One table for each target of the job.
+[target.i686-unknown-linux-gnu]
+
+[target.armv7-unknown-linux-gnueabihf]
+
+# The QEMU 5.1.0 of the cross images calculates wrongly. The step before installs a new QEMU on the runner.
+[target.s390x-unknown-linux-gnu]
+runner = "native"
+
+[target.riscv64gc-unknown-linux-gnu]
+
+[target.powerpc64le-unknown-linux-gnu]
+runner = "native"

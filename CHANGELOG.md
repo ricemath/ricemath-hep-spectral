@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+- The gate and the platform workflow test the crate package as a user gets it: ten repository tests (and `tests/bibliography/`) are left out of `include`, and the unpacked package runs `cargo test` with no python3, node or git.
+
 - The Python type check passes (`langaus_mode` narrows its result), and `tools/gate.sh` fails and names mypy when it is missing.
 - Bibliography register in `docs/bibliography/`, method sections in `docs/methods/`, `tools/bibliography.py` and its gate step; the rustdoc of each public function has a `# References` part (doc comments only, no result changes).
 - `tools/check_language_functions.py` compares each language folder with the functions of the C header, `docs/language-coverage.md` lists the exceptions, and `tools/gate.sh` runs the check and its self-test.
