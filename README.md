@@ -15,20 +15,33 @@ Spectral recipes for particle physics, for `f32` and `f64`. The library turns th
 
 See [the function guide](docs/pages/functions.md) for a plain-words page with the inputs, results and drawings of each function.
 
-## Status
+## Install
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+```sh
+cargo add ricemath-hep-spectral
+```
 
-## Example
+## Quick start
 
 ```rust
 use ricemath_hep_spectral::fox_wolfram;
-let mut h = [0.0; 3];
-fox_wolfram(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]], &mut h).unwrap();
-assert_eq!(h, [1.0, 0.0, 1.0]);
+
+fn main() {
+    let mut h = [0.0; 3];
+    fox_wolfram(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]], &mut h).unwrap();
+    println!("{h:?}");
+}
+```
+
+It prints:
+
+```text
+[1.0, 0.0, 1.0]
 ```
 
 ## Functions
+
+See [the function guide](docs/pages/functions.md) for the inputs, results and drawings of each function. In short:
 
 - `langaus_pdf`, `langaus_cdf`: Landau with Gaussian resolution.
 - `langaus_pdf_u`, `langaus_cdf_u`: first-order independent parameter uncertainties.
@@ -60,11 +73,15 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 
 ## Limits
 
-The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
+The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
 
 ## Licence
 
 MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+## Release notes
+
+See [CHANGELOG.md](CHANGELOG.md). Version 0.1.0 is the first version. It has the functions above in Rust, with bindings for C, Go, Python, JavaScript, R, Perl, Java, Ada, Fortran, COBOL, MATLAB and Octave, C# and Excel. Event shapes, `event_isotropy` and prebuilt C library archives were added after the first notes.
 
 The Landau location is the standard location, not the mode. Use `langaus_mode`
 for the mode after Gaussian resolution. The uncertainty treats `x` as exact.
