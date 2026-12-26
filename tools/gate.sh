@@ -6,6 +6,7 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 cd "$(dirname "$0")/.."
+PWD_GATE="$PWD"
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
@@ -151,6 +152,41 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
+
+step "package test: the unpacked crate passes cargo test with no python3, node or git"
+PKG_TMP="$(mktemp -d)"
+trap 'rm -rf "$PKG_TMP"' EXIT
+rm -f target/package/ricemath-hep-spectral-*.crate
+cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || cargo package --no-verify --allow-dirty --offline
+pkg_crates=(target/package/ricemath-hep-spectral-*.crate)
+if [ "${#pkg_crates[@]}" -ne 1 ] || [ ! -f "${pkg_crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
+mkdir -p "$PKG_TMP/unpacked" "$PKG_TMP/bin"
+python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${pkg_crates[0]}" "$PKG_TMP/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+  tool_path="$(command -v "$tool" || true)"
+  if [ -n "$tool_path" ]; then ln -s "$tool_path" "$PKG_TMP/bin/$tool"; fi
+done
+for tool in python3 node git; do
+  printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$PKG_TMP/bin/$tool"
+  chmod +x "$PKG_TMP/bin/$tool"
+done
+pkg_dirs=("$PKG_TMP"/unpacked/ricemath-hep-spectral-*)
+pkg_rc=0
+(cd "${pkg_dirs[0]}" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline) > "$PKG_TMP/out.txt" 2>&1 || pkg_rc=$?
+if [ "$pkg_rc" -ne 0 ]; then cat "$PKG_TMP/out.txt"; echo "package test failed"; exit 1; fi
+pkg_sum=0
+while IFS= read -r line; do
+  case "$line" in
+    "test result: ok. "*)
+      rest="${line#test result: ok. }"
+      pkg_sum=$((pkg_sum + ${rest%% *}))
+      ;;
+  esac
+done < "$PKG_TMP/out.txt"
+echo "package tests passed: $pkg_sum"
+if [ "$pkg_sum" -eq 0 ]; then echo "package test ran 0 tests"; exit 1; fi
+rm -rf "$PKG_TMP"
+trap - EXIT
 
 step "validation report: the example makes docs/validation-report.json again"
 cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json

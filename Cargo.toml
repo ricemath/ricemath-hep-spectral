@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["particle-physics", "landau", "deconvolution", "event-shape", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-hep-spectral"
-include = ["/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/c_release_workflow.rs", "!/tests/docs_event_shapes.rs", "!/tests/first_release_files.rs", "!/tests/language_functions.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/python_native_wheel.rs", "!/tests/shared_workflows.rs", "!/tests/validation_report_coverage.rs", "!/tests/workflow_command_substitution.rs", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_hep_spectral"
