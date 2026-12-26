@@ -1,6 +1,6 @@
 # Excel XLL: HEPSPECTRAL user-defined functions
 
-**Languages:** [C](c-api.md) | [Excel add-in (Office.js)](excel.md) | Excel XLL
+**Languages:** [Rust](https://github.com/ricemath/ricemath-hep-spectral/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-hep-spectral/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-hep-spectral/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-hep-spectral/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-hep-spectral/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-hep-spectral/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-hep-spectral/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-hep-spectral/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-hep-spectral/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#vb)
 
 The XLL is a Windows add-in for Excel. It adds functions named `HEPSPECTRAL.<ID>` to the cells of a sheet. The functions compute Landau-Gauss energy loss densities, Fox-Wolfram moments, pile-up laws, pulse filters, jet image filters, smearing, beam tune and Wiener deconvolution. They call the same C library as the other language bindings.
 
@@ -841,12 +841,8 @@ The harness prints three UDF results of different modules and one `#NUM!` case w
 ```
 
 ---
-https://justanyone.com
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-hep-spectral/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-hep-spectral/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Event shapes
-
-`THRUST`, `SPHERICITY` and `LINEAR_TENSOR` take the momenta as 3 numbers for each particle (px, py, pz) in one unit, and give one row of numbers without a unit. `THRUST` gives 12 numbers: the thrust, its axis, the major, its axis, the minor and its axis. It accepts at most 24 particles. `SPHERICITY` and `LINEAR_TENSOR` give 5 numbers: the shape values and 3 eigenvalues. The `_U` forms add the standard uncertainties after the same numbers. `EVENT_ISOTROPY` gives the distance in radians between the transverse momenta and a ring of equal points; `ring_points` is an integer from 1 to 65536. A bad argument gives `#NUM!` or `#VALUE!`.
-
-See [language coverage](language-coverage.md): the XLL has the four Langaus value functions only, and it has no 32-bit form.

@@ -1,5 +1,7 @@
 # ricemath-hep-spectral
 
+**Languages:** [Rust](https://github.com/ricemath/ricemath-hep-spectral/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-hep-spectral/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-hep-spectral/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-hep-spectral/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-hep-spectral/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-hep-spectral/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-hep-spectral/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-hep-spectral/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-hep-spectral/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#vb)
+
 Spectral recipes for particle physics, for `f32` and `f64`. The library turns the signals of a detector or a beam into the numbers that a physicist wants, with uncertainties. It uses no allocation and gives the same bits on every platform.
 
 **What you can do with it:**
@@ -15,20 +17,33 @@ Spectral recipes for particle physics, for `f32` and `f64`. The library turns th
 
 See [the function guide](docs/pages/functions.md) for a plain-words page with the inputs, results and drawings of each function.
 
-## Status
+## Install
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+```sh
+cargo add ricemath-hep-spectral
+```
 
-## Example
+## Quick start
 
 ```rust
 use ricemath_hep_spectral::fox_wolfram;
-let mut h = [0.0; 3];
-fox_wolfram(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]], &mut h).unwrap();
-assert_eq!(h, [1.0, 0.0, 1.0]);
+
+fn main() {
+    let mut h = [0.0; 3];
+    fox_wolfram(&[[0.0, 0.0, 45.0], [0.0, 0.0, -45.0]], &mut h).unwrap();
+    println!("{h:?}");
+}
+```
+
+It prints:
+
+```text
+[1.0, 0.0, 1.0]
 ```
 
 ## Functions
+
+See [the function guide](docs/pages/functions.md) for the inputs, results and drawings of each function. In short:
 
 - `langaus_pdf`, `langaus_cdf`: Landau with Gaussian resolution.
 - `langaus_pdf_u`, `langaus_cdf_u`: first-order independent parameter uncertainties.
@@ -60,25 +75,7 @@ assert_eq!(h, [1.0, 0.0, 1.0]);
 
 ## Limits
 
-The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. Event isotropy is not in 0.1: it needs a solver for optimal transport. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
-
-## Licence
-
-MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
-
-The Landau location is the standard location, not the mode. Use `langaus_mode`
-for the mode after Gaussian resolution. The uncertainty treats `x` as exact.
-Each field of `std_dev` is the independent standard uncertainty of that parameter.
-The functions use first derivatives. Zero errors give zero uncertainty.
-The `_u` value has the same bits as the plain value.
-
-Tune fixture errors in f64 are at most 2.31e-8 for 256 turns and 2.02e-11
-for 1024 turns. These measure the eight generated single-line cases.
-The tune uses a direct search with quadratic cost and a caller buffer.
-The uncertainty is local to an isolated interior peak. It assumes independent
-sample errors and does not cover a change of the largest line.
-The transverse integral uses positive q. Reduce the step and increase the
-term count to check convergence. Its error estimate is not a general bound.
+The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
 
 ## C library
 
@@ -107,3 +104,32 @@ It has no Python dependencies.
 ## Perl
 
 The Perl dist `perl/` binds the C library with FFI::Platypus. It is not on CPAN. See [docs/perl.md](docs/perl.md).
+
+## Licence
+
+MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+## Release notes
+
+See [CHANGELOG.md](CHANGELOG.md). Version 0.1.0 is the first version. It has the functions above in Rust, with bindings for C, Go, Python, JavaScript, R, Perl, Java, Ada, Fortran, COBOL, MATLAB and Octave, C# and Excel. Event shapes, `event_isotropy` and prebuilt C library archives were added after the first notes.
+
+The Landau location is the standard location, not the mode. Use `langaus_mode`
+for the mode after Gaussian resolution. The uncertainty treats `x` as exact.
+Each field of `std_dev` is the independent standard uncertainty of that parameter.
+The functions use first derivatives. Zero errors give zero uncertainty.
+The `_u` value has the same bits as the plain value.
+
+Tune fixture errors in f64 are at most 2.31e-8 for 256 turns and 2.02e-11
+for 1024 turns. These measure the eight generated single-line cases.
+The tune uses a direct search with quadratic cost and a caller buffer.
+The uncertainty is local to an isolated interior peak. It assumes independent
+sample errors and does not cover a change of the largest line.
+The transverse integral uses positive q. Reduce the step and increase the
+term count to check convergence. Its error estimate is not a general bound.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-hep-spectral/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-hep-spectral/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

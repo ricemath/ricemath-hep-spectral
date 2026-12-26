@@ -1,5 +1,7 @@
 # ricemath-hep-spectral
 
+**Languages:** [Rust](https://github.com/ricemath/ricemath-hep-spectral/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-hep-spectral/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-hep-spectral/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-hep-spectral/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-hep-spectral/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-hep-spectral/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-hep-spectral/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-hep-spectral/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-hep-spectral/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#vb)
+
 ## In plain words
 
 This library turns the measured signals of a particle-physics experiment into the numbers that a physicist wants. It smears curves like a real detector, models energy loss and pileup, and reads pulses and beam frequencies from noisy samples. Each result can come with an <abbr title="A number that says how far a result may be from the true value.">uncertainty</abbr>.
@@ -859,5 +861,10 @@ Rust, Go, Ada, WebAssembly (JavaScript) and the Excel add-in have these function
 **More detail:** The kernel `J_0` is a [Bessel function](https://en.wikipedia.org/wiki/Bessel_function). The code runs two sums, one with `step` and one with `step / 2`, each with at most `terms` nodes, and returns the finer. The error estimate adds the gap between them, the absolute last eight terms and a rounding term. This is not a bound for any callback: check convergence with a smaller `step` and more `terms`. The work is in `f64`. The doc test integrates `exp(-b^2/2)` with `q = 1`, `step = 0.001` and `terms = 4096`, and gets `exp(-1/2)` within 1e-9.
 
 **How it fits:** It returns an `Inverted`, like [density_at](#density_at) and [distribution_at](#distribution_at). It does not need a buffer.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-hep-spectral/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-hep-spectral/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
