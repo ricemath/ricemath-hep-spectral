@@ -65,7 +65,8 @@ python3 -I python/check.py
 
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests python/pyrmathhepspectral python/tests -name '*.py' | sort); fi
-if have mypy; then mypy python/pyrmathhepspectral; fi
+command -v mypy >/dev/null 2>&1 || { echo "FAILED: mypy is not installed; the Python type check is required"; exit 1; }
+mypy python/pyrmathhepspectral
 step "R package: build, install to a temporary library, testthat replay of the fixtures"
 if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
