@@ -6,6 +6,7 @@
 ## Unreleased
 
 - The gate and the platform workflow test the crate package as a user gets it: ten repository tests (and `tests/bibliography/`) are left out of `include`, and the unpacked package runs `cargo test` with no python3, node or git.
+- The platform workflow's Alpine job finds the one `.crate` file with globbing on (`set +f` before the star, `set -f` only around the split of the optional flags), and the emulated job registers QEMU with `tonistiigi/binfmt --install all` before its tests and checks that s390x and powerpc64le have binfmt version 8 or later. `tests/platform_workflow.rs` checks both.
 
 - The Python type check passes (`langaus_mode` narrows its result), and `tools/gate.sh` fails and names mypy when it is missing.
 - Bibliography register in `docs/bibliography/`, method sections in `docs/methods/`, `tools/bibliography.py` and its gate step; the rustdoc of each public function has a `# References` part (doc comments only, no result changes).
