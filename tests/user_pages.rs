@@ -23,8 +23,16 @@ fn scratch(name: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&tree);
     fs::create_dir_all(tree.join("tools")).expect("tools folder");
     fs::create_dir_all(tree.join("docs/pages")).expect("pages folder");
-    fs::copy(root().join("tools/check_pages.py"), tree.join("tools/check_pages.py")).expect("copy");
-    for page in ["README.md", "docs/pages/functions.md", "docs/pages/under-construction.md"] {
+    fs::copy(
+        root().join("tools/check_pages.py"),
+        tree.join("tools/check_pages.py"),
+    )
+    .expect("copy");
+    for page in [
+        "README.md",
+        "docs/pages/functions.md",
+        "docs/pages/under-construction.md",
+    ] {
         fs::copy(root().join(page), tree.join(page)).expect("copy page");
     }
     tree
@@ -33,7 +41,11 @@ fn scratch(name: &str) -> PathBuf {
 #[test]
 fn the_pages_of_this_repository_pass() {
     let out = run_check(&root());
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert!(String::from_utf8_lossy(&out.stdout).contains("user pages: ok"));
 }
 
@@ -49,14 +61,22 @@ fn a_page_without_the_footer_fails_and_is_named() {
     let _ = fs::remove_dir_all(&tree);
     assert!(!out.status.success());
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("docs/pages/functions.md: missing: justanyone.com"), "{err}");
+    assert!(
+        err.contains("docs/pages/functions.md: missing: justanyone.com"),
+        "{err}"
+    );
 }
 
 #[test]
 fn readme_has_the_user_sections_and_no_work_text() {
     let text = fs::read_to_string(root().join("README.md")).expect("read");
     assert!(text.starts_with("# ricemath-hep-spectral\n"));
-    for part in ["\n## Install\n", "\n## Quick start\n", "\n## Functions\n", "\n## Release notes\n"] {
+    for part in [
+        "\n## Install\n",
+        "\n## Quick start\n",
+        "\n## Functions\n",
+        "\n## Release notes\n",
+    ] {
         assert!(text.contains(part), "missing {part}");
     }
     assert!(text.contains("docs/pages/functions.md"));

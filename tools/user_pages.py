@@ -30,17 +30,38 @@ LANGS = [
     ("Visual Basic", "vb", ["vb/README.md"], "vb"),
 ]
 WAITING = {
-    "kotlin": ("Kotlin", "call the C library from the JVM, with the functions of the Java package", "the Java page"),
+    "kotlin": (
+        "Kotlin",
+        "call the C library from the JVM, with the functions of the Java package",
+        "the Java page",
+    ),
     "php": ("PHP", "call the C library through the PHP FFI extension", "the C page"),
     "swift": ("Swift", "call the C library from a Swift package", "the C page"),
-    "vb": ("Visual Basic", "give the functions of the C# package to Visual Basic code", "the C# page"),
+    "vb": (
+        "Visual Basic",
+        "give the functions of the C# package to Visual Basic code",
+        "the C# page",
+    ),
 }
-PAGES = (
-    ["README.md", "docs/pages/functions.md", "docs/pages/under-construction.md"]
-    + ["docs/c-api.md", "wasm/js/README.md", "python/README.md", "go/README.md", "r/README.md"]
-    + ["docs/perl.md", "java/README.md", "docs/ada.md", "fortran/README.md", "cobol/README.md"]
-    + ["docs/matlab.md", "csharp/README.md", "docs/excel.md", "docs/excel-xll.md"]
-)
+PAGES = [
+    "README.md",
+    "docs/pages/functions.md",
+    "docs/pages/under-construction.md",
+    "docs/c-api.md",
+    "wasm/js/README.md",
+    "python/README.md",
+    "go/README.md",
+    "r/README.md",
+    "docs/perl.md",
+    "java/README.md",
+    "docs/ada.md",
+    "fortran/README.md",
+    "cobol/README.md",
+    "docs/matlab.md",
+    "csharp/README.md",
+    "docs/excel.md",
+    "docs/excel-xll.md",
+]
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
     "who makes this library.\n\n"
@@ -62,17 +83,21 @@ def language_line() -> str:
             page = next((p for p in pages if (ROOT / p).is_file()), pages[-1])
             items.append(f"[{name}]({B}{page})")
         else:
-            items.append(f"[{name} (under construction)]({B}docs/pages/under-construction.md#{anchor})")
+            link = f"{B}docs/pages/under-construction.md#{anchor}"
+            items.append(f"[{name} (under construction)]({link})")
     return "**Languages:** " + " | ".join(items)
 
 
 def under_construction() -> str:
     """Return the text of the page for the languages with no folder."""
     out = ["# ricemath-hep-spectral: languages under construction\n"]
-    for name, folder, _, anchor in LANGS:
+    for _, folder, _, anchor in LANGS:
         if not (ROOT / folder).is_dir():
             title, what, page = WAITING[anchor]
-            out.append(f'<a id="{anchor}"></a>\n\n## {title}\n\nUnder construction. The package will {what}. Use {page} now.\n')
+            out.append(
+                f'<a id="{anchor}"></a>\n\n## {title}\n\n'
+                f"Under construction. The package will {what}. Use {page} now.\n"
+            )
     return "\n".join(out)
 
 
@@ -95,8 +120,15 @@ def fix(name: str) -> None:
     text = strip_tail(text)
     lines = [ln for ln in text.split("\n") if not ln.startswith(("**Languages:**", "Languages:"))]
     text = "\n".join(lines)
-    text = re.sub(r"^<!-- (user-page|footer: ricemath\.com) -->\n+", "", text, flags=re.M)
-    text = re.sub(r"^(# [^\n]*\n)\n*", lambda m: m.group(1) + "\n" + language_line() + "\n\n", text, count=1, flags=re.M)
+    text = re.sub(r"^<!-- (user-page|footer: ricemath\.com) -->\n+", "", text, flags=re.MULTILINE)
+    line = language_line()
+    text = re.sub(
+        r"^(# [^\n]*\n)\n*",
+        lambda m: m.group(1) + "\n" + line + "\n\n",
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
     if not name.startswith("docs/pages/") and "\n## Release notes" not in text:
         text = text.rstrip() + "\n\n" + NOTES
     text = text.rstrip() + "\n\n" + FOOTER
