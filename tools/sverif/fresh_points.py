@@ -15,10 +15,10 @@ column holds `-` in the normal run.
 
 import argparse
 import math
-import random
+import importlib.util
 import struct
 import sys
-from datetime import date
+from datetime import UTC, datetime
 from fractions import Fraction
 from pathlib import Path
 
@@ -26,12 +26,41 @@ import mpmath as mp
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-import gen_event_shapes as shapes  # noqa: E402
-import gen_fixtures as fixtures  # noqa: E402
+
+
+def load(name: str) -> object:
+    """Load an oracle module from tools/oracle/ without a change of the import path."""
+    path = ROOT / "tools" / "oracle" / f"{name}.py"
+    found = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(found)
+    sys.modules[name] = module
+    found.loader.exec_module(module)
+    return module
+
+
+shapes = load("gen_event_shapes")
+fixtures = load("gen_fixtures")
 
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 mp.mp.dps = 30
+
+
+class Chance:
+    """Give fixed-seed integers and samples."""
+
+    def __init__(self, seed: int) -> None:
+        """Start the stream."""
+        self.rng = np.random.default_rng(seed)
+
+    def randint(self, low: int, high: int) -> int:
+        """Give an integer in [low, high]."""
+        return int(self.rng.integers(low, high + 1))
+
+    def sample(self, items: list, count: int) -> list:
+        """Give `count` different items."""
+        return [items[int(i)] for i in self.rng.permutation(len(items))[:count]]
+
+
 POINTS: list[tuple[str, list[object], list[float]]] = []
 
 
@@ -55,12 +84,12 @@ def add(name: str, args: list[object], values: list[float]) -> None:
 
 
 def rounded(x: float) -> tuple[float, float]:
-    """The value as f64 and as f32."""
+    """Give the value as f64 and as f32."""
     return (x, struct.unpack("f", struct.pack("f", x))[0])
 
 
 def numbers(field: str) -> list[tuple[float, float]]:
-    """The numbers of an argument field, each rounded to f64 and f32."""
+    """Give the numbers of an argument field, each rounded to f64 and f32."""
     found = []
     for part in field.replace("|", ",").split(","):
         try:
@@ -71,7 +100,7 @@ def numbers(field: str) -> list[tuple[float, float]]:
 
 
 def fixture_keys() -> set[tuple[str, tuple[float, ...], tuple[float, ...]]]:
-    """The input rows of tests/fixtures/ after rounding to f64 and to f32."""
+    """Give the input rows of tests/fixtures/ after rounding to f64 and to f32."""
     keys = set()
     for name in ("values.tsv", "event_shapes.tsv"):
         for line in (ROOT / "tests" / "fixtures" / name).read_text().splitlines()[2:]:
@@ -83,7 +112,7 @@ def fixture_keys() -> set[tuple[str, tuple[float, ...], tuple[float, ...]]]:
 
 def fox_wolfram_points() -> None:
     """H_0 to H_6 for new events (direct sum over pairs, mpmath)."""
-    chance = random.Random(101)
+    chance = Chance(101)
     for n in (2, 3, 6, 9):
         p = [chance.randint(-500, 500) / 8 + 1 / 64 for _ in range(3 * n)]
         vs = [[mp.mpf(v) for v in p[i : i + 3]] for i in range(0, len(p), 3)]
@@ -101,7 +130,7 @@ def fox_wolfram_points() -> None:
 
 def shape_points() -> None:
     """Thrust and the tensors for new events, from the event-shape oracle."""
-    chance = random.Random(2026)
+    chance = Chance(2026)
     for n in (2, 4, 6, 7):
         p = [chance.randint(-300, 300) / 8 + 1 / 32 for _ in range(3 * n)]
         add("thrust", [p], shapes.thrust_values(p))
@@ -115,26 +144,39 @@ def shape_points() -> None:
 
 def langaus_points() -> None:
     """Landau with Gauss: inside the range, near both ends of it, on each side of sigma = 0."""
-    for x, s in ((-2.2, 0.0), (-0.6, 1.0), (0.5, 0.25), (2.5, 0.5), (7.5, 0.0), (-4.0, 0.0),
-                 (9.0, 1e-3)):
+    for x, s in (
+        (-2.2, 0.0),
+        (-0.6, 1.0),
+        (0.5, 0.25),
+        (2.5, 0.5),
+        (7.5, 0.0),
+        (-4.0, 0.0),
+        (9.0, 1e-3),
+    ):
         density, below = fixtures.landau_parts(x, s)
         add("langaus", [x, s], [float(density), float(below)])
 
 
 def smear_points() -> None:
-    """A Gaussian of width 1 smeared by s becomes a Gaussian of width sqrt(1 + s^2)."""
+    """Smear a Gaussian of width 1: it by s becomes a Gaussian of width sqrt(1 + s^2)."""
     for step, count, s in ((0.2, 161, 0.7), (0.3, 121, 1.3), (0.15, 201, 0.35)):
         x = [(i - (count - 1) / 2) * step for i in range(count)]
         before = [math.exp(-v * v / 2) / math.sqrt(2 * math.pi) for v in x]
         wide = math.hypot(1, s)
-        after = [math.exp(-((v / wide) ** 2) / 2) / (wide * math.sqrt(2 * math.pi)) for v in x]
+        after = [
+            math.exp(-((v / wide) ** 2) / 2) / (wide * math.sqrt(2 * math.pi))
+            for v in x
+        ]
         add("smear", [step, s, before], after)
 
 
 def pileup_points() -> None:
     """Compound Poisson by the sum of the definition."""
-    for mean, one in ((0.6, [0.0, 0.375, 0.375, 0.25]), (3.3, [0.25, 0.25, 0.25, 0.125, 0.125]),
-                      (5.0, [0.0, 0.125, 0.625, 0.25])):
+    for mean, one in (
+        (0.6, [0.0, 0.375, 0.375, 0.25]),
+        (3.3, [0.25, 0.25, 0.25, 0.125, 0.125]),
+        (5.0, [0.0, 0.125, 0.625, 0.25]),
+    ):
         count = 40
         total, power = [mp.mpf(0)] * count, [mp.mpf(1)] + [mp.mpf(0)] * (count - 1)
         for n in range(110):
@@ -164,8 +206,8 @@ def inversion_points() -> None:
 
 
 def wiener_points() -> None:
-    """The Wiener filter H* S / (|H|^2 S + N) in DFT order, for new lengths."""
-    chance = random.Random(77)
+    """Give the Wiener filter H* S / (|H|^2 S + N) in DFT order, for new lengths."""
+    chance = Chance(77)
     for n in (6, 12, 16):
         y = [chance.randint(-64, 64) / 32 for _ in range(n)]
         h = [math.exp(-i / 3) for i in range(n)]
@@ -179,10 +221,12 @@ def wiener_points() -> None:
 
 def filter_points() -> None:
     """Optimal filter weights from the bordered system, as in the oracle."""
-    chance = random.Random(31)
+    chance = Chance(31)
     for n in (4, 6):
         pulse = [Fraction((i + 2) * (n - i), n * n) for i in range(n)]
-        slope = [Fraction(chance.randint(-8, 8), 16) + Fraction(1, 32) for _ in range(n)]
+        slope = [
+            Fraction(chance.randint(-8, 8), 16) + Fraction(1, 32) for _ in range(n)
+        ]
         cov = [[Fraction(1, 2 + abs(i - j) ** 2) for j in range(n)] for i in range(n)]
         border = mp.matrix(n + 2, n + 2)
         for i in range(n):
@@ -194,13 +238,15 @@ def filter_points() -> None:
         for right in ((1, 0), (0, -1)):
             solved = mp.lu_solve(border, mp.matrix([0] * n + list(right)))
             found += [float(solved[i]) for i in range(n)]
-        args = [[float(v) for v in s] for s in (pulse, slope, [v for r in cov for v in r])]
+        args = [
+            [float(v) for v in s] for s in (pulse, slope, [v for r in cov for v in r])
+        ]
         add("optimal_filter", args, found)
 
 
 def jet_points() -> None:
-    """The direct 2-D filter: eta has zeros outside, phi is periodic."""
-    chance = random.Random(55)
+    """Apply the direct 2-D filter: eta has zeros outside, phi is periodic."""
+    chance = Chance(55)
     for rows, columns, a, b in ((4, 5, 3, 3), (6, 7, 3, 5), (5, 4, 1, 3)):
         image = [chance.randint(0, 64) / 16 for _ in range(rows * columns)]
         kernel = [chance.randint(0, 16) / 16 for _ in range(a * b)]
@@ -212,7 +258,10 @@ def jet_points() -> None:
                     for q in range(b):
                         r = i - (p - a // 2)
                         if 0 <= r < rows:
-                            total += kernel[p * b + q] * image[r * columns + (j - (q - b // 2)) % columns]
+                            total += (
+                                kernel[p * b + q]
+                                * image[r * columns + (j - (q - b // 2)) % columns]
+                            )
                 out.append(total)
         add("jet_image_filter", [rows, columns, image, a, b, kernel], out)
 
@@ -220,7 +269,7 @@ def jet_points() -> None:
 def recipe_points() -> None:
     """Hankel pairs and beam tunes at new q, turns and tunes."""
     for q in (0.25, 2.0, 5.0):
-        add("transverse_momentum", ["gauss", q], [float(mp.exp(-mp.mpf(q) ** 2 / 2))])
+        add("transverse_momentum", ["gauss", q], [float(mp.exp(-(mp.mpf(q) ** 2) / 2))])
     for q in (0.75, 2.0):
         add("transverse_momentum", ["power", q], [float(mp.exp(-mp.mpf(q)))])
     for turns, tune in ((512, 0.0731), (2048, 0.3333), (512, 0.4567), (1024, 0.0215)):
@@ -236,8 +285,18 @@ def main() -> None:
     if options.upstream_src:
         sys.path.insert(0, options.upstream_src)
         upstream = "unknown"
-    for group in (fox_wolfram_points, shape_points, langaus_points, smear_points, pileup_points,
-                  inversion_points, wiener_points, filter_points, jet_points, recipe_points):
+    for group in (
+        fox_wolfram_points,
+        shape_points,
+        langaus_points,
+        smear_points,
+        pileup_points,
+        inversion_points,
+        wiener_points,
+        filter_points,
+        jet_points,
+        recipe_points,
+    ):
         group()
     taken = fixture_keys()
     rows = []
@@ -249,7 +308,7 @@ def main() -> None:
             continue
         rows.append("\t".join([name, ";".join(fields), digits(values), "-"]))
     first = (
-        f"# generator: tools/sverif/fresh_points.py {date.today().isoformat()} "
+        f"# generator: tools/sverif/fresh_points.py {datetime.now(tz=UTC).date().isoformat()} "
         f"mpmath {mp.__version__} upstream {upstream}"
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
