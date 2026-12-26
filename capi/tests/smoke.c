@@ -1,8 +1,12 @@
 /* C99 ABI coverage and thread checks. */
 #include "ricemath_hep_spectral.h"
 #include <assert.h>
-#include <pthread.h>
 #include <stddef.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <pthread.h>
+#endif
 
 static void *thread_check(void *context)
 {
@@ -104,17 +108,50 @@ static void check_exports_5(void)
     { const WienerDeconvolveU32 args = {0}; assert(rm_hepspectral_wiener_deconvolve_u_f32(args, NULL) != RM_HEPSPECTRAL_OK); }
 }
 
+#ifdef _WIN32
+typedef HANDLE smoke_thread;
+
+static DWORD WINAPI thread_entry(LPVOID context)
+{
+    thread_check(context);
+    return 0;
+}
+
+static int start_thread(smoke_thread *thread)
+{
+    *thread = CreateThread(NULL, 0, thread_entry, NULL, 0, NULL);
+    return *thread != NULL;
+}
+
+static int join_thread(smoke_thread thread)
+{
+    return WaitForSingleObject(thread, INFINITE) == WAIT_OBJECT_0 && CloseHandle(thread);
+}
+#else
+typedef pthread_t smoke_thread;
+
+static int start_thread(smoke_thread *thread)
+{
+    return pthread_create(thread, NULL, thread_check, NULL) == 0;
+}
+
+static int join_thread(smoke_thread thread)
+{
+    return pthread_join(thread, NULL) == 0;
+}
+#endif
+
 int main(void)
 {
+    smoke_thread threads[4];
+    size_t i;
     check_exports_0();
     check_exports_1();
     check_exports_2();
     check_exports_3();
     check_exports_4();
     check_exports_5();
-    pthread_t threads[4];
-    size_t i;
-    for (i = 0; i < 4; ++i) { assert(pthread_create(&threads[i], NULL, thread_check, NULL) == 0); }
-    for (i = 0; i < 4; ++i) { assert(pthread_join(threads[i], NULL) == 0); }
+    for (i = 0; i < 4; ++i) { assert(start_thread(&threads[i])); }
+    for (i = 0; i < 4; ++i) { assert(join_thread(threads[i])); }
     return 0;
 }
