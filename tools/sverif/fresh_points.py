@@ -19,8 +19,10 @@ import math
 import struct
 import sys
 from datetime import UTC, datetime
+from itertools import chain
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import mpmath as mp
 import numpy as np
@@ -28,10 +30,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load(name: str) -> object:
+def load(name: str) -> Any:
     """Load an oracle module from tools/oracle/ without a change of the import path."""
     path = ROOT / "tools" / "oracle" / f"{name}.py"
     found = importlib.util.spec_from_file_location(name, path)
+    if found is None or found.loader is None:
+        raise ImportError(name)
     module = importlib.util.module_from_spec(found)
     sys.modules[name] = module
     found.loader.exec_module(module)
@@ -42,7 +46,8 @@ shapes = load("gen_event_shapes")
 fixtures = load("gen_fixtures")
 
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
-mp.mp.dps = 30
+mp.mp.dps = 30  # noqa: vulture
+text = fixtures.text
 
 
 class Chance:
@@ -61,7 +66,7 @@ class Chance:
         return [items[int(i)] for i in self.rng.permutation(len(items))[:count]]
 
 
-POINTS: list[tuple[str, list[object], list[float]]] = []
+POINTS: list[tuple[str, list[Any], list[float]]] = []
 
 
 def digits(values: list[float]) -> str:
@@ -69,16 +74,7 @@ def digits(values: list[float]) -> str:
     return ",".join(f"{v:.17g}" for v in values)
 
 
-def text(value: object) -> str:
-    """Give the text of an input."""
-    if isinstance(value, (list, tuple)):
-        return ",".join(text(v) for v in value)
-    if isinstance(value, float):
-        return repr(value)
-    return str(value)
-
-
-def add(name: str, args: list[object], values: list[float]) -> None:
+def add(name: str, args: list[Any], values: list[float]) -> None:
     """Add one point."""
     POINTS.append((name, args, values))
 
@@ -239,7 +235,7 @@ def filter_points() -> None:
             solved = mp.lu_solve(border, mp.matrix([0] * n + list(right)))
             found += [float(solved[i]) for i in range(n)]
         args = [
-            [float(v) for v in s] for s in (pulse, slope, [v for r in cov for v in r])
+            [float(v) for v in s] for s in (pulse, slope, list(chain.from_iterable(cov)))
         ]
         add("optimal_filter", args, found)
 
