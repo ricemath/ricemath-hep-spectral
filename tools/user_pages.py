@@ -95,7 +95,8 @@ def fix(name: str) -> None:
     text = strip_tail(text)
     lines = [ln for ln in text.split("\n") if not ln.startswith(("**Languages:**", "Languages:"))]
     text = "\n".join(lines)
-    text = re.sub(r"^(# [^\n]*\n)\n*", lambda m: m.group(1) + "\n" + language_line() + "\n\n", text, count=1)
+    text = re.sub(r"^<!-- (user-page|footer: ricemath\.com) -->\n+", "", text, flags=re.M)
+    text = re.sub(r"^(# [^\n]*\n)\n*", lambda m: m.group(1) + "\n" + language_line() + "\n\n", text, count=1, flags=re.M)
     if not name.startswith("docs/pages/") and "\n## Release notes" not in text:
         text = text.rstrip() + "\n\n" + NOTES
     text = text.rstrip() + "\n\n" + FOOTER
