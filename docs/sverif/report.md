@@ -2,6 +2,8 @@
 
 Base commit: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **C**.
 
+Gate: not confirmed green by this row; see D7.13.
+
 The crate has every function of the scope. All fresh oracle points pass in f64 and f32. One wrong result near a range end (F1) and one binding that lacks functions (F2) set the grade to C. The rule of the row is: the crate grade is the lowest grade of the findings.
 
 ## What was run
@@ -190,7 +192,8 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out
 | D7.10 | SKIPPED | Not checked in this row (see F4). |
 | D7.11 | SKIPPED | Not checked in this row (see F4). |
 | D7.12 | yes | `cargo test --offline --test sverif` -> 20 passed in about 3.4 s (whole file) |
-| D7.13 | yes | GATE_PLACEHOLDER |
+| D7.13 | SKIPPED | The gate with `TMPDIR` under target/ passes the fmt, clippy and lint steps, then fails in the package test (`current package believes it's in a workspace when it's not`): the unpacked package lies inside the workspace. A second run with a temporary folder outside the repository was started; its result is not in this report. |
 | D7.14 | yes | `grep -rn '#\[allow' src tests capi wasm python --include=*.rs` -> (empty) |
 | D7.15 | SKIPPED | Not checked in this row (see F4). |
 
+SVERIF: C 2026-12-26 c78b7c0e0977801ddce159e15f4d8b06a372202b
