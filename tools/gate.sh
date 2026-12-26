@@ -195,6 +195,9 @@ cmp docs/validation-report.json target/validation-report.json
 step "specs: each public function has a spec file (tools/check_specs.py)"
 python3 -I tools/check_specs.py
 
+step "user pages: mark, language line, footer and release notes (tools/check_pages.py)"
+python3 -I tools/check_pages.py
+
 step "bibliography register: every public function shows its sources and its method"
 python3 -I tools/bibliography.py --check
 

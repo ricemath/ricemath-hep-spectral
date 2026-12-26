@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- User pages (`README.md`, the function guide and each language page) have a language line, a footer, the user-page mark and release notes; `docs/pages/under-construction.md` lists the languages with no folder; `tools/check_pages.py` checks them in the gate and `tools/user_pages.py` writes the line and the footer.
 - The C smoke program (`capi/tests/smoke.c`) keeps its checks out of `assert` calls, so they run under NDEBUG too; the Windows build uses CreateThread.
 - The platform workflow test follows the binfmt version step, which now runs `tools/binfmt_version.sh`.
 - The gate and the platform workflow test the crate package as a user gets it: ten repository tests (and `tests/bibliography/`) are left out of `include`, and the unpacked package runs `cargo test` with no python3, node or git.
