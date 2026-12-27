@@ -1,0 +1,1 @@
+- Plan: add 4 error rows to gen_fixtures.py, regenerate, update every replayer, unignore test.

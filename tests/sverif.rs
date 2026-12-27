@@ -1371,7 +1371,6 @@ fn event_isotropy_even_event_is_zero() {
 
 /// D7.6 (finding F5): each function that can fail has a fixture row with an `error` value.
 #[test]
-#[ignore = "F5: tests/fixtures/values.tsv has no row with an error value; the fixture generator is out of scope"]
 fn fixtures_cover_error_cases() {
     let text = include_str!("fixtures/values.tsv");
     let rows: Vec<Vec<&str>> = text

@@ -78,3 +78,7 @@ beam_tune	1024;0.1		0.12	1.0
 beam_tune	1024;0.1		0.2718281828	1.0
 beam_tune	1024;0.1		0.31	1.0
 beam_tune	1024;0.1		0.4321	1.0
+langaus	0.0;-1.0	invalid_input:sigma		
+compound_poisson	-1.0;0.5,0.5	invalid_input:mean		
+smear	0.25;-1.0;0.0,1.0,0.0	invalid_input:resolution		
+wiener_deconvolve	1.0,2.0,3.0;1.0,0.5;0.25,0.25,0.25;1.0,1.0,1.0	length:response		
