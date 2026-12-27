@@ -214,6 +214,9 @@ cmp docs/validation-report.json target/validation-report.json
 step "specs: each public function has a spec file (tools/check_specs.py)"
 python3 -I tools/check_specs.py
 
+step "user pages: self-test of the check (tools/check_pages.py --self-test)"
+python3 -I tools/check_pages.py --self-test
+
 step "user pages: mark, language line, footer and release notes (tools/check_pages.py)"
 python3 -I tools/check_pages.py
 
@@ -458,5 +461,17 @@ chmod +x "$BINFMT_TMP/good/docker" "$BINFMT_TMP/none/docker"
 PATH="$BINFMT_TMP/good:$PATH" bash tools/binfmt_version.sh
 if PATH="$BINFMT_TMP/none:$PATH" bash tools/binfmt_version.sh; then echo "STOP: binfmt step passed without a version" >&2; exit 1; fi
 rm -rf "$BINFMT_TMP"
+
+step "Kotlin package tests"
+if [ -f kotlin/gate.sh ]; then bash kotlin/gate.sh; else echo "Kotlin: no kotlin/gate.sh, the package is in preparation"; fi
+
+step "PHP package tests"
+if [ -f php/gate.sh ]; then bash php/gate.sh; else echo "PHP: no php/gate.sh, the package is in preparation"; fi
+
+step "Swift package tests"
+if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gate.sh, the package is in preparation"; fi
+
+step "Visual Basic package tests"
+if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
 printf '\nGATE GREEN\n'

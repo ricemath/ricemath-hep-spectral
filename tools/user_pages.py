@@ -29,20 +29,6 @@ LANGS = [
     ("Swift", "swift", ["swift/README.md"], "swift"),
     ("Visual Basic", "vb", ["vb/README.md"], "vb"),
 ]
-WAITING = {
-    "kotlin": (
-        "Kotlin",
-        "call the C library from the JVM, with the functions of the Java package",
-        "the Java page",
-    ),
-    "php": ("PHP", "call the C library through the PHP FFI extension", "the C page"),
-    "swift": ("Swift", "call the C library from a Swift package", "the C page"),
-    "vb": (
-        "Visual Basic",
-        "give the functions of the C# package to Visual Basic code",
-        "the C# page",
-    ),
-}
 PAGES = [
     "README.md",
     "docs/pages/functions.md",
@@ -61,6 +47,10 @@ PAGES = [
     "csharp/README.md",
     "docs/excel.md",
     "docs/excel-xll.md",
+    "kotlin/README.md",
+    "php/README.md",
+    "swift/README.md",
+    "vb/README.md",
 ]
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -93,11 +83,9 @@ def under_construction() -> str:
     out = ["# ricemath-hep-spectral: languages under construction\n"]
     for _, folder, _, anchor in LANGS:
         if not (ROOT / folder).is_dir():
-            title, what, page = WAITING[anchor]
-            out.append(
-                f'<a id="{anchor}"></a>\n\n## {title}\n\n'
-                f"Under construction. The package will {what}. Use {page} now.\n"
-            )
+            out.append(f'<a id="{anchor}"></a>\n\n## {anchor}\n\nUnder construction.\n')
+    if len(out) == 1:
+        out.append("Each language has its own page.\n")
     return "\n".join(out)
 
 
