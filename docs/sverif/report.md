@@ -9,7 +9,7 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 ## What was run
 
 - `python3 -I tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (58 points, mpmath 1.3.0, no upstream code: PROVENANCE.md names none). The input rows were compared with tests/fixtures/ after rounding to f64 and f32; none equals a fixture row. The test `fresh_inputs_are_not_fixture_inputs` also checks fox_wolfram and langaus.
-- `cargo test --offline --test sverif`: 58 tests pass, 4 are ignored (about 4 s). Recheck 3 added 9 tests for the statements D2.20 to D2.22, D3.11, D3.15, D3.16, D3.27, D4.23, D4.24.
+- `cargo test --offline --test sverif`: 56 tests pass, 4 are ignored (about 4 s). Recheck 3 added 10 tests for the statements D2.20 to D2.22, D3.11, D3.15, D3.16, D3.27, D4.23, D4.24.
 - `cargo test --offline --test sverif -- --ignored`: the four ignored tests fail (output below).
 - Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` prints nothing.
 - Bindings: names of the 37 scope functions were looked up in the C header, wasm/src/exports.rs, wasm/js/index.d.ts, go/*.go, go/cgo/ and python/pyrmathhepspectral/__init__.py.
