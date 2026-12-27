@@ -14,3 +14,5 @@ C# source and local-package replays passed. Workspace Rust tests passed, includi
 The gate passed the C and WebAssembly Rust tests and is replaying the unpacked Rust crate. The changed Python checks passed earlier; fixture data still has its prior hashes.
 The unpacked Rust crate, documentation, and embedded target passed. The gate has reached Perl syntax, lint, and replay checks with no new failure.
 Perl passed 381 tests. Excel passed 19 Node tests, type and formatting checks, and the add-in build. The gate is checking the XLL cross build and lint.
+XLL lint is still running on the harness. No new failure has appeared. The retained code fixes and manifest update are complete.
+The XLL harness passed 253 checks. The gate stopped when staticcheck tried to write its read-only external cache. Rerunning the declared gate with XDG_CACHE_HOME under target to resolve the environment limit without a source change.
