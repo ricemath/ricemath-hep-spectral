@@ -226,6 +226,10 @@ fn search<T: Float>(momenta: &[[T; 3]]) -> Result<Search<T>, Error> {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/event_shapes.md#thrust`
@@ -254,6 +258,10 @@ pub fn thrust<T: Float>(momenta: &[[T; 3]]) -> Result<Thrust<T>, Error> {
 /// assert_eq!((t.thrust, std), (1.0, 0.0));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -403,6 +411,10 @@ fn sphericity_of<T: Float>(e: &[(T, [T; 3]); 3]) -> Sphericity<T> {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/event_shapes.md#sphericity`
@@ -432,6 +444,10 @@ pub fn sphericity<T: Float>(momenta: &[[T; 3]]) -> Result<Sphericity<T>, Error> 
 /// assert_eq!((s.sphericity, std), (0.0, [0.0, 0.0]));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -518,6 +534,10 @@ fn linear_of<T: Float>(e: &[(T, [T; 3]); 3]) -> LinearTensor<T> {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/event_shapes.md#linear_tensor`
@@ -548,6 +568,10 @@ pub fn linear_tensor<T: Float>(momenta: &[[T; 3]]) -> Result<LinearTensor<T>, Er
 /// assert_eq!((t.c, std), (0.0, [0.0, 0.0]));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -604,7 +628,12 @@ pub enum RingMetric {
 
 /// The length of the `work` slice that [`event_isotropy`] needs for `particles` momenta.
 ///
-/// The length is twice the number of particles (an angle and a weight for each).
+/// The length is twice the number of particles (an angle and a weight for each). The result
+/// saturates: for a count above `usize::MAX / 2` it is `usize::MAX` and does not wrap.
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -677,6 +706,10 @@ fn sweep<T: Float>(angles: &[T], weights: &[T], ring: u32, mut visit: impl FnMut
 /// assert!((d - core::f64::consts::PI / 4.0).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 pub fn event_isotropy<T: Float>(
     momenta: &[[T; 3]],
     ring_points: usize,

@@ -131,6 +131,10 @@ fn sum<T: Float, F: Fn(T) -> T>(
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/transverse.md#transverse_momentum`

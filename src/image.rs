@@ -101,6 +101,10 @@ fn apply<T: Float>(
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/image.md#jet_image_filter`
@@ -158,6 +162,10 @@ pub fn jet_image_filter<T: Float>(
 /// assert!((sd[0] - 3.0_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -238,6 +246,10 @@ pub fn jet_image_filter_u<T: Float>(
 /// assert_eq!(sd[0], 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///

@@ -76,6 +76,8 @@ fn solve<T: Float>(lower: &[T], values: &mut [T], n: usize) -> Result<(), Error>
 /// Both output buffers need `n` entries. `work` needs `n*n + 2*n` entries.
 /// Extra buffer entries are unchanged. The method takes O(n^3) operations.
 ///
+/// The length `n` must be at least 2: `n = 1` gives a length error that names `pulse`.
+///
 /// # How it fits
 ///
 /// Pass the weights to [`apply_filter`] or [`apply_filter_u`] for each measured waveform. The weights
@@ -102,6 +104,10 @@ fn solve<T: Float>(lower: &[T], values: &mut [T], n: usize) -> Result<(), Error>
 /// assert_eq!(apply_filter(&[3.0, -0.6], &a, &b)?, (3.0, 0.6));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -214,6 +220,10 @@ fn check<T: Float>(samples: &[T], a: &[T], b: &[T]) -> Result<(), Error> {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/pulse.md#apply_filter`
@@ -260,6 +270,10 @@ pub fn apply_filter<T: Float>(
 /// assert_eq!(sd, (0.2, 0.2));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
