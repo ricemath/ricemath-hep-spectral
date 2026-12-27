@@ -162,7 +162,20 @@ await test("the event shape rows of event_shapes.tsv are replayed through the cu
   let tensors = 0;
   let isotropy = 0;
   for (const line of text.split("\n")) {
-    const [name = "", args = "", , value = ""] = line.split("\t");
+    const [name = "", args = "", error = "", value = ""] = line.split("\t");
+    if (error) {
+      const [list = "", ring = "1"] = args.split(";");
+      const m = rowsOf(numbers(list), 3);
+      if (name === "thrust") {
+        assert.throws(() => fn.thrust(m), /^Error: #NUM! momenta/);
+      } else if (name === "tensors") {
+        assert.throws(() => fn.sphericity(m), /^Error: #NUM! momenta/);
+        assert.throws(() => fn.linearTensor(m), /^Error: #NUM! momenta/);
+      } else {
+        assert.throws(() => fn.eventIsotropy(m, Number(ring)), /^Error: #NUM! ring_points/);
+      }
+      continue;
+    }
     const want = numbers(value);
     const near = (got: number, k: number, factor: number): void => {
       assert.ok(
