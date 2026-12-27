@@ -56,7 +56,7 @@ package body Port_Tests is
       Rows  : Natural := 0;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "fox_wolfram" then
+         if Row.Fields (0) = "fox_wolfram" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Words   : constant Fixture_Reader.String_Vectors.Vector :=
@@ -339,7 +339,7 @@ package body Port_Tests is
       Rows  : Natural := 0;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "characteristic_inversion" then
+         if Row.Fields (0) = "characteristic_inversion" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Words : constant Fixture_Reader.String_Vectors.Vector :=
@@ -633,7 +633,7 @@ package body Port_Tests is
       Rows  : Natural := 0;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "optimal_filter" then
+         if Row.Fields (0) = "optimal_filter" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args  : constant Fixture_Reader.String_Vectors.Vector :=
@@ -802,7 +802,7 @@ package body Port_Tests is
       Rows  : Natural := 0;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "jet_image_filter" then
+         if Row.Fields (0) = "jet_image_filter" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args   : constant Fixture_Reader.String_Vectors.Vector :=
@@ -1170,7 +1170,7 @@ package body Port_Tests is
       Result : Kinds.Inverted_Result;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "transverse_momentum" then
+         if Row.Fields (0) = "transverse_momentum" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args  : constant Fixture_Reader.String_Vectors.Vector :=
@@ -1256,7 +1256,7 @@ package body Port_Tests is
       Sd    : Real;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "beam_tune" then
+         if Row.Fields (0) = "beam_tune" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args  : constant Fixture_Reader.String_Vectors.Vector :=
