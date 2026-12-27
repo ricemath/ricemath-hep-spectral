@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- The shared C library names itself by its file name (SONAME on Linux, `@rpath` install name on macOS), so a program finds it in its installed folder and not in the build folder.
 - The compiled packages (wheel, npm package, C archive) carry NOTICE with the licence texts of the crates they contain; `tools/third_party_notices.py --write` writes the last section of NOTICE, and the gate runs it with `--check`. libm is MIT only.
 - The library builds with Rust 1.85.0 (`rust-version` in `Cargo.toml`): `smear` uses a nested `if` instead of a let chain; `tools/gate.sh` runs `cargo check --lib` with that toolchain when it is installed (a fault when `CI=true`).
 - User pages (`README.md`, the function guide and each language page) have a language line, a footer, the user-page mark and release notes; `docs/pages/under-construction.md` lists the languages with no folder; `tools/check_pages.py` checks them in the gate and `tools/user_pages.py` writes the line and the footer.

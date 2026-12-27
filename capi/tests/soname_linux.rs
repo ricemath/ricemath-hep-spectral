@@ -8,7 +8,9 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_hep_spectral_capi.so";
 
 fn built_library() -> PathBuf {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("target");
     for profile in ["release", "debug"] {
         let candidate = root.join(profile).join(SHORT_NAME);
         if candidate.is_file() {
@@ -24,7 +26,11 @@ fn readelf_dynamic(path: &Path) -> String {
         .arg(path)
         .output()
         .expect("readelf must run");
-    assert!(output.status.success(), "readelf -d failed on {}", path.display());
+    assert!(
+        output.status.success(),
+        "readelf -d failed on {}",
+        path.display()
+    );
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
