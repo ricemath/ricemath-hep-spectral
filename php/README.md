@@ -126,8 +126,6 @@ Each function is a static method of `RiceMath\HepSpectral\HepSpectral`. All numb
 | `eventIsotropyWorkLen` | `particles` (count) | count of the work values |
 | `eventIsotropy` | `momenta` (one unit), `ringPoints` (1 to 65536) | distance to an even ring, radians |
 
-The library in `capi/` has no call that takes a whole column or a batch. Each function above takes one set of data.
-
 ## Release notes
 
 - 0.1.0: first version, in this repository. It is not on Packagist.
