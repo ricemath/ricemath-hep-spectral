@@ -7,3 +7,4 @@ The requested ignored-only command fails on existing F7 and F8 tests; the active
 Python wheel replay passes all nine tests and Ruff passes. Pyright no longer reports the retained findings; other existing diagnostics remain. Rebuilding the event-shape manifest entries after the main generator run.
 Both generators finished. Their data hashes are unchanged; only the generator hash in MANIFEST changed. Started the full gate. GNATcheck is absent from the default PATH; the gate has its own tool lookup.
 The gate passes Rust lint, fixture validation, WebAssembly replay, Python replay and lint, R replay, and Fortran replay. It is now running COBOL. No fixture value changed during regeneration.
+COBOL passes 298 checks and Java passes 19 checks. The full gate is still running. The final report will distinguish the active fixture test from the unrelated ignored-test failures.
