@@ -930,7 +930,7 @@ Build the static library first, from the root of the repository:
 cargo build --release -p ricemath-hep-spectral-capi
 ```
 
-The package needs cgo and a C compiler. With `CGO_ENABLED=0` only its package comment is built. The package has the 29 functions of the C header. Each has the name and the arguments of the pure Go function. The `float32` form has the suffix `F32`, for example `LangausPdfF32`. The types and the errors are the types and the errors of `hepspectral`. A length error from the C library has no expected and found counts. A callback is a Go function. When it panics, the Rust code stops and the call panics again with the same value.
+The package needs cgo and a C compiler. With `CGO_ENABLED=0` only its package comment is built. The package has the 37 functions of the C header, among them the event-shape functions `ComputeThrust`, `ComputeSphericity`, `ComputeLinearTensor`, their `U` forms, `EventIsotropyWorkLen` and `EventIsotropy`. Each has the name and the arguments of the pure Go function; the cgo `EventIsotropyWorkLen` also returns an error, and the cgo shape functions take `float64` only (the `F32` forms take `float32`). The `float32` form has the suffix `F32`, for example `LangausPdfF32`. The types and the errors are the types and the errors of `hepspectral`. A length error from the C library has no expected and found counts. A callback is a Go function. When it panics, the Rust code stops and the call panics again with the same value.
 
 A test replays each row of `tests/fixtures/values.tsv` with both packages. The two results are inside the tolerance of the row and differ by at most twice that tolerance. The results of one run of `cd go && go test -run '^$' -bench . ./cgo/` on an Intel Xeon E5-2699 v4 are:
 

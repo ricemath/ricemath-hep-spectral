@@ -147,6 +147,173 @@ func FoxWolframU(momenta, stdDev [][3]float64, out, outStdDev []float64) error {
 	return failure(C.rm_hepspectral_fox_wolfram_u(args, &d), &d)
 }
 
+// ComputeThrust is the Rust function thrust.
+func ComputeThrust(momenta [][3]float64) (hepspectral.Thrust[float64], error) {
+	var d C.Detail
+	var o [12]float64
+	args := C.ThrustArgs64{momenta: tri64(momenta), out: ptr64(o[:])}
+	err := failure(C.rm_hepspectral_thrust(args, &d), &d)
+	return thrustOf(o), err
+}
+
+func thrustOf[T hepspectral.Float](o [12]T) hepspectral.Thrust[T] {
+	return hepspectral.Thrust[T]{
+		Thrust: o[0], Axis: [3]T{o[1], o[2], o[3]},
+		Major: o[4], MajorAxis: [3]T{o[5], o[6], o[7]},
+		Minor: o[8], MinorAxis: [3]T{o[9], o[10], o[11]},
+	}
+}
+
+// ComputeThrustU is the Rust function thrust_u.
+func ComputeThrustU(momenta, stdDev [][3]float64) (hepspectral.Thrust[float64], float64, error) {
+	var d C.Detail
+	var o [12]float64
+	var u float64
+	args := C.ThrustUArgs64{momenta: tri64(momenta), std_dev: tri64(stdDev), out: ptr64(o[:]), out_std_dev: (*C.double)(unsafe.Pointer(&u))}
+	err := failure(C.rm_hepspectral_thrust_u(args, &d), &d)
+	return thrustOf(o), u, err
+}
+
+// ComputeSphericity is the Rust function sphericity.
+func ComputeSphericity(momenta [][3]float64) (hepspectral.Sphericity[float64], error) {
+	var d C.Detail
+	var o [5]float64
+	args := C.SphericityArgs64{momenta: tri64(momenta), out: ptr64(o[:])}
+	err := failure(C.rm_hepspectral_sphericity(args, &d), &d)
+	return sphericityOf(o), err
+}
+
+func sphericityOf[T hepspectral.Float](o [5]T) hepspectral.Sphericity[T] {
+	return hepspectral.Sphericity[T]{Sphericity: o[0], Aplanarity: o[1], Eigenvalues: [3]T{o[2], o[3], o[4]}}
+}
+
+// ComputeSphericityU is the Rust function sphericity_u.
+func ComputeSphericityU(momenta, stdDev [][3]float64) (hepspectral.Sphericity[float64], [2]float64, error) {
+	var d C.Detail
+	var o [5]float64
+	var u [2]float64
+	args := C.SphericityUArgs64{momenta: tri64(momenta), std_dev: tri64(stdDev), out: ptr64(o[:]), out_std_dev: ptr64(u[:])}
+	err := failure(C.rm_hepspectral_sphericity_u(args, &d), &d)
+	return sphericityOf(o), u, err
+}
+
+// ComputeLinearTensor is the Rust function linear_tensor.
+func ComputeLinearTensor(momenta [][3]float64) (hepspectral.LinearTensor[float64], error) {
+	var d C.Detail
+	var o [5]float64
+	args := C.LinearTensorArgs64{momenta: tri64(momenta), out: ptr64(o[:])}
+	err := failure(C.rm_hepspectral_linear_tensor(args, &d), &d)
+	return linearOf(o), err
+}
+
+func linearOf[T hepspectral.Float](o [5]T) hepspectral.LinearTensor[T] {
+	return hepspectral.LinearTensor[T]{C: o[0], D: o[1], Eigenvalues: [3]T{o[2], o[3], o[4]}}
+}
+
+// ComputeLinearTensorU is the Rust function linear_tensor_u.
+func ComputeLinearTensorU(momenta, stdDev [][3]float64) (hepspectral.LinearTensor[float64], [2]float64, error) {
+	var d C.Detail
+	var o [5]float64
+	var u [2]float64
+	args := C.LinearTensorUArgs64{momenta: tri64(momenta), std_dev: tri64(stdDev), out: ptr64(o[:]), out_std_dev: ptr64(u[:])}
+	err := failure(C.rm_hepspectral_linear_tensor_u(args, &d), &d)
+	return linearOf(o), u, err
+}
+
+// EventIsotropyWorkLen is the Rust function event_isotropy_work_len.
+func EventIsotropyWorkLen(particles int) (int, error) {
+	var r C.size_t
+	var d C.Detail
+	args := C.IsoLen64{particles: C.size_t(particles), result: &r}
+	return int(r), failure(C.rm_hepspectral_event_isotropy_work_len(args, &d), &d)
+}
+
+// EventIsotropy is the Rust function event_isotropy. The metric is the arc
+// length, the only one that exists.
+func EventIsotropy(momenta [][3]float64, ringPoints int, metric hepspectral.RingMetric, work []float64) (float64, error) {
+	_ = metric
+	var d C.Detail
+	var o float64
+	args := C.Iso64{momenta: tri64(momenta), ring_points: C.size_t(ringPoints), work: ptr64(work), work_len: C.size_t(len(work)), out: (*C.double)(unsafe.Pointer(&o))}
+	err := failure(C.rm_hepspectral_event_isotropy(args, &d), &d)
+	return o, err
+}
+
+// ComputeThrustF32 is the Rust function thrust_f32.
+func ComputeThrustF32(momenta [][3]float32) (hepspectral.Thrust[float32], error) {
+	var d C.Detail
+	var o [12]float32
+	args := C.ThrustArgs32{momenta: tri32(momenta), out: ptr32(o[:])}
+	err := failure(C.rm_hepspectral_thrust_f32(args, &d), &d)
+	return thrustOf(o), err
+}
+
+// ComputeThrustUF32 is the Rust function thrust_u_f32.
+func ComputeThrustUF32(momenta, stdDev [][3]float32) (hepspectral.Thrust[float32], float32, error) {
+	var d C.Detail
+	var o [12]float32
+	var u float32
+	args := C.ThrustUArgs32{momenta: tri32(momenta), std_dev: tri32(stdDev), out: ptr32(o[:]), out_std_dev: (*C.float)(unsafe.Pointer(&u))}
+	err := failure(C.rm_hepspectral_thrust_u_f32(args, &d), &d)
+	return thrustOf(o), u, err
+}
+
+// ComputeSphericityF32 is the Rust function sphericity_f32.
+func ComputeSphericityF32(momenta [][3]float32) (hepspectral.Sphericity[float32], error) {
+	var d C.Detail
+	var o [5]float32
+	args := C.SphericityArgs32{momenta: tri32(momenta), out: ptr32(o[:])}
+	err := failure(C.rm_hepspectral_sphericity_f32(args, &d), &d)
+	return sphericityOf(o), err
+}
+
+// ComputeSphericityUF32 is the Rust function sphericity_u_f32.
+func ComputeSphericityUF32(momenta, stdDev [][3]float32) (hepspectral.Sphericity[float32], [2]float32, error) {
+	var d C.Detail
+	var o [5]float32
+	var u [2]float32
+	args := C.SphericityUArgs32{momenta: tri32(momenta), std_dev: tri32(stdDev), out: ptr32(o[:]), out_std_dev: ptr32(u[:])}
+	err := failure(C.rm_hepspectral_sphericity_u_f32(args, &d), &d)
+	return sphericityOf(o), u, err
+}
+
+// ComputeLinearTensorF32 is the Rust function linear_tensor_f32.
+func ComputeLinearTensorF32(momenta [][3]float32) (hepspectral.LinearTensor[float32], error) {
+	var d C.Detail
+	var o [5]float32
+	args := C.LinearTensorArgs32{momenta: tri32(momenta), out: ptr32(o[:])}
+	err := failure(C.rm_hepspectral_linear_tensor_f32(args, &d), &d)
+	return linearOf(o), err
+}
+
+// ComputeLinearTensorUF32 is the Rust function linear_tensor_u_f32.
+func ComputeLinearTensorUF32(momenta, stdDev [][3]float32) (hepspectral.LinearTensor[float32], [2]float32, error) {
+	var d C.Detail
+	var o [5]float32
+	var u [2]float32
+	args := C.LinearTensorUArgs32{momenta: tri32(momenta), std_dev: tri32(stdDev), out: ptr32(o[:]), out_std_dev: ptr32(u[:])}
+	err := failure(C.rm_hepspectral_linear_tensor_u_f32(args, &d), &d)
+	return linearOf(o), u, err
+}
+
+// EventIsotropyWorkLenF32 is the Rust function event_isotropy_work_len_f32.
+func EventIsotropyWorkLenF32(particles int) (int, error) {
+	var r C.size_t
+	var d C.Detail
+	args := C.IsoLen32{particles: C.size_t(particles), result: &r}
+	return int(r), failure(C.rm_hepspectral_event_isotropy_work_len_f32(args, &d), &d)
+}
+
+// EventIsotropyF32 is the Rust function event_isotropy_f32.
+func EventIsotropyF32(momenta [][3]float32, ringPoints int, metric hepspectral.RingMetric, work []float32) (float32, error) {
+	_ = metric
+	var d C.Detail
+	var o float32
+	args := C.Iso32{momenta: tri32(momenta), ring_points: C.size_t(ringPoints), work: ptr32(work), work_len: C.size_t(len(work)), out: (*C.float)(unsafe.Pointer(&o))}
+	err := failure(C.rm_hepspectral_event_isotropy_f32(args, &d), &d)
+	return o, err
+}
+
 // JetImageFilter is the Rust function jet_image_filter.
 func JetImageFilter(image []float64, shape [2]int, kernel []float64, kernelShape [2]int, out, scratch []float64) error {
 	var d C.Detail
