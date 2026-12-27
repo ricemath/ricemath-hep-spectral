@@ -1388,7 +1388,6 @@ fn fixtures_cover_error_cases() {
 
 /// D5.2 (finding F6): the C header states the status code of `Error::Write`.
 #[test]
-#[ignore = "F6: capi/include/ricemath_hep_spectral.h does not state the code for Error::Write"]
 fn c_header_states_the_write_code() {
     // Read at run time: the header is outside the packaged crate.
     let path = concat!(
@@ -1399,7 +1398,7 @@ fn c_header_states_the_write_code() {
         return;
     };
     assert!(
-        header.to_lowercase().contains("write"),
+        header.contains("RM_HEPSPECTRAL_WRITE = RM_HEPSPECTRAL_INTERNAL"),
         "the header names no status code for Error::Write"
     );
 }
@@ -1449,4 +1448,291 @@ fn event_isotropy_one_particle_is_near_half_pi() {
     )
     .unwrap();
     assert!((d - core::f64::consts::FRAC_PI_2).abs() < 0.05, "{d}");
+}
+
+// D3.27: a `_u` std_dev whose variance does not fit the float type gives `Overflow`.
+#[test]
+fn fox_wolfram_u_huge_std_dev_is_overflow() {
+    let m = [[1.0_f64, 2.0, 3.0], [-2.0, 0.5, 1.0], [0.3, -1.0, 2.0]];
+    let (mut h, mut s) = ([0.0; 4], [0.0; 4]);
+    let e = fox_wolfram_u(&m, &[[f64::MAX / 4.0; 3]], &mut h, &mut s);
+    assert!(
+        matches!(e, Err(Error::Overflow { .. } | Error::InvalidInput { .. })),
+        "{e:?}"
+    );
+}
+
+// D3.16: a NaN or infinite x, and a phi that returns NaN, end with an error or an error value.
+#[test]
+fn inversion_rejects_bad_x_and_nan_phi() {
+    let limits = InversionLimits {
+        tolerance: 1e-8,
+        t_max: 40.0,
+        max_panels: 400,
+    };
+    let phi = |t: f64| (-t * t / 2.0, 0.0);
+    for x in [f64::NAN, f64::INFINITY] {
+        assert!(density_at(phi, x, &limits).is_err(), "{x}");
+        assert!(distribution_at(phi, x, &limits).is_err(), "{x}");
+    }
+    let bad = |_t: f64| (f64::NAN, 0.0);
+    assert!(density_at(bad, 0.5, &limits).is_err());
+    assert!(distribution_at(bad, 0.5, &limits).is_err());
+}
+
+// D3.30: a call that fails on its input leaves `out` as it was (the three cases tried).
+#[test]
+fn input_error_leaves_out_unchanged() {
+    let mark = 7.5_f64;
+    let mut h = [mark; 3];
+    assert!(fox_wolfram(&[[f64::NAN, 0.0, 1.0]], &mut h).is_err());
+    assert_eq!(h, [mark; 3]);
+    let mut h = [mark; 3];
+    assert!(fox_wolfram(&[[0.0; 3]; 2], &mut h).is_err());
+    assert_eq!(h, [mark; 3]);
+    let d = [1.0_f64; 20];
+    let mut o = [mark; 20];
+    let mut s = [0.0; 400];
+    assert!(smear(&d, 0.1, -1.0, &mut o, &mut s).is_err());
+    assert_eq!(o, [mark; 20]);
+}
+
+// D3.28: `Error::Write` must be returned by a public call. No function in src/ builds it.
+#[test]
+#[ignore = "F7: no public call returns Error::Write; only the Display text in src/error.rs names it"]
+fn error_write_is_reachable_from_a_public_call() {
+    let mut found = 0;
+    for entry in std::fs::read_dir("src").unwrap() {
+        let p = entry.unwrap().path();
+        if p.extension().is_some_and(|e| e == "rs") && !p.ends_with("error.rs") {
+            found += std::fs::read_to_string(&p)
+                .unwrap()
+                .matches("Error::Write")
+                .count();
+        }
+    }
+    assert!(
+        found > 0,
+        "no src file outside error.rs builds Error::Write"
+    );
+}
+
+// D1.16: PLAN.md:3 says `publish = false`; the root manifest must say it too.
+#[test]
+#[ignore = "F8: Cargo.toml of the root crate has no `publish = false`, but PLAN.md:3 says it has"]
+fn root_manifest_states_publish_false() {
+    let t = std::fs::read_to_string("Cargo.toml").unwrap();
+    assert!(t.contains("publish = false"));
+}
+
+// D2.20, D2.21: the value of the other `_u` forms has the same bits as the plain form, and a
+// std_dev of zeros gives an uncertainty of exactly zero (sphericity, linear_tensor, langaus,
+// apply_filter, beam_tune).
+#[test]
+fn remaining_u_forms_keep_bits_and_zero_std_dev() {
+    let mut st = 21_u64;
+    let m = event::<f64>(&mut st, 7);
+    let z = vec![[0.0; 3]; 7];
+    let (sv, su) = ricemath_hep_spectral::sphericity_u(&m, &z).unwrap();
+    let sp = sphericity(&m).unwrap();
+    assert_eq!(sv.sphericity.to_bits(), sp.sphericity.to_bits());
+    assert_eq!(sv.aplanarity.to_bits(), sp.aplanarity.to_bits());
+    assert_eq!(su, [0.0, 0.0]);
+    let (lv, lu) = ricemath_hep_spectral::linear_tensor_u(&m, &z).unwrap();
+    let lp = linear_tensor(&m).unwrap();
+    assert_eq!(lv.c.to_bits(), lp.c.to_bits());
+    assert_eq!(lv.d.to_bits(), lp.d.to_bits());
+    assert_eq!(lu, [0.0, 0.0]);
+
+    let par = Langaus {
+        location: 20.0_f64,
+        width: 2.0,
+        sigma: 1.0,
+    };
+    let zero = Langaus {
+        location: 0.0,
+        width: 0.0,
+        sigma: 0.0,
+    };
+    let (p, pu) = ricemath_hep_spectral::langaus_pdf_u(21.0, par, zero).unwrap();
+    assert_eq!(p.to_bits(), langaus_pdf(21.0, par).unwrap().to_bits());
+    assert_eq!(pu, 0.0);
+    let (c, cu) = ricemath_hep_spectral::langaus_cdf_u(21.0, par, zero).unwrap();
+    assert_eq!(c.to_bits(), langaus_cdf(21.0, par).unwrap().to_bits());
+    assert_eq!(cu, 0.0);
+
+    let samples = [1.0_f64, 2.0, 3.5, 2.0, 0.5];
+    let (a, t) = ([0.1, 0.2, 0.4, 0.2, 0.1], [-0.3, -0.1, 0.0, 0.1, 0.3]);
+    let ((v0, v1), (u0, u1)) =
+        ricemath_hep_spectral::apply_filter_u(&samples, &a, &t, &[0.0; 5]).unwrap();
+    let (p0, p1) = apply_filter(&samples, &a, &t).unwrap();
+    assert_eq!(v0.to_bits(), p0.to_bits());
+    assert_eq!(v1.to_bits(), p1.to_bits());
+    assert_eq!((u0, u1), (0.0, 0.0));
+}
+
+// D2.22 (apply_filter_u): one std_dev value equals a vector of equal values.
+#[test]
+fn apply_filter_u_single_std_dev_equals_a_vector() {
+    let samples = [1.0_f64, 2.0, 3.5, 2.0, 0.5];
+    let (a, t) = ([0.1, 0.2, 0.4, 0.2, 0.1], [-0.3, -0.1, 0.0, 0.1, 0.3]);
+    let one = ricemath_hep_spectral::apply_filter_u(&samples, &a, &t, &[0.3]).unwrap();
+    let all = ricemath_hep_spectral::apply_filter_u(&samples, &a, &t, &[0.3; 5]).unwrap();
+    assert_eq!(one.1.0.to_bits(), all.1.0.to_bits());
+    assert_eq!(one.1.1.to_bits(), all.1.1.to_bits());
+}
+
+// D4.24: the same call twice gives the same bits, and dirty scratch changes nothing
+// (event_isotropy, smear, compound_poisson, wiener_deconvolve).
+#[test]
+fn same_call_twice_and_dirty_scratch_for_more_functions() {
+    let single = [0.0_f64, 0.5, 0.3, 0.2];
+    let l = compound_poisson_scratch_len(64, 4).unwrap();
+    let (mut o1, mut o2) = (vec![0.0; 64], vec![0.0; 64]);
+    compound_poisson(2.0, &single, &mut o1, &mut vec![0.0; l]).unwrap();
+    compound_poisson(2.0, &single, &mut o2, &mut vec![99.0; l]).unwrap();
+    assert!(o1.iter().zip(&o2).all(|(x, y)| x.to_bits() == y.to_bits()));
+    let n = 8;
+    let mut resp = vec![0.0; n];
+    resp[0] = 1.0;
+    resp[1] = 0.3;
+    let data: Vec<f64> = (0..n).map(|i| 2.0 + fl(i)).collect();
+    let (np, sp) = (vec![0.1; n], vec![1.0; n]);
+    let (mut a, mut b) = (vec![0.0; n], vec![0.0; n]);
+    wiener_deconvolve(&data, &resp, &np, &sp, &mut a, &mut vec![0.0; 6 * n]).unwrap();
+    wiener_deconvolve(&data, &resp, &np, &sp, &mut b, &mut vec![-7.0; 6 * n]).unwrap();
+    assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
+    let par = Langaus {
+        location: 3.0_f64,
+        width: 0.5,
+        sigma: 0.2,
+    };
+    assert_eq!(
+        langaus_pdf(3.1, par).unwrap().to_bits(),
+        langaus_pdf(3.1, par).unwrap().to_bits()
+    );
+}
+
+// D4.23: the error estimate falls when the step falls and the terms grow.
+#[test]
+fn transverse_momentum_error_falls_with_step() {
+    let f = |b: f64| (-b * b / 2.0).exp();
+    let coarse = transverse_momentum(f, 1.0, 0.05, 400).unwrap();
+    let fine = transverse_momentum(f, 1.0, 0.01, 2000).unwrap();
+    assert!(
+        fine.error <= coarse.error,
+        "{} {}",
+        fine.error,
+        coarse.error
+    );
+    let true_value = (-0.5_f64).exp();
+    assert!((fine.value - true_value).abs() <= (coarse.value - true_value).abs() + 1e-12);
+}
+
+// D2.20, D2.21, D2.22: beam_tune_u, compound_poisson_u and jet_image_filter_u keep the bits of
+// the plain form, give zero for zero std_dev, and take one std_dev value like a vector.
+#[test]
+fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
+    let turns: Vec<f64> = (0..64)
+        .map(|i| (0.1234 * core::f64::consts::TAU * fl(i)).sin())
+        .collect();
+    let mut w = vec![0.0; 64];
+    let t = beam_tune(&turns, &mut w).unwrap();
+    let (tu, su) = ricemath_hep_spectral::beam_tune_u(&turns, &[0.0; 64], &mut w).unwrap();
+    assert_eq!(t.to_bits(), tu.to_bits());
+    assert_eq!(su, 0.0);
+    let one = ricemath_hep_spectral::beam_tune_u(&turns, &[0.01], &mut w).unwrap();
+    let all = ricemath_hep_spectral::beam_tune_u(&turns, &[0.01; 64], &mut w).unwrap();
+    assert_eq!(one.1.to_bits(), all.1.to_bits());
+
+    let single = [0.0_f64, 0.5, 0.3, 0.2];
+    let l = compound_poisson_scratch_len(64, 4).unwrap();
+    let (mut a, mut b, mut s) = (vec![0.0; 64], vec![0.0; 64], vec![1.0; 64]);
+    compound_poisson(2.0, &single, &mut a, &mut vec![0.0; l]).unwrap();
+    ricemath_hep_spectral::compound_poisson_u(
+        2.0,
+        &single,
+        0.0,
+        &[0.0; 4],
+        &mut b,
+        &mut s,
+        &mut vec![0.0; 4 * l],
+    )
+    .unwrap();
+    assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(s.iter().all(|x| *x == 0.0));
+
+    let image = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0];
+    let kernel = [0.5, 1.0, 0.5];
+    let (mut o, mut p) = ([0.0; 6], [0.0; 6]);
+    jet_image_filter(&image, [2, 3], &kernel, [1, 3], &mut o, &mut [0.0; 3]).unwrap();
+    let (mut ou, mut sd) = ([0.0; 6], [9.0; 6]);
+    ricemath_hep_spectral::jet_image_filter_u(
+        &image,
+        &[0.0],
+        [2, 3],
+        &kernel,
+        [1, 3],
+        &mut ou,
+        &mut sd,
+        &mut [0.0; 3],
+    )
+    .unwrap();
+    assert!(o.iter().zip(&ou).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(sd.iter().all(|x| *x == 0.0));
+    let (mut s1, mut s2) = ([0.0; 6], [0.0; 6]);
+    ricemath_hep_spectral::jet_image_filter_u(
+        &image,
+        &[0.2],
+        [2, 3],
+        &kernel,
+        [1, 3],
+        &mut p,
+        &mut s1,
+        &mut [0.0; 3],
+    )
+    .unwrap();
+    ricemath_hep_spectral::jet_image_filter_u(
+        &image,
+        &[0.2; 6],
+        [2, 3],
+        &kernel,
+        [1, 3],
+        &mut p,
+        &mut s2,
+        &mut [0.0; 3],
+    )
+    .unwrap();
+    assert!(s1.iter().zip(&s2).all(|(x, y)| x.to_bits() == y.to_bits()));
+}
+
+// D3.11: langaus in f32 with x or width at the f32 limit gives a finite value or an error.
+#[test]
+fn langaus_f32_at_the_limit_is_not_a_silent_infinity() {
+    for (x, w) in [
+        (f32::MAX, 1.0_f32),
+        (1.0, f32::MAX),
+        (f32::MAX, f32::MAX),
+        (-f32::MAX, 1e-30),
+    ] {
+        let par = Langaus {
+            location: 0.0_f32,
+            width: w,
+            sigma: 0.5,
+        };
+        for v in [langaus_pdf(x, par), langaus_cdf(x, par)]
+            .into_iter()
+            .flatten()
+        {
+            assert!(v.is_finite(), "{x} {w} {v}");
+        }
+    }
+}
+
+// D3.15: a padded grid above 2^30 points returns `Overflow` (the scratch length helper).
+#[test]
+fn compound_poisson_padded_grid_limit_is_overflow() {
+    let e = compound_poisson_scratch_len(1 << 31, 4);
+    assert!(matches!(e, Err(Error::Overflow { .. })), "{e:?}");
+    assert!(compound_poisson_scratch_len(64, 4).is_ok());
 }
