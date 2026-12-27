@@ -240,7 +240,11 @@ func fixtureCasesB[T hepspectral.Float]() []fixtureCase[T] {
 			cp := sel[T](useC, hepspectral.CompoundPoisson[T], CompoundPoisson, CompoundPoissonF32)
 			pj := sel[T](useC, hepspectral.CompoundPoissonPanjer[T], CompoundPoissonPanjer, CompoundPoissonPanjerF32)
 			mean, single := list[T](t, r.args[0])[0], list[T](t, r.args[1])
-			out := make([]T, len(list[float64](t, r.value)))
+			size := len(list[float64](t, r.value))
+			if r.errKind != "" {
+				size = 4 // an error row has no value; its length is a free choice
+			}
+			out := make([]T, size)
 			n, err := sl(len(out), len(single))
 			if err != nil {
 				return nil, err
