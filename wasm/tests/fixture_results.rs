@@ -8,7 +8,10 @@ const ROWS: &str = include_str!("../../tests/fixtures/values.tsv");
 
 #[cfg(test)]
 fn fixture_rows() -> usize {
-    ROWS.lines().skip(2).filter(|l| !l.is_empty()).count()
+    ROWS.lines()
+        .skip(2)
+        .filter(|line| line.split('\t').nth(2) == Some(""))
+        .count()
 }
 
 #[cfg(test)]

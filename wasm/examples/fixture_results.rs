@@ -1,4 +1,4 @@
-//! Prints the result bits of the Rust core for every row of `tests/fixtures/values.tsv`.
+//! Prints the result bits of the Rust core for each value row of `tests/fixtures/values.tsv`.
 //!
 //! Run from the repository root:
 //! `cargo run --offline --locked --quiet -p ricemath-hep-spectral-wasm --example fixture_results`
@@ -38,12 +38,7 @@ use std::process::ExitCode;
 const FIXTURES: &str = include_str!("../../tests/fixtures/values.tsv");
 
 /// Fixture rows that no public Rust function can run: the exact name and the reason.
-pub(crate) const EXCEPTIONS: [(&str, &str); 4] = [
-    ("langaus:81", "error row: it has no value to run"),
-    ("compound_poisson:82", "error row: it has no value to run"),
-    ("smear:83", "error row: it has no value to run"),
-    ("wiener_deconvolve:84", "error row: it has no value to run"),
-];
+pub(crate) const EXCEPTIONS: [(&str, &str); 0] = [];
 
 const EPS: f64 = f64::EPSILON;
 
@@ -458,7 +453,10 @@ pub(crate) fn render() -> Report {
     for (number, cols) in &rows {
         let name = cols.first().copied().unwrap_or("");
         let id = format!("{name}:{number}");
-        if EXCEPTIONS.iter().any(|(listed, _)| *listed == id) {
+        // Error rows have no value bits. The language fixture replays check their errors.
+        if cols.get(2).is_some_and(|error| !error.is_empty())
+            || EXCEPTIONS.iter().any(|(listed, _)| *listed == id)
+        {
             continue;
         }
         let fn_number = names.iter().position(|n| *n == name).unwrap_or(0);
