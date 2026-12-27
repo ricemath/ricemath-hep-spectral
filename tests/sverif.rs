@@ -1452,22 +1452,19 @@ fn event_isotropy_one_particle_is_near_half_pi() {
     assert!((d - core::f64::consts::FRAC_PI_2).abs() < 0.05, "{d}");
 }
 
-/// D3.27: a `_u` std_dev whose variance does not fit the float type gives `Overflow`.
+// D3.27: a `_u` std_dev whose variance does not fit the float type gives `Overflow`.
 #[test]
 fn fox_wolfram_u_huge_std_dev_is_overflow() {
     let m = [[1.0_f64, 2.0, 3.0], [-2.0, 0.5, 1.0], [0.3, -1.0, 2.0]];
     let (mut h, mut s) = ([0.0; 4], [0.0; 4]);
     let e = fox_wolfram_u(&m, &[[f64::MAX / 4.0; 3]], &mut h, &mut s);
     assert!(
-        matches!(
-            e,
-            Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })
-        ),
+        matches!(e, Err(Error::Overflow { .. } | Error::InvalidInput { .. })),
         "{e:?}"
     );
 }
 
-/// D3.16: a NaN or infinite x, and a phi that returns NaN, end with an error or an error value.
+// D3.16: a NaN or infinite x, and a phi that returns NaN, end with an error or an error value.
 #[test]
 fn inversion_rejects_bad_x_and_nan_phi() {
     let limits = InversionLimits {
@@ -1485,7 +1482,7 @@ fn inversion_rejects_bad_x_and_nan_phi() {
     assert!(distribution_at(bad, 0.5, &limits).is_err());
 }
 
-/// D3.30: a call that fails on its input leaves `out` as it was (the three cases tried).
+// D3.30: a call that fails on its input leaves `out` as it was (the three cases tried).
 #[test]
 fn input_error_leaves_out_unchanged() {
     let mark = 7.5_f64;
@@ -1502,7 +1499,7 @@ fn input_error_leaves_out_unchanged() {
     assert_eq!(o, [mark; 20]);
 }
 
-/// D3.28: `Error::Write` must be returned by a public call. No function in src/ builds it.
+// D3.28: `Error::Write` must be returned by a public call. No function in src/ builds it.
 #[test]
 #[ignore = "F7: no public call returns Error::Write; only the Display text in src/error.rs names it"]
 fn error_write_is_reachable_from_a_public_call() {
@@ -1522,7 +1519,7 @@ fn error_write_is_reachable_from_a_public_call() {
     );
 }
 
-/// D1.16: PLAN.md:3 says `publish = false`; the root manifest must say it too.
+// D1.16: PLAN.md:3 says `publish = false`; the root manifest must say it too.
 #[test]
 #[ignore = "F8: Cargo.toml of the root crate has no `publish = false`, but PLAN.md:3 says it has"]
 fn root_manifest_states_publish_false() {
@@ -1530,9 +1527,9 @@ fn root_manifest_states_publish_false() {
     assert!(t.contains("publish = false"));
 }
 
-/// D2.20, D2.21: the value of the other `_u` forms has the same bits as the plain form, and a
-/// std_dev of zeros gives an uncertainty of exactly zero (sphericity, linear_tensor, langaus,
-/// apply_filter, beam_tune).
+// D2.20, D2.21: the value of the other `_u` forms has the same bits as the plain form, and a
+// std_dev of zeros gives an uncertainty of exactly zero (sphericity, linear_tensor, langaus,
+// apply_filter, beam_tune).
 #[test]
 fn remaining_u_forms_keep_bits_and_zero_std_dev() {
     let mut st = 21_u64;
@@ -1576,7 +1573,7 @@ fn remaining_u_forms_keep_bits_and_zero_std_dev() {
     assert_eq!((u0, u1), (0.0, 0.0));
 }
 
-/// D2.22 (apply_filter_u): one std_dev value equals a vector of equal values.
+// D2.22 (apply_filter_u): one std_dev value equals a vector of equal values.
 #[test]
 fn apply_filter_u_single_std_dev_equals_a_vector() {
     let samples = [1.0_f64, 2.0, 3.5, 2.0, 0.5];
@@ -1587,8 +1584,8 @@ fn apply_filter_u_single_std_dev_equals_a_vector() {
     assert_eq!(one.1.1.to_bits(), all.1.1.to_bits());
 }
 
-/// D4.24: the same call twice gives the same bits, and dirty scratch changes nothing
-/// (event_isotropy, smear, compound_poisson, wiener_deconvolve).
+// D4.24: the same call twice gives the same bits, and dirty scratch changes nothing
+// (event_isotropy, smear, compound_poisson, wiener_deconvolve).
 #[test]
 fn same_call_twice_and_dirty_scratch_for_more_functions() {
     let single = [0.0_f64, 0.5, 0.3, 0.2];
@@ -1618,7 +1615,7 @@ fn same_call_twice_and_dirty_scratch_for_more_functions() {
     );
 }
 
-/// D4.23: the error estimate falls when the step falls and the terms grow.
+// D4.23: the error estimate falls when the step falls and the terms grow.
 #[test]
 fn transverse_momentum_error_falls_with_step() {
     let f = |b: f64| (-b * b / 2.0).exp();
@@ -1634,8 +1631,8 @@ fn transverse_momentum_error_falls_with_step() {
     assert!((fine.value - true_value).abs() <= (coarse.value - true_value).abs() + 1e-12);
 }
 
-/// D2.20, D2.21, D2.22: beam_tune_u, compound_poisson_u and jet_image_filter_u keep the bits of
-/// the plain form, give zero for zero std_dev, and take one std_dev value like a vector.
+// D2.20, D2.21, D2.22: beam_tune_u, compound_poisson_u and jet_image_filter_u keep the bits of
+// the plain form, give zero for zero std_dev, and take one std_dev value like a vector.
 #[test]
 fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
     let turns: Vec<f64> = (0..64)
@@ -1711,7 +1708,7 @@ fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
     assert!(s1.iter().zip(&s2).all(|(x, y)| x.to_bits() == y.to_bits()));
 }
 
-/// D3.11: langaus in f32 with x or width at the f32 limit gives a finite value or an error.
+// D3.11: langaus in f32 with x or width at the f32 limit gives a finite value or an error.
 #[test]
 fn langaus_f32_at_the_limit_is_not_a_silent_infinity() {
     for (x, w) in [
@@ -1733,7 +1730,7 @@ fn langaus_f32_at_the_limit_is_not_a_silent_infinity() {
     }
 }
 
-/// D3.15: a padded grid above 2^30 points returns `Overflow` (the scratch length helper).
+// D3.15: a padded grid above 2^30 points returns `Overflow` (the scratch length helper).
 #[test]
 fn compound_poisson_padded_grid_limit_is_overflow() {
     let e = compound_poisson_scratch_len(1 << 31, 4);
