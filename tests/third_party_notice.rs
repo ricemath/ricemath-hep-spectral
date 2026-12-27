@@ -52,7 +52,6 @@ fn c_archive_ships_notice() {
 #[test]
 fn copies_match_the_root_notice_when_present() {
     // Given the wheel and npm copies of NOTICE, when they exist, then each equals the root file.
-    let root = read("NOTICE");
     for copy in [
         "python/NOTICE",
         "wasm/js/NOTICE",
