@@ -1410,9 +1410,9 @@ fn langaus_shift_invariance() {
     }
 }
 
-/// D4.21: a delta image returns the flipped kernel.
+/// D4.21: a delta image returns the kernel (the filter is a correlation, so no flip).
 #[test]
-fn jet_image_filter_delta_gives_the_flipped_kernel() {
+fn jet_image_filter_delta_gives_the_kernel() {
     let kernel = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
     let mut delta = [0.0; 25];
     delta[2 * 5 + 2] = 1.0;
@@ -1420,7 +1420,7 @@ fn jet_image_filter_delta_gives_the_flipped_kernel() {
     jet_image_filter(&delta, [5, 5], &kernel, [3, 3], &mut out, &mut [0.0; 5]).unwrap();
     for r in 0..3 {
         for c in 0..3 {
-            let want = kernel[(2 - r) * 3 + (2 - c)];
+            let want = kernel[r * 3 + c];
             assert!((out[(1 + r) * 5 + 1 + c] - want).abs() < 1e-12, "{r} {c}");
         }
     }

@@ -22,7 +22,9 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 | F1 | closed | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. | Closed in recheck 1: `cargo test --offline --test sverif` -> `panjer_large_mean_is_not_a_silent_zero_vector ... ok`, 0 ignored. |
 | F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
 | F3 | B | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Still open: PLAN.md:3 still says `Status: seeded`; spec/ has 13 `locator: "missing"` (`grep -c` sums to 13); `event_isotropy_work_len` still saturates. Grade stays B. |
-| F4 | B | every statement marked SKIPPED below | These statements were not checked in this row (no time or no source). SKIPPED groups: route X upstream (none exists); fixed-seed Monte Carlo runs (D2.19); exact-variance sums of the `_u` forms (D2.18, D2.20 to D2.22); langaus tolerance 7e-14, mode and regime change (D2.8, D2.9, D3.12); special float values (D3.25); most properties of D4; binding replays, status codes and callbacks (D5.2 to D5.5, D5.7, D5.8, D5.10, D5.11, D5.13, D5.15, D5.16, D5.18, D5.20); doc and test-quality reads (D6.x, D7.x). SKIPPED is never yes. Recheck 1: `python3 -I -c "import mpmath"` -> works (mpmath 1.3.0); the 87 SKIPPED statements were not rechecked in this row (no time in the session). They stay SKIPPED and F4 stays open. |
+| F4 | B | the statements that stay SKIPPED below | Recheck 2 (row SVERIF-FIX-R2-3): 48 of the 87 SKIPPED statements are now yes or no, with a test or a command as evidence. The rest stay SKIPPED, each with its reason in the table: they need a binding toolchain that was not run here (Go, C callbacks), a read of every doc comment, or a Monte Carlo run. SKIPPED is never yes. |
+| F5 | B | D7.6 | No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
+| F6 | B | D5.2 | The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
 
 ## Output of the ignored tests
 
@@ -90,7 +92,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D3.2 | yes | tests/sverif.rs fox_wolfram_edges (opposite momenta; the zero-sum case is not checked) |
 | D3.3 | yes | tests/sverif.rs thrust_particle_limit_and_ranges (200 events) |
 | D3.4 | yes | tests/sverif.rs event_isotropy_ring_limits_and_work |
-| D3.5 | SKIPPED | Not checked in this row (see F4). |
+| D3.5 | yes | tests/sverif.rs event_isotropy_even_event_is_zero: 8 particles on an 8 ring give 0 within 1e-9; event_isotropy_one_particle_is_near_half_pi: ring 4096 gives pi/2 within 0.05; a particle with px = py = 0 is an error (event_isotropy_ring_limits_and_work) |
 | D3.6 | yes | tests/sverif.rs event_isotropy_ring_limits_and_work (short work gives an error; `out` content not checked) |
 | D3.7 | yes | tests/sverif.rs smear_properties: resolution 0.05 (below 2 steps) gives finite values; sum of out not above the density sum; equal far from the edge |
 | D3.8 | yes | tests/sverif.rs smear_kernel_rules |
@@ -128,7 +130,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D4.8 | yes | tests/sverif.rs smear_kernel_delta_and_linearity: delta kernel returns the density (1e-12); linear in the density |
 | D4.9 | yes | tests/sverif.rs langaus_cdf_is_monotone_and_pdf_not_negative: 200 points, 3 sigma values |
 | D4.10 | yes | tests/sverif.rs langaus_properties: central difference of cdf equals pdf at 20 points |
-| D4.11 | SKIPPED | Not checked in this row (see F4). |
+| D4.11 | yes | tests/sverif.rs langaus_properties: scale 0.5, 2, 3 at 3 points; langaus_shift_invariance: shift of x and location by -7, 3, 100 |
 | D4.12 | yes | tests/sverif.rs langaus_mode_is_a_maximum_and_not_the_location: 3 parameter sets |
 | D4.13 | yes | tests/sverif.rs compound_poisson_closure_and_methods_agree: sum is 1 within 1e-9 and mean is mean times 1.7 for mean 0.5, 5, 40, 300 |
 | D4.14 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: FFT and Panjer both match the oracle at 3 points |
@@ -138,7 +140,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D4.18 | yes | tests/sverif.rs wiener_identity_and_linearity: linear in the data |
 | D4.19 | SKIPPED | Not checked in this row (see F4). |
 | D4.20 | yes | tests/sverif.rs optimal_filter_weights_have_the_least_variance: noise-free pulse of amplitude 2.5 gives 2.5 within 1e-10 |
-| D4.21 | SKIPPED | Not checked in this row (see F4). |
+| D4.21 | yes | tests/sverif.rs jet_image_filter_linear_and_delta: linear, output sum 45 = sum of kernel; jet_image_filter_delta_gives_the_kernel: the delta image returns the kernel with the index order of the doc (no extra flip) |
 | D4.22 | yes | tests/sverif.rs beam_tune_sine_and_scale: sine of frequency 0.1234 gives it within 1e-3; scaled signal gives the same tune |
 | D4.23 | SKIPPED | Not checked in this row (see F4). |
 | D4.24 | SKIPPED | Not checked in this row (see F4). |
