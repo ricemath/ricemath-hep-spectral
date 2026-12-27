@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- Pages and gate steps for the Kotlin, PHP, Swift and Visual Basic packages (in preparation): `kotlin/`, `php/`, `swift/` and `vb/` each have a page; each gate step runs the `gate.sh` of its folder when it exists.
 - The shared C library names itself by its file name (SONAME on Linux, `@rpath` install name on macOS), so a program finds it in its installed folder and not in the build folder.
 - The compiled packages (wheel, npm package, C archive) carry NOTICE with the licence texts of the crates they contain; `tools/third_party_notices.py --write` writes the last section of NOTICE, and the gate runs it with `--check`. libm is MIT only.
 - The library builds with Rust 1.85.0 (`rust-version` in `Cargo.toml`): `smear` uses a nested `if` instead of a let chain; `tools/gate.sh` runs `cargo check --lib` with that toolchain when it is installed (a fault when `CI=true`).
