@@ -27,3 +27,13 @@ CRITERIA:
 1. Given the C header, when it is read, then it names the code of Error::Write.
 2. Given the head, when `cargo test --offline --test sverif -- --ignored` runs, then `c_header_states_the_write_code` passes.
 3. Given the head, when `tools/gate.sh` runs, then its last line is GATE GREEN.
+
+KEY_TAIL: SVERIF-FIX-R3-4-ERROR-WRITE-AND-PUBLISH
+TITLE: Hepspectral SVERIF fix R3-4: Error::Write is unreachable and the root manifest lacks publish = false
+SIZE: s
+DEPENDS_ON: none
+TEXT: Findings F7 (D3.28) and F8 (D1.16), grade B. Ignored tests `error_write_is_reachable_from_a_public_call` and `root_manifest_states_publish_false` in tests/sverif.rs. Decide with the owner: return `Error::Write` from a public call, or remove the variant; and add `publish = false` to Cargo.toml, or correct PLAN.md:3. Then remove the two ignores.
+CRITERIA:
+1. Given src/, when it is searched, then a public call returns Error::Write or the variant is gone.
+2. Given the head, when `cargo test --offline --test sverif -- --ignored` runs, then both tests pass.
+3. Given the head, when `tools/gate.sh` runs, then its last line is GATE GREEN.
