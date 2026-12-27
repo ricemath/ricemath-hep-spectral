@@ -82,7 +82,7 @@ def _metadata() -> str:
     return (
         f"Metadata-Version: 2.4\nName: {NAME}\nVersion: {VERSION}\n"
         "Requires-Python: >=3.10\nLicense-Expression: MIT OR Apache-2.0\n"
-        "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\n"
+        "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\nLicense-File: NOTICE\n"
         "Summary: Typed spectral recipes for particle physics\n"
         "Description-Content-Type: text/markdown\n\n" + (HERE / "README.md").read_text()
     )
@@ -130,7 +130,7 @@ def build_wheel(
     entries[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     entries[f"{DIST_INFO}/METADATA"] = _metadata().encode()
     entries[f"{DIST_INFO}/WHEEL"] = _wheel().encode()
-    for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
+    for license_name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
         entries[f"{DIST_INFO}/licenses/{license_name}"] = (
             HERE / license_name
         ).read_bytes()
