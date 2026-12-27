@@ -19,6 +19,12 @@ fn replay<T: Float>() {
     for row in common::rows("beam_tune") {
         let n: u32 = row.args[0].parse().unwrap();
         let phase: f64 = row.args[1].parse().unwrap();
+        if !row.error.is_empty() {
+            let x = signal::<T>(n, 0.0, phase);
+            let got = beam_tune(&x, &mut vec![T::ZERO; x.len()]);
+            assert_eq!(common::kind(&got.unwrap_err()), row.error);
+            continue;
+        }
         let want: f64 = row.value.parse().unwrap();
         let scale: f64 = row.scale.parse().unwrap();
         let x = signal::<T>(n, want, phase);

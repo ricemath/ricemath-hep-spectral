@@ -208,6 +208,14 @@ def failures() -> None:
 
     The kind is invalid_input:<name>, length:<name> or overflow, as the replay tests name it.
     """
+    row("fox_wolfram", [[0.0, 0.0, 0.0]], "", error="invalid_input:momenta")
+    row("characteristic_inversion", ["normal", "NaN"], "", error="invalid_input:x")
+    row("optimal_filter", [[1.0, 1.0], [1.0, 1.0], [1.0, 0.0, 0.0, 1.0]], "",
+        error="invalid_input:slope")
+    row("jet_image_filter", [1, 1, [1.0], 2, 1, [1.0, 1.0]], "",
+        error="invalid_input:kernel_shape")
+    row("transverse_momentum", ["gauss", -1.0], "", error="invalid_input:q")
+    row("beam_tune", [1, 0.1], "", error="invalid_input:turns")
     row("langaus", [0.0, -1.0], "", error="invalid_input:sigma")
     row("compound_poisson", [-1.0, [0.5, 0.5]], "", error="invalid_input:mean")
     row("smear", [0.25, -1.0, [0.0, 1.0, 0.0]], "", error="invalid_input:resolution")

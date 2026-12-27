@@ -26,8 +26,12 @@ fn replay<T: Float>() {
             &mut a,
             &mut b,
             &mut vec![T::ZERO; n * n + 2 * n],
-        )
-        .unwrap();
+        );
+        if !row.error.is_empty() {
+            assert_eq!(common::kind(&variances.unwrap_err()), row.error);
+            continue;
+        }
+        let variances = variances.unwrap();
         let limit = 512.0 * T::EPSILON.to_f64() * row.scale.parse::<f64>().unwrap();
         for (got, want) in a.iter().chain(&b).zip(common::list::<f64>(row.value)) {
             assert!((got.to_f64() - want).abs() < limit, "{got} {want}");

@@ -12,7 +12,12 @@ fn replay<T: Float>() {
         let vector = |p: &[f64]| [0, 1, 2].map(|i| T::from_f64(p[i]));
         let momenta: Vec<[T; 3]> = parts.chunks(3).map(vector).collect();
         let mut out = [T::ZERO; 7];
-        fox_wolfram(&momenta, &mut out).unwrap();
+        let got = fox_wolfram(&momenta, &mut out);
+        if !r.error.is_empty() {
+            assert_eq!(common::kind(&got.unwrap_err()), r.error);
+            continue;
+        }
+        got.unwrap();
         let expected: Vec<f64> = common::list(r.value);
         let limit = 64.0 * T::EPSILON.to_f64();
         for (g, e) in out.iter().zip(expected) {
