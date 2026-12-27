@@ -221,14 +221,14 @@ private fun replay() {
 
 private fun errors() {
     val e = rejected { Hep.smear(doubleArrayOf(1.0, 2.0, 3.0), 0.0, 1.0) }
-    check(e.kind() == HepSpectralException.Kind.INVALID, "kind ${e.kind()}")
+    check(e.kind() == com.ricemath.hepspectral.HepSpectralException.Kind.INVALID, "kind ${e.kind()}")
     check(e.name() == "step", "name ${e.name()}")
     check(e.reason().isNotEmpty(), "reason")
     check(rejected { Hep.langausPdf(0.0, doubleArrayOf(0.0, -1.0, 1.0)) }.name() == "width", "width")
     check(rejected { Hep.beamTune(doubleArrayOf(1.0, 2.0)) }.name() == "turns", "turns")
-    check(rejected { Hep.foxWolfram(arrayOf(), 7) }.name() == "momenta", "momenta")
-    check(rejected { Hep.langausPdf(0.0, doubleArrayOf(0.0, 1.0)) }.kind() == HepSpectralException.Kind.LENGTH, "length")
-    check(rejected { Hep.compoundPoissonScratchLen(-1, 2) }.kind() == HepSpectralException.Kind.INVALID, "negative")
+    check(rejected { Hep.foxWolfram(arrayOf<DoubleArray>(), 7) }.name() == "momenta", "momenta")
+    check(rejected { Hep.langausPdf(0.0, doubleArrayOf(0.0, 1.0)) }.kind() == com.ricemath.hepspectral.HepSpectralException.Kind.LENGTH, "length")
+    check(rejected { Hep.compoundPoissonScratchLen(-1, 2) }.kind() == com.ricemath.hepspectral.HepSpectralException.Kind.INVALID, "negative")
     check(rejected { Hep.densityAt(0.0, Limits(-1.0, 1.0, 10)) { Complex(1.0, 0.0) } }.name() == "limits", "limits")
     check(rejected { Hep.eventIsotropy(arrayOf(doubleArrayOf(1.0, 0.0, 0.0)), 0) }.name() == "ring_points", "ring_points")
     val boom = IllegalStateException("boom")
