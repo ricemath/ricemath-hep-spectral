@@ -44,9 +44,9 @@ fn page_does_not_say_the_package_is_not_published() {
 #[test]
 fn source_build_copies_notice_before_the_build_backend() {
     let text = page();
-    let section = install_section(&text);
-    let copy = section.find("cp NOTICE python/").expect("copy of NOTICE");
-    let build = section
+    let source = section(&text, "## Build from the source");
+    let copy = source.find("cp NOTICE python/").expect("copy of NOTICE");
+    let build = source
         .find("python3 python/build_backend.py")
         .expect("build backend step");
     assert!(copy < build);
