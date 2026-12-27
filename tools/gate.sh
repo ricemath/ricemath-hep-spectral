@@ -65,6 +65,7 @@ step "third-party notices: NOTICE is current and the wheel and npm copies match 
 python3 -I tools/third_party_notices.py --check
 cp NOTICE python/NOTICE
 cp NOTICE wasm/js/NOTICE
+cmp NOTICE go/NOTICE
 step "Python wheel, native bit reference and fixture replay"
 python3 -I python/check.py
 
