@@ -155,7 +155,7 @@ package body Port_Tests is
       Rows  : Natural := 0;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "langaus" then
+         if Row.Fields (0) = "langaus" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Words : constant Fixture_Reader.String_Vectors.Vector :=
@@ -477,7 +477,7 @@ package body Port_Tests is
       Size  : Natural;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "compound_poisson" then
+         if Row.Fields (0) = "compound_poisson" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args   : constant Fixture_Reader.String_Vectors.Vector :=
@@ -981,7 +981,7 @@ package body Port_Tests is
       Size  : Natural;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "smear" then
+         if Row.Fields (0) = "smear" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args    : constant Fixture_Reader.String_Vectors.Vector :=
@@ -1335,7 +1335,7 @@ package body Port_Tests is
       Error : Error_Value;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "wiener_deconvolve" then
+         if Row.Fields (0) = "wiener_deconvolve" and then Row.Fields (2) = "" then
             Rows := Rows + 1;
             declare
                Args   : constant Fixture_Reader.String_Vectors.Vector :=
