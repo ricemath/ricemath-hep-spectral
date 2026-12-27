@@ -1,13 +1,20 @@
 //! Thrust, sphericity, the linear tensor and the ring isotropy against the fixtures of
 //! `tools/oracle/gen_event_shapes.py` and against the exact properties of each shape.
 
-#[cfg(test)]
-mod common;
-
 use ricemath_hep_spectral::{
     Error, Float, RingMetric, event_isotropy, event_isotropy_work_len, linear_tensor,
     linear_tensor_u, sphericity, sphericity_u, thrust, thrust_u,
 };
+
+/// The error kind used by the fixture rows.
+#[cfg(test)]
+fn error_kind(error: &Error) -> String {
+    match error {
+        Error::InvalidInput { name, .. } => format!("invalid_input:{name}"),
+        Error::Length { name, .. } => format!("length:{name}"),
+        other => panic!("unexpected error: {other:?}"),
+    }
+}
 
 /// The rows of one function: the argument texts and the value list.
 #[cfg(test)]
@@ -48,7 +55,7 @@ fn replay<T: Float>() {
     for (args, v, error) in rows("thrust") {
         let got = thrust(&vectors::<T>(args[0]));
         if !error.is_empty() {
-            assert_eq!(common::kind(&got.unwrap_err()), error);
+            assert_eq!(error_kind(&got.unwrap_err()), error);
             continue;
         }
         let t = got.unwrap();
@@ -59,8 +66,8 @@ fn replay<T: Float>() {
     for (args, v, error) in rows("tensors") {
         let m = vectors::<T>(args[0]);
         if !error.is_empty() {
-            assert_eq!(common::kind(&sphericity(&m).unwrap_err()), error);
-            assert_eq!(common::kind(&linear_tensor(&m).unwrap_err()), error);
+            assert_eq!(error_kind(&sphericity(&m).unwrap_err()), error);
+            assert_eq!(error_kind(&linear_tensor(&m).unwrap_err()), error);
             continue;
         }
         let s = sphericity(&m).unwrap();
@@ -80,7 +87,7 @@ fn replay<T: Float>() {
         let ring = args[1].parse().unwrap();
         let got = event_isotropy(&m, ring, RingMetric::default(), &mut work);
         if !error.is_empty() {
-            assert_eq!(common::kind(&got.unwrap_err()), error);
+            assert_eq!(error_kind(&got.unwrap_err()), error);
             continue;
         }
         let d = got.unwrap();

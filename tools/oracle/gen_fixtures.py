@@ -219,8 +219,8 @@ def failures() -> None:
     row("langaus", [0.0, -1.0], "", error="invalid_input:sigma")
     row("compound_poisson", [-1.0, [0.5, 0.5]], "", error="invalid_input:mean")
     row("smear", [0.25, -1.0, [0.0, 1.0, 0.0]], "", error="invalid_input:resolution")
-    args = [[1.0, 2.0, 3.0], [1.0, 0.5], [0.25, 0.25, 0.25], [1.0, 1.0, 1.0]]
-    row("wiener_deconvolve", args, "", error="length:response")
+    args = [[1.0, 2.0, 3.0], [1.0, 0.5, 0.0], [0.25, 0.25, 0.25], [1.0, -1.0, 1.0]]
+    row("wiener_deconvolve", args, "", error="invalid_input:signal_power")
 
 
 GROUPS = (moments, smearing, energy_loss, pileup, inversion, waveforms, jets, recipes, failures)

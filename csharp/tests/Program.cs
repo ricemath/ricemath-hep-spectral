@@ -315,6 +315,28 @@ internal static class Program
     private static List<(string[] Args, double[] Value)> ShapeRows(string name) =>
         File.ReadAllLines(Path.Combine(Root, "tests", "fixtures", "event_shapes.tsv"))
             .Skip(2).Select(l => l.Split('\t')).Where(c => c[0] == name)
+            .Where(c =>
+            {
+                if (c[2].Length == 0) return true;
+                string[] a = c[1].Split(';');
+                double[] m = List(a[0]);
+                string field = c[2].Split(':')[1];
+                if (name == "thrust")
+                {
+                    Check(Rejected(() => H.Thrust(m)).Name == field, "thrust error row");
+                }
+                else if (name == "tensors")
+                {
+                    Check(Rejected(() => H.Sphericity(m)).Name == field, "sphericity error row");
+                    Check(Rejected(() => H.LinearTensor(m)).Name == field, "linear tensor error row");
+                }
+                else
+                {
+                    int ring = int.Parse(a[1], CultureInfo.InvariantCulture);
+                    Check(Rejected(() => H.EventIsotropy(m, ring)).Name == field, "isotropy error row");
+                }
+                return false;
+            })
             .Select(c => (c[1].Split(';'), List(c[3]))).ToList();
 
     private static void EventShapes()

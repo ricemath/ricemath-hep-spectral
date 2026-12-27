@@ -9,7 +9,7 @@ fn rows(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>)> {
         .skip(2)
         .filter_map(|line| {
             let c: Vec<&str> = line.split('\t').collect();
-            (c[0] == function).then(|| {
+            (c[0] == function && c[2].is_empty()).then(|| {
                 let v = c[3].split(',').map(|t| t.parse().unwrap()).collect();
                 (c[1].split(';').collect(), v)
             })

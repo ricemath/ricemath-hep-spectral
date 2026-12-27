@@ -353,7 +353,22 @@ public final class Tests {
         for (String line : Files.readAllLines(Path.of("tests/fixtures/event_shapes.tsv"))) {
             String[] c = line.split("\t", -1);
             if (c[0].equals(name)) {
-                out.add(c);
+                if (!c[2].isEmpty()) {
+                    String[] args = c[1].split(";");
+                    double[][] m = triples(list(args[0]));
+                    String field = c[2].split(":")[1];
+                    if (name.equals("thrust")) {
+                        check(rejected(() -> HepSpectral.thrust(m)).name().equals(field), "thrust error row");
+                    } else if (name.equals("tensors")) {
+                        check(rejected(() -> HepSpectral.sphericity(m)).name().equals(field), "sphericity error row");
+                        check(rejected(() -> HepSpectral.linearTensor(m)).name().equals(field), "linear tensor error row");
+                    } else {
+                        check(rejected(() -> HepSpectral.eventIsotropy(m, Long.parseLong(args[1]))).name().equals(field),
+                                "isotropy error row");
+                    }
+                } else {
+                    out.add(c);
+                }
             }
         }
         return out;

@@ -71,8 +71,8 @@ func TestFixtureReader(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tb.Rows) != 82 {
-		t.Fatalf("rows %d, want 82", len(tb.Rows))
+	if len(tb.Rows) != 88 {
+		t.Fatalf("rows %d, want 88", len(tb.Rows))
 	}
 	want := []string{"function", "args", "error", "value", "scale"}
 	if fmt.Sprint(tb.Columns) != fmt.Sprint(want) {

@@ -87,4 +87,4 @@ beam_tune	1;0.1	invalid_input:turns
 langaus	0.0;-1.0	invalid_input:sigma		
 compound_poisson	-1.0;0.5,0.5	invalid_input:mean		
 smear	0.25;-1.0;0.0,1.0,0.0	invalid_input:resolution		
-wiener_deconvolve	1.0,2.0,3.0;1.0,0.5;0.25,0.25,0.25;1.0,1.0,1.0	length:response		
+wiener_deconvolve	1.0,2.0,3.0;1.0,0.5,0.0;0.25,0.25,0.25;1.0,-1.0,1.0	invalid_input:signal_power		
