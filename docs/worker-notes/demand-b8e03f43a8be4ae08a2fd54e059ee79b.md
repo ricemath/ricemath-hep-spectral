@@ -10,3 +10,4 @@ The gate passes Rust lint, fixture validation, WebAssembly replay, Python replay
 COBOL passes 298 checks and Java passes 19 checks. The full gate is still running. The final report will distinguish the active fixture test from the unrelated ignored-test failures.
 The gate is building and checking C# packages. All earlier language checks passed. No further code changes are needed for the retained type findings.
 C# source replay passed 19 tests. The gate is checking the local package replay next. Waiting for the remaining gate steps without expanding the change.
+C# source and local-package replays passed. Workspace Rust tests passed, including 58 active SVERIF tests and fixture coverage. The gate continues through package and remaining language checks.
