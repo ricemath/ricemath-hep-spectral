@@ -7,3 +7,4 @@ The expanded test failed on fox_wolfram as expected. Added six value-family case
 Focused Rust replays pass. Go found a fixed row-count assertion and a missing C build prerequisite. Changed the waveform error case to equal-length arrays with invalid signal power so all bindings can replay it.
 Coverage now passes for all 13 fixture families. The first gate check raced the generator run; the completed generator output passes the manifest check. The full gate is running after regeneration.
 The gate reached lint checks. Fixed a long generator line and loop-bound closures in the Python shape replay without changing the lint baseline. Restarted the gate.
+Manifest, formatting, Clippy and repository lint checks pass. The gate has built the C library and is checking bindings. The focused coverage test passes with no ignore marker.
