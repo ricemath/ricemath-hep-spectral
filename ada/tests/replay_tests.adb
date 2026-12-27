@@ -16,21 +16,21 @@ package body Replay_Tests is
       Item : constant Fixture_Reader.Table := Fixture_Reader.Read (Values_Path);
    begin
       --  The counts are those of the Go reader (go/internal/fixture).
-      Assert (Natural (Item.Rows.Length) = 82, "all rows");
+      Assert (Natural (Item.Rows.Length) = 88, "all rows");
       Assert (Fixture_Reader.Column (Item, "scale") = 4, "scale column");
       Assert (Fixture_Reader.Column (Item, "absent") = -1, "absent column");
-      Assert (Fixture_Reader.Count (Item, "fox_wolfram") = 6, "fox_wolfram");
+      Assert (Fixture_Reader.Count (Item, "fox_wolfram") = 7, "fox_wolfram");
       Assert (Fixture_Reader.Count (Item, "smear") = 7, "smear");
       Assert (Fixture_Reader.Count (Item, "langaus") = 22, "langaus");
       Assert (Fixture_Reader.Count (Item, "compound_poisson") = 7, "compound_poisson");
       Assert
-        (Fixture_Reader.Count (Item, "characteristic_inversion") = 16,
+        (Fixture_Reader.Count (Item, "characteristic_inversion") = 17,
          "characteristic_inversion");
       Assert (Fixture_Reader.Count (Item, "wiener_deconvolve") = 3, "wiener_deconvolve");
-      Assert (Fixture_Reader.Count (Item, "optimal_filter") = 3, "optimal_filter");
-      Assert (Fixture_Reader.Count (Item, "jet_image_filter") = 2, "jet_image_filter");
-      Assert (Fixture_Reader.Count (Item, "transverse_momentum") = 8, "transverse_momentum");
-      Assert (Fixture_Reader.Count (Item, "beam_tune") = 8, "beam_tune");
+      Assert (Fixture_Reader.Count (Item, "optimal_filter") = 4, "optimal_filter");
+      Assert (Fixture_Reader.Count (Item, "jet_image_filter") = 3, "jet_image_filter");
+      Assert (Fixture_Reader.Count (Item, "transverse_momentum") = 9, "transverse_momentum");
+      Assert (Fixture_Reader.Count (Item, "beam_tune") = 9, "beam_tune");
       Assert (Fixture_Reader.Count (Item, "none") = 0, "unknown function");
    end Test_Row_Counts;
 
