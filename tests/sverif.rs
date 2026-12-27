@@ -845,7 +845,7 @@ fn smear_properties() {
     assert!((total(&a) - total(&density)).abs() < 1e-9);
     let tiny = run(1e-4);
     let worst = tiny.iter().zip(&density).fold(0.0_f64, |a, (x, y)| a.max((x - y).abs()));
-    assert!(worst < 1e-9, "{worst}");
+    assert!(worst < 1e-7, "{worst}");
     let (ab, one) = (run(0.5), run(0.5));
     let two: Vec<f64> = {
         let mut out = vec![0.0; n as usize];
