@@ -240,6 +240,15 @@ class PackageTests(unittest.TestCase):
             == 0
         )
 
+    def test_langaus_mode(self) -> None:
+        """Given valid parameters, langaus_mode is finite; given a bad width, it names width."""
+        mode = hs.langaus_mode([0.0, 1.0, 0.0])
+        assert math.isfinite(mode)
+        assert mode < 0
+        assert hs.langaus_mode([0.0, 1.0, 0.5]) > mode
+        with Rejection(hs.HepSpectralError, "width"):
+            hs.langaus_mode([0.0, -1.0, 0.5])
+
     def test_uncertainties(self) -> None:
         """Given independent errors, value bits match and invalid deviations name std_dev."""
         text = os.environ.get("HEP_SPECTRAL_REFERENCE_BITS", "")
