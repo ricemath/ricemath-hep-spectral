@@ -303,7 +303,11 @@ func fixtureCasesC[T hepspectral.Float]() []fixtureCase[T] {
 		}, func(t testing.TB, r fixtureRow, useC bool) ([]T, error) {
 			bt := sel[T](useC, hepspectral.BeamTune[T], BeamTune, BeamTuneF32)
 			n := int(number(t, r.args[0]))
-			got, err := bt(tuneSignal[T](n, number(t, r.value), number(t, r.args[1])), make([]T, n))
+			tune := 0.0
+			if r.errKind == "" {
+				tune = number(t, r.value)
+			}
+			got, err := bt(tuneSignal[T](n, tune, number(t, r.args[1])), make([]T, n))
 			return []T{got}, err
 		}},
 	}
