@@ -72,7 +72,8 @@ def header(exports: str) -> str:
     text += (
         "enum { RM_HEPSPECTRAL_OK = 0, RM_HEPSPECTRAL_INVALID = 1, "
         "RM_HEPSPECTRAL_LENGTH = 2, RM_HEPSPECTRAL_OVERFLOW = 3, "
-        "RM_HEPSPECTRAL_NULL = 4, RM_HEPSPECTRAL_INTERNAL = 5 };\n "
+        "RM_HEPSPECTRAL_NULL = 4, RM_HEPSPECTRAL_INTERNAL = 5, "
+        "RM_HEPSPECTRAL_WRITE = RM_HEPSPECTRAL_INTERNAL };\n "
     )
     detail = (ROOT / "capi/src/boundary.rs").read_text(encoding="utf-8")
     for match in re.finditer(

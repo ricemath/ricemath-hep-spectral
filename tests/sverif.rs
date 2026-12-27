@@ -1389,7 +1389,6 @@ fn fixtures_cover_error_cases() {
 
 /// D5.2 (finding F6): the C header states the status code of `Error::Write`.
 #[test]
-#[ignore = "F6: capi/include/ricemath_hep_spectral.h does not state the code for Error::Write"]
 fn c_header_states_the_write_code() {
     // Read at run time: the header is outside the packaged crate.
     let path = concat!(
@@ -1400,7 +1399,7 @@ fn c_header_states_the_write_code() {
         return;
     };
     assert!(
-        header.to_lowercase().contains("write"),
+        header.contains("RM_HEPSPECTRAL_WRITE = RM_HEPSPECTRAL_INTERNAL"),
         "the header names no status code for Error::Write"
     );
 }
