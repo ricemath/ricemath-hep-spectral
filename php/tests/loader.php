@@ -8,6 +8,8 @@ use RiceMath\HepSpectral\HepSpectralException;
 use RiceMath\HepSpectral\Kind;
 use RiceMath\HepSpectral\Library;
 
+$original = getenv('RICEMATH_HEP_SPECTRAL_LIB');
+
 run_test('the loader order is the variable, php/lib, then the system search', static function (): void {
     putenv('RICEMATH_HEP_SPECTRAL_LIB=/nonexistent/first.so');
     $c = Library::candidates();
@@ -17,6 +19,7 @@ run_test('the loader order is the variable, php/lib, then the system search', st
     check($c[2] === Library::fileName(), 'the system search is last');
     putenv('RICEMATH_HEP_SPECTRAL_LIB');
     check(count(Library::candidates()) === 2, 'no variable gives two places');
+    putenv('RICEMATH_HEP_SPECTRAL_LIB=' . ($GLOBALS['original'] === false ? '' : $GLOBALS['original']));
 });
 
 run_test('the exception names what was tried', static function (): void {
