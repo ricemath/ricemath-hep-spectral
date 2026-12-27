@@ -17,3 +17,4 @@ Perl passed 381 tests. Excel passed 19 Node tests, type and formatting checks, a
 XLL lint is still running on the harness. No new failure has appeared. The retained code fixes and manifest update are complete.
 The XLL harness passed 253 checks. The gate stopped when staticcheck tried to write its read-only external cache. Rerunning the declared gate with XDG_CACHE_HOME under target to resolve the environment limit without a source change.
 The gate retry passes the earlier checks with a writable cache and has reached the language replays again. The final diff has no whitespace errors.
+The gate retry reached C# after passing Java again. Waiting for the unchanged gate to reach Go and confirm the cache workaround.
