@@ -38,7 +38,12 @@ use std::process::ExitCode;
 const FIXTURES: &str = include_str!("../../tests/fixtures/values.tsv");
 
 /// Fixture rows that no public Rust function can run: the exact name and the reason.
-pub(crate) const EXCEPTIONS: [(&str, &str); 0] = [];
+pub(crate) const EXCEPTIONS: [(&str, &str); 4] = [
+    ("langaus:81", "error row: it has no value to run"),
+    ("compound_poisson:82", "error row: it has no value to run"),
+    ("smear:83", "error row: it has no value to run"),
+    ("wiener_deconvolve:84", "error row: it has no value to run"),
+];
 
 const EPS: f64 = f64::EPSILON;
 
@@ -439,8 +444,7 @@ pub(crate) fn render() -> Report {
         .lines()
         .enumerate()
         .skip(2)
-        // A row with an error kind has no value; the rejection tests cover the errors.
-        .filter(|(_, line)| !line.is_empty() && line.split('\t').nth(2) == Some(""))
+        .filter(|(_, line)| !line.is_empty())
         .map(|(k, line)| (k + 1, line.split('\t').collect()))
         .collect();
     let mut names: Vec<&str> = rows
