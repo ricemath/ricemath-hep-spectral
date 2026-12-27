@@ -3,3 +3,5 @@ Fix the retained type errors in Python replay tests and the fixture generator.
 Keep generated fixture values unchanged unless regeneration is needed.
 Run focused checks and the declared project gate to prove the criteria.
 Reproduced all five reported type errors. The fixture coverage test already passes. Added exception type assertions and made generator row arguments a covariant sequence; fixture data is unchanged.
+The requested ignored-only command fails on existing F7 and F8 tests; the active fixture coverage test passes. Regeneration is running because the manifest records the generator hash. Fixed a line-length issue and started the Python wheel replay.
+Python wheel replay passes all nine tests and Ruff passes. Pyright no longer reports the retained findings; other existing diagnostics remain. Rebuilding the event-shape manifest entries after the main generator run.
