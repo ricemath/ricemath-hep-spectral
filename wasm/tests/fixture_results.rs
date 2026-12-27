@@ -27,7 +27,7 @@ fn count_r(all: &[String]) -> usize {
 }
 
 #[test]
-fn the_lines_and_the_exceptions_cover_the_fixture_rows() {
+fn the_lines_and_the_exceptions_cover_the_value_fixture_rows() {
     let all = lines();
     assert_eq!(count_r(&all) + program::EXCEPTIONS.len(), fixture_rows());
 }
