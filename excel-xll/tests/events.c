@@ -71,14 +71,14 @@ static int ev_got(HMODULE xll, const char *name, const char *args, double *got, 
     }
     n = ev_numbers(args, mom, EV_NUMS);
     if (strcmp(name, "event_isotropy") == 0 && semi != NULL) {
-        XLOPER12 *r;
+        const XLOPER12 *r;
         call_reset(&g_call);
         r = put_vec(&g_call, mom, n) ? iso(g_call.oper[0], strtod(semi + 1, NULL)) : NULL;
         return ev_scalar(r, got, error);
     }
     if (strcmp(name, "thrust") == 0) {
         if (error != 0) {
-            XLOPER12 *r = ev_call_q(thrust, mom, n);
+            const XLOPER12 *r = ev_call_q(thrust, mom, n);
             return r != NULL && is_error(r, xlerrNum);
         }
         if (!ev_row_numbers(ev_call_q(thrust, mom, n), a, 12U)) {
@@ -90,7 +90,7 @@ static int ev_got(HMODULE xll, const char *name, const char *args, double *got, 
         return 1;
     }
     if (error != 0) {
-        XLOPER12 *r = ev_call_q(sph, mom, n);
+        const XLOPER12 *r = ev_call_q(sph, mom, n);
         int first = r != NULL && is_error(r, xlerrNum);
         r = ev_call_q(lin, mom, n);
         return first != 0 && r != NULL && is_error(r, xlerrNum);
