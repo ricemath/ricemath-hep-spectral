@@ -18,7 +18,7 @@ fn section<'a>(text: &'a str, heading: &str) -> &'a str {
     &rest[..end]
 }
 
-/// True when the text has the install command of the PyPI release in a `sh` block.
+/// True when the text has the install command of the package index release in a `sh` block.
 fn has_install_line(text: &str) -> bool {
     text.contains("```sh\npip install pyrmathhepspectral\n```")
 }
