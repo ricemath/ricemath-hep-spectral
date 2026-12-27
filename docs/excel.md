@@ -4,18 +4,16 @@
 
 This add-in gives the functions of the Rust library to Excel as custom functions. All functions use the namespace `HEPSPECTRAL`. They use double precision only. The functions that need a callback have no Excel form.
 
-## Status
-
-Nothing is published. The add-in is not in AppSource and not on npm. An XLL add-in follows.
-
 ## Install
 
-These are owner steps. The gate does not run them.
+Nothing is published. The add-in is not in AppSource and not on npm.
+
+Do these steps by hand on your computer.
 
 1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
 2. Serve the folder `target/excel/dist` over HTTPS on `localhost:3000`. The URLs in `excel/manifest.xml` are placeholders: change them to your host.
 3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
-4. The online check `office-addin-manifest validate` is an owner check.
+4. The online check `office-addin-manifest validate` is a check that you can run.
 
 ## Quick start
 
@@ -685,22 +683,6 @@ Each function equals the wrapper function bit for bit. The wrapper agrees with t
 - `excel/generated/functions.json` comes from the JSDoc of `excel/src/functions.ts`. The command `node excel/tools/addin.mjs functions-json --check` compares them.
 - Each function calls the wrapper in `wasm/js`. The wrapper calls the Rust code compiled to WebAssembly.
 
-## Lint and tests
-
-The gate runs these Excel steps: the check of `functions.json`, `tsc`, `eslint`, `prettier`, the check of the manifest, the Node tests of `excel/tests/*.test.ts` and the build. No step needs Excel or the network.
-
-Install the host tools once:
-
-```text
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-A lint exception has this form, with a reason:
-
-```ts
-// eslint-disable-next-line <rule> -- <reason>
-```
-
 ## Release notes
 
 Version 0.1.0: first form of the add-in. Not published.
@@ -709,13 +691,9 @@ Version 0.1.0: first form of the add-in. Not published.
 
 Open an issue in the repository. Site: https://justanyone.com
 
-## Technical notes
-
-The tests replay the rows of `tests/fixtures/values.tsv` through the custom functions. A custom function equals the wrapper function bit for bit.
-
 ## Example
 
-Run the example with the wasm file of the gate: `node --experimental-strip-types excel/examples/example.ts <wasm file>`. The test `excel/tests/docs.test.ts` keeps the output below equal to the real output.
+Run the example with the wasm file: `node --experimental-strip-types excel/examples/example.ts <wasm file>`.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
@@ -773,6 +751,30 @@ const rows: [string, () => number][] = [
 ];
 for (const [formula, run] of rows) console.log(`${formula.padEnd(44)} ${cell(run)}`);
 ```
+
+## Technical notes
+
+The tests replay the rows of `tests/fixtures/values.tsv` through the custom functions. A custom function equals the wrapper function bit for bit.
+
+### Lint and tests
+
+The gate runs these Excel steps: the check of `functions.json`, `tsc`, `eslint`, `prettier`, the check of the manifest, the Node tests of `excel/tests/*.test.ts` and the build. No step needs Excel or the network.
+
+Install the host tools once:
+
+```text
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+A lint exception has this form, with a reason:
+
+```ts
+// eslint-disable-next-line <rule> -- <reason>
+```
+
+### Example check
+
+The test `excel/tests/docs.test.ts` keeps the example output equal to the real output.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

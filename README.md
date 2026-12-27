@@ -69,10 +69,6 @@ See [the function guide](docs/pages/functions.md) for the inputs, results and dr
 
 <!-- bibliography --> Sources: 19 of 37 public functions show a complete source and method; 18 are in the gap list. See [the bibliography](docs/pages/bibliography.md).
 
-## Specs and validation report
-
-`spec/<name>.yaml` holds the formula, the range, the citations and the checks of each public function; `python3 -I tools/check_specs.py` checks them. `docs/validation-report.json` lists the largest error in units of `eps * scale` of each fixture function in `f64` and `f32`; the gate makes it again with `cargo run --example validation_report` and compares it with `cmp`.
-
 ## Limits
 
 The plan builds the recipes on convolution, FFTLog, NUFFT and SHT libraries. Here each recipe has a private implementation or a direct method: Fox-Wolfram moments are the direct sum over pairs, the transverse-momentum integral uses Ogata's rule, and the convolutions use a private FFT. Each library has its own private FFT: no library of this family depends on another. No adapter for awkward arrays: a batch is a list with offsets, which such arrays can give. No fit program.
@@ -126,6 +122,12 @@ The uncertainty is local to an isolated interior peak. It assumes independent
 sample errors and does not cover a change of the largest line.
 The transverse integral uses positive q. Reduce the step and increase the
 term count to check convergence. Its error estimate is not a general bound.
+
+## Technical notes
+
+### Specs and validation report
+
+`spec/<name>.yaml` holds the formula, the range, the citations and the checks of each public function; `python3 -I tools/check_specs.py` checks them. `docs/validation-report.json` lists the largest error in units of `eps * scale` of each fixture function in `f64` and `f32`; the gate makes it again with `cargo run --example validation_report` and compares it with `cmp`.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

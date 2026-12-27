@@ -2108,7 +2108,7 @@ An error is a value of the type `Ricemath_Hep_Spectral.Error_Value`. Read `Error
 
 ## Number types
 
-Use `Float` or `Long_Float`, or any type that is `digits <>`. The gate tests both. The Landau functions do their inner work in `Long_Float` for every `Real`, as the Rust code does. The unit of each value is in the tables above.
+Use `Float` or `Long_Float`, or any type that is `digits <>`. Both types are tested. The Landau functions do their inner work in `Long_Float` for every `Real`, as the Rust code does. The unit of each value is in the tables above.
 
 ## Accuracy
 

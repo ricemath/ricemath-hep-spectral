@@ -348,7 +348,7 @@ def make_readme(root: Path, reg: dict) -> str | None:
             del lines[i : i + 2]
             break
     at = next(
-        (i for i, ln in enumerate(lines) if ln.startswith("## Specs and validation")), len(lines)
+        (i for i, ln in enumerate(lines) if ln.startswith("## Limits")), len(lines)
     )
     lines[at:at] = [counts(root, reg), ""]
     return "\n".join(lines)

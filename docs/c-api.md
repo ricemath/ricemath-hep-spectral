@@ -2,6 +2,10 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-hep-spectral/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-hep-spectral/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-hep-spectral/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-hep-spectral/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-hep-spectral/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-hep-spectral/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-hep-spectral/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-hep-spectral/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-hep-spectral/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/under-construction.md#vb)
 
+The C API provides static and shared libraries.
+
+## Install
+
 Build the static and shared libraries with:
 
 ```sh
@@ -169,7 +173,7 @@ A manual start of the workflow builds and tests the archives but publishes nothi
 
 ## Complete example
 
-This is `capi/examples/basic.c`. The gate checks the source and its output.
+This is `capi/examples/basic.c`.
 
 ```c
 #include "ricemath_hep_spectral.h"
@@ -196,12 +200,20 @@ Output:
 2.0 0.5
 ```
 
+## Release notes
+
+- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
+
+## Technical notes
+
+The gate checks the source and its output.
+
 Run `python3 tools/gen_capi.py` after an export changes. Run
 `python3 tools/gen_capi.py --check` to check the committed header.
 Run `tools/gate.sh` for fixture replay, C99 smoke, four-thread checks, the
 example, both Rust precision variants, and the project checks.
 
-## Fixture results file
+### Fixture results file
 
 The program `wasm/examples/fixture_results.rs` prints the results of the Rust core for every
 row of `tests/fixtures/values.tsv`. Run it from the repository root:
@@ -232,10 +244,6 @@ The last line is `END` and the number of `R` lines. The program also checks each
 the fixture value at the tolerance of the Rust tests, and ends with a failure status when one
 does not agree. A fixture row that no public Rust function can run goes in the constant
 `EXCEPTIONS` with its reason. The list is empty now.
-
-## Release notes
-
-- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
