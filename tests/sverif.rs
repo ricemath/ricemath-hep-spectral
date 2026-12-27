@@ -1459,7 +1459,10 @@ fn fox_wolfram_u_huge_std_dev_is_overflow() {
     let (mut h, mut s) = ([0.0; 4], [0.0; 4]);
     let e = fox_wolfram_u(&m, &[[f64::MAX / 4.0; 3]], &mut h, &mut s);
     assert!(
-        matches!(e, Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })),
+        matches!(
+            e,
+            Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })
+        ),
         "{e:?}"
     );
 }
@@ -1513,7 +1516,10 @@ fn error_write_is_reachable_from_a_public_call() {
                 .count();
         }
     }
-    assert!(found > 0, "no src file outside error.rs builds Error::Write");
+    assert!(
+        found > 0,
+        "no src file outside error.rs builds Error::Write"
+    );
 }
 
 /// D1.16: PLAN.md:3 says `publish = false`; the root manifest must say it too.
@@ -1618,7 +1624,12 @@ fn transverse_momentum_error_falls_with_step() {
     let f = |b: f64| (-b * b / 2.0).exp();
     let coarse = transverse_momentum(f, 1.0, 0.05, 400).unwrap();
     let fine = transverse_momentum(f, 1.0, 0.01, 2000).unwrap();
-    assert!(fine.error <= coarse.error, "{} {}", fine.error, coarse.error);
+    assert!(
+        fine.error <= coarse.error,
+        "{} {}",
+        fine.error,
+        coarse.error
+    );
     let true_value = (-0.5_f64).exp();
     assert!((fine.value - true_value).abs() <= (coarse.value - true_value).abs() + 1e-12);
 }
@@ -1627,7 +1638,9 @@ fn transverse_momentum_error_falls_with_step() {
 /// the plain form, give zero for zero std_dev, and take one std_dev value like a vector.
 #[test]
 fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
-    let turns: Vec<f64> = (0..64).map(|i| (0.1234 * 6.283_185 * fl(i)).sin()).collect();
+    let turns: Vec<f64> = (0..64)
+        .map(|i| (0.1234 * 6.283_185 * fl(i)).sin())
+        .collect();
     let mut w = vec![0.0; 64];
     let t = beam_tune(&turns, &mut w).unwrap();
     let (tu, su) = ricemath_hep_spectral::beam_tune_u(&turns, &[0.0; 64], &mut w).unwrap();
@@ -1660,18 +1673,39 @@ fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
     jet_image_filter(&image, [2, 3], &kernel, [1, 3], &mut o, &mut [0.0; 3]).unwrap();
     let (mut ou, mut sd) = ([0.0; 6], [9.0; 6]);
     ricemath_hep_spectral::jet_image_filter_u(
-        &image, &[0.0], [2, 3], &kernel, [1, 3], &mut ou, &mut sd, &mut [0.0; 3],
+        &image,
+        &[0.0],
+        [2, 3],
+        &kernel,
+        [1, 3],
+        &mut ou,
+        &mut sd,
+        &mut [0.0; 3],
     )
     .unwrap();
     assert!(o.iter().zip(&ou).all(|(x, y)| x.to_bits() == y.to_bits()));
     assert!(sd.iter().all(|x| *x == 0.0));
     let (mut s1, mut s2) = ([0.0; 6], [0.0; 6]);
     ricemath_hep_spectral::jet_image_filter_u(
-        &image, &[0.2], [2, 3], &kernel, [1, 3], &mut p, &mut s1, &mut [0.0; 3],
+        &image,
+        &[0.2],
+        [2, 3],
+        &kernel,
+        [1, 3],
+        &mut p,
+        &mut s1,
+        &mut [0.0; 3],
     )
     .unwrap();
     ricemath_hep_spectral::jet_image_filter_u(
-        &image, &[0.2; 6], [2, 3], &kernel, [1, 3], &mut p, &mut s2, &mut [0.0; 3],
+        &image,
+        &[0.2; 6],
+        [2, 3],
+        &kernel,
+        [1, 3],
+        &mut p,
+        &mut s2,
+        &mut [0.0; 3],
     )
     .unwrap();
     assert!(s1.iter().zip(&s2).all(|(x, y)| x.to_bits() == y.to_bits()));
@@ -1680,7 +1714,12 @@ fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
 /// D3.11: langaus in f32 with x or width at the f32 limit gives a finite value or an error.
 #[test]
 fn langaus_f32_at_the_limit_is_not_a_silent_infinity() {
-    for (x, w) in [(f32::MAX, 1.0_f32), (1.0, f32::MAX), (f32::MAX, f32::MAX), (-f32::MAX, 1e-30)] {
+    for (x, w) in [
+        (f32::MAX, 1.0_f32),
+        (1.0, f32::MAX),
+        (f32::MAX, f32::MAX),
+        (-f32::MAX, 1e-30),
+    ] {
         let par = Langaus {
             location: 0.0_f32,
             width: w,
