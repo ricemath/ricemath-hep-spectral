@@ -222,6 +222,12 @@ test("event shape fixtures: thrust, sphericity, linear tensor, isotropy", () => 
   }
   assert.equal(hs.eventIsotropyWorkLen(5), 10);
 });
+test("event isotropy work length saturates at the wasm usize limit", () => {
+  const max = 0xffffffff;
+  for (const [particles, want] of [[0, 0], [1, 2], [Math.floor(max / 2), max - 1], [Math.floor(max / 2) + 1, max], [max, max]]) {
+    assert.equal(hs.eventIsotropyWorkLen(particles), want);
+  }
+});
 test("event shapes: _u forms keep the bits and one invalid input is an error", () => {
   const m = [[1, 2, 3], [-1, 0.5, 2], [0.3, -2, 1]];
   const sd = m.map(() => [0.1, 0.1, 0.1]);

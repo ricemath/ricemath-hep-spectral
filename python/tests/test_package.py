@@ -181,6 +181,15 @@ class PackageTests(unittest.TestCase):
         with Rejection(hs.HepSpectralError):
             hs.event_isotropy([[1.0, 0.0, 0.0]], 0)
 
+    def test_event_isotropy_work_len_saturates(self) -> None:
+        """Given counts near size_t's limit, the work length saturates without allocation."""
+        max_size = (1 << (8 * struct.calcsize("P"))) - 1
+        for particles, want in (
+            (0, 0), (1, 2), (max_size // 2, max_size - 1),
+            (max_size // 2 + 1, max_size), (max_size, max_size),
+        ):
+            assert hs.event_isotropy_work_len(particles) == want
+
     def test_fixture_replay(self) -> None:
         """Given generated fixtures, Python reproduces each recipe's reference values."""
         rows = (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]
