@@ -29,6 +29,8 @@ export function readFixtures(root: string): FixtureRow[] {
   for (const line of text.split("\n")) {
     if (line === "" || line.startsWith("#") || line.startsWith("function\t")) continue;
     const [fn = "", args = "", error = "", value = "", scale = "1"] = line.split("\t");
+    // A row with an error kind has no value; the rejection tests cover the errors.
+    if (error !== "") continue;
     rows.push({ fn, args: args.split(";"), error, value: numbers(value), scale: Number(scale) });
   }
   return rows;

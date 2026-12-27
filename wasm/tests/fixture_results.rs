@@ -8,7 +8,10 @@ const ROWS: &str = include_str!("../../tests/fixtures/values.tsv");
 
 #[cfg(test)]
 fn fixture_rows() -> usize {
-    ROWS.lines().skip(2).filter(|l| !l.is_empty()).count()
+    ROWS.lines()
+        .skip(2)
+        .filter(|line| line.split('\t').nth(2) == Some(""))
+        .count()
 }
 
 #[cfg(test)]
@@ -24,7 +27,7 @@ fn count_r(all: &[String]) -> usize {
 }
 
 #[test]
-fn the_lines_and_the_exceptions_cover_the_fixture_rows() {
+fn the_lines_and_the_exceptions_cover_the_value_fixture_rows() {
     let all = lines();
     assert_eq!(count_r(&all) + program::EXCEPTIONS.len(), fixture_rows());
 }

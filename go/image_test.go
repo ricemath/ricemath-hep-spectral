@@ -79,6 +79,13 @@ func TestFoxWolframUFixturesStillAgreeWithTheUValues(t *testing.T) {
 	for i, r := range rows(t, "fox_wolfram") {
 		momenta := imageMomenta(t, list[float64](t, r.args[0]))
 		a, b, sd := make([]float64, 7), make([]float64, 7), make([]float64, 7)
+		if r.errKind != "" {
+			err := FoxWolframU(momenta, [][3]float64{{0.1, 0.1, 0.1}}, b, sd)
+			if errorKind(err) != r.errKind {
+				t.Fatalf("fox_wolfram_u: %v", err)
+			}
+			continue
+		}
 		if err := FoxWolfram(momenta, a); err != nil {
 			t.Fatal(err)
 		}

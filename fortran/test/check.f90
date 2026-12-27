@@ -207,6 +207,8 @@ contains
       if (len_trim(line) == 0 .or. line(1:1) == '#' .or. line(1:9) == 'function' // achar(9)) cycle
       call split(trim(line), achar(9), f, np)
       if (np < 5) cycle
+      ! A row with an error kind has no value; the rejection tests cover the errors.
+      if (len_trim(f(3)%s) > 0) cycle
       rows = rows + 1
       call replay_row(f)
     end do
@@ -238,6 +240,22 @@ contains
       call split(trim(line), achar(9), f, np)
       if (np < 5) cycle
       rows = rows + 1
+      if (len_trim(f(3)%s) > 0) then
+        call split(f(2)%s, ';', a, np)
+        mom = numbers(a(1)%s)
+        if (f(1)%s == 'event_isotropy') then
+          ring = nint(num(a(2)%s))
+          call hs_event_isotropy(reshape(mom, [3, size(mom) / 3]), ring, v, err)
+        else if (f(1)%s == 'thrust') then
+          call hs_thrust(reshape(mom, [3, size(mom) / 3]), s, err)
+        else
+          call hs_sphericity(reshape(mom, [3, size(mom) / 3]), s, err)
+          call check(err%kind == 1, 'sphericity error row')
+          call hs_linear_tensor(reshape(mom, [3, size(mom) / 3]), l, err)
+        end if
+        call check(err%kind == 1, 'event shape error row ' // f(1)%s)
+        cycle
+      end if
       want = numbers(f(4)%s)
       tol = 1024 * epsilon(1.0_dp) * num(f(5)%s)
       if (f(1)%s == 'event_isotropy') then

@@ -7,7 +7,7 @@
 //! `W` is the largest `abs(result - expected) / (eps * scale)` over the rows and the values,
 //! where `eps` is the epsilon of the type and `scale` is the column `scale` of the row (1 when
 //! it is empty). A row whose column `error` is not empty is counted in `error_rows` and not
-//! replayed: no row has one now.
+//! replayed. The fixture replay tests check the error kind.
 
 #[path = "../tests/common/mod.rs"]
 #[expect(
@@ -403,7 +403,7 @@ fn wiener<T: Float>() -> Res<Acc> {
 }
 
 /// A row of `event_shapes.tsv`: the argument texts, the values and the scale.
-type ShapeRow = (Vec<&'static str>, Vec<f64>, f64);
+type ShapeRow = (Vec<&'static str>, Vec<f64>, f64, &'static str);
 
 fn shape_rows(function: &str) -> Res<Vec<ShapeRow>> {
     let mut found = Vec::new();
@@ -416,6 +416,7 @@ fn shape_rows(function: &str) -> Res<Vec<ShapeRow>> {
             let col = |k: usize| c.get(k).copied().ok_or("a short line in event_shapes.tsv");
             let value = col(3)?
                 .split(',')
+                .filter(|v| !v.is_empty())
                 .map(str::parse)
                 .collect::<Result<_, _>>()?;
             let scale = if col(4)?.is_empty() {
@@ -423,7 +424,7 @@ fn shape_rows(function: &str) -> Res<Vec<ShapeRow>> {
             } else {
                 col(4)?.parse()?
             };
-            found.push((col(1)?.split(';').collect(), value, scale));
+            found.push((col(1)?.split(';').collect(), value, scale, col(2)?));
         }
     }
     Ok(found)
@@ -444,8 +445,12 @@ fn shapes<T: Float>(name: &'static str) -> Res<Acc> {
     } else {
         name
     };
-    for (args, mut want, scale) in shape_rows(fixture)? {
+    for (args, mut want, scale, error) in shape_rows(fixture)? {
         acc.rows += 1;
+        if !error.is_empty() {
+            acc.error_rows += 1;
+            continue;
+        }
         let m = vectors::<T>(args.first().copied().ok_or("no momenta")?);
         let got: Vec<f64> = match name {
             "thrust" => {

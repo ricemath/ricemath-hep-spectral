@@ -60,7 +60,12 @@ fn replay<T: Float>() {
         let (shape, image, ks, kernel) = filter_case::<T>(&r);
         let mut out = vec![T::ZERO; shape[0] * shape[1]];
         let mut scratch = vec![T::ZERO; shape[1]];
-        jet_image_filter(&image, shape, &kernel, ks, &mut out, &mut scratch).unwrap();
+        let got = jet_image_filter(&image, shape, &kernel, ks, &mut out, &mut scratch);
+        if !r.error.is_empty() {
+            assert_eq!(common::kind(&got.unwrap_err()), r.error);
+            continue;
+        }
+        got.unwrap();
         let expected: Vec<f64> = common::list(r.value);
         let scale: f64 = r.scale.parse().unwrap();
         let limit = 64.0 * T::EPSILON.to_f64() * scale;
@@ -83,7 +88,16 @@ fn fox_wolfram_fixtures_still_agree_with_the_u_values() {
         let parts: Vec<f64> = common::list(r.args[0]);
         let momenta: Vec<[f64; 3]> = parts.chunks(3).map(|p| [p[0], p[1], p[2]]).collect();
         let (mut a, mut b, mut sd) = ([0.0; 7], [0.0; 7], [0.0; 7]);
-        fox_wolfram(&momenta, &mut a).unwrap();
+        let got = fox_wolfram(&momenta, &mut a);
+        if !r.error.is_empty() {
+            assert_eq!(common::kind(&got.unwrap_err()), r.error);
+            assert_eq!(
+                common::kind(&fox_wolfram_u(&momenta, &[[0.1; 3]], &mut b, &mut sd).unwrap_err()),
+                r.error
+            );
+            continue;
+        }
+        got.unwrap();
         fox_wolfram_u(&momenta, &[[0.1; 3]], &mut b, &mut sd).unwrap();
         assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
         let zero = vec![[0.0; 3]; momenta.len()];

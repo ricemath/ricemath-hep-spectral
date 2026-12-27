@@ -187,6 +187,10 @@ handle-row.
     move spaces to f-name f-args f-err f-val f-scale
     unstring fix-rec delimited by tab into f-name f-args f-err f-val f-scale
     end-unstring
+    *> A row with an error kind has no value; the rejection tests cover the errors.
+    if f-err not = spaces
+        exit paragraph
+    end-if
     add 1 to rows
     perform parse-args
     call "listparse" using f-val t6 nw
@@ -774,6 +778,12 @@ event-row.
         when other
             move 8 to st
     end-evaluate
+    if f-err not = spaces
+        move 0 to ok-flag
+        if st = HS-INVALID move 1 to ok-flag end-if
+        perform do-check
+        exit paragraph
+    end-if
     perform check-status
     if st = HS-OK
         perform compare-o3

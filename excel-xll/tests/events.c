@@ -40,8 +40,21 @@ static int ev_row_numbers(const XLOPER12 *got, double *out, size_t want)
     return 1;
 }
 
+/* A scalar value, or the numeric error requested by a fixture row. */
+static int ev_scalar(const XLOPER12 *result, double *got, int error)
+{
+    if (error != 0) {
+        return result != NULL && is_error(result, xlerrNum);
+    }
+    if (result == NULL || result->xltype != xltypeNum) {
+        return 0;
+    }
+    got[0] = result->val.num;
+    return 1;
+}
+
 /* The values of one fixture row, in the order of the fixture file. */
-static int ev_got(HMODULE xll, const char *name, const char *args, double *got)
+static int ev_got(HMODULE xll, const char *name, const char *args, double *got, int error)
 {
     double mom[EV_NUMS];
     double a[12];
@@ -58,16 +71,16 @@ static int ev_got(HMODULE xll, const char *name, const char *args, double *got)
     }
     n = ev_numbers(args, mom, EV_NUMS);
     if (strcmp(name, "event_isotropy") == 0 && semi != NULL) {
-        XLOPER12 *r;
+        const XLOPER12 *r;
         call_reset(&g_call);
         r = put_vec(&g_call, mom, n) ? iso(g_call.oper[0], strtod(semi + 1, NULL)) : NULL;
-        if (r == NULL || r->xltype != xltypeNum) {
-            return 0;
-        }
-        got[0] = r->val.num;
-        return 1;
+        return ev_scalar(r, got, error);
     }
     if (strcmp(name, "thrust") == 0) {
+        if (error != 0) {
+            const XLOPER12 *r = ev_call_q(thrust, mom, n);
+            return r != NULL && is_error(r, xlerrNum);
+        }
         if (!ev_row_numbers(ev_call_q(thrust, mom, n), a, 12U)) {
             return 0;
         }
@@ -75,6 +88,12 @@ static int ev_got(HMODULE xll, const char *name, const char *args, double *got)
         got[1] = a[4];
         got[2] = a[8];
         return 1;
+    }
+    if (error != 0) {
+        const XLOPER12 *r = ev_call_q(sph, mom, n);
+        int first = r != NULL && is_error(r, xlerrNum);
+        r = ev_call_q(lin, mom, n);
+        return first != 0 && r != NULL && is_error(r, xlerrNum);
     }
     if (!ev_row_numbers(ev_call_q(sph, mom, n), a, 5U) || !ev_row_numbers(ev_call_q(lin, mom, n), b, 5U)) {
         return 0;
@@ -131,7 +150,7 @@ static void ev_replay(HMODULE xll, const char *folder)
             continue;
         }
         count = ev_numbers(f[3], want, 16U);
-        ok = ev_got(xll, f[0], f[1], got);
+        ok = ev_got(xll, f[0], f[1], got, f[2][0] != '\0');
         for (size_t i = 0; ok != 0 && i < count; i++) {
             ok = fabs(got[i] - want[i]) <= 1024.0 * EV_EPS * strtod(f[4], NULL);
         }

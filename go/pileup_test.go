@@ -14,7 +14,11 @@ func pileupReplay[T Float](t *testing.T) {
 		rep := replayRows(t, "compound_poisson", scaledLimit[T](t, 256), func(r fixtureRow) ([]T, error) {
 			mean := list[T](t, r.args[0])[0]
 			single := list[T](t, r.args[1])
-			out := make([]T, len(list[float64](t, r.value)))
+			size := len(list[float64](t, r.value))
+			if r.errKind != "" {
+				size = 4 // an error row has no value; its length is a free choice
+			}
+			out := make([]T, size)
 			if which == "panjer" {
 				return out, CompoundPoissonPanjer(mean, single, out)
 			}

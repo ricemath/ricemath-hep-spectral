@@ -16,6 +16,16 @@ fn replay<T: Float>() {
             .into_iter()
             .map(T::from_f64)
             .collect();
+        if !r.error.is_empty() {
+            let mut out = [T::ZERO; 4];
+            let scratch_len = compound_poisson_scratch_len(out.len(), single.len()).unwrap();
+            let mut scratch = vec![T::ZERO; scratch_len];
+            let fft = compound_poisson(mean, &single, &mut out, &mut scratch);
+            assert_eq!(common::kind(&fft.unwrap_err()), r.error);
+            let panjer = compound_poisson_panjer(mean, &single, &mut out);
+            assert_eq!(common::kind(&panjer.unwrap_err()), r.error);
+            continue;
+        }
         let expected: Vec<f64> = common::list(r.value);
         let scale: f64 = r.scale.parse().unwrap();
         let limit = 256.0 * T::EPSILON.to_f64() * scale;

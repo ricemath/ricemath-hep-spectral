@@ -47,6 +47,18 @@ fn replay<T: Float>() {
     for r in common::rows("characteristic_inversion") {
         let name = r.args[0];
         let x = T::from_f64(r.args[1].parse().unwrap());
+        if !r.error.is_empty() {
+            let lim = limits::<T>(name);
+            assert_eq!(
+                common::kind(&density_at(|t| phi(name, t), x, &lim).unwrap_err()),
+                r.error
+            );
+            assert_eq!(
+                common::kind(&distribution_at(|t| phi(name, t), x, &lim).unwrap_err()),
+                r.error
+            );
+            continue;
+        }
         let expected: Vec<f64> = common::list(r.value);
         let scale: f64 = r.scale.parse().unwrap();
         let limit = tolerance(name).max(256.0 * T::EPSILON.to_f64()) * scale;

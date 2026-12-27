@@ -155,14 +155,31 @@ await test("every wrapper function has one custom function", (): void => {
   assert.deepEqual(missing, UNBOUND, `no custom function for: ${missing.join(", ")}`);
 });
 
+/** Check an error row before a value row is read. */
+function shapeFailure(name: string, args: string, error: string): boolean {
+  if (error === "") return false;
+  const [list = "", ring = "1"] = args.split(";");
+  const m = rowsOf(numbers(list), 3);
+  if (name === "thrust") {
+    assert.throws(() => fn.thrust(m), /^Error: #NUM! momenta/);
+  } else if (name === "tensors") {
+    assert.throws(() => fn.sphericity(m), /^Error: #NUM! momenta/);
+    assert.throws(() => fn.linearTensor(m), /^Error: #NUM! momenta/);
+  } else {
+    assert.throws(() => fn.eventIsotropy(m, Number(ring)), /^Error: #NUM! ring_points/);
+  }
+  return true;
+}
+
 await test("the event shape rows of event_shapes.tsv are replayed through the custom functions", async (): Promise<void> => {
   await load();
   const text = readFileSync(join(root, "tests", "fixtures", "event_shapes.tsv"), "utf8");
   let thrust = 0;
   let tensors = 0;
   let isotropy = 0;
-  for (const line of text.split("\n")) {
-    const [name = "", args = "", , value = ""] = line.split("\t");
+  for (const line of text.split("\n").slice(2).filter(Boolean)) {
+    const [name = "", args = "", error = "", value = ""] = line.split("\t");
+    if (shapeFailure(name, args, error)) continue;
     const want = numbers(value);
     const near = (got: number, k: number, factor: number): void => {
       assert.ok(

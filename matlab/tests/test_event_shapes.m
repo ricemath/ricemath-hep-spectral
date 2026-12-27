@@ -22,12 +22,35 @@ end
 %!  end
 %!endfunction
 
+%!function shape_error(call)
+%!  caught = false;
+%!  try
+%!    call();
+%!  catch err
+%!    caught = strcmp(err.identifier, 'ricemath:hepspectral:invalid');
+%!  end
+%!  assert(caught);
+%!endfunction
+
 %!test
 %! % Given the event shape fixtures, each function agrees with the reference values.
 %! rows = fixture_rows();
 %! assert(numel(rows) > 10);
 %! for k = 1:numel(rows)
 %!   f = rows{k};
+%!   if ~isempty(f{3})
+%!     a = strsplit(f{2}, ';');
+%!     m = str2double(strsplit(a{1}, ','));
+%!     if strcmp(f{1}, 'event_isotropy')
+%!       shape_error(@() ricemath.hepspectral.event_isotropy(m, str2double(a{2})));
+%!     elseif strcmp(f{1}, 'thrust')
+%!       shape_error(@() ricemath.hepspectral.thrust(m));
+%!     else
+%!       shape_error(@() ricemath.hepspectral.sphericity(m));
+%!       shape_error(@() ricemath.hepspectral.linear_tensor(m));
+%!     end
+%!     continue
+%!   end
 %!   want = str2double(strsplit(f{4}, ','));
 %!   tol = 1024 * eps * str2double(f{5});
 %!   if strcmp(f{1}, 'event_isotropy')

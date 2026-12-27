@@ -11,7 +11,7 @@ const EPS = Number.EPSILON;
 const text = readFileSync(new URL("../../../tests/fixtures/values.tsv", import.meta.url), "utf8");
 const rows = (name) => text.split("\n").slice(2).filter((l) => l.split("\t")[0] === name).map((l) => {
   const c = l.split("\t");
-  return { args: c[1].split(";"), value: c[3], scale: Number(c[4]) };
+  return { args: c[1].split(";"), error: c[2], value: c[3], scale: Number(c[4]) };
 });
 const list = (s) => s.split(",").filter((t) => t !== "").map(Number);
 const close = (got, want, limit, label) => {
@@ -24,6 +24,12 @@ const sameBits = (a, b, label) => {
   for (let i = 0; i < a.length; i++) assert.equal(bits(a[i]), bits(b[i]), `${label}[${i}]`);
 };
 
+// A row with an error kind must be rejected, and the error names the argument of the kind.
+const failsAs = (r, body) => {
+  const argument = r.error.split(":")[1];
+  assert.throws(body, (e) => e instanceof hs.HepSpectralError && e.argument === argument && e.reason.length > 0 && e.kind > 0, `error ${r.error}`);
+};
+
 let checks = 0;
 const test = (name, body) => {
   body();
@@ -33,12 +39,20 @@ const test = (name, body) => {
 
 test("fox_wolfram fixtures", () => {
   for (const r of rows("fox_wolfram")) {
+    if (r.error) {
+      failsAs(r, () => hs.foxWolfram(list(r.args[0]), 7));
+      continue;
+    }
     const want = list(r.value);
     close(hs.foxWolfram(list(r.args[0]), want.length), want, 64 * EPS, "fox_wolfram");
   }
 });
 test("smear fixtures", () => {
   for (const r of rows("smear")) {
+    if (r.error) {
+      failsAs(r, () => hs.smear(list(r.args[2]), Number(r.args[0]), Number(r.args[1])));
+      continue;
+    }
     const want = list(r.value);
     close(hs.smear(list(r.args[2]), Number(r.args[0]), Number(r.args[1])), want, 256 * EPS * r.scale, "smear");
   }
@@ -47,11 +61,21 @@ test("langaus fixtures", () => {
   for (const r of rows("langaus")) {
     const p = { location: 0, width: 1, sigma: Number(r.args[1]) };
     const x = Number(r.args[0]);
+    if (r.error) {
+      failsAs(r, () => hs.langausPdf(x, p));
+      failsAs(r, () => hs.langausCdf(x, p));
+      continue;
+    }
     close([hs.langausPdf(x, p), hs.langausCdf(x, p)], list(r.value), 256 * EPS * r.scale, "langaus");
   }
 });
 test("compound_poisson fixtures", () => {
   for (const r of rows("compound_poisson")) {
+    if (r.error) {
+      failsAs(r, () => hs.compoundPoisson(Number(r.args[0]), list(r.args[1]), 4));
+      failsAs(r, () => hs.compoundPoissonPanjer(Number(r.args[0]), list(r.args[1]), 4));
+      continue;
+    }
     const want = list(r.value);
     const single = list(r.args[1]);
     const limit = 256 * EPS * r.scale;
@@ -76,6 +100,11 @@ test("characteristic_inversion fixtures", () => {
     const limits = { tolerance, tMax: 1e8, maxPanels: 200000 };
     const x = Number(r.args[1]);
     const want = list(r.value);
+    if (r.error) {
+      failsAs(r, () => hs.densityAt(phi, x, limits));
+      failsAs(r, () => hs.distributionAt(phi, x, limits));
+      continue;
+    }
     const d = hs.densityAt(phi, x, limits);
     const c = hs.distributionAt(phi, x, limits);
     close([d.value, c.value], want, tolerance * r.scale, `inversion ${name}`);
@@ -84,18 +113,30 @@ test("characteristic_inversion fixtures", () => {
 test("transverse_momentum fixtures", () => {
   for (const r of rows("transverse_momentum")) {
     const f = r.args[0] === "gauss" ? (b) => Math.exp((-b * b) / 2) : (b) => 1 / ((1 + b * b) * Math.sqrt(1 + b * b));
+    if (r.error) {
+      failsAs(r, () => hs.transverseMomentum(f, Number(r.args[1]), 0.001, 4096));
+      continue;
+    }
     const got = hs.transverseMomentum(f, Number(r.args[1]), 0.001, 4096);
     close([got.value], [Number(r.value)], 1e-10 * r.scale, "transverse");
   }
 });
 test("wiener_deconvolve fixtures", () => {
   for (const r of rows("wiener_deconvolve")) {
+    if (r.error) {
+      failsAs(r, () => hs.wienerDeconvolve(...r.args.map(list)));
+      continue;
+    }
     close(hs.wienerDeconvolve(...r.args.slice(0, 4).map(list)), list(r.value), 256 * EPS * r.scale, "wiener");
   }
 });
 test("optimal_filter fixtures", () => {
   for (const r of rows("optimal_filter")) {
     const [pulse, slope, cov] = r.args.map(list);
+    if (r.error) {
+      failsAs(r, () => hs.optimalFilter(pulse, slope, cov));
+      continue;
+    }
     const got = hs.optimalFilter(pulse, slope, cov);
     close([...got.amplitudeWeights, ...got.timeWeights], list(r.value), 512 * EPS * r.scale, "optimal_filter");
     assert.ok(got.amplitudeVariance > 0 && got.timeVariance > 0);
@@ -105,6 +146,10 @@ test("jet_image_filter fixtures", () => {
   for (const r of rows("jet_image_filter")) {
     const shape = [Number(r.args[0]), Number(r.args[1])];
     const kshape = [Number(r.args[3]), Number(r.args[4])];
+    if (r.error) {
+      failsAs(r, () => hs.jetImageFilter(list(r.args[2]), shape, list(r.args[5]), kshape));
+      continue;
+    }
     close(hs.jetImageFilter(list(r.args[2]), shape, list(r.args[5]), kshape), list(r.value), 64 * EPS * r.scale, "jet");
   }
 });
@@ -114,6 +159,10 @@ test("beam_tune fixtures", () => {
     const phase = Number(r.args[1]);
     const tune = Number(r.value);
     const turns = Array.from({ length: n }, (_, j) => Math.cos(2 * Math.PI * (tune * j + phase)));
+    if (r.error) {
+      failsAs(r, () => hs.beamTune(turns));
+      continue;
+    }
     close([hs.beamTune(turns)], [tune], Math.max(32 * EPS, 1e-6) * r.scale, "beam_tune");
   }
 });
@@ -196,6 +245,10 @@ const triplesOf = (s) => {
 
 test("event shape fixtures: thrust, sphericity, linear tensor, isotropy", () => {
   for (const c of shapeRows("thrust")) {
+    if (c[2]) {
+      failsAs({ error: c[2] }, () => hs.thrust(triplesOf(c[1])));
+      continue;
+    }
     const v = list(c[3]);
     const t = hs.thrust(triplesOf(c[1]));
     shapeNear(t.thrust, v[0], 1, "thrust");
@@ -203,6 +256,11 @@ test("event shape fixtures: thrust, sphericity, linear tensor, isotropy", () => 
     shapeNear(t.minor, v[2], 1, "minor");
   }
   for (const c of shapeRows("tensors")) {
+    if (c[2]) {
+      failsAs({ error: c[2] }, () => hs.sphericity(triplesOf(c[1])));
+      failsAs({ error: c[2] }, () => hs.linearTensor(triplesOf(c[1])));
+      continue;
+    }
     const v = list(c[3]);
     const m = triplesOf(c[1]);
     const s = hs.sphericity(m);
@@ -217,6 +275,10 @@ test("event shape fixtures: thrust, sphericity, linear tensor, isotropy", () => 
     }
   }
   for (const c of shapeRows("event_isotropy")) {
+    if (c[2]) {
+      failsAs({ error: c[2] }, () => hs.eventIsotropy(triplesOf(c[1].split(";")[0]), Number(c[1].split(";")[1])));
+      continue;
+    }
     const [momenta, ring] = c[1].split(";");
     shapeNear(hs.eventIsotropy(triplesOf(momenta), Number(ring)), list(c[3])[0], 4, "event_isotropy");
   }

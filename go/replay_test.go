@@ -202,8 +202,8 @@ func TestReplayRowsRules(t *testing.T) {
 	if got := list[float64](t, "1.5,,2"); len(got) != 2 || got[1] != 2 {
 		t.Errorf("list skips empty items: %v", got)
 	}
-	if got := rows(t, "fox_wolfram"); len(got) != 6 {
-		t.Errorf("fox_wolfram has 6 rows, got %d", len(got))
+	if got := rows(t, "fox_wolfram"); len(got) != 7 {
+		t.Errorf("fox_wolfram has 7 rows, got %d", len(got))
 	}
 	table, err := fixture.Read(valuesPath)
 	if err != nil || table.Col("scale") != 4 {

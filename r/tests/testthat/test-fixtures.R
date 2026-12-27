@@ -65,6 +65,12 @@ test_that("every fixture row is reproduced", {
   expect_gt(length(rows), 50)
   for (row in rows) {
     f <- strsplit(row, "\t", fixed = TRUE)[[1]]
+    if (nzchar(f[3])) {
+      # A row with an error kind must be rejected.
+      expect_error(evaluate(f[1], strsplit(f[2], ";", fixed = TRUE)[[1]], numeric(4), 1),
+                   class = "hepspectral_error", info = f[1])
+      next
+    }
     want <- numbers(f[4])
     res <- evaluate(f[1], strsplit(f[2], ";", fixed = TRUE)[[1]], want, as.numeric(f[5]))
     expect_length(res$got, length(want))

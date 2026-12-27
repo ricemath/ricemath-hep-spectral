@@ -39,6 +39,20 @@ func shapeVectors[T Float](t *testing.T, text string) [][3]T {
 	return out
 }
 
+// shapeError checks each rejection in an error row before value comparisons.
+func shapeError(t *testing.T, kind string, failures ...error) bool {
+	t.Helper()
+	if kind == "" {
+		return false
+	}
+	for _, err := range failures {
+		if errorKind(err) != kind {
+			t.Fatalf("shape error row: got %v, want %s", err, kind)
+		}
+	}
+	return true
+}
+
 func shapeReplay[T Float](t *testing.T) {
 	near := func(got T, want, scale float64) {
 		t.Helper()
@@ -49,6 +63,9 @@ func shapeReplay[T Float](t *testing.T) {
 	for _, r := range shapeRows(t, "thrust") {
 		v := list[float64](t, r[3])
 		s, err := ComputeThrust(shapeVectors[T](t, r[1]))
+		if shapeError(t, r[2], err) {
+			continue
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -61,6 +78,9 @@ func shapeReplay[T Float](t *testing.T) {
 		m := shapeVectors[T](t, r[1])
 		s, err1 := ComputeSphericity(m)
 		l, err2 := ComputeLinearTensor(m)
+		if shapeError(t, r[2], err1, err2) {
+			continue
+		}
 		if err1 != nil || err2 != nil {
 			t.Fatal(err1, err2)
 		}
@@ -78,6 +98,9 @@ func shapeReplay[T Float](t *testing.T) {
 		m := shapeVectors[T](t, args[0])
 		ring, _ := strconv.Atoi(args[1])
 		d, err := EventIsotropy(m, ring, RingMetricArc, make([]T, EventIsotropyWorkLen(len(m))))
+		if shapeError(t, r[2], err) {
+			continue
+		}
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -29,9 +29,10 @@ Num = Any  # an mpmath number
 Vec = list[Any]  # a vector of mpmath numbers
 
 
-def row(name: str, args: list[object], value: object) -> None:
+def row(name: str, args: list[object], value: object, *, error: str = "") -> None:
     """Add one fixture row."""
-    ROWS.append("\t".join([name, ";".join(text(a) for a in args), "", text(value), "1.0"]))
+    columns = [name, ";".join(text(a) for a in args), error, text(value), "" if error else "1.0"]
+    ROWS.append("\t".join(columns))
 
 
 def vectors(flat: list[float]) -> list[Vec]:
@@ -185,6 +186,9 @@ def main() -> None:
         picked = chance.sample(pairs, n)
         flat = [float(v) for x, y in picked for v in (x, y, chance.randint(-9, 9))]
         row("event_isotropy", [flat, ring], isotropy_value(flat, ring))
+    for name in ("thrust", "tensors"):
+        row(name, [[0.0, 0.0, 0.0]], "", error="invalid_input:momenta")
+    row("event_isotropy", [[1.0, 0.0, 0.0], 0], "", error="invalid_input:ring_points")
     head = "function\targs\terror\tvalue\tscale"
     OUT.write_text("\n".join(["# generator: tools/oracle/gen_event_shapes.py", head, *ROWS]) + "\n")
     names = ((OUT, len(ROWS)), (Path(__file__).resolve(), 0))

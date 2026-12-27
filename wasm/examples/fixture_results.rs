@@ -1,4 +1,4 @@
-//! Prints the result bits of the Rust core for every row of `tests/fixtures/values.tsv`.
+//! Prints the result bits of the Rust core for each value row of `tests/fixtures/values.tsv`.
 //!
 //! Run from the repository root:
 //! `cargo run --offline --locked --quiet -p ricemath-hep-spectral-wasm --example fixture_results`
@@ -453,7 +453,10 @@ pub(crate) fn render() -> Report {
     for (number, cols) in &rows {
         let name = cols.first().copied().unwrap_or("");
         let id = format!("{name}:{number}");
-        if EXCEPTIONS.iter().any(|(listed, _)| *listed == id) {
+        // Error rows have no value bits. The language fixture replays check their errors.
+        if cols.get(2).is_some_and(|error| !error.is_empty())
+            || EXCEPTIONS.iter().any(|(listed, _)| *listed == id)
+        {
             continue;
         }
         let fn_number = names.iter().position(|n| *n == name).unwrap_or(0);

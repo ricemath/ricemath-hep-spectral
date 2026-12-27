@@ -32,7 +32,8 @@ public final class Tests {
         List<Row> out = new ArrayList<>();
         for (String line : Files.readAllLines(Path.of("tests/fixtures/values.tsv"))) {
             String[] c = line.split("\t", -1);
-            if (c[0].equals(name)) {
+            // A row with an error kind has no value; the rejection tests cover the errors.
+            if (c[0].equals(name) && c[2].isEmpty()) {
                 out.add(new Row(c[1].split(";", -1), c[3], Double.parseDouble(c[4])));
             }
         }
@@ -347,12 +348,27 @@ public final class Tests {
         return false;
     }
 
-    private static List<String[]> shapeRows(String name) throws IOException {
+    private static List<String[]> shapeRows(String name) throws Exception {
         List<String[]> out = new ArrayList<>();
         for (String line : Files.readAllLines(Path.of("tests/fixtures/event_shapes.tsv"))) {
             String[] c = line.split("\t", -1);
             if (c[0].equals(name)) {
-                out.add(c);
+                if (!c[2].isEmpty()) {
+                    String[] args = c[1].split(";");
+                    double[][] m = triples(list(args[0]));
+                    String field = c[2].split(":")[1];
+                    if (name.equals("thrust")) {
+                        check(rejected(() -> HepSpectral.thrust(m)).name().equals(field), "thrust error row");
+                    } else if (name.equals("tensors")) {
+                        check(rejected(() -> HepSpectral.sphericity(m)).name().equals(field), "sphericity error row");
+                        check(rejected(() -> HepSpectral.linearTensor(m)).name().equals(field), "linear tensor error row");
+                    } else {
+                        check(rejected(() -> HepSpectral.eventIsotropy(m, Long.parseLong(args[1]))).name().equals(field),
+                                "isotropy error row");
+                    }
+                } else {
+                    out.add(c);
+                }
             }
         }
         return out;
@@ -368,7 +384,7 @@ public final class Tests {
         return r;
     }
 
-    private static void eventShapes() throws IOException {
+    private static void eventShapes() throws Exception {
         double tol = 256 * EPS;
         double tolF = 256 * Math.ulp(1.0f);
         for (String[] c : shapeRows("thrust")) {

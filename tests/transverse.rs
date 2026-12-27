@@ -19,8 +19,12 @@ fn replay<T: Float>() {
             q,
             T::from_f64(0.001),
             4096,
-        )
-        .unwrap();
+        );
+        if !row.error.is_empty() {
+            assert_eq!(common::kind(&got.unwrap_err()), row.error);
+            continue;
+        }
+        let got = got.unwrap();
         let want: f64 = row.value.parse().unwrap();
         let scale: f64 = row.scale.parse().unwrap();
         let limit = (512.0 * T::EPSILON.to_f64()).max(1e-10) * scale;

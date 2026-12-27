@@ -1371,7 +1371,6 @@ fn event_isotropy_even_event_is_zero() {
 
 /// D7.6 (finding F5): each function that can fail has a fixture row with an `error` value.
 #[test]
-#[ignore = "F5: tests/fixtures/values.tsv has no row with an error value; the fixture generator is out of scope"]
 fn fixtures_cover_error_cases() {
     let text = include_str!("fixtures/values.tsv");
     let rows: Vec<Vec<&str>> = text
@@ -1379,9 +1378,30 @@ fn fixtures_cover_error_cases() {
         .skip(2)
         .map(|l| l.split('\t').collect())
         .collect();
-    for name in ["langaus", "compound_poisson", "smear", "wiener_deconvolve"] {
+    for name in [
+        "fox_wolfram",
+        "langaus",
+        "compound_poisson",
+        "smear",
+        "characteristic_inversion",
+        "wiener_deconvolve",
+        "optimal_filter",
+        "jet_image_filter",
+        "transverse_momentum",
+        "beam_tune",
+    ] {
         assert!(
             rows.iter().any(|c| c[0] == name && !c[2].is_empty()),
+            "{name}: no fixture row has an error value"
+        );
+    }
+    let shapes = include_str!("fixtures/event_shapes.tsv");
+    for name in ["thrust", "tensors", "event_isotropy"] {
+        assert!(
+            shapes.lines().skip(2).any(|line| {
+                let c: Vec<_> = line.split('\t').collect();
+                c[0] == name && !c[2].is_empty()
+            }),
             "{name}: no fixture row has an error value"
         );
     }

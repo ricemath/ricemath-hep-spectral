@@ -6,16 +6,30 @@ use ricemath_hep_spectral::{
     linear_tensor_u, sphericity, sphericity_u, thrust, thrust_u,
 };
 
+/// The error kind used by the fixture rows.
+#[cfg(test)]
+fn error_kind(error: &Error) -> String {
+    match error {
+        Error::InvalidInput { name, .. } => format!("invalid_input:{name}"),
+        Error::Length { name, .. } => format!("length:{name}"),
+        other => panic!("unexpected error: {other:?}"),
+    }
+}
+
 /// The rows of one function: the argument texts and the value list.
 #[cfg(test)]
-fn rows(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>)> {
+fn rows(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>, &'static str)> {
     let text = include_str!("fixtures/event_shapes.tsv");
     let mut found = Vec::new();
     for line in text.lines().skip(2) {
         let c: Vec<&str> = line.split('\t').collect();
         if c[0] == function {
-            let value = c[3].split(',').map(|v| v.parse().unwrap()).collect();
-            found.push((c[1].split(';').collect(), value));
+            let value = c[3]
+                .split(',')
+                .filter(|v| !v.is_empty())
+                .map(|v| v.parse().unwrap())
+                .collect();
+            found.push((c[1].split(';').collect(), value, c[2]));
         }
     }
     assert!(found.len() >= 2, "no fixture rows for {function}");
@@ -38,14 +52,24 @@ fn near<T: Float>(got: T, want: f64, scale: f64) {
 
 #[cfg(test)]
 fn replay<T: Float>() {
-    for (args, v) in rows("thrust") {
-        let t = thrust(&vectors::<T>(args[0])).unwrap();
+    for (args, v, error) in rows("thrust") {
+        let got = thrust(&vectors::<T>(args[0]));
+        if !error.is_empty() {
+            assert_eq!(error_kind(&got.unwrap_err()), error);
+            continue;
+        }
+        let t = got.unwrap();
         near(t.thrust, v[0], 1.0);
         near(t.major, v[1], 1.0);
         near(t.minor, v[2], 1.0);
     }
-    for (args, v) in rows("tensors") {
+    for (args, v, error) in rows("tensors") {
         let m = vectors::<T>(args[0]);
+        if !error.is_empty() {
+            assert_eq!(error_kind(&sphericity(&m).unwrap_err()), error);
+            assert_eq!(error_kind(&linear_tensor(&m).unwrap_err()), error);
+            continue;
+        }
         let s = sphericity(&m).unwrap();
         let l = linear_tensor(&m).unwrap();
         near(s.sphericity, v[0], 1.0);
@@ -57,11 +81,16 @@ fn replay<T: Float>() {
             near(l.eigenvalues[k], v[7 + k], 1.0);
         }
     }
-    for (args, v) in rows("event_isotropy") {
+    for (args, v, error) in rows("event_isotropy") {
         let m = vectors::<T>(args[0]);
         let mut work = vec![T::ZERO; event_isotropy_work_len(m.len())];
         let ring = args[1].parse().unwrap();
-        let d = event_isotropy(&m, ring, RingMetric::default(), &mut work).unwrap();
+        let got = event_isotropy(&m, ring, RingMetric::default(), &mut work);
+        if !error.is_empty() {
+            assert_eq!(error_kind(&got.unwrap_err()), error);
+            continue;
+        }
+        let d = got.unwrap();
         near(d, v[0], 4.0);
     }
 }
@@ -110,7 +139,7 @@ fn rotation_changes_no_value() {
         let (y, z) = (c * y - s * z, s * y + c * z);
         [c * x - s * y, s * x + c * y, z]
     };
-    for (args, _) in rows("thrust") {
+    for (args, _, _) in rows("thrust").into_iter().filter(|r| r.2.is_empty()) {
         let m = vectors::<f64>(args[0]);
         let r: Vec<[f64; 3]> = m.iter().map(|&p| turn(p)).collect();
         let (a, b) = (thrust(&m).unwrap(), thrust(&r).unwrap());

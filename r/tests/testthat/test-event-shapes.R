@@ -11,6 +11,19 @@ test_that("event shape fixtures are reproduced", {
   expect_gt(length(rows), 10)
   for (row in rows) {
     f <- strsplit(row, "\t", fixed = TRUE)[[1]]
+    if (nzchar(f[3])) {
+      a <- strsplit(f[2], ";", fixed = TRUE)[[1]]
+      m <- triples(numbers(a[1]))
+      if (f[1] == "event_isotropy") {
+        expect_error(event_isotropy(m, as.integer(a[2])), class = "hepspectral_error")
+      } else if (f[1] == "thrust") {
+        expect_error(thrust(m), class = "hepspectral_error")
+      } else {
+        expect_error(sphericity(m), class = "hepspectral_error")
+        expect_error(linear_tensor(m), class = "hepspectral_error")
+      }
+      next
+    }
     want <- numbers(f[4])
     tol <- 1024 * .Machine$double.eps * as.numeric(f[5])
     if (f[1] == "event_isotropy") {

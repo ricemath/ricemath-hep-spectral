@@ -44,7 +44,32 @@ package body Shape_Tests is
       end Vectors;
    begin
       for Row of Item.Rows loop
-         if Row.Fields (0) = "thrust" then
+         if Row.Fields (2) /= "" then
+            declare
+               Args : constant Fixture_Reader.String_Vectors.Vector :=
+                 Fixture_Reader.Split (Row.Fields (1), ';');
+               M : constant Kinds.Momentum_List := Vectors (Args (0));
+               T : Shapes.Thrust_Value;
+               S : Shapes.Sphericity_Value;
+               L : Shapes.Linear_Tensor_Value;
+               D : Real;
+               Work : Kinds.Real_List (1 .. Shapes.Event_Isotropy_Work_Len (M'Length));
+               Error : Error_Value;
+            begin
+               if Row.Fields (0) = "thrust" then
+                  Shapes.Thrust (M, T, Error);
+               elsif Row.Fields (0) = "tensors" then
+                  Shapes.Sphericity (M, S, Error);
+                  Assert (R.Kind_Matches (Row.Fields (2), Error), "sphericity error row");
+                  Shapes.Linear_Tensor (M, L, Error);
+               else
+                  Shapes.Event_Isotropy
+                    (M, Natural (Long_Float'Rounding (Fixture_Reader.Parse_Float (Args (1)))),
+                     Shapes.Arc, Work, D, Error);
+               end if;
+               Assert (R.Kind_Matches (Row.Fields (2), Error), "shape error row");
+            end;
+         elsif Row.Fields (0) = "thrust" then
             Thrust_Rows := Thrust_Rows + 1;
             declare
                Result : Shapes.Thrust_Value;

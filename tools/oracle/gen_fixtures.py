@@ -10,6 +10,7 @@ import hashlib
 import math
 import platform
 import random
+from collections.abc import Sequence
 from fractions import Fraction
 from pathlib import Path
 
@@ -30,7 +31,9 @@ def text(value: object) -> str:
     return str(value)
 
 
-def row(name: str, args: list[object], value: object, *, error: str = "", scale: str = "") -> None:
+def row(
+    name: str, args: Sequence[object], value: object, *, error: str = "", scale: str = ""
+) -> None:
     """Add one fixture row."""
     joined = ";".join(text(a) for a in args)
     ROWS.append("\t".join([name, joined, error, text(value), scale]))
@@ -203,7 +206,27 @@ def recipes() -> None:
             row("beam_tune", [turns, 0.1], tune, scale="1.0")
 
 
-GROUPS = (moments, smearing, energy_loss, pileup, inversion, waveforms, jets, recipes)
+def failures() -> None:
+    """Rows with an error kind and no value: each function here can fail on its inputs.
+
+    The kind is invalid_input:<name>, length:<name> or overflow, as the replay tests name it.
+    """
+    row("fox_wolfram", [[0.0, 0.0, 0.0]], "", error="invalid_input:momenta")
+    row("characteristic_inversion", ["normal", "NaN"], "", error="invalid_input:x")
+    row("optimal_filter", [[1.0, 1.0], [1.0, 1.0], [1.0, 0.0, 0.0, 1.0]], "",
+        error="invalid_input:slope")
+    row("jet_image_filter", [1, 1, [1.0], 2, 1, [1.0, 1.0]], "",
+        error="invalid_input:kernel_shape")
+    row("transverse_momentum", ["gauss", -1.0], "", error="invalid_input:q")
+    row("beam_tune", [1, 0.1], "", error="invalid_input:turns")
+    row("langaus", [0.0, -1.0], "", error="invalid_input:sigma")
+    row("compound_poisson", [-1.0, [0.5, 0.5]], "", error="invalid_input:mean")
+    row("smear", [0.25, -1.0, [0.0, 1.0, 0.0]], "", error="invalid_input:resolution")
+    args = [[1.0, 2.0, 3.0], [1.0, 0.5, 0.0], [0.25, 0.25, 0.25], [1.0, -1.0, 1.0]]
+    row("wiener_deconvolve", args, "", error="invalid_input:signal_power")
+
+
+GROUPS = (moments, smearing, energy_loss, pileup, inversion, waveforms, jets, recipes, failures)
 
 
 def main() -> None:

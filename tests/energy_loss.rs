@@ -17,6 +17,12 @@ fn replay<T: Float>() {
             width: T::ONE,
             sigma,
         };
+        if !row.error.is_empty() {
+            for result in [langaus_pdf(x, p), langaus_cdf(x, p)] {
+                assert_eq!(common::kind(&result.unwrap_err()), row.error);
+            }
+            continue;
+        }
         let expected: Vec<f64> = common::list(row.value);
         let limit = 256.0 * T::EPSILON.to_f64() * row.scale.parse::<f64>().unwrap();
         for (got, want) in [langaus_pdf(x, p).unwrap(), langaus_cdf(x, p).unwrap()]
