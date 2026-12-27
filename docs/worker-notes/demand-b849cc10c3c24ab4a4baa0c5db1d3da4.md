@@ -6,3 +6,4 @@ Fix: test skips when go/ absent (packaged crate). rerun gate.
 - 2026-12-27T01:00:39Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-b849cc10c3c24ab4a4baa0c5db1d3da4.md, tests/sverif.rs.
 - 2026-12-27T01:01:40Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: docs/worker-notes/demand-b849cc10c3c24ab4a4baa0c5db1d3da4.md, tests/sverif.rs.
 - 2026-12-27T01:02:40Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-b849cc10c3c24ab4a4baa0c5db1d3da4.md, tests/sverif.rs.
+- 2026-12-27T01:03:40Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-b849cc10c3c24ab4a4baa0c5db1d3da4.md, tests/sverif.rs.
