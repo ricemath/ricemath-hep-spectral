@@ -42,11 +42,12 @@ for my $line (@lines) {
             ok( dies { thrust( $m, [ (0) x 12 ] ) }, 'thrust error row' );
         }
         elsif ( $name eq 'tensors' ) {
-            ok( dies { sphericity( $m, [ (0) x 5 ] ) }, 'sphericity error row' );
+            ok( dies { sphericity( $m, [ (0) x 5 ] ) },    'sphericity error row' );
             ok( dies { linear_tensor( $m, [ (0) x 5 ] ) }, 'linear tensor error row' );
         }
         else {
-            ok( dies { event_isotropy( $m, $ring, [ (0) x ( 2 * @{$m} ) ], [0] ) }, 'isotropy error row' );
+            ok( dies { event_isotropy( $m, $ring, [ (0) x ( 2 * @{$m} ) ], [0] ) },
+                'isotropy error row' );
         }
         next;
     }

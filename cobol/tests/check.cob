@@ -778,6 +778,12 @@ event-row.
         when other
             move 8 to st
     end-evaluate
+    if f-err not = spaces
+        move 0 to ok-flag
+        if st = HS-INVALID move 1 to ok-flag end-if
+        perform do-check
+        exit paragraph
+    end-if
     perform check-status
     if st = HS-OK
         perform compare-o3
