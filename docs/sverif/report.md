@@ -9,7 +9,7 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 ## What was run
 
 - `python3 -I tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (58 points, mpmath 1.3.0, no upstream code: PROVENANCE.md names none). The input rows were compared with tests/fixtures/ after rounding to f64 and f32; none equals a fixture row. The test `fresh_inputs_are_not_fixture_inputs` also checks fox_wolfram and langaus.
-- `cargo test --offline --test sverif`: 21 tests pass, 2 are ignored (about 3.5 s).
+- `cargo test --offline --test sverif`: 45 tests pass, 2 are ignored (about 3 s). Recheck 2 added 24 tests for the statements of the D2 to D5 groups.
 - `cargo test --offline --test sverif -- --ignored`: both ignored tests fail (output below).
 - Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` prints nothing.
 - Bindings: names of the 37 scope functions were looked up in the C header, wasm/src/exports.rs, wasm/js/index.d.ts, go/*.go, go/cgo/ and python/pyrmathhepspectral/__init__.py.
@@ -22,13 +22,21 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 | F1 | closed | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. | Closed in recheck 1: `cargo test --offline --test sverif` -> `panjer_large_mean_is_not_a_silent_zero_vector ... ok`, 0 ignored. |
 | F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
 | F3 | B | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Still open: PLAN.md:3 still says `Status: seeded`; spec/ has 13 `locator: "missing"` (`grep -c` sums to 13); `event_isotropy_work_len` still saturates. Grade stays B. |
-| F4 | B | the statements that stay SKIPPED below | Recheck 2 (row SVERIF-FIX-R2-3): 48 of the 87 SKIPPED statements are now yes or no, with a test or a command as evidence. The rest stay SKIPPED, each with its reason in the table: they need a binding toolchain that was not run here (Go, C callbacks), a read of every doc comment, or a Monte Carlo run. SKIPPED is never yes. |
+| F4 | B | the statements that stay SKIPPED below | Recheck 2 (row SVERIF-FIX-R2-3): 48 of the 87 SKIPPED statements are now yes or no, with a test or a command as evidence. The 39 that are left stay SKIPPED: they need a binding toolchain that was not run here (Go, C callbacks), a read of every doc comment, a Monte Carlo run (D2.19) or a full table run (D3.25, D3.28 to D3.32). Some are partly checked: `_u` forms (D2.18, D2.20 to D2.22, D3.26) were run for smear_u, smear_kernel_u, wiener_deconvolve_u, thrust_u and fox_wolfram_u only. SKIPPED is never yes. |
 | F5 | B | D7.6 | No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
 | F6 | B | D5.2 | The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
 
 ## Output of the ignored tests
 
 Command: `cargo test --offline --test sverif -- --ignored`
+
+```
+test c_header_states_the_write_code ... FAILED
+test fixtures_cover_error_cases ... FAILED
+test result: FAILED. 0 passed; 2 failed (F5 and F6, expected)
+```
+
+Output of the ignored tests before recheck 2:
 
 ```
 test go_cgo_exposes_the_event_shape_functions ... ok
