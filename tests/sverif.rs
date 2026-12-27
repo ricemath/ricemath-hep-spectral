@@ -677,7 +677,6 @@ fn error_display_names_the_argument() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: compound_poisson_panjer returns Ok with an all-zero vector at mean 800"]
 fn panjer_large_mean_is_not_a_silent_zero_vector() {
     let mut out = vec![9.0_f64; 1300];
     let r = compound_poisson_panjer(800.0, &[0.0, 1.0], &mut out);
