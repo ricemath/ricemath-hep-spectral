@@ -1,6 +1,6 @@
 # SVERIF 2 report: release 0.1 against docs/sverif/dod.md
 
-Base commit: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **C**.
+Base commit: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 3).
 
 Gate: `GATE GREEN` (see D7.13).
 
@@ -21,7 +21,7 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 |---|---|---|---|
 | F1 | closed | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. | Closed in recheck 1: `cargo test --offline --test sverif` -> `panjer_large_mean_is_not_a_silent_zero_vector ... ok`, 0 ignored. |
 | F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
-| F3 | B | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Recheck 2 closed: PLAN.md:3 says `Status: implemented`; no spec/ citation has `locator: "missing"` (each has a page range from the register or a module locator). Still open: `event_isotropy_work_len` saturates and gives no `Overflow` (the documented Rust contract; D3.31 now names saturation). The boundary test `event_isotropy_work_len_saturates` checks the last exact result, the first saturated result and `usize::MAX`. Go uses the same rule at its largest int. Grade stays B. |
+| F3 | closed | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Recheck 2 closed: PLAN.md:3 says `Status: implemented`; no spec/ citation has `locator: "missing"` (each has a page range from the register or a module locator). Still open: `event_isotropy_work_len` saturates and gives no `Overflow` (the documented Rust contract; D3.31 now names saturation). The boundary test `event_isotropy_work_len_saturates` checks the last exact result, the first saturated result and `usize::MAX`. Go uses the same rule at its largest int. Grade stays B. Recheck 3: closed. `cargo test --offline --test sverif` -> 46 passed, 2 ignored; `grep -c 'locator: "missing"' spec/*.yaml` -> 0 for every file; `grep -ciE 'f32\|rounded once\|in f64'` on src/ docs gives at least 1 for fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes; PLAN.md:3 says `Status: implemented`; `event_isotropy_work_len` saturation is the documented contract (D3.31). |
 | F4 | B | the statements that stay SKIPPED below | Recheck 2 (row SVERIF-FIX-R2-3): 48 of the 87 SKIPPED statements are now yes or no, with a test or a command as evidence. The 39 that are left stay SKIPPED: they need a binding toolchain that was not run here (Go, C callbacks), a read of every doc comment, a Monte Carlo run (D2.19) or a full table run (D3.25, D3.28 to D3.32). Some are partly checked: `_u` forms (D2.18, D2.20 to D2.22, D3.26) were run for smear_u, smear_kernel_u, wiener_deconvolve_u, thrust_u and fox_wolfram_u only. SKIPPED is never yes. |
 | F5 | B | D7.6 | No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
 | F6 | B | D5.2 | The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
@@ -66,7 +66,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D1.8 | yes | fresh tests run f32 and f64 for 20 of the generic functions (tests/sverif.rs fresh_points_*) |
 | D1.9 | yes | `ls spec | wc -l` -> 14; `grep -L 'status: implemented' spec/*.yaml` -> (empty) |
 | D1.10 | yes | `grep -rnE 'todo!|unimplemented!|unreachable!|not implemented' src capi/src wasm/src go python` -> (empty); `grep -rnE 'todo!|unimplemented!|panic!' src/` -> (empty) |
-| D1.11 | no | PLAN.md:3 still says `Status: seeded`; all 14 specs are implemented. Doc finding in F3 |
+| D1.11 | yes | PLAN.md:3 says `Status: implemented`. Closed in recheck 3 (was F3). |
 | D1.12 | yes | `grep -rniE 'sphere/awkward/fit' capi/include/*.h wasm/js/index.d.ts` and the `pub use` lines -> (empty) |
 | D1.13 | SKIPPED | PROVENANCE.md names no upstream code; no route X |
 | D1.14 | yes | `cargo tree --offline -e normal --depth 1` -> only libm v0.2.16 |
@@ -115,7 +115,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D3.17 | SKIPPED | Not checked in this row (see F4). |
 | D3.18 | yes | tests/sverif.rs wiener_lengths (n = 1, 2, 3, 4, 5, 8 work; n = 0, mismatch, short scratch error; odd spectra not checked) |
 | D3.19 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: n = 6, 12 (not radix two) and 16 against numpy FFT |
-| D3.20 | no | The statement is wrong, the code is right; n = 1 note now in spec/optimal_filter.yaml:36. Earlier: no | optimal_filter with n = 1 returns `Err(Length { name: "pulse", expected: 2, found: 1 })`: one weight cannot meet two rules, so the code is right and the statement is wrong. spec/optimal_filter.yaml range_note does not say n >= 2 (doc finding in F3). Test optimal_filter_rules |
+| D3.20 | no | The statement is wrong, the code is right; n = 1 note now in spec/optimal_filter.yaml:36. Earlier: no | optimal_filter with n = 1 returns `Err(Length { name: "pulse", expected: 2, found: 1 })`: one weight cannot meet two rules, so the code is right and the statement is wrong. spec/optimal_filter.yaml range_note does not say n >= 2 (doc finding in F3). Test optimal_filter_rules |  Closed in recheck 3: the statement was wrong, not the code (F3 closed).
 | D3.21 | yes | tests/sverif.rs jet_image_filter_rules |
 | D3.22 | yes | tests/sverif.rs transverse_momentum_rules |
 | D3.23 | yes | tests/sverif.rs transverse_momentum_rules (NaN and infinity callbacks) |
@@ -177,13 +177,13 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D6.1 | yes | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps` -> Finished |
 | D6.2 | SKIPPED | Not checked in this row (see F4). |
 | D6.3 | SKIPPED | Not checked in this row (see F4). |
-| D6.4 | no | `grep -ciE 'f32|rounded once|in f64'` on doc lines gives 0 for fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes. Only energy_loss (3), float, transverse (1) say it. F3 |
+| D6.4 | yes | `grep -ciE 'f32\|rounded once\|in f64'` on each src file gives fox_wolfram 2, image 6, inversion 4, pileup 8, pulse 6, smear 12, tune 4, waveform 4, event_shapes/mod 16, energy_loss 8. Closed in recheck 3 (was F3). |
 | D6.5 | yes | src/transverse.rs:112 `Work is in f64; callback arguments and results use T.` |
 | D6.6 | yes | `cargo test --offline --doc` -> 36 passed; 0 failed |
 | D6.7 | SKIPPED | Not checked in this row (see F4). |
 | D6.8 | SKIPPED | Not checked in this row (see F4). |
 | D6.9 | yes | `python3 -I tools/bibliography.py --check` -> exit 0 (also a gate step) |
-| D6.10 | no | `grep -c 'locator: "missing"' spec/*.yaml` sums to 13: every citation lacks a locator. F3 |
+| D6.10 | yes | `grep -c 'locator: "missing"' spec/*.yaml` -> 0 for every file. Closed in recheck 3 (was F3). |
 | D6.11 | yes | docs/benchmarks.md exists |
 | D6.12 | yes | README.md names each of the 18 base functions (grep per name -> no zero count); the `_u` names were not checked one by one |
 | D6.13 | SKIPPED | Not checked in this row (see F4). |
@@ -204,4 +204,4 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D7.14 | yes | `grep -rn '#\[allow' src tests capi wasm python --include=*.rs` -> (empty) |
 | D7.15 | yes | go/replay_test.go:17, python/tests/test_package.py:186, wasm/js/test/replay.mjs:11, capi/tests/support/mod.rs:29 read tests/fixtures/values.tsv |
 
-SVERIF: B 2026-12-26 3f964a20d11fcfd12b33812afeb89e6c8d68833a
+SVERIF: B 2026-12-26 ccd6f4738fa3ab4daa46bd7b221da0afcb382914
