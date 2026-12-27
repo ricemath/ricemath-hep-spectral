@@ -5,9 +5,14 @@
 use std::fs;
 use std::path::PathBuf;
 
-fn page() -> String {
+/// Read the page; return None when the crate is unpacked without the `python/` folder.
+fn page() -> Option<String> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("python/README.md");
-    fs::read_to_string(path).expect("python/README.md is readable")
+    if !path.is_file() {
+        eprintln!("SKIPPED: python/README.md is not in this crate package");
+        return None;
+    }
+    Some(fs::read_to_string(path).expect("python/README.md is readable"))
 }
 
 /// Return the text of the `## <heading>` section, up to the next `## ` heading.
@@ -25,7 +30,7 @@ fn has_install_line(text: &str) -> bool {
 
 #[test]
 fn install_section_has_the_pypi_command() {
-    let text = page();
+    let Some(text) = page() else { return };
     assert!(has_install_line(section(&text, "## Install")));
 }
 
@@ -37,13 +42,14 @@ fn install_check_fails_when_the_install_line_is_missing() {
 
 #[test]
 fn page_does_not_say_the_package_is_not_published() {
-    let text = page().to_lowercase();
+    let Some(text) = page() else { return };
+    let text = text.to_lowercase();
     assert!(!text.contains("not published"));
 }
 
 #[test]
 fn source_build_copies_notice_before_the_build_backend() {
-    let text = page();
+    let Some(text) = page() else { return };
     let source = section(&text, "## Build from the source");
     let copy = source.find("cp NOTICE python/").expect("copy of NOTICE");
     let build = source
