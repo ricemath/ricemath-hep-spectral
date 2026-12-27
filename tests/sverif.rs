@@ -1455,9 +1455,9 @@ fn event_isotropy_one_particle_is_near_half_pi() {
 /// D3.27: a `_u` std_dev whose variance does not fit the float type gives `Overflow`.
 #[test]
 fn fox_wolfram_u_huge_std_dev_is_overflow() {
-    let m = [[1.0_f64, 2.0, 3.0], [-1.0, -2.0, -3.0]];
-    let (mut h, mut s) = ([0.0; 3], [0.0; 3]);
-    let e = fox_wolfram_u(&m, &[[f64::MAX; 3]], &mut h, &mut s);
+    let m = [[1.0_f64, 2.0, 3.0], [-2.0, 0.5, 1.0], [0.3, -1.0, 2.0]];
+    let (mut h, mut s) = ([0.0; 4], [0.0; 4]);
+    let e = fox_wolfram_u(&m, &[[f64::MAX / 4.0; 3]], &mut h, &mut s);
     assert!(
         matches!(e, Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })),
         "{e:?}"
