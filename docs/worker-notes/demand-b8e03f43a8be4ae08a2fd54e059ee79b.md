@@ -20,3 +20,4 @@ The gate retry passes the earlier checks with a writable cache and has reached t
 The gate retry reached C# after passing Java again. Waiting for the unchanged gate to reach Go and confirm the cache workaround.
 The retry passed both C# replays and is running the Rust suite again. No source changes were made during the retry.
 The retry passed Rust package, no_std, docs, and embedded checks. It has reached Perl again. The only failed task command remains the ignored-only SVERIF run, which selects existing F7 and F8 instead of the now-active fixture test.
+Perl and Excel passed again. XLL lint is running before the Go cache retry. The source change remains limited to type assertions, a sequence annotation, and the generated manifest hash.
