@@ -132,7 +132,7 @@ fn rotation_changes_no_value() {
         let (y, z) = (c * y - s * z, s * y + c * z);
         [c * x - s * y, s * x + c * y, z]
     };
-    for (args, _) in rows("thrust") {
+    for (args, _, _) in rows("thrust").into_iter().filter(|r| r.2.is_empty()) {
         let m = vectors::<f64>(args[0]);
         let r: Vec<[f64; 3]> = m.iter().map(|&p| turn(p)).collect();
         let (a, b) = (thrust(&m).unwrap(), thrust(&r).unwrap());
