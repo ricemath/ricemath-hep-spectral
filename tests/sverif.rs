@@ -725,6 +725,12 @@ fn fresh_inputs_are_not_fixture_inputs() {
 
 // ---- Round 2, fix 3: properties of the statements that the first report skipped. ----
 
+/// A small count as a float.
+#[cfg(test)]
+fn fl(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap_or(0))
+}
+
 /// A fixed event of `n` particles.
 #[cfg(test)]
 fn event<T: Float>(state: &mut u64, n: usize) -> Vec<[T; 3]> {
@@ -763,7 +769,7 @@ fn shape_numbers<T: Float>(m: &[[T; 3]]) -> Vec<f64> {
 fn symmetries<T: Float>(tol: f64) {
     let mut s = 11_u64;
     for _ in 0..20 {
-        let n = 3 + (s % 9) as usize;
+        let n = 3 + usize::try_from(s % 9).unwrap_or(0);
         let m = event::<T>(&mut s, n);
         let base = shape_numbers(&m);
         let mut variants = vec![];
@@ -836,8 +842,8 @@ fn smear_properties() {
         .map(|i| (-(f64::from(i) * step - 20.0).powi(2) / 2.0).exp())
         .collect();
     let run = |res: f64| {
-        let mut out = vec![0.0; n as usize];
-        let mut sc = vec![0.0; smear_scratch_len(n as usize, step, res).unwrap()];
+        let mut out = vec![0.0; usize::try_from(n).unwrap_or(0)];
+        let mut sc = vec![0.0; smear_scratch_len(usize::try_from(n).unwrap_or(0), step, res).unwrap()];
         smear(&density, step, res, &mut out, &mut sc).unwrap();
         out
     };
@@ -849,8 +855,8 @@ fn smear_properties() {
     assert!(worst < 1e-7, "{worst}");
     let (ab, one) = (run(0.5), run(0.5));
     let two: Vec<f64> = {
-        let mut out = vec![0.0; n as usize];
-        let mut sc = vec![0.0; smear_scratch_len(n as usize, step, 1.2).unwrap()];
+        let mut out = vec![0.0; usize::try_from(n).unwrap_or(0)];
+        let mut sc = vec![0.0; smear_scratch_len(usize::try_from(n).unwrap_or(0), step, 1.2).unwrap()];
         smear(&ab, step, 1.2, &mut out, &mut sc).unwrap();
         out
     };
@@ -931,7 +937,7 @@ fn compound_poisson_closure_and_methods_agree() {
         compound_poisson_panjer(mean, &single, &mut b).unwrap();
         let sum: f64 = a.iter().sum();
         assert!((sum - 1.0).abs() < 1e-9, "{mean} {sum}");
-        let mu: f64 = a.iter().enumerate().map(|(i, v)| i as f64 * v).sum();
+        let mu: f64 = a.iter().enumerate().map(|(i, v)| fl(i) * v).sum();
         assert!((mu - mean * 1.7).abs() < 1e-6 * mean.max(1.0), "{mean} {mu}");
         for (x, y) in a.iter().zip(&b) {
             assert!((x - y).abs() < 1e-9, "{mean}");
@@ -944,8 +950,8 @@ fn wiener_identity_and_linearity() {
     for n in [2_usize, 3, 5, 8, 12] {
         let mut resp = vec![0.0; n];
         resp[0] = 1.0;
-        let data: Vec<f64> = (0..n).map(|i| (i as f64 * 0.7).sin() + 2.0).collect();
-        let other: Vec<f64> = (0..n).map(|i| (i as f64).cos()).collect();
+        let data: Vec<f64> = (0..n).map(|i| (fl(i) * 0.7).sin() + 2.0).collect();
+        let other: Vec<f64> = (0..n).map(|i| fl(i).cos()).collect();
         let run = |d: &[f64]| {
             let mut out = vec![0.0; n];
             let mut sc = vec![0.0; 6 * n];
@@ -1035,8 +1041,8 @@ fn determinism_and_dirty_scratch() {
 fn smear_u_is_the_exact_variance_and_has_the_same_value_bits() {
     let n = 30;
     let step = 0.2;
-    let density: Vec<f64> = (0..n).map(|i| 1.0 + f64::from(i % 4)).collect();
-    let sd: Vec<f64> = (0..n).map(|i| 0.1 + 0.02 * f64::from(i)).collect();
+    let density: Vec<f64> = (0..n).map(|i| 1.0 + fl(i % 4)).collect();
+    let sd: Vec<f64> = (0..n).map(|i| 0.1 + 0.02 * fl(i)).collect();
     let len = smear_scratch_len(n, step, 0.7).unwrap();
     let (mut v, mut u, mut plain) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
     smear(&density, step, 0.7, &mut plain, &mut vec![0.0; len]).unwrap();
@@ -1086,7 +1092,7 @@ fn other_u_forms_keep_bits_and_zero_std_dev() {
     let n = 8;
     let mut resp = vec![0.0; n];
     resp[0] = 1.0;
-    let data: Vec<f64> = (0..n).map(|i| 2.0 + f64::from(i)).collect();
+    let data: Vec<f64> = (0..n).map(|i| 2.0 + fl(i)).collect();
     let (mut a, mut b, mut s) = (vec![0.0; n], vec![0.0; n], vec![9.0; n]);
     let (np, sp) = (vec![0.1; n], vec![1.0; n]);
     wiener_deconvolve(&data, &resp, &np, &sp, &mut a, &mut vec![0.0; 6 * n]).unwrap();
@@ -1116,7 +1122,7 @@ fn optimal_filter_weights_have_the_least_variance() {
     let mut cov = vec![0.0; n * n];
     for i in 0..n {
         for j in 0..n {
-            cov[i * n + j] = if i == j { 1.0 + 0.1 * i as f64 } else { 0.05 / (1.0 + (i as f64 - j as f64).abs()) };
+            cov[i * n + j] = if i == j { 1.0 + 0.1 * fl(i) } else { 0.05 / (1.0 + (fl(i) - fl(j)).abs()) };
         }
     }
     let (mut a, mut b) = (vec![0.0; n], vec![0.0; n]);
