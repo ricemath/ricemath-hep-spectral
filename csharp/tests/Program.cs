@@ -32,7 +32,8 @@ internal static class Program
         foreach (string line in File.ReadAllLines(Path.Combine(Root, "tests", "fixtures", "values.tsv")))
         {
             string[] c = line.Split('\t');
-            if (c[0] == name)
+            // A row with an error kind has no value; the rejection tests cover the errors.
+            if (c[0] == name && c[2].Length == 0)
             {
                 rows.Add(new Row(c[1].Split(';'), c[3], Num(c[4])));
             }

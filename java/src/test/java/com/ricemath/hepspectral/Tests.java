@@ -32,7 +32,8 @@ public final class Tests {
         List<Row> out = new ArrayList<>();
         for (String line : Files.readAllLines(Path.of("tests/fixtures/values.tsv"))) {
             String[] c = line.split("\t", -1);
-            if (c[0].equals(name)) {
+            // A row with an error kind has no value; the rejection tests cover the errors.
+            if (c[0].equals(name) && c[2].isEmpty()) {
                 out.add(new Row(c[1].split(";", -1), c[3], Double.parseDouble(c[4])));
             }
         }

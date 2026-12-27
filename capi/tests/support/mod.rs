@@ -31,7 +31,7 @@ pub(super) fn cases<T: Float>(family: &str) -> Vec<Case<T>> {
         .skip(2)
         .filter_map(|line| {
             let columns: Vec<_> = line.split('\t').collect();
-            if columns[0] != family {
+            if columns[0] != family || !columns[2].is_empty() {
                 return None;
             }
             let args: Vec<_> = columns[1].split(';').collect();

@@ -439,7 +439,8 @@ pub(crate) fn render() -> Report {
         .lines()
         .enumerate()
         .skip(2)
-        .filter(|(_, line)| !line.is_empty())
+        // A row with an error kind has no value; the rejection tests cover the errors.
+        .filter(|(_, line)| !line.is_empty() && line.split('\t').nth(2) == Some(""))
         .map(|(k, line)| (k + 1, line.split('\t').collect()))
         .collect();
     let mut names: Vec<&str> = rows

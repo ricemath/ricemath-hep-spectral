@@ -207,6 +207,8 @@ contains
       if (len_trim(line) == 0 .or. line(1:1) == '#' .or. line(1:9) == 'function' // achar(9)) cycle
       call split(trim(line), achar(9), f, np)
       if (np < 5) cycle
+      ! A row with an error kind has no value; the rejection tests cover the errors.
+      if (len_trim(f(3)%s) > 0) cycle
       rows = rows + 1
       call replay_row(f)
     end do
