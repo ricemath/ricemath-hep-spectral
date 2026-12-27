@@ -1363,3 +1363,21 @@ fn event_isotropy_even_event_is_zero() {
     let d = event_isotropy(&ring, 8, RingMetric::default(), &mut work).unwrap();
     assert!(d.abs() < 1e-9, "{d}");
 }
+
+/// D7.6 (finding F5): each function that can fail has a fixture row with an `error` value.
+#[test]
+#[ignore = "F5: tests/fixtures/values.tsv has no row with an error value; the fixture generator is out of scope"]
+fn fixtures_cover_error_cases() {
+    let text = include_str!("fixtures/values.tsv");
+    let rows: Vec<Vec<&str>> = text
+        .lines()
+        .skip(2)
+        .map(|l| l.split('\t').collect())
+        .collect();
+    for name in ["langaus", "compound_poisson", "smear", "wiener_deconvolve"] {
+        assert!(
+            rows.iter().any(|c| c[0] == name && !c[2].is_empty()),
+            "{name}: no fixture row has an error value"
+        );
+    }
+}
