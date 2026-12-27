@@ -1381,3 +1381,14 @@ fn fixtures_cover_error_cases() {
         );
     }
 }
+
+/// D5.2 (finding F6): the C header states the status code of `Error::Write`.
+#[test]
+#[ignore = "F6: capi/include/ricemath_hep_spectral.h does not state the code for Error::Write"]
+fn c_header_states_the_write_code() {
+    let header = include_str!("../capi/include/ricemath_hep_spectral.h");
+    assert!(
+        header.to_lowercase().contains("write"),
+        "the header names no status code for Error::Write"
+    );
+}
