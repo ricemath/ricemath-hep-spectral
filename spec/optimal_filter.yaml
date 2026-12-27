@@ -37,11 +37,11 @@ range_note: |
 citations:
   - source: "Gatti and Manfredi 1986"
     work: gatti1986
-    locator: "missing"
+    locator: "pp. 1-146 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
   - source: "Cleland and Stern 1994"
     work: cleland1994
-    locator: "missing"
+    locator: "pp. 467-497 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
 validation:
   - route: O

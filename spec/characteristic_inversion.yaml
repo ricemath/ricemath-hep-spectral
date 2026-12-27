@@ -27,7 +27,7 @@ range_note: |
 citations:
   - source: "Gil-Pelaez 1951"
     work: gilpelaez1951
-    locator: "missing"
+    locator: "pp. 481-482 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
 validation:
   - route: O

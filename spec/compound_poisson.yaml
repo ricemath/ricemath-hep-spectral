@@ -45,7 +45,7 @@ range_note: |
 citations:
   - source: "Panjer 1981"
     work: panjer1981
-    locator: "missing"
+    locator: "pp. 22-26 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
 validation:
   - route: O

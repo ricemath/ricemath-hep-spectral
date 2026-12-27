@@ -33,11 +33,11 @@ range_note: |
 citations:
   - source: "Landau 1944"
     work: landau1944
-    locator: "missing"
+    locator: "pp. 201-205 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
   - source: "Koelbig and Schorr 1984"
     work: koelbig1984
-    locator: "missing"
+    locator: "pp. 97-111 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
 validation:
   - route: O
