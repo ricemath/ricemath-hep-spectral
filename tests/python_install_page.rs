@@ -1,0 +1,53 @@
+//! Given the Python page, when it is read, then its install section starts with
+//! `pip install pyrmathhepspectral`, it does not say the package is not published,
+//! and the source build copies `NOTICE` before it runs the build backend.
+
+use std::fs;
+use std::path::PathBuf;
+
+fn page() -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("python/README.md");
+    fs::read_to_string(path).expect("python/README.md is readable")
+}
+
+/// Return the text of the `## <heading>` section, up to the next `## ` heading.
+fn section<'a>(text: &'a str, heading: &str) -> &'a str {
+    let start = text.find(heading).expect("the section heading");
+    let rest = &text[start..];
+    let end = rest[3..].find("\n## ").map_or(rest.len(), |i| i + 3);
+    &rest[..end]
+}
+
+/// True when the text has the PyPI install command in a `sh` block.
+fn has_install_line(text: &str) -> bool {
+    text.contains("```sh\npip install pyrmathhepspectral\n```")
+}
+
+#[test]
+fn install_section_has_the_pypi_command() {
+    let text = page();
+    assert!(has_install_line(section(&text, "## Install")));
+}
+
+#[test]
+fn install_check_fails_when_the_install_line_is_missing() {
+    let without = "## Install\n\nBuild from the repository.\n\n## Use\n";
+    assert!(!has_install_line(section(without, "## Install")));
+}
+
+#[test]
+fn page_does_not_say_the_package_is_not_published() {
+    let text = page().to_lowercase();
+    assert!(!text.contains("not published"));
+}
+
+#[test]
+fn source_build_copies_notice_before_the_build_backend() {
+    let text = page();
+    let section = install_section(&text);
+    let copy = section.find("cp NOTICE python/").expect("copy of NOTICE");
+    let build = section
+        .find("python3 python/build_backend.py")
+        .expect("build backend step");
+    assert!(copy < build);
+}
