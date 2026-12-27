@@ -240,14 +240,14 @@ fn run<T: Float>(
             found: out.len(),
         });
     }
-    if let Some(o) = out_std.as_deref()
-        && o.len() < n
-    {
-        return Err(Error::Length {
-            name: "out_std_dev",
-            expected: n,
-            found: o.len(),
-        });
+    if let Some(o) = out_std.as_deref() {
+        if o.len() < n {
+            return Err(Error::Length {
+                name: "out_std_dev",
+                expected: n,
+                found: o.len(),
+            });
+        }
     }
     if scratch.len() < 4 * m {
         return Err(Error::Length {

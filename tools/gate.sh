@@ -150,6 +150,19 @@ fi
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
+step "minimum Rust version (rust-version in Cargo.toml): the library checks with that toolchain"
+MSRV="$(sed -n 's/^rust-version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
+if [ -z "$MSRV" ]; then echo "FAILED: Cargo.toml has no rust-version"; exit 1; fi
+if rustup toolchain list 2>/dev/null | grep -qE "^${MSRV}(\.[0-9]+)?-"; then
+  echo "running: RUSTUP_TOOLCHAIN=$MSRV cargo check --workspace --lib"
+  RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
+  echo "MSRV check ran with Rust $MSRV"
+elif [ "${CI:-}" = "true" ]; then
+  echo "FAILED: Rust toolchain $MSRV is not installed and CI=true"; exit 1
+else
+  echo "NOT RUN: Rust toolchain $MSRV is not installed on this host; the gate goes on"
+fi
+
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
