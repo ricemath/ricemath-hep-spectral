@@ -66,9 +66,9 @@ Module Program
 
         Run("numbers only: LangausPdf and LangausCdf fixtures", Sub()
                                                                     For Each r As String() In Rows(root, "langaus")
-                                                                        Dim a As Double() = ListOf(r(1).Replace(";", ","))
-                                                                        Dim x As Double = a(0)
-                                                                        Dim q As New Langaus(Of Double)(a(1), a(2), a(3))
+                                                                        Dim a As String() = r(1).Split(";"c)
+                                                                        Dim x As Double = Num(a(0))
+                                                                        Dim q As New Langaus(Of Double)(0.0, 1.0, Num(a(1)))
                                                                         Close({HepSpectral.LangausPdf(x, q), HepSpectral.LangausCdf(x, q)}, ListOf(r(3)), 256 * Eps * Num(r(4)), "langaus")
                                                                     Next
                                                                 End Sub)
@@ -90,11 +90,16 @@ Module Program
                                                         End Sub)
 
         Run("record: Thrust fixtures", Sub()
-                                           For Each r As String() In Rows(root, "thrust")
-                                               Dim t As ThrustResult(Of Double) = HepSpectral.Thrust(ListOf(r(1)))
-                                               Dim want As Double() = ListOf(r(3))
-                                               Close({t.Thrust, t.Major, t.Minor}, want.Take(3).ToArray(), 1024 * Eps * Num(r(4)), "thrust")
+                                           Dim count As Integer = 0
+                                           For Each line As String In File.ReadAllLines(Path.Combine(root, "tests", "fixtures", "event_shapes.tsv")).Skip(2)
+                                               Dim c As String() = line.Split(ControlChars.Tab)
+                                               If c(0) = "thrust" AndAlso c(2).Length = 0 Then
+                                                   count += 1
+                                                   Dim t As ThrustResult(Of Double) = HepSpectral.Thrust(ListOf(c(1).Split(";"c)(0)))
+                                                   Close({t.Thrust, t.Major, t.Minor}, ListOf(c(3)), 256 * Eps, "thrust")
+                                               End If
                                            Next
+                                           Check(count > 0, "no thrust rows")
                                        End Sub)
 
         Run("measured number with standard deviation: SmearU", Sub()
