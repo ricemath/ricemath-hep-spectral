@@ -37,3 +37,4 @@ Ada replay skips error rows
 - 2026-12-27T09:11:39Z launcher: no commit for 60 s; 2240 s elapsed. Files changed so far: ada/tests/port_tests.adb, ada/tests/replay_tests.adb, docs/worker-notes/demand-789d72e7e4814734baf88e9de2b1becd.md.
 - 2026-12-27T09:12:40Z launcher: no commit for 60 s; 2300 s elapsed. Files changed so far: ada/tests/port_tests.adb, ada/tests/replay_tests.adb, docs/worker-notes/demand-789d72e7e4814734baf88e9de2b1becd.md.
 - 2026-12-27T09:13:40Z launcher: no commit for 60 s; 2361 s elapsed. Files changed so far: ada/tests/port_tests.adb, ada/tests/replay_tests.adb, docs/worker-notes/demand-789d72e7e4814734baf88e9de2b1becd.md.
+- 2026-12-27T09:13:41Z launcher: about 60 s to the time limit of 40 minutes; 2361 s elapsed. Files changed so far: ada/tests/port_tests.adb, ada/tests/replay_tests.adb, docs/worker-notes/demand-789d72e7e4814734baf88e9de2b1becd.md.
