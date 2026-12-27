@@ -13,3 +13,5 @@ __pycache__/
 /python/pyrmathhepspectral/_lib/
 /java/native-libs/
 /java/target/
+/python/NOTICE
+/wasm/js/NOTICE

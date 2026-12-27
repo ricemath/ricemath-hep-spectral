@@ -61,6 +61,10 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
+step "third-party notices: NOTICE is current and the wheel and npm copies match it (tools/third_party_notices.py)"
+python3 -I tools/third_party_notices.py --check
+cp NOTICE python/NOTICE
+cp NOTICE wasm/js/NOTICE
 step "Python wheel, native bit reference and fixture replay"
 python3 -I python/check.py
 
