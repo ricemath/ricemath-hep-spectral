@@ -57,15 +57,6 @@ final class Call
         return $this;
     }
 
-    /** @param list<float|int> $values */
-    private function array(array $values, string $shape = ''): \FFI\CData
-    {
-        $n = max(count($values), 1);
-        $buffer = $this->ffi->new($this->type . '[' . $n . ']' . $shape);
-
-        return $buffer;
-    }
-
     /**
      * Set an input vector field.
      *
@@ -73,7 +64,7 @@ final class Call
      */
     public function vec(string $field, array $values): self
     {
-        $buffer = $this->array($values);
+        $buffer = $this->ffi->new($this->type . '[' . max(count($values), 1) . ']');
         $i = 0;
         foreach ($values as $v) {
             $buffer[$i++] = (float) $v;
@@ -126,12 +117,16 @@ final class Call
         return $this;
     }
 
-    /** Set a pointer field (a result slot or a work space) with $length values. */
-    public function slot(string $field, int $length): self
+    /**
+     * Set a pointer field (a result slot or a work space) with $length numbers.
+     * $as is the C type that the field points to, or null for the number type.
+     */
+    public function slot(string $field, int $length, ?string $as = null): self
     {
         $buffer = $this->ffi->new($this->type . '[' . max($length, 1) . ']');
         $this->buffers[$field] = $buffer;
-        $this->args->{$field} = $this->ffi->cast($this->type . ' *', $buffer);
+        $to = $as === null ? $this->type : $as . ($this->single ? '32' : '64');
+        $this->args->{$field} = $this->ffi->cast($to . ' *', $buffer);
 
         return $this;
     }
