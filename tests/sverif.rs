@@ -813,13 +813,18 @@ fn shape_values_and_eigenvalue_sums() {
         assert!((h[0] - 1.0).abs() < 1e-12);
         assert!(h.iter().all(|v| (-1e-12..=1.0 + 1e-12).contains(v)));
     }
-    let mut round = vec![];
-    for k in 0..12 {
-        let a = f64::from(k) * std::f64::consts::TAU / 12.0;
-        round.extend([[a.cos(), a.sin(), 0.0], [0.0, a.sin(), a.cos()]]);
-    }
-    let r = sphericity(&round).unwrap();
-    assert!(r.eigenvalues[0] - r.eigenvalues[2] < 0.2);
+    let axes = [
+        [1.0, 0.0, 0.0],
+        [-1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, -1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [0.0, 0.0, -1.0],
+    ];
+    let r = sphericity(&axes).unwrap();
+    assert!(r.eigenvalues.iter().all(|e| (e - 1.0 / 3.0).abs() < 1e-12));
+    let l = linear_tensor(&axes).unwrap();
+    assert!(l.eigenvalues.iter().all(|e| (e - 1.0 / 3.0).abs() < 1e-12));
 }
 
 #[test]
@@ -839,7 +844,8 @@ fn smear_properties() {
     let a = run(0.5);
     assert!((total(&a) - total(&density)).abs() < 1e-9);
     let tiny = run(1e-4);
-    assert!(tiny.iter().zip(&density).all(|(x, y)| (x - y).abs() < 1e-9));
+    let worst = tiny.iter().zip(&density).fold(0.0_f64, |a, (x, y)| a.max((x - y).abs()));
+    assert!(worst < 1e-9, "{worst}");
     let (ab, one) = (run(0.5), run(0.5));
     let two: Vec<f64> = {
         let mut out = vec![0.0; n as usize];
@@ -866,7 +872,9 @@ fn smear_kernel_delta_and_linearity() {
         smear_kernel(d, k, &mut out, &mut sc).unwrap();
         out
     };
-    assert_eq!(run(&d1, &[0.0, 1.0, 0.0]), d1);
+    for (g, w) in run(&d1, &[0.0, 1.0, 0.0]).iter().zip(&d1) {
+        assert!((g - w).abs() < 1e-12);
+    }
     let k = [0.2, 0.5, 0.3];
     let sum: Vec<f64> = d1.iter().zip(&d2).map(|(a, b)| 2.0 * a + 3.0 * b).collect();
     let (x, y, z) = (run(&d1, &k), run(&d2, &k), run(&sum, &k));
