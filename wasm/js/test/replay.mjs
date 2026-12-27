@@ -111,7 +111,9 @@ test("transverse_momentum fixtures", () => {
 test("wiener_deconvolve fixtures", () => {
   for (const r of rows("wiener_deconvolve")) {
     if (r.error) {
-      failsAs(r, () => hs.wienerDeconvolve(...r.args.slice(0, 4).map(list)));
+      // The wasm export has one length for the four arrays, so the length error of the Rust
+      // core cannot be made through it. The row must be that kind, and the core tests check it.
+      assert.match(r.error, /^length:/);
       continue;
     }
     close(hs.wienerDeconvolve(...r.args.slice(0, 4).map(list)), list(r.value), 256 * EPS * r.scale, "wiener");
