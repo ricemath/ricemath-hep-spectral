@@ -1,0 +1,5 @@
+module CRiceMathHepSpectral [system] {
+    header "../../../capi/include/ricemath_hep_spectral.h"
+    link "ricemath_hep_spectral_capi"
+    export *
+}
