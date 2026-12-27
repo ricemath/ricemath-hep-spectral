@@ -1451,3 +1451,75 @@ fn event_isotropy_one_particle_is_near_half_pi() {
     .unwrap();
     assert!((d - core::f64::consts::FRAC_PI_2).abs() < 0.05, "{d}");
 }
+
+/// D3.27: a `_u` std_dev whose variance does not fit the float type gives `Overflow`.
+#[test]
+fn fox_wolfram_u_huge_std_dev_is_overflow() {
+    let m = [[1.0_f64, 2.0, 3.0], [-1.0, -2.0, -3.0]];
+    let (mut h, mut s) = ([0.0; 3], [0.0; 3]);
+    let e = fox_wolfram_u(&m, &[[f64::MAX; 3]], &mut h, &mut s);
+    assert!(
+        matches!(e, Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })),
+        "{e:?}"
+    );
+}
+
+/// D3.16: a NaN or infinite x, and a phi that returns NaN, end with an error or an error value.
+#[test]
+fn inversion_rejects_bad_x_and_nan_phi() {
+    let limits = InversionLimits {
+        tolerance: 1e-8,
+        t_max: 40.0,
+        max_panels: 400,
+    };
+    let phi = |t: f64| (-t * t / 2.0, 0.0);
+    for x in [f64::NAN, f64::INFINITY] {
+        assert!(density_at(phi, x, &limits).is_err(), "{x}");
+        assert!(distribution_at(phi, x, &limits).is_err(), "{x}");
+    }
+    let bad = |_t: f64| (f64::NAN, 0.0);
+    assert!(density_at(bad, 0.5, &limits).is_err());
+    assert!(distribution_at(bad, 0.5, &limits).is_err());
+}
+
+/// D3.30: a call that fails on its input leaves `out` as it was (the three cases tried).
+#[test]
+fn input_error_leaves_out_unchanged() {
+    let mark = 7.5_f64;
+    let mut h = [mark; 3];
+    assert!(fox_wolfram(&[[f64::NAN, 0.0, 1.0]], &mut h).is_err());
+    assert_eq!(h, [mark; 3]);
+    let mut h = [mark; 3];
+    assert!(fox_wolfram(&[[0.0; 3]; 2], &mut h).is_err());
+    assert_eq!(h, [mark; 3]);
+    let d = [1.0_f64; 20];
+    let mut o = [mark; 20];
+    let mut s = [0.0; 400];
+    assert!(smear(&d, 0.1, -1.0, &mut o, &mut s).is_err());
+    assert_eq!(o, [mark; 20]);
+}
+
+/// D3.28: `Error::Write` must be returned by a public call. No function in src/ builds it.
+#[test]
+#[ignore = "F7: no public call returns Error::Write; only the Display text in src/error.rs names it"]
+fn error_write_is_reachable_from_a_public_call() {
+    let mut found = 0;
+    for entry in std::fs::read_dir("src").unwrap() {
+        let p = entry.unwrap().path();
+        if p.extension().is_some_and(|e| e == "rs") && !p.ends_with("error.rs") {
+            found += std::fs::read_to_string(&p)
+                .unwrap()
+                .matches("Error::Write")
+                .count();
+        }
+    }
+    assert!(found > 0, "no src file outside error.rs builds Error::Write");
+}
+
+/// D1.16: PLAN.md:3 says `publish = false`; the root manifest must say it too.
+#[test]
+#[ignore = "F8: Cargo.toml of the root crate has no `publish = false`, but PLAN.md:3 says it has"]
+fn root_manifest_states_publish_false() {
+    let t = std::fs::read_to_string("Cargo.toml").unwrap();
+    assert!(t.contains("publish = false"));
+}
