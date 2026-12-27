@@ -52,7 +52,14 @@ await test("the document names every id of functions.json", (): void => {
 });
 
 await test("the document has its sections, manual steps and no TODO", (): void => {
-  for (const h of ["Install", "Functions", "Errors", "How it works", "Technical notes", "Example"]) {
+  for (const h of [
+    "Install",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Technical notes",
+    "Example",
+  ]) {
     assert.ok(doc.includes(`\n## ${h}\n`), `section ${h} is missing`);
   }
   assert.match(doc, /Do these steps by hand on your computer\./);
