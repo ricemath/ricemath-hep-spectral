@@ -11,10 +11,9 @@ use ricemath_hep_spectral::{
     Error, Float, InversionLimits, Langaus, RingMetric, apply_filter, beam_tune, compound_poisson,
     compound_poisson_panjer, compound_poisson_scratch_len, density_at, distribution_at,
     event_isotropy, event_isotropy_work_len, fox_wolfram, fox_wolfram_u, jet_image_filter,
-    langaus_cdf, langaus_pdf, linear_tensor, optimal_filter, smear, smear_kernel,
-    langaus_mode, smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len, smear_u, sphericity,
-    thrust, transverse_momentum, wiener_deconvolve_u,
-    wiener_deconvolve,
+    langaus_cdf, langaus_mode, langaus_pdf, linear_tensor, optimal_filter, smear, smear_kernel,
+    smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len, smear_u, sphericity, thrust,
+    transverse_momentum, wiener_deconvolve, wiener_deconvolve_u,
 };
 
 /// One fresh point: the input fields and the oracle values.
@@ -759,7 +758,15 @@ fn shape_numbers<T: Float>(m: &[[T; 3]]) -> Vec<f64> {
     let l = linear_tensor(m).unwrap();
     let mut h = vec![T::ZERO; 6];
     fox_wolfram(m, &mut h).unwrap();
-    let mut v = vec![t.thrust, t.major, t.minor, s.sphericity, s.aplanarity, l.c, l.d];
+    let mut v = vec![
+        t.thrust,
+        t.major,
+        t.minor,
+        s.sphericity,
+        s.aplanarity,
+        l.c,
+        l.d,
+    ];
     v.extend(h);
     v.iter().map(|x| x.to_f64()).collect()
 }
@@ -843,7 +850,8 @@ fn smear_properties() {
         .collect();
     let run = |res: f64| {
         let mut out = vec![0.0; usize::try_from(n).unwrap_or(0)];
-        let mut sc = vec![0.0; smear_scratch_len(usize::try_from(n).unwrap_or(0), step, res).unwrap()];
+        let mut sc =
+            vec![0.0; smear_scratch_len(usize::try_from(n).unwrap_or(0), step, res).unwrap()];
         smear(&density, step, res, &mut out, &mut sc).unwrap();
         out
     };
@@ -851,12 +859,16 @@ fn smear_properties() {
     let a = run(0.5);
     assert!((total(&a) - total(&density)).abs() < 1e-9);
     let tiny = run(1e-4);
-    let worst = tiny.iter().zip(&density).fold(0.0_f64, |a, (x, y)| a.max((x - y).abs()));
+    let worst = tiny
+        .iter()
+        .zip(&density)
+        .fold(0.0_f64, |a, (x, y)| a.max((x - y).abs()));
     assert!(worst < 1e-7, "{worst}");
     let (ab, one) = (run(0.5), run(0.5));
     let two: Vec<f64> = {
         let mut out = vec![0.0; usize::try_from(n).unwrap_or(0)];
-        let mut sc = vec![0.0; smear_scratch_len(usize::try_from(n).unwrap_or(0), step, 1.2).unwrap()];
+        let mut sc =
+            vec![0.0; smear_scratch_len(usize::try_from(n).unwrap_or(0), step, 1.2).unwrap()];
         smear(&ab, step, 1.2, &mut out, &mut sc).unwrap();
         out
     };
@@ -920,7 +932,10 @@ fn langaus_properties() {
         for x in [15.0_f64, 22.0, 40.0] {
             let lhs = langaus_pdf(x, par).unwrap();
             let rhs = langaus_pdf(x / k, p(20.0 / k, 2.0 / k, 1.0 / k)).unwrap() / k;
-            assert!((lhs - rhs).abs() < 1e-9 * lhs.max(1e-3), "{k} {x} {lhs} {rhs}");
+            assert!(
+                (lhs - rhs).abs() < 1e-9 * lhs.max(1e-3),
+                "{k} {x} {lhs} {rhs}"
+            );
         }
     }
 }
@@ -938,7 +953,10 @@ fn compound_poisson_closure_and_methods_agree() {
         let sum: f64 = a.iter().sum();
         assert!((sum - 1.0).abs() < 1e-9, "{mean} {sum}");
         let mu: f64 = a.iter().enumerate().map(|(i, v)| fl(i) * v).sum();
-        assert!((mu - mean * 1.7).abs() < 1e-6 * mean.max(1.0), "{mean} {mu}");
+        assert!(
+            (mu - mean * 1.7).abs() < 1e-6 * mean.max(1.0),
+            "{mean} {mu}"
+        );
         for (x, y) in a.iter().zip(&b) {
             assert!((x - y).abs() < 1e-9, "{mean}");
         }
@@ -1046,8 +1064,21 @@ fn smear_u_is_the_exact_variance_and_has_the_same_value_bits() {
     let len = smear_scratch_len(n, step, 0.7).unwrap();
     let (mut v, mut u, mut plain) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
     smear(&density, step, 0.7, &mut plain, &mut vec![0.0; len]).unwrap();
-    smear_u(&density, &sd, step, 0.7, &mut v, &mut u, &mut vec![0.0; len]).unwrap();
-    assert!(v.iter().zip(&plain).all(|(a, b)| a.to_bits() == b.to_bits()));
+    smear_u(
+        &density,
+        &sd,
+        step,
+        0.7,
+        &mut v,
+        &mut u,
+        &mut vec![0.0; len],
+    )
+    .unwrap();
+    assert!(
+        v.iter()
+            .zip(&plain)
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
     // Column j of the matrix is the response to a unit vector at j.
     let mut var = vec![0.0; n];
     for j in 0..n {
@@ -1060,21 +1091,82 @@ fn smear_u_is_the_exact_variance_and_has_the_same_value_bits() {
         }
     }
     for k in 0..n {
-        assert!((u[k] - var[k].sqrt()).abs() < 1e-10, "{k} {} {}", u[k], var[k].sqrt());
+        assert!(
+            (u[k] - var[k].sqrt()).abs() < 1e-10,
+            "{k} {} {}",
+            u[k],
+            var[k].sqrt()
+        );
     }
     // Zero std_dev gives exactly zero; one value equals a vector of equal values.
-    smear_u(&density, &vec![0.0; n], step, 0.7, &mut v, &mut u, &mut vec![0.0; len]).unwrap();
+    smear_u(
+        &density,
+        &vec![0.0; n],
+        step,
+        0.7,
+        &mut v,
+        &mut u,
+        &mut vec![0.0; len],
+    )
+    .unwrap();
     assert!(u.iter().all(|x| *x == 0.0));
     let (mut one, mut all) = (vec![0.0; n], vec![0.0; n]);
-    smear_u(&density, &[0.3], step, 0.7, &mut v, &mut one, &mut vec![0.0; len]).unwrap();
-    smear_u(&density, &vec![0.3; n], step, 0.7, &mut v, &mut all, &mut vec![0.0; len]).unwrap();
-    assert!(one.iter().zip(&all).all(|(a, b)| a.to_bits() == b.to_bits()));
+    smear_u(
+        &density,
+        &[0.3],
+        step,
+        0.7,
+        &mut v,
+        &mut one,
+        &mut vec![0.0; len],
+    )
+    .unwrap();
+    smear_u(
+        &density,
+        &vec![0.3; n],
+        step,
+        0.7,
+        &mut v,
+        &mut all,
+        &mut vec![0.0; len],
+    )
+    .unwrap();
+    assert!(
+        one.iter()
+            .zip(&all)
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
     // D3.26: bad std_dev values and a wrong length.
     for bad in [f64::NAN, f64::INFINITY, -1.0] {
-        let e = smear_u(&density, &[bad], step, 0.7, &mut v, &mut u, &mut vec![0.0; len]);
-        assert!(matches!(e, Err(Error::InvalidInput { name: "std_dev", .. })), "{bad} {e:?}");
+        let e = smear_u(
+            &density,
+            &[bad],
+            step,
+            0.7,
+            &mut v,
+            &mut u,
+            &mut vec![0.0; len],
+        );
+        assert!(
+            matches!(
+                e,
+                Err(Error::InvalidInput {
+                    name: "std_dev",
+                    ..
+                })
+            ),
+            "{bad} {e:?}"
+        );
     }
-    let e = smear_u(&density, &[0.1; 5], step, 0.7, &mut v, &mut u, &mut vec![0.0; len]);
+    let e = smear_u(
+        &density,
+        &[0.1; 5],
+        step,
+        0.7,
+        &mut v,
+        &mut u,
+        &mut vec![0.0; len],
+    );
     assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
 }
 
@@ -1096,15 +1188,47 @@ fn other_u_forms_keep_bits_and_zero_std_dev() {
     let (mut a, mut b, mut s) = (vec![0.0; n], vec![0.0; n], vec![9.0; n]);
     let (np, sp) = (vec![0.1; n], vec![1.0; n]);
     wiener_deconvolve(&data, &resp, &np, &sp, &mut a, &mut vec![0.0; 6 * n]).unwrap();
-    wiener_deconvolve_u(&data, &resp, &np, &sp, &vec![0.0; n], &mut b, &mut s, &mut vec![0.0; 6 * n])
-        .unwrap();
+    wiener_deconvolve_u(
+        &data,
+        &resp,
+        &np,
+        &sp,
+        &vec![0.0; n],
+        &mut b,
+        &mut s,
+        &mut vec![0.0; 6 * n],
+    )
+    .unwrap();
     assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
     assert!(s.iter().all(|x| *x == 0.0));
     let (mut one, mut all) = (vec![0.0; n], vec![0.0; n]);
-    wiener_deconvolve_u(&data, &resp, &np, &sp, &[0.2], &mut b, &mut one, &mut vec![0.0; 6 * n]).unwrap();
-    wiener_deconvolve_u(&data, &resp, &np, &sp, &vec![0.2; n], &mut b, &mut all, &mut vec![0.0; 6 * n])
-        .unwrap();
-    assert!(one.iter().zip(&all).all(|(x, y)| x.to_bits() == y.to_bits()));
+    wiener_deconvolve_u(
+        &data,
+        &resp,
+        &np,
+        &sp,
+        &[0.2],
+        &mut b,
+        &mut one,
+        &mut vec![0.0; 6 * n],
+    )
+    .unwrap();
+    wiener_deconvolve_u(
+        &data,
+        &resp,
+        &np,
+        &sp,
+        &vec![0.2; n],
+        &mut b,
+        &mut all,
+        &mut vec![0.0; 6 * n],
+    )
+    .unwrap();
+    assert!(
+        one.iter()
+            .zip(&all)
+            .all(|(x, y)| x.to_bits() == y.to_bits())
+    );
 
     let mut s2 = 4_u64;
     let m = event::<f64>(&mut s2, 5);
@@ -1122,13 +1246,20 @@ fn optimal_filter_weights_have_the_least_variance() {
     let mut cov = vec![0.0; n * n];
     for i in 0..n {
         for j in 0..n {
-            cov[i * n + j] = if i == j { 1.0 + 0.1 * fl(i) } else { 0.05 / (1.0 + (fl(i) - fl(j)).abs()) };
+            cov[i * n + j] = if i == j {
+                1.0 + 0.1 * fl(i)
+            } else {
+                0.05 / (1.0 + (fl(i) - fl(j)).abs())
+            };
         }
     }
     let (mut a, mut b) = (vec![0.0; n], vec![0.0; n]);
-    let (va, _vb) = optimal_filter(&g, &dg, &cov, &mut a, &mut b, &mut vec![0.0; n * n + 2 * n]).unwrap();
+    let (va, _vb) =
+        optimal_filter(&g, &dg, &cov, &mut a, &mut b, &mut vec![0.0; n * n + 2 * n]).unwrap();
     let quad = |w: &[f64]| -> f64 {
-        (0..n).map(|i| (0..n).map(|j| w[i] * cov[i * n + j] * w[j]).sum::<f64>()).sum()
+        (0..n)
+            .map(|i| (0..n).map(|j| w[i] * cov[i * n + j] * w[j]).sum::<f64>())
+            .sum()
     };
     let dot = |x: &[f64], y: &[f64]| x.iter().zip(y).map(|(p, q)| p * q).sum::<f64>();
     assert!((dot(&a, &g) - 1.0).abs() < 1e-10 && dot(&a, &dg).abs() < 1e-10);
@@ -1142,8 +1273,16 @@ fn optimal_filter_weights_have_the_least_variance() {
         let r: Vec<f64> = (0..n).map(|_| uniform(&mut s) - 0.5).collect();
         // Remove the part of r along g and dg (Gram-Schmidt), then add it to a.
         let gg = dot(&g, &g);
-        let mut q: Vec<f64> = r.iter().zip(&g).map(|(p, h)| p - dot(&r, &g) / gg * h).collect();
-        let t: Vec<f64> = dg.iter().zip(&g).map(|(p, h)| p - dot(&dg, &g) / gg * h).collect();
+        let mut q: Vec<f64> = r
+            .iter()
+            .zip(&g)
+            .map(|(p, h)| p - dot(&r, &g) / gg * h)
+            .collect();
+        let t: Vec<f64> = dg
+            .iter()
+            .zip(&g)
+            .map(|(p, h)| p - dot(&dg, &g) / gg * h)
+            .collect();
         let tt = dot(&t, &t);
         let c = dot(&q, &t) / tt;
         q.iter_mut().zip(&t).for_each(|(p, h)| *p -= c * h);
@@ -1156,11 +1295,18 @@ fn optimal_filter_weights_have_the_least_variance() {
 #[test]
 fn langaus_mode_is_a_maximum_and_not_the_location() {
     for (loc, w, sg) in [(20.0_f64, 2.0, 0.0), (20.0, 2.0, 1.0), (5.0, 0.5, 2.0)] {
-        let par = Langaus { location: loc, width: w, sigma: sg };
+        let par = Langaus {
+            location: loc,
+            width: w,
+            sigma: sg,
+        };
         let m = langaus_mode(par).unwrap();
         let top = langaus_pdf(m, par).unwrap();
         for d in [-0.3_f64, -0.05, 0.05, 0.3] {
-            assert!(langaus_pdf(m + d * w, par).unwrap() <= top * (1.0 + 1e-9), "{loc} {d}");
+            assert!(
+                langaus_pdf(m + d * w, par).unwrap() <= top * (1.0 + 1e-9),
+                "{loc} {d}"
+            );
         }
         assert!((m - loc).abs() > 1e-3, "{m} {loc}");
     }
@@ -1168,7 +1314,11 @@ fn langaus_mode_is_a_maximum_and_not_the_location() {
 
 #[test]
 fn inversion_round_trip_monotone_and_integral() {
-    let limits = InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 400 };
+    let limits = InversionLimits {
+        tolerance: 1e-10,
+        t_max: 40.0,
+        max_panels: 400,
+    };
     let pdf = |x: f64| (-x * x / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt();
     let normal = |t: f64| ((-0.5 * t * t).exp(), 0.0);
     let (mut last, mut area) = (0.0, 0.0);
@@ -1178,7 +1328,11 @@ fn inversion_round_trip_monotone_and_integral() {
         let d = density_at(normal, x, &limits).unwrap();
         assert!((d.value - pdf(x)).abs() < 1e-8, "{x}");
         let c = distribution_at(normal, x, &limits).unwrap();
-        assert!(c.value >= last - 1e-8 && c.value >= -c.error - 1e-12 && c.value <= 1.0 + c.error + 1e-12);
+        assert!(
+            c.value >= last - 1e-8
+                && c.value >= -c.error - 1e-12
+                && c.value <= 1.0 + c.error + 1e-12
+        );
         last = c.value;
         area += d.value * h * if i == 0 || i == 80 { 0.5 } else { 1.0 };
     }
