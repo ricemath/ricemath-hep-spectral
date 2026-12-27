@@ -7,31 +7,31 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_hep_spectral_capi.so";
 
-fn built_library() -> PathBuf {
+fn built_library() -> Result<PathBuf, String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("target");
     for profile in ["release", "debug"] {
         let candidate = root.join(profile).join(SHORT_NAME);
         if candidate.is_file() {
-            return candidate;
+            return Ok(candidate);
         }
     }
-    panic!("missing {SHORT_NAME}; build the capi package with cargo build first");
+    Err(format!(
+        "missing {SHORT_NAME}; build the capi package with cargo build first"
+    ))
 }
 
-fn readelf_dynamic(path: &Path) -> String {
+fn readelf_dynamic(path: &Path) -> Result<String, String> {
     let output = Command::new("readelf")
         .arg("-d")
         .arg(path)
         .output()
-        .expect("readelf must run");
-    assert!(
-        output.status.success(),
-        "readelf -d failed on {}",
-        path.display()
-    );
-    String::from_utf8_lossy(&output.stdout).into_owned()
+        .map_err(|error| format!("readelf must run: {error}"))?;
+    if !output.status.success() {
+        return Err(format!("readelf -d failed on {}", path.display()));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 fn needed_names(dynamic: &str) -> Vec<String> {
@@ -47,28 +47,28 @@ fn needed_names(dynamic: &str) -> Vec<String> {
 }
 
 #[test]
-fn shared_library_has_soname_short_name() {
-    let library = built_library();
-    let dynamic = readelf_dynamic(&library);
+fn shared_library_has_soname_short_name() -> Result<(), String> {
+    let library = built_library()?;
+    let dynamic = readelf_dynamic(&library)?;
     let soname = dynamic
         .lines()
         .find(|line| line.contains("(SONAME)"))
         .and_then(|line| line.find('[').map(|start| line[start + 1..].to_string()))
-        .expect("the library has no SONAME");
-    assert!(
-        soname.starts_with(SHORT_NAME),
-        "SONAME is {soname}, expected {SHORT_NAME}"
-    );
+        .ok_or_else(|| "the library has no SONAME".to_string())?;
+    if !soname.starts_with(SHORT_NAME) {
+        return Err(format!("SONAME is {soname}, expected {SHORT_NAME}"));
+    }
+    Ok(())
 }
 
 #[test]
-fn program_linked_by_full_path_needs_only_short_name() {
-    let library = built_library();
+fn program_linked_by_full_path_needs_only_short_name() -> Result<(), String> {
+    let library = built_library()?;
     let dir = std::env::temp_dir().join(format!("soname-linux-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("create the scratch folder");
+    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let source = dir.join("empty.c");
     let program = dir.join("linked");
-    std::fs::write(&source, "int main(void) { return 0; }\n").expect("write the source");
+    std::fs::write(&source, "int main(void) { return 0; }\n").map_err(|error| error.to_string())?;
 
     let status = Command::new("cc")
         .arg("-std=c99")
@@ -78,17 +78,21 @@ fn program_linked_by_full_path_needs_only_short_name() {
         .arg("-o")
         .arg(&program)
         .status()
-        .expect("cc must run");
-    assert!(status.success(), "linking with the full path failed");
+        .map_err(|error| format!("cc must run: {error}"))?;
+    if !status.success() {
+        return Err("linking with the full path failed".to_string());
+    }
 
-    let needed = needed_names(&readelf_dynamic(&program));
+    let needed = readelf_dynamic(&program).map(|dynamic| needed_names(&dynamic));
     let _ = std::fs::remove_dir_all(&dir);
-    assert!(
-        needed.iter().any(|name| name == SHORT_NAME),
-        "NEEDED list {needed:?} lacks {SHORT_NAME}"
-    );
-    assert!(
-        needed.iter().all(|name| !name.contains('/')),
-        "NEEDED list {needed:?} keeps a folder of the build machine"
-    );
+    let needed = needed?;
+    if !needed.iter().any(|name| name == SHORT_NAME) {
+        return Err(format!("NEEDED list {needed:?} lacks {SHORT_NAME}"));
+    }
+    if needed.iter().any(|name| name.contains('/')) {
+        return Err(format!(
+            "NEEDED list {needed:?} keeps a folder of the build machine"
+        ));
+    }
+    Ok(())
 }
