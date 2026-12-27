@@ -9,3 +9,4 @@ Coverage now passes for all 13 fixture families. The first gate check raced the 
 The gate reached lint checks. Fixed a long generator line and loop-bound closures in the Python shape replay without changing the lint baseline. Restarted the gate.
 Manifest, formatting, Clippy and repository lint checks pass. The gate has built the C library and is checking bindings. The focused coverage test passes with no ignore marker.
 Wasm, Python and R replays pass. Fortran tried to parse the empty scale of an error row. Added a rejection branch before value parsing. Updated Ada reader counts and its value-only replay selection.
+Fortran now passes 264 checks. Wasm, Python and R pass again. C# formatting completed. The gate is checking COBOL and the later language suites.
