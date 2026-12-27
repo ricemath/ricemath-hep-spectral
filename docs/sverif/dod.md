@@ -97,7 +97,7 @@ Each check draws new points with the crate's oracle (route O) at its stated prec
 | D3.28 | The error type has the variants `InvalidInput`, `Length`, `Overflow` and `Write`; each is reachable from a public call (Write through a call that formats an error message to a failing writer, if no call returns it, this is a finding). | PLAN.md:32-34; src/error.rs enum | C: one public call per variant |
 | D3.29 | An error names the argument and the rule, and Display shows both. | PLAN.md:32 | C: `to_string()` of each variant contains the argument name |
 | D3.30 | A function that returns an error leaves `out` unchanged where that costs nothing, and its doc comment says so. | PLAN.md:32-33 | P: fill out with a mark, make an input error, compare |
-| D3.31 | Integer results that do not fit give `Error::Overflow` (scratch_len functions with n near usize::MAX). | PLAN.md:34 | C: smear_scratch_len, smear_kernel_scratch_len, compound_poisson_scratch_len, event_isotropy_work_len with usize::MAX |
+| D3.31 | The three scratch_len functions return `Error::Overflow` when the result does not fit. The infallible `event_isotropy_work_len` returns twice the particle count and saturates at `usize::MAX` for counts above `usize::MAX / 2`. | PLAN.md:34; src/event_shapes/mod.rs `event_isotropy_work_len` contract | C: tests/sverif.rs `scratch_lengths_overflow` and `event_isotropy_work_len_saturates` |
 | D3.32 | f32 loss: where f64 is fine, an f32 call at the f32 limit (a value above 3.4e38, or a sum that overflows f32) returns `Overflow` or a correct f32 value, not a wrong finite value. | PLAN.md:6 | P: compare the f32 result with the f64 result rounded |
 
 ## D4 Properties

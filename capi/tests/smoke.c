@@ -141,10 +141,29 @@ static int join_thread(smoke_thread thread)
 }
 #endif
 
+static void check_isotropy_work_len(void)
+{
+    const size_t counts[] = {0, 1, SIZE_MAX / 2, SIZE_MAX / 2 + 1, SIZE_MAX};
+    const size_t lengths[] = {0, 2, SIZE_MAX - 1, SIZE_MAX, SIZE_MAX};
+    size_t i;
+    for (i = 0; i < sizeof(counts) / sizeof(counts[0]); ++i) {
+        size_t result = 0;
+        Detail detail = {0};
+        const IsoLen64 args64 = {counts[i], &result};
+        const IsoLen32 args32 = {counts[i], &result};
+        assert(rm_hepspectral_event_isotropy_work_len(args64, &detail) == RM_HEPSPECTRAL_OK);
+        assert(result == lengths[i]);
+        result = 0;
+        assert(rm_hepspectral_event_isotropy_work_len_f32(args32, &detail) == RM_HEPSPECTRAL_OK);
+        assert(result == lengths[i]);
+    }
+}
+
 int main(void)
 {
     smoke_thread threads[4];
     size_t i;
+    check_isotropy_work_len();
     check_exports_0();
     check_exports_1();
     check_exports_2();

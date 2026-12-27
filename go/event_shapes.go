@@ -521,7 +521,14 @@ func esSortedFlow[T Float](momenta [][3]T, top T, angles, weights []T) ([]T, []T
 }
 
 // EventIsotropyWorkLen is the length that the work slice of EventIsotropy needs: 2 * particles.
-func EventIsotropyWorkLen(particles int) int { return particles * 2 }
+// Counts above the largest int divided by two saturate at the largest int.
+func EventIsotropyWorkLen(particles int) int {
+	maxInt := int(^uint(0) >> 1)
+	if particles > maxInt/2 {
+		return maxInt
+	}
+	return particles * 2
+}
 
 func esSweep[T Float](angles, weights []T, ring uint32, visit func(value, length T)) {
 	twoPi := fromF64[T](2 * math.Pi)

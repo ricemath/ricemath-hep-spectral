@@ -615,3 +615,21 @@ func BenchmarkSmearScratchLenGo(b *testing.B) {
 	benchSmearScratchLen(b, hepspectral.SmearScratchLen[float64])
 }
 func BenchmarkSmearScratchLenCgo(b *testing.B) { benchSmearScratchLen(b, SmearScratchLen) }
+
+func TestEventIsotropyWorkLenSaturates(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	for _, length := range []func(int) (int, error){EventIsotropyWorkLen, EventIsotropyWorkLenF32} {
+		for _, tc := range []struct{ particles, want int }{
+			{0, 0},
+			{1, 2},
+			{maxInt / 2, maxInt - 1},
+			{maxInt/2 + 1, maxInt},
+			{maxInt, maxInt},
+		} {
+			got, err := length(tc.particles)
+			if err != nil || got != tc.want {
+				t.Errorf("length(%d) = %d, %v; want %d", tc.particles, got, err, tc.want)
+			}
+		}
+	}
+}

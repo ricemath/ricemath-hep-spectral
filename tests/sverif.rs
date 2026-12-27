@@ -452,10 +452,15 @@ fn scratch_lengths_overflow() {
     assert!(smear_scratch_len(usize::MAX, 1.0_f64, 1.0).is_err());
     assert!(smear_kernel_scratch_len(usize::MAX, 3).is_err());
     assert!(compound_poisson_scratch_len(usize::MAX, 3).is_err());
-    assert_eq!(
-        event_isotropy_work_len(usize::MAX),
-        event_isotropy_work_len(usize::MAX)
-    );
+}
+
+#[test]
+fn event_isotropy_work_len_saturates() {
+    assert_eq!(event_isotropy_work_len(0), 0);
+    assert_eq!(event_isotropy_work_len(1), 2);
+    assert_eq!(event_isotropy_work_len(usize::MAX / 2), usize::MAX - 1);
+    assert_eq!(event_isotropy_work_len(usize::MAX / 2 + 1), usize::MAX);
+    assert_eq!(event_isotropy_work_len(usize::MAX), usize::MAX);
 }
 
 #[test]

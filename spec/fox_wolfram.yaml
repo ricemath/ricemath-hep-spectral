@@ -17,7 +17,7 @@ range_note: |
 citations:
   - source: "Fox and Wolfram 1978"
     work: fox1978
-    locator: "missing"
+    locator: "pp. 1581-1585 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
 validation:
   - route: O

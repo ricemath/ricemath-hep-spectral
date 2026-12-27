@@ -23,7 +23,7 @@ range_note: |
   Result in radians, 0 for an even event; pi / 2 for one particle on a very fine ring. ring_points is 1 to 65536 (MAX_RING_POINTS). pz is not used; a particle with px = py = 0 has no weight. work has at least event_isotropy_work_len items and its content is not kept. Cost about 60 (n + ring_points).
 citations:
   - source: "definition of the shape in the module text of src/event_shapes/mod.rs"
-    locator: "missing"
+    locator: "module text at the head of src/event_shapes/mod.rs"
     read: none
 validation:
   - route: O
