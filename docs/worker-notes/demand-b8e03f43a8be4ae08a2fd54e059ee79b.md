@@ -23,3 +23,4 @@ The retry passed Rust package, no_std, docs, and embedded checks. It has reached
 Perl and Excel passed again. XLL lint is running before the Go cache retry. The source change remains limited to type assertions, a sequence annotation, and the generated manifest hash.
 The writable cache resolved the Go lint failure: staticcheck and golangci-lint passed with zero issues. The gate is running Go race tests and the remaining MATLAB and Ada checks.
 Go race tests, benchmarks, and cross builds passed. MATLAB lint and completed Octave tests pass; Octave is still running before Ada tool checks.
+Finished: the declared gate passed with XDG_CACHE_HOME under target, exit 0 and last line GATE GREEN. Ada lint, 110 proof checks, and 35 AUnit tests passed. All retained type findings are fixed. Fixture coverage passes directly; the exact ignored-only command fails existing F7/F8 and excludes the active fixture test. No further code changes are needed.
