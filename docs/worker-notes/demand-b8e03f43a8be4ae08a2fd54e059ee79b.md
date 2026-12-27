@@ -13,3 +13,4 @@ C# source replay passed 19 tests. The gate is checking the local package replay 
 C# source and local-package replays passed. Workspace Rust tests passed, including 58 active SVERIF tests and fixture coverage. The gate continues through package and remaining language checks.
 The gate passed the C and WebAssembly Rust tests and is replaying the unpacked Rust crate. The changed Python checks passed earlier; fixture data still has its prior hashes.
 The unpacked Rust crate, documentation, and embedded target passed. The gate has reached Perl syntax, lint, and replay checks with no new failure.
+Perl passed 381 tests. Excel passed 19 Node tests, type and formatting checks, and the add-in build. The gate is checking the XLL cross build and lint.
