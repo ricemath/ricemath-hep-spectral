@@ -18,7 +18,7 @@ range_note: |
   momenta are [px, py, pz] in one unit; results have no unit. At most 24 particles (MAX_THRUST_PARTICLES). Thrust in 1/2 to 1; major and minor in 0 to 1. The uncertainty is not valid where two axes tie, and the major and minor have none.
 citations:
   - source: "definition of the shape in the module text of src/event_shapes/mod.rs"
-    locator: "missing"
+    locator: "module text at the head of src/event_shapes/mod.rs"
     read: none
 validation:
   - route: O

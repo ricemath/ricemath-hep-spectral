@@ -28,7 +28,7 @@ range_note: |
   momenta are [px, py, pz] in one unit; results have no unit. A zero momentum has no weight in the linear tensor. The uncertainty rule is not valid where two eigenvalues are equal.
 citations:
   - source: "definition of the shape in the module text of src/event_shapes/mod.rs"
-    locator: "missing"
+    locator: "module text at the head of src/event_shapes/mod.rs"
     read: none
 validation:
   - route: O
