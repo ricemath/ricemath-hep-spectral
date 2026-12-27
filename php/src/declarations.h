@@ -622,4 +622,3 @@ int32_t rm_hepspectral_linear_tensor_f32(LinearTensorArgs32 args, Detail *detail
 int32_t rm_hepspectral_linear_tensor_u_f32(LinearTensorUArgs32 args, Detail *detail);
 int32_t rm_hepspectral_event_isotropy_work_len_f32(IsoLen32 args, Detail *detail);
 int32_t rm_hepspectral_event_isotropy_f32(Iso32 args, Detail *detail);
-}
