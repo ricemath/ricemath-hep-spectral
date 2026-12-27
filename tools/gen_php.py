@@ -31,7 +31,7 @@ def unique(text: str) -> str:
 
 def render(text: str) -> str:
     """Return the full text of the declarations file."""
-    lines = [ln.strip() if not ln.startswith(" ") else ln for ln in unique(body(text)).splitlines()]
+    lines = [ln.lstrip() if "typedef" in ln else ln for ln in unique(body(text)).splitlines()]
     lines = [ln for ln in lines if ln.strip() and ln != "}"]
     return BANNER + "\n".join(lines) + "\n"
 
