@@ -19,7 +19,7 @@ range_note: |
 citations:
   - source: "Laskar 1990"
     work: laskar1990
-    locator: "missing"
+    locator: "pp. 266-291 (article page range from docs/bibliography/works.toml; no page read)"
     read: none
 validation:
   - route: O
