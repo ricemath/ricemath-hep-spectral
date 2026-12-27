@@ -234,4 +234,37 @@ test("event shapes: _u forms keep the bits and one invalid input is an error", (
   assert.throws(() => hs.thrust(m, [[0, 0, 0]]), /std_dev/);
 });
 
+test("every _u function and langausMode is called and checked", () => {
+  const m = [[1, 2, 3], [-1, 0.5, 2], [0.3, -2, 1]];
+  const sd = m.map(() => [0.1, 0.1, 0.1]);
+  const x = [1, 2, 3, 2];
+  const turns = Array.from({ length: 32 }, (_, i) => [1, 0, -1, 0][i % 4]);
+  const w = [1, 1, 1, 1];
+  const t4 = [0.25, 0.25, 0.25, 0.25];
+  const same = (a, b) => assert.deepEqual(Array.from(a, bits), Array.from(b, bits));
+  assert.equal(bits(hs.thrustU(m, sd).value.thrust), bits(hs.thrust(m).thrust));
+  assert.equal(bits(hs.sphericityU(m, sd).value.sphericity), bits(hs.sphericity(m).sphericity));
+  assert.equal(bits(hs.linearTensorU(m, sd).value.c), bits(hs.linearTensor(m).c));
+  assert.ok(hs.foxWolframU(m, sd, 4).stdDev.every((v) => v >= 0));
+  const af = hs.applyFilterU(x, w, t4, 0.01);
+  assert.equal(bits(af.value[0]), bits(hs.applyFilter(x, w, t4)[0]));
+  assert.ok(af.stdDev[0] > 0);
+  const bt = hs.beamTuneU(turns, 0.01);
+  assert.equal(bits(bt.value), bits(hs.beamTune(turns)));
+  assert.ok(bt.stdDev >= 0);
+  const wd = hs.wienerDeconvolveU([1, 2, 3, 4], [1, 0.5, 0.2, 0.1], [0.1, 0.1, 0.1, 0.1], w, 0.01);
+  same(wd.value, hs.wienerDeconvolve([1, 2, 3, 4], [1, 0.5, 0.2, 0.1], [0.1, 0.1, 0.1, 0.1], w));
+  assert.ok(wd.stdDev.every((v) => v > 0));
+  const sk = hs.smearKernelU(density, 0.01, [0.25, 0.5, 0.25]);
+  same(sk.value, hs.smearKernel(density, [0.25, 0.5, 0.25]));
+  assert.ok(sk.stdDev.every((v) => v > 0));
+  const ji = hs.jetImageFilterU([1, 2, 3, 4], 0.01, [2, 2], [1], [1, 1]);
+  same(ji.value, hs.jetImageFilter([1, 2, 3, 4], [2, 2], [1], [1, 1]));
+  const cp = hs.compoundPoissonU(1, [0, 1], 4, { mean: 0.01, single: 0.01 });
+  same(cp.value, hs.compoundPoisson(1, [0, 1], 4));
+  const mode = hs.langausMode({ location: 0, width: 1, sigma: 0 });
+  assert.ok(Number.isFinite(mode) && mode < 0, `mode ${mode}`);
+  rejects(() => hs.langausMode({ location: 0, width: -1, sigma: 1 }), "width");
+});
+
 console.log(`${checks} checks passed`);

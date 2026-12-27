@@ -245,6 +245,10 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/inversion.md#density_at`
@@ -287,6 +291,10 @@ pub fn density_at<T: Float, F: Fn(T) -> (T, T)>(
 /// assert!((r.value - 0.5).abs() <= r.error + 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///

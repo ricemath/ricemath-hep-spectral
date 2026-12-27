@@ -192,6 +192,10 @@ fn evaluate<T: Float>(x: T, p: Langaus<T>) -> Result<Parts, Error> {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// The formula has published `f64` coefficients: it computes in `f64` and rounds once to the number type of the caller.
+///
 /// # References
 ///
 /// - Method: `docs/methods/energy_loss.md#langaus_pdf`
@@ -228,6 +232,10 @@ pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error> {
 /// assert!((0.28..0.29).contains(&langaus_cdf(0.0, p)?));
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// The formula has published `f64` coefficients: it computes in `f64` and rounds once to the number type of the caller.
 ///
 /// # References
 ///
@@ -307,6 +315,10 @@ fn uncertainty<T: Float>(x: T, p: Langaus<T>, sd: Langaus<T>, density: bool) -> 
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// The formula has published `f64` coefficients: it computes in `f64` and rounds once to the number type of the caller.
+///
 /// # References
 ///
 /// - Same method as `langaus_pdf`.
@@ -339,6 +351,10 @@ pub fn langaus_pdf_u<T: Float>(
 /// assert!(langaus_cdf_u(1.0, p, sd)?.1 > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// The formula has published `f64` coefficients: it computes in `f64` and rounds once to the number type of the caller.
 ///
 /// # References
 ///
@@ -378,6 +394,10 @@ pub fn langaus_cdf_u<T: Float>(
 /// assert!((langaus_mode(p)? + 0.222782981256).abs() < 1e-10);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// The formula has published `f64` coefficients: it computes in `f64` and rounds once to the number type of the caller.
 ///
 /// # References
 ///

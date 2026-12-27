@@ -120,6 +120,10 @@ fn peak<T: Float>(windowed: &[T], n: f64) -> f64 {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/tune.md#beam_tune`
@@ -182,6 +186,10 @@ pub fn beam_tune<T: Float>(turns: &[T], work: &mut [T]) -> Result<T, Error> {
 /// assert!((tune-0.25).abs() < 1e-6 && uncertainty > 0.0);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
