@@ -17,7 +17,11 @@ fn rows(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>, &'static str)> {
     for line in text.lines().skip(2) {
         let c: Vec<&str> = line.split('\t').collect();
         if c[0] == function {
-            let value = c[3].split(',').filter(|v| !v.is_empty()).map(|v| v.parse().unwrap()).collect();
+            let value = c[3]
+                .split(',')
+                .filter(|v| !v.is_empty())
+                .map(|v| v.parse().unwrap())
+                .collect();
             found.push((c[1].split(';').collect(), value, c[2]));
         }
     }

@@ -1379,9 +1379,16 @@ fn fixtures_cover_error_cases() {
         .map(|l| l.split('\t').collect())
         .collect();
     for name in [
-        "fox_wolfram", "langaus", "compound_poisson", "smear",
-        "characteristic_inversion", "wiener_deconvolve", "optimal_filter",
-        "jet_image_filter", "transverse_momentum", "beam_tune",
+        "fox_wolfram",
+        "langaus",
+        "compound_poisson",
+        "smear",
+        "characteristic_inversion",
+        "wiener_deconvolve",
+        "optimal_filter",
+        "jet_image_filter",
+        "transverse_momentum",
+        "beam_tune",
     ] {
         assert!(
             rows.iter().any(|c| c[0] == name && !c[2].is_empty()),
@@ -1390,10 +1397,13 @@ fn fixtures_cover_error_cases() {
     }
     let shapes = include_str!("fixtures/event_shapes.tsv");
     for name in ["thrust", "tensors", "event_isotropy"] {
-        assert!(shapes.lines().skip(2).any(|line| {
-            let c: Vec<_> = line.split('\t').collect();
-            c[0] == name && !c[2].is_empty()
-        }), "{name}: no fixture row has an error value");
+        assert!(
+            shapes.lines().skip(2).any(|line| {
+                let c: Vec<_> = line.split('\t').collect();
+                c[0] == name && !c[2].is_empty()
+            }),
+            "{name}: no fixture row has an error value"
+        );
     }
 }
 

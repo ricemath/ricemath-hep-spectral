@@ -157,7 +157,22 @@ class PackageTests(unittest.TestCase):
         rows = (ROOT / "tests/fixtures/event_shapes.tsv").read_text().splitlines()[2:]
         for row in rows:
             name, args, error, value, scale = row.split("\t")
-            assert not error
+            if error:
+                flat, _, ring = args.partition(";")
+                nums = numbers(flat)
+                moms = list(zip(*[iter(nums)] * 3, strict=True))
+                calls = {
+                    "thrust": lambda: hs.thrust(moms),
+                    "tensors": lambda: hs.sphericity(moms),
+                    "event_isotropy": lambda: hs.event_isotropy(moms, int(ring)),
+                }
+                with Rejection(hs.HepSpectralError) as caught:
+                    calls[name]()
+                assert caught.value.name == error.partition(":")[2], name
+                if name == "tensors":
+                    with Rejection(hs.HepSpectralError):
+                        hs.linear_tensor(moms)
+                continue
             want = numbers(value)
             tolerance = 1024 * math.ulp(1.0) * float(scale)
             if name == "event_isotropy":

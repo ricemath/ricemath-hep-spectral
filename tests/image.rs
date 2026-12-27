@@ -91,7 +91,10 @@ fn fox_wolfram_fixtures_still_agree_with_the_u_values() {
         let got = fox_wolfram(&momenta, &mut a);
         if !r.error.is_empty() {
             assert_eq!(common::kind(&got.unwrap_err()), r.error);
-            assert_eq!(common::kind(&fox_wolfram_u(&momenta, &[[0.1; 3]], &mut b, &mut sd).unwrap_err()), r.error);
+            assert_eq!(
+                common::kind(&fox_wolfram_u(&momenta, &[[0.1; 3]], &mut b, &mut sd).unwrap_err()),
+                r.error
+            );
             continue;
         }
         got.unwrap();

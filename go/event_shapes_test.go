@@ -50,10 +50,14 @@ func shapeReplay[T Float](t *testing.T) {
 		v := list[float64](t, r[3])
 		s, err := ComputeThrust(shapeVectors[T](t, r[1]))
 		if r[2] != "" {
-			if errorKind(err) != r[2] { t.Fatalf("thrust: %v", err) }
+			if errorKind(err) != r[2] {
+				t.Fatalf("thrust: %v", err)
+			}
 			continue
 		}
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		near(s.Thrust, v[0], 1)
 		near(s.Major, v[1], 1)
 		near(s.Minor, v[2], 1)
@@ -64,7 +68,9 @@ func shapeReplay[T Float](t *testing.T) {
 		s, err1 := ComputeSphericity(m)
 		l, err2 := ComputeLinearTensor(m)
 		if r[2] != "" {
-			if errorKind(err1) != r[2] || errorKind(err2) != r[2] { t.Fatal(err1, err2) }
+			if errorKind(err1) != r[2] || errorKind(err2) != r[2] {
+				t.Fatal(err1, err2)
+			}
 			continue
 		}
 		if err1 != nil || err2 != nil {
@@ -84,6 +90,12 @@ func shapeReplay[T Float](t *testing.T) {
 		m := shapeVectors[T](t, args[0])
 		ring, _ := strconv.Atoi(args[1])
 		d, err := EventIsotropy(m, ring, RingMetricArc, make([]T, EventIsotropyWorkLen(len(m))))
+		if r[2] != "" {
+			if errorKind(err) != r[2] {
+				t.Fatalf("event_isotropy: %v", err)
+			}
+			continue
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
