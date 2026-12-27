@@ -1636,7 +1636,7 @@ fn transverse_momentum_error_falls_with_step() {
 #[test]
 fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
     let turns: Vec<f64> = (0..64)
-        .map(|i| (0.1234 * 6.283_185 * fl(i)).sin())
+        .map(|i| (0.1234 * core::f64::consts::TAU * fl(i)).sin())
         .collect();
     let mut w = vec![0.0; 64];
     let t = beam_tune(&turns, &mut w).unwrap();
@@ -1722,10 +1722,11 @@ fn langaus_f32_at_the_limit_is_not_a_silent_infinity() {
             width: w,
             sigma: 0.5,
         };
-        for r in [langaus_pdf(x, par), langaus_cdf(x, par)] {
-            if let Ok(v) = r {
-                assert!(v.is_finite(), "{x} {w} {v}");
-            }
+        for v in [langaus_pdf(x, par), langaus_cdf(x, par)]
+            .into_iter()
+            .flatten()
+        {
+            assert!(v.is_finite(), "{x} {w} {v}");
         }
     }
 }
