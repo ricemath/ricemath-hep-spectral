@@ -1,3 +1,4 @@
 - Plan: add 4 error rows to gen_fixtures.py, regenerate, update every replayer, unignore test.
 - generator already had failures() in base; regenerated fixtures; fixed rust/python/wasm-js replayers; running gate to find capi/wasm/go failures
 - skipped error rows in fortran/cobol/csharp/java/excel/capi/wasm example; R and python assert rejection; rerunning gate
+- 2026-12-27T07:55:31Z launcher: no commit for 60 s; 334 s elapsed. Files changed so far: capi/tests/support/mod.rs, cobol/tests/check.cob, csharp/tests/Program.cs, docs/worker-notes/demand-c465cf56fa3d4b36bfd9c5be22390fc5.md, excel/tests/lib/fixtures.ts, fortran/test/check.f90, go/hepspectral_test.go, java/src/test/java/com/ricemath/hepspectral/Tests.java, python/tests/test_package.py, r/tests/testthat/test-fixtures.R, tests/common/mod.rs, tests/energy_loss.rs.
