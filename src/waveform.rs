@@ -148,6 +148,10 @@ fn check<T: Float>(data: &[T], response: &[T], noise: &[T], signal: &[T]) -> Res
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/waveform.md#wiener_deconvolve`
@@ -232,6 +236,10 @@ pub fn wiener_deconvolve<T: Float>(
 /// assert!((sd[0] - 0.1).abs() < 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///

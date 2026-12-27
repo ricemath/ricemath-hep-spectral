@@ -150,6 +150,10 @@ fn padded(n: usize, s: usize) -> Result<usize, Error> {
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/pileup.md#compound_poisson`
@@ -197,6 +201,10 @@ pub fn compound_poisson_scratch_len(n: usize, single_len: usize) -> Result<usize
 /// assert!((out[1] - (-1.0_f64).exp()).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 pub fn compound_poisson<T: Float>(
     mean: T,
     single: &[T],
@@ -260,6 +268,10 @@ pub fn compound_poisson<T: Float>(
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/pileup.md#compound_poisson_panjer`
@@ -319,6 +331,10 @@ pub fn compound_poisson_panjer<T: Float>(
 /// assert_eq!(sd, [0.0; 3]);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///

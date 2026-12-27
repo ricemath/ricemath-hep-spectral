@@ -155,6 +155,10 @@ fn gauss_len<T: Float>(n: usize, step: T, resolution: T) -> Result<usize, Error>
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
 ///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
+///
 /// # References
 ///
 /// - Method: `docs/methods/smear.md#smear`
@@ -182,6 +186,10 @@ pub fn smear_scratch_len<T: Float>(n: usize, step: T, resolution: T) -> Result<u
 /// assert_eq!(smear_kernel_scratch_len(100, 5)?, 4 * 128);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -386,6 +394,10 @@ fn multiply<T: Float>(are: &mut [T], aim: &mut [T], bre: &[T], bim: &[T]) {
 /// assert!((sum - 1.0).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 pub fn smear<T: Float>(
     density: &[T],
     step: T,
@@ -430,6 +442,10 @@ pub fn smear<T: Float>(
 /// assert!((out[0] - 0.25).abs() < 1e-14 && (out[1] - 0.5).abs() < 1e-14);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 pub fn smear_kernel<T: Float>(
     density: &[T],
     kernel: &[T],
@@ -468,6 +484,10 @@ pub fn smear_kernel<T: Float>(
 /// assert!(sd[16] > 0.0 && sd[16] < 0.5);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
@@ -511,6 +531,10 @@ pub fn smear_u<T: Float>(
 /// assert!((sd[1] - 0.5 * 3.0_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_hep_spectral::Error>(())
 /// ```
+///
+/// # f32 rule
+///
+/// General algorithm: it computes in the number type of the caller (`f32` or `f64`).
 ///
 /// # References
 ///
