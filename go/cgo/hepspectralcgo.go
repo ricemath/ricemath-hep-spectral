@@ -221,11 +221,17 @@ func ComputeLinearTensorU(momenta, stdDev [][3]float64) (hepspectral.LinearTenso
 }
 
 // EventIsotropyWorkLen is the Rust function event_isotropy_work_len.
+// The result saturates at the largest Go int.
 func EventIsotropyWorkLen(particles int) (int, error) {
 	var r C.size_t
 	var d C.Detail
 	args := C.IsoLen64{particles: C.size_t(particles), result: &r}
-	return int(r), failure(C.rm_hepspectral_event_isotropy_work_len(args, &d), &d)
+	err := failure(C.rm_hepspectral_event_isotropy_work_len(args, &d), &d)
+	maxInt := int(^uint(0) >> 1)
+	if r > C.size_t(maxInt) {
+		return maxInt, err
+	}
+	return int(r), err
 }
 
 // EventIsotropy is the Rust function event_isotropy. The metric is the arc
@@ -297,11 +303,17 @@ func ComputeLinearTensorUF32(momenta, stdDev [][3]float32) (hepspectral.LinearTe
 }
 
 // EventIsotropyWorkLenF32 is the Rust function event_isotropy_work_len_f32.
+// The result saturates at the largest Go int.
 func EventIsotropyWorkLenF32(particles int) (int, error) {
 	var r C.size_t
 	var d C.Detail
 	args := C.IsoLen32{particles: C.size_t(particles), result: &r}
-	return int(r), failure(C.rm_hepspectral_event_isotropy_work_len_f32(args, &d), &d)
+	err := failure(C.rm_hepspectral_event_isotropy_work_len_f32(args, &d), &d)
+	maxInt := int(^uint(0) >> 1)
+	if r > C.size_t(maxInt) {
+		return maxInt, err
+	}
+	return int(r), err
 }
 
 // EventIsotropyF32 is the Rust function event_isotropy_f32.

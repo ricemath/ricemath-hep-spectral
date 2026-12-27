@@ -850,6 +850,7 @@ def event_isotropy(momenta: Triples, ring_points: int = 64) -> float:
 def event_isotropy_work_len(particles: int) -> int:
     """Return the number of work items that event_isotropy needs (2 per particle).
 
+    Saturates at the largest size_t when twice the count does not fit.
     Raises HepSpectralError when particles is negative.
     >>> event_isotropy_work_len(3)
     6
