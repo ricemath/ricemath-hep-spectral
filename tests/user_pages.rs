@@ -137,9 +137,7 @@ fn language_pages_end_with_technical_notes_and_footer() {
         let text = fs::read_to_string(root().join(page)).expect("read page");
         let (body, footer) = text.rsplit_once("\n---\n").expect("footer");
         assert_eq!(
-            body.lines()
-                .filter(|line| line.starts_with("## "))
-                .next_back(),
+            body.lines().rfind(|line| line.starts_with("## ")),
             Some("## Technical notes"),
             "{page}"
         );

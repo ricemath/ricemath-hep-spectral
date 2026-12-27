@@ -840,8 +840,7 @@ The Excel C API declarations are our own text in `excel-xll/src/xll_abi.h`, writ
 
 ### Example check
 
-The harness prints three UDF results of different modules and one `#NUM!` case with 12 significant digits. It compares them with this block.
-
+The harness prints three UDF results of different modules and one `#NUM!` case with 12 significant digits. It compares them with the block in Example.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
