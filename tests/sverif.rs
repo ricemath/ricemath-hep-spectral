@@ -1392,3 +1392,50 @@ fn c_header_states_the_write_code() {
         "the header names no status code for Error::Write"
     );
 }
+
+/// D4.11: a shift of `x` and the location together leaves the density unchanged.
+#[test]
+fn langaus_shift_invariance() {
+    let at = |loc: f64| Langaus {
+        location: loc,
+        width: 1.5,
+        sigma: 0.8,
+    };
+    for shift in [-7.0_f64, 3.0, 100.0] {
+        for x in [18.0_f64, 21.0, 30.0] {
+            let a = langaus_pdf(x, at(20.0)).unwrap();
+            let b = langaus_pdf(x + shift, at(20.0 + shift)).unwrap();
+            assert!((a - b).abs() < 1e-9 * a.max(1e-3), "{shift} {x} {a} {b}");
+        }
+    }
+}
+
+/// D4.21: a delta image returns the flipped kernel.
+#[test]
+fn jet_image_filter_delta_gives_the_flipped_kernel() {
+    let kernel = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+    let mut delta = [0.0; 25];
+    delta[2 * 5 + 2] = 1.0;
+    let mut out = [0.0; 25];
+    jet_image_filter(&delta, [5, 5], &kernel, [3, 3], &mut out, &mut [0.0; 5]).unwrap();
+    for r in 0..3 {
+        for c in 0..3 {
+            let want = kernel[(2 - r) * 3 + (2 - c)];
+            assert!((out[(1 + r) * 5 + 1 + c] - want).abs() < 1e-12, "{r} {c}");
+        }
+    }
+}
+
+/// D3.5: one particle on a very fine ring is far from even.
+#[test]
+fn event_isotropy_one_particle_is_near_half_pi() {
+    let mut work = vec![0.0; event_isotropy_work_len(1)];
+    let d = event_isotropy(
+        &[[3.0_f64, 4.0, 1.0]],
+        4096,
+        RingMetric::default(),
+        &mut work,
+    )
+    .unwrap();
+    assert!((d - core::f64::consts::FRAC_PI_2).abs() < 0.05, "{d}");
+}
