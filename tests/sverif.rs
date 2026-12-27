@@ -686,7 +686,6 @@ fn panjer_large_mean_is_not_a_silent_zero_vector() {
 }
 
 #[test]
-#[ignore = "SVERIF F2: the Go cgo binding has no event-shape function"]
 fn go_cgo_exposes_the_event_shape_functions() {
     let text = std::fs::read_to_string("go/cgo/hepspectralcgo.go").unwrap_or_default();
     for name in [
