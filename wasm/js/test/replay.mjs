@@ -247,8 +247,8 @@ test("every _u function and langausMode is called and checked", () => {
   assert.equal(bits(hs.linearTensorU(m, sd).value.c), bits(hs.linearTensor(m).c));
   assert.ok(hs.foxWolframU(m, sd, 4).stdDev.every((v) => v >= 0));
   const af = hs.applyFilterU(x, w, t4, 0.01);
-  assert.equal(bits(af[0].value), bits(hs.applyFilter(x, w, t4)[0]));
-  assert.ok(af[0].stdDev > 0);
+  assert.equal(bits(af.value[0]), bits(hs.applyFilter(x, w, t4)[0]));
+  assert.ok(af.stdDev[0] > 0);
   const bt = hs.beamTuneU(turns, 0.01);
   assert.equal(bits(bt.value), bits(hs.beamTune(turns)));
   assert.ok(bt.stdDev >= 0);
