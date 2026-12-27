@@ -10,6 +10,7 @@ import hashlib
 import math
 import platform
 import random
+from collections.abc import Sequence
 from fractions import Fraction
 from pathlib import Path
 
@@ -30,7 +31,9 @@ def text(value: object) -> str:
     return str(value)
 
 
-def row(name: str, args: list[object], value: object, *, error: str = "", scale: str = "") -> None:
+def row(
+    name: str, args: Sequence[object], value: object, *, error: str = "", scale: str = ""
+) -> None:
     """Add one fixture row."""
     joined = ";".join(text(a) for a in args)
     ROWS.append("\t".join([name, joined, error, text(value), scale]))

@@ -168,6 +168,7 @@ class PackageTests(unittest.TestCase):
                         hs.sphericity(moms)
                     else:
                         hs.event_isotropy(moms, int(ring))
+                assert isinstance(caught.value, hs.HepSpectralError)
                 assert caught.value.name == error.partition(":")[2], name
                 if name == "tensors":
                     with Rejection(hs.HepSpectralError):
@@ -214,6 +215,7 @@ class PackageTests(unittest.TestCase):
             if error:
                 with Rejection(hs.HepSpectralError) as caught:
                     evaluate(name, a, [0.0] * 4, 1.0)
+                assert isinstance(caught.value, hs.HepSpectralError)
                 assert caught.value.name == error.partition(":")[2], name
                 continue
             want = numbers(value)
