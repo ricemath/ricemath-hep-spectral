@@ -1676,3 +1676,28 @@ fn last_u_forms_keep_bits_zero_std_dev_and_single_value() {
     .unwrap();
     assert!(s1.iter().zip(&s2).all(|(x, y)| x.to_bits() == y.to_bits()));
 }
+
+/// D3.11: langaus in f32 with x or width at the f32 limit gives a finite value or an error.
+#[test]
+fn langaus_f32_at_the_limit_is_not_a_silent_infinity() {
+    for (x, w) in [(f32::MAX, 1.0_f32), (1.0, f32::MAX), (f32::MAX, f32::MAX), (-f32::MAX, 1e-30)] {
+        let par = Langaus {
+            location: 0.0_f32,
+            width: w,
+            sigma: 0.5,
+        };
+        for r in [langaus_pdf(x, par), langaus_cdf(x, par)] {
+            if let Ok(v) = r {
+                assert!(v.is_finite(), "{x} {w} {v}");
+            }
+        }
+    }
+}
+
+/// D3.15: a padded grid above 2^30 points returns `Overflow` (the scratch length helper).
+#[test]
+fn compound_poisson_padded_grid_limit_is_overflow() {
+    let e = compound_poisson_scratch_len(1 << 31, 4);
+    assert!(matches!(e, Err(Error::Overflow { .. })), "{e:?}");
+    assert!(compound_poisson_scratch_len(64, 4).is_ok());
+}
