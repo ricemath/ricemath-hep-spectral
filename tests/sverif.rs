@@ -687,7 +687,10 @@ fn panjer_large_mean_is_not_a_silent_zero_vector() {
 
 #[test]
 fn go_cgo_exposes_the_event_shape_functions() {
-    let text = std::fs::read_to_string("go/cgo/hepspectralcgo.go").unwrap_or_default();
+    // The packaged crate does not carry go/; there is nothing to read then.
+    let Ok(text) = std::fs::read_to_string("go/cgo/hepspectralcgo.go") else {
+        return;
+    };
     for name in [
         "ComputeThrust",
         "ComputeSphericity",
