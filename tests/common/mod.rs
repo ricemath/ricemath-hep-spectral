@@ -46,3 +46,18 @@ pub(crate) fn list<T: FromStr<Err: Debug>>(text: &str) -> Vec<T> {
 
 /// Keeps `list` in use in a test file that has no lists.
 const _: fn(&str) -> Vec<u8> = list::<u8>;
+
+/// The kind of an error as the `error` column names it: `invalid_input:name`, `length:name`,
+/// `overflow` or `write`.
+pub(crate) fn kind(error: &ricemath_hep_spectral::Error) -> String {
+    use ricemath_hep_spectral::Error;
+    match error {
+        Error::InvalidInput { name, .. } => format!("invalid_input:{name}"),
+        Error::Length { name, .. } => format!("length:{name}"),
+        Error::Overflow { .. } => "overflow".to_string(),
+        _ => "other".to_string(),
+    }
+}
+
+/// Keeps `kind` in use in a test file that has no error rows.
+const _: fn(&ricemath_hep_spectral::Error) -> String = kind;

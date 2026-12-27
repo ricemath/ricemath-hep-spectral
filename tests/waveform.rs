@@ -17,6 +17,21 @@ fn replay<T: Float>() {
                     .collect()
             })
             .collect();
+        if !row.error.is_empty() {
+            let n = args[0].len();
+            let mut out = vec![T::ZERO; n];
+            let mut scratch = vec![T::ZERO; 6 * n];
+            let got = wiener_deconvolve(
+                &args[0],
+                &args[1],
+                &args[2],
+                &args[3],
+                &mut out,
+                &mut scratch,
+            );
+            assert_eq!(common::kind(&got.unwrap_err()), row.error);
+            continue;
+        }
         let expected = common::list::<f64>(row.value);
         let n = expected.len();
         let mut out = vec![T::ZERO; n];

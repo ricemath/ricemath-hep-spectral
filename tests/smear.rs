@@ -17,9 +17,16 @@ fn replay<T: Float>() {
             .into_iter()
             .map(T::from_f64)
             .collect();
+        let mut out = vec![T::ZERO; density.len()];
+        if !r.error.is_empty() {
+            let len = smear_scratch_len(density.len(), step, res).unwrap_or(4 * density.len());
+            let mut scratch = vec![T::ZERO; len];
+            let got = smear(&density, step, res, &mut out, &mut scratch);
+            assert_eq!(common::kind(&got.unwrap_err()), r.error);
+            continue;
+        }
         let expected: Vec<f64> = common::list(r.value);
         let scale: f64 = r.scale.parse().unwrap();
-        let mut out = vec![T::ZERO; density.len()];
         let mut scratch = vec![T::ZERO; smear_scratch_len(density.len(), step, res).unwrap()];
         smear(&density, step, res, &mut out, &mut scratch).unwrap();
         let limit = 256.0 * T::EPSILON.to_f64() * scale;
