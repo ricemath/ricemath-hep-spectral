@@ -86,9 +86,17 @@ fn readme_has_the_user_sections_and_no_work_text() {
 /// Given a language page, when read, then work words stay in Technical notes.
 #[test]
 fn language_pages_keep_work_words_in_technical_notes() {
-    for page in ["README.md", "docs/ada.md", "docs/c-api.md", "docs/excel-xll.md", "docs/excel.md"] {
+    for page in [
+        "README.md",
+        "docs/ada.md",
+        "docs/c-api.md",
+        "docs/excel-xll.md",
+        "docs/excel.md",
+    ] {
         let text = fs::read_to_string(root().join(page)).expect("read page");
-        let (user, _) = text.split_once("\n## Technical notes\n").expect("Technical notes");
+        let (user, _) = text
+            .split_once("\n## Technical notes\n")
+            .expect("Technical notes");
         let mut fenced = false;
         for line in user.lines() {
             if line.starts_with("```") {
@@ -96,7 +104,19 @@ fn language_pages_keep_work_words_in_technical_notes() {
             }
             if !fenced {
                 let lower = line.to_lowercase();
-                for word in ["the gate", "gate.sh", "gate green", "owner step", "owner check", "the owner", "owner decision", "later task", "later row", "(d54)", "(d55)"] {
+                for word in [
+                    "the gate",
+                    "gate.sh",
+                    "gate green",
+                    "owner step",
+                    "owner check",
+                    "the owner",
+                    "owner decision",
+                    "later task",
+                    "later row",
+                    "(d54)",
+                    "(d55)",
+                ] {
                     assert!(!lower.contains(word), "{page}: {line}");
                 }
             }
@@ -107,14 +127,39 @@ fn language_pages_keep_work_words_in_technical_notes() {
 /// Given a language page, when read, then its final section precedes the footer.
 #[test]
 fn language_pages_end_with_technical_notes_and_footer() {
-    for page in ["README.md", "docs/ada.md", "docs/c-api.md", "docs/excel-xll.md", "docs/excel.md"] {
+    for page in [
+        "README.md",
+        "docs/ada.md",
+        "docs/c-api.md",
+        "docs/excel-xll.md",
+        "docs/excel.md",
+    ] {
         let text = fs::read_to_string(root().join(page)).expect("read page");
         let (body, footer) = text.rsplit_once("\n---\n").expect("footer");
-        assert_eq!(body.lines().filter(|line| line.starts_with("## ")).next_back(), Some("## Technical notes"), "{page}");
+        assert_eq!(
+            body.lines()
+                .filter(|line| line.starts_with("## "))
+                .next_back(),
+            Some("## Technical notes"),
+            "{page}"
+        );
         assert!(!footer.contains("\n## "), "{page}");
         for line in text.lines().filter(|line| line.starts_with('#')) {
-            assert!(!line.to_lowercase().contains("(owner steps)"), "{page}: {line}");
-            assert!(!["## Status", "## Lint and tests", "## Lint", "## Tests", "## Test"].contains(&line), "{page}: {line}");
+            assert!(
+                !line.to_lowercase().contains("(owner steps)"),
+                "{page}: {line}"
+            );
+            assert!(
+                ![
+                    "## Status",
+                    "## Lint and tests",
+                    "## Lint",
+                    "## Tests",
+                    "## Test"
+                ]
+                .contains(&line),
+                "{page}: {line}"
+            );
         }
     }
 }

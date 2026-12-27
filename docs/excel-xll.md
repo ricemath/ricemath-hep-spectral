@@ -10,11 +10,11 @@ Use the Office.js add-in ([docs/excel.md](excel.md)) on the web, on Mac, or on W
 
 ## Install
 
-These steps are for the owner of the computer.
+Do these steps by hand on your computer.
 
 1. Build the XLL (see Build). The file is `target/xll/ricemath_hepspectral.xll`.
 2. Copy the file to a trusted folder.
-3. The XLL is never code-signed (owner decision D55). Excel or Windows SmartScreen can warn about an unsigned add-in. To clear the warning: right-click the downloaded file, choose Properties, tick Unblock, and choose OK.
+3. The XLL is never code-signed. Excel or Windows SmartScreen can warn about an unsigned add-in. To clear the warning: right-click the downloaded file, choose Properties, tick Unblock, and choose OK.
 4. In Excel, choose File > Options > Add-ins. In Manage, choose Excel Add-ins and choose Go. Choose Browse, select the XLL, and choose OK.
 5. Type `=HEPSPECTRAL.LANGAUS_MODE({0,1,0.5})` in a cell.
 
@@ -803,6 +803,16 @@ Part 3: this document and its harness check.
 
 Open an issue in the repository. See `README.md`.
 
+## Example
+
+<!-- expected output of the XLL harness example -->
+```text
+=HEPSPECTRAL.LANGAUS_PDF(0.5, {0,1,0.5}) = 0.161773937637
+=HEPSPECTRAL.SMEAR_SCRATCH_LEN(16, 0.5, 0.25) = 128
+=HEPSPECTRAL.COMPOUND_POISSON_SCRATCH_LEN(16, 4) = 128
+=HEPSPECTRAL.LANGAUS_PDF(0.5, {0,0,0.5}) = #NUM!
+```
+
 ## Technical notes
 
 ### Build
@@ -828,17 +838,10 @@ The Excel C API declarations are our own text in `excel-xll/src/xll_abi.h`, writ
 - The wine prefix is `target/xll/wine`. The DLL overrides are `WINEDLLOVERRIDES="mscoree,mshtml="`.
 - A lint exception has the form `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
-## Example
+### Example check
 
 The harness prints three UDF results of different modules and one `#NUM!` case with 12 significant digits. It compares them with this block.
 
-<!-- expected output of the XLL harness example -->
-```text
-=HEPSPECTRAL.LANGAUS_PDF(0.5, {0,1,0.5}) = 0.161773937637
-=HEPSPECTRAL.SMEAR_SCRATCH_LEN(16, 0.5, 0.25) = 128
-=HEPSPECTRAL.COMPOUND_POISSON_SCRATCH_LEN(16, 4) = 128
-=HEPSPECTRAL.LANGAUS_PDF(0.5, {0,0,0.5}) = #NUM!
-```
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
