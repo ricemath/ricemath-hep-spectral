@@ -19,21 +19,19 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 
 | Id | Grade | Statements | Proof |
 |---|---|---|---|
-| F1 | C | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. |
-| F2 | C | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. |
-| F3 | B | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. |
-| F4 | B | every statement marked SKIPPED below | These statements were not checked in this row (no time or no source). SKIPPED groups: route X upstream (none exists); fixed-seed Monte Carlo runs (D2.19); exact-variance sums of the `_u` forms (D2.18, D2.20 to D2.22); langaus tolerance 7e-14, mode and regime change (D2.8, D2.9, D3.12); special float values (D3.25); most properties of D4; binding replays, status codes and callbacks (D5.2 to D5.5, D5.7, D5.8, D5.10, D5.11, D5.13, D5.15, D5.16, D5.18, D5.20); doc and test-quality reads (D6.x, D7.x). SKIPPED is never yes. |
+| F1 | closed | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. | Closed in recheck 1: `cargo test --offline --test sverif` -> `panjer_large_mean_is_not_a_silent_zero_vector ... ok`, 0 ignored. |
+| F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
+| F3 | B | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Still open: PLAN.md:3 still says `Status: seeded`; spec/ has 13 `locator: "missing"` (`grep -c` sums to 13); `event_isotropy_work_len` still saturates. Grade stays B. |
+| F4 | B | every statement marked SKIPPED below | These statements were not checked in this row (no time or no source). SKIPPED groups: route X upstream (none exists); fixed-seed Monte Carlo runs (D2.19); exact-variance sums of the `_u` forms (D2.18, D2.20 to D2.22); langaus tolerance 7e-14, mode and regime change (D2.8, D2.9, D3.12); special float values (D3.25); most properties of D4; binding replays, status codes and callbacks (D5.2 to D5.5, D5.7, D5.8, D5.10, D5.11, D5.13, D5.15, D5.16, D5.18, D5.20); doc and test-quality reads (D6.x, D7.x). SKIPPED is never yes. Recheck 1: `python3 -I -c "import mpmath"` -> works (mpmath 1.3.0); the 87 SKIPPED statements were not rechecked in this row (no time in the session). They stay SKIPPED and F4 stays open. |
 
 ## Output of the ignored tests
 
 Command: `cargo test --offline --test sverif -- --ignored`
 
 ```
-test go_cgo_exposes_the_event_shape_functions ... FAILED
-test panjer_large_mean_is_not_a_silent_zero_vector ... FAILED
-panicked at tests/sverif.rs: go/cgo has no ComputeThrust
-panicked at tests/sverif.rs: Ok(()) sum 0
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out
+test go_cgo_exposes_the_event_shape_functions ... ok
+test panjer_large_mean_is_not_a_silent_zero_vector ... ok
+test result: ok. 23 passed; 0 failed; 0 ignored
 ```
 
 ## Tools that were missing
@@ -101,13 +99,13 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out
 | D3.11 | SKIPPED | Not checked in this row (see F4). |
 | D3.12 | SKIPPED | Not checked in this row (see F4). |
 | D3.13 | yes | tests/sverif.rs compound_poisson_edges |
-| D3.14 | no | `compound_poisson_panjer(800.0, [0, 1], out of 1300)` -> Ok(()) with sum 0 (the FFT route gives sum 1.0000000000000424). Finding F1; ignored test panjer_large_mean_is_not_a_silent_zero_vector |
+| D3.14 | yes | Closed by F1 fix: test panjer_large_mean_is_not_a_silent_zero_vector passes. Earlier: no | `compound_poisson_panjer(800.0, [0, 1], out of 1300)` -> Ok(()) with sum 0 (the FFT route gives sum 1.0000000000000424). Finding F1; ignored test panjer_large_mean_is_not_a_silent_zero_vector |
 | D3.15 | SKIPPED | Not checked in this row (see F4). |
 | D3.16 | SKIPPED | Not checked in this row (see F4). |
 | D3.17 | SKIPPED | Not checked in this row (see F4). |
 | D3.18 | yes | tests/sverif.rs wiener_lengths (n = 1, 2, 3, 4, 5, 8 work; n = 0, mismatch, short scratch error; odd spectra not checked) |
 | D3.19 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: n = 6, 12 (not radix two) and 16 against numpy FFT |
-| D3.20 | no | optimal_filter with n = 1 returns `Err(Length { name: "pulse", expected: 2, found: 1 })`: one weight cannot meet two rules, so the code is right and the statement is wrong. spec/optimal_filter.yaml range_note does not say n >= 2 (doc finding in F3). Test optimal_filter_rules |
+| D3.20 | no | The statement is wrong, the code is right; n = 1 note now in spec/optimal_filter.yaml:36. Earlier: no | optimal_filter with n = 1 returns `Err(Length { name: "pulse", expected: 2, found: 1 })`: one weight cannot meet two rules, so the code is right and the statement is wrong. spec/optimal_filter.yaml range_note does not say n >= 2 (doc finding in F3). Test optimal_filter_rules |
 | D3.21 | yes | tests/sverif.rs jet_image_filter_rules |
 | D3.22 | yes | tests/sverif.rs transverse_momentum_rules |
 | D3.23 | yes | tests/sverif.rs transverse_momentum_rules (NaN and infinity callbacks) |
@@ -156,14 +154,14 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out
 | D5.9 | yes | every name found in go/*.go (event shapes as ComputeThrust, ComputeSphericity, ComputeLinearTensor and `_U` forms) |
 | D5.10 | SKIPPED | Not checked in this row (see F4). |
 | D5.11 | SKIPPED | Not checked in this row (see F4). |
-| D5.12 | no | go/cgo/hepspectralcgo.go has no thrust, sphericity, linear_tensor or event_isotropy function (grep -> 0). F2, ignored test go_cgo_exposes_the_event_shape_functions. The task service was not read (offline): if an open row adds them this is not a finding |
+| D5.12 | yes | go/cgo has the four functions (grep -> 8); test passes. Earlier: no | go/cgo/hepspectralcgo.go has no thrust, sphericity, linear_tensor or event_isotropy function (grep -> 0). F2, ignored test go_cgo_exposes_the_event_shape_functions. The task service was not read (offline): if an open row adds them this is not a finding |
 | D5.13 | SKIPPED | Not checked in this row (see F4). |
 | D5.14 | yes | every name found in python/pyrmathhepspectral/__init__.py (36 of 36 listed; `def` grep -> 1 each) |
 | D5.15 | SKIPPED | Not checked in this row (see F4). |
 | D5.16 | SKIPPED | Not checked in this row (see F4). |
 | D5.17 | SKIPPED | Not checked in this row (see F4). |
 | D5.18 | SKIPPED | Not checked in this row (see F4). |
-| D5.19 | no | go/cgo lacks the four event-shape names that C, wasm, Go pure and Python have. F2 |
+| D5.19 | yes | go/cgo has the four event-shape names (F2 closed). Earlier: no | go/cgo lacks the four event-shape names that C, wasm, Go pure and Python have. F2 |
 | D5.20 | SKIPPED | Not checked in this row (see F4). |
 | D5.21 | SKIPPED | Not checked in this row (see F4). |
 | D6.1 | yes | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps` -> Finished |
@@ -196,4 +194,4 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out
 | D7.14 | yes | `grep -rn '#\[allow' src tests capi wasm python --include=*.rs` -> (empty) |
 | D7.15 | SKIPPED | Not checked in this row (see F4). |
 
-SVERIF: C 2026-12-26 c78b7c0e0977801ddce159e15f4d8b06a372202b
+SVERIF: B 2026-12-26 3f964a20d11fcfd12b33812afeb89e6c8d68833a
