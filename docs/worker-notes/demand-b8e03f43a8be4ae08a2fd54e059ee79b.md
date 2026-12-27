@@ -14,3 +14,4 @@ COBOL also expected only numeric shape rows. Added an explicit invalid-status ch
 COBOL passes all 298 checks. The restarted gate has passed the early checks and wasm and Python again. Waiting for the full result before making further changes.
 The gate reached Java. Its error assertion helper declares a checked exception. Updated the two shape replay methods to declare it as well. Restarted the gate with no change to the assertions.
 Java passes all 19 test groups, including shape error rows. Fortran and COBOL pass in the full run. The gate has reached C# build, format and replay checks.
+C# passes 19 local groups and 18 package groups. The gate has reached the minimum Rust version and workspace tests. No source-library changes were needed.
