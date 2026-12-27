@@ -37,3 +37,4 @@ Go race tests found the cgo tune replay parsed the empty expected value of an er
 Go and cgo pass the race tests and one-run benchmarks. Go lint reports zero issues. Cross builds are running. The full gate has passed C# again and is in the Rust workspace checks.
 Go cross builds pass. MATLAB lint and its three event-shape tests pass. The full gate passed workspace, package and no_std checks and is checking Perl again.
 The full gate found Excel's replay callback one branch over its lint limit. Moved error-row assertions to a helper. All MATLAB tests passed, and the separate Ada proof check is running. Restarted the full gate after the Excel lint fix.
+The separate Go, MATLAB and Ada sections pass. Ada proves all 110 checks and passes all 35 test groups. The full gate is running with the smaller Excel callback; XLL's runtime check is also running directly.
