@@ -22,3 +22,4 @@ The retry passed both C# replays and is running the Rust suite again. No source 
 The retry passed Rust package, no_std, docs, and embedded checks. It has reached Perl again. The only failed task command remains the ignored-only SVERIF run, which selects existing F7 and F8 instead of the now-active fixture test.
 Perl and Excel passed again. XLL lint is running before the Go cache retry. The source change remains limited to type assertions, a sequence annotation, and the generated manifest hash.
 The writable cache resolved the Go lint failure: staticcheck and golangci-lint passed with zero issues. The gate is running Go race tests and the remaining MATLAB and Ada checks.
+Go race tests, benchmarks, and cross builds passed. MATLAB lint and completed Octave tests pass; Octave is still running before Ada tool checks.
