@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- The compiled packages (wheel, npm package, C archive) carry NOTICE with the licence texts of the crates they contain; `tools/third_party_notices.py --write` writes the last section of NOTICE, and the gate runs it with `--check`. libm is MIT only.
 - The library builds with Rust 1.85.0 (`rust-version` in `Cargo.toml`): `smear` uses a nested `if` instead of a let chain; `tools/gate.sh` runs `cargo check --lib` with that toolchain when it is installed (a fault when `CI=true`).
 - User pages (`README.md`, the function guide and each language page) have a language line, a footer, the user-page mark and release notes; `docs/pages/under-construction.md` lists the languages with no folder; `tools/check_pages.py` checks them in the gate and `tools/user_pages.py` writes the line and the footer.
 - The C smoke program (`capi/tests/smoke.c`) keeps its checks out of `assert` calls, so they run under NDEBUG too; the Windows build uses CreateThread.
