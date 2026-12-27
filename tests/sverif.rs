@@ -806,7 +806,7 @@ fn event_isotropy_turns_with_the_event_by_a_ring_step() {
     let ring = 8;
     let mut work = vec![0.0; event_isotropy_work_len(6)];
     let a = event_isotropy(&m, ring, RingMetric::default(), &mut work).unwrap();
-    let r = rotate(&m, std::f64::consts::TAU / 8.0);
+    let r = rotate(&m, core::f64::consts::TAU / 8.0);
     let b = event_isotropy(&r, ring, RingMetric::default(), &mut work).unwrap();
     assert!((a - b).abs() < 1e-9, "{a} {b}");
 }
@@ -1019,7 +1019,7 @@ fn jet_image_filter_linear_and_delta() {
 fn beam_tune_sine_and_scale() {
     let f = 0.1234;
     let turns: Vec<f64> = (0..256)
-        .map(|i| (std::f64::consts::TAU * f * f64::from(i)).sin())
+        .map(|i| (core::f64::consts::TAU * f * f64::from(i)).sin())
         .collect();
     let scaled: Vec<f64> = turns.iter().map(|v| 7.0 * v).collect();
     let a = beam_tune(&turns, &mut [0.0; 256]).unwrap();
@@ -1098,6 +1098,16 @@ fn smear_u_is_the_exact_variance_and_has_the_same_value_bits() {
             var[k].sqrt()
         );
     }
+}
+
+/// D2.21, D2.22, D3.26: zero `std_dev`, one value against a vector, and bad `std_dev`.
+#[test]
+fn smear_u_std_dev_rules() {
+    let n = 30;
+    let step = 0.2;
+    let density: Vec<f64> = (0..n).map(|i| 1.0 + fl(i % 4)).collect();
+    let len = smear_scratch_len(n, step, 0.7).unwrap();
+    let (mut v, mut u) = (vec![0.0; n], vec![0.0; n]);
     // Zero std_dev gives exactly zero; one value equals a vector of equal values.
     smear_u(
         &density,
@@ -1232,7 +1242,7 @@ fn other_u_forms_keep_bits_and_zero_std_dev() {
 
     let mut s2 = 4_u64;
     let m = event::<f64>(&mut s2, 5);
-    let (t, u) = ricemath_hep_spectral::thrust_u(&m, &vec![[0.0; 3]; 5]).unwrap();
+    let (t, u) = ricemath_hep_spectral::thrust_u(&m, &[[0.0; 3]; 5]).unwrap();
     assert_eq!(t.thrust.to_bits(), thrust(&m).unwrap().thrust.to_bits());
     assert_eq!(u, 0.0);
 }
@@ -1319,7 +1329,7 @@ fn inversion_round_trip_monotone_and_integral() {
         t_max: 40.0,
         max_panels: 400,
     };
-    let pdf = |x: f64| (-x * x / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt();
+    let pdf = |x: f64| (-x * x / 2.0).exp() / (2.0 * core::f64::consts::PI).sqrt();
     let normal = |t: f64| ((-0.5 * t * t).exp(), 0.0);
     let (mut last, mut area) = (0.0, 0.0);
     let h = 0.1;
@@ -1345,7 +1355,7 @@ fn inversion_round_trip_monotone_and_integral() {
 fn event_isotropy_even_event_is_zero() {
     let ring: Vec<[f64; 3]> = (0..8)
         .map(|k| {
-            let a = f64::from(k) * std::f64::consts::TAU / 8.0;
+            let a = f64::from(k) * core::f64::consts::TAU / 8.0;
             [a.cos(), a.sin(), 0.3]
         })
         .collect();
