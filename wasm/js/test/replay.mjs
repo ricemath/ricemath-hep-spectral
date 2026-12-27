@@ -11,7 +11,7 @@ const EPS = Number.EPSILON;
 const text = readFileSync(new URL("../../../tests/fixtures/values.tsv", import.meta.url), "utf8");
 const rows = (name) => text.split("\n").slice(2).filter((l) => l.split("\t")[0] === name).map((l) => {
   const c = l.split("\t");
-  return { args: c[1].split(";"), value: c[3], scale: Number(c[4]) };
+  return { args: c[1].split(";"), error: c[2], value: c[3], scale: Number(c[4]) };
 });
 const list = (s) => s.split(",").filter((t) => t !== "").map(Number);
 const close = (got, want, limit, label) => {
@@ -22,6 +22,12 @@ const bits = (x) => new BigUint64Array(Float64Array.of(x).buffer)[0];
 const sameBits = (a, b, label) => {
   assert.equal(a.length, b.length, label);
   for (let i = 0; i < a.length; i++) assert.equal(bits(a[i]), bits(b[i]), `${label}[${i}]`);
+};
+
+// A row with an error kind must be rejected, and the error names the argument of the kind.
+const failsAs = (r, body) => {
+  const argument = r.error.split(":")[1];
+  assert.throws(body, (e) => e instanceof hs.HepSpectralError && e.argument === argument && e.reason.length > 0 && e.kind > 0, `error ${r.error}`);
 };
 
 let checks = 0;
@@ -39,6 +45,10 @@ test("fox_wolfram fixtures", () => {
 });
 test("smear fixtures", () => {
   for (const r of rows("smear")) {
+    if (r.error) {
+      failsAs(r, () => hs.smear(list(r.args[2]), Number(r.args[0]), Number(r.args[1])));
+      continue;
+    }
     const want = list(r.value);
     close(hs.smear(list(r.args[2]), Number(r.args[0]), Number(r.args[1])), want, 256 * EPS * r.scale, "smear");
   }
@@ -47,11 +57,21 @@ test("langaus fixtures", () => {
   for (const r of rows("langaus")) {
     const p = { location: 0, width: 1, sigma: Number(r.args[1]) };
     const x = Number(r.args[0]);
+    if (r.error) {
+      failsAs(r, () => hs.langausPdf(x, p));
+      failsAs(r, () => hs.langausCdf(x, p));
+      continue;
+    }
     close([hs.langausPdf(x, p), hs.langausCdf(x, p)], list(r.value), 256 * EPS * r.scale, "langaus");
   }
 });
 test("compound_poisson fixtures", () => {
   for (const r of rows("compound_poisson")) {
+    if (r.error) {
+      failsAs(r, () => hs.compoundPoisson(Number(r.args[0]), list(r.args[1]), 4));
+      failsAs(r, () => hs.compoundPoissonPanjer(Number(r.args[0]), list(r.args[1]), 4));
+      continue;
+    }
     const want = list(r.value);
     const single = list(r.args[1]);
     const limit = 256 * EPS * r.scale;
@@ -90,6 +110,10 @@ test("transverse_momentum fixtures", () => {
 });
 test("wiener_deconvolve fixtures", () => {
   for (const r of rows("wiener_deconvolve")) {
+    if (r.error) {
+      failsAs(r, () => hs.wienerDeconvolve(...r.args.slice(0, 4).map(list)));
+      continue;
+    }
     close(hs.wienerDeconvolve(...r.args.slice(0, 4).map(list)), list(r.value), 256 * EPS * r.scale, "wiener");
   }
 });

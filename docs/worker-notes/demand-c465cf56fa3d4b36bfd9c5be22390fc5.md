@@ -1,1 +1,2 @@
 - Plan: add 4 error rows to gen_fixtures.py, regenerate, update every replayer, unignore test.
+- generator already had failures() in base; regenerated fixtures; fixed rust/python/wasm-js replayers; running gate to find capi/wasm/go failures
