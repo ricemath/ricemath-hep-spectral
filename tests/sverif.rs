@@ -813,7 +813,7 @@ fn shape_values_and_eigenvalue_sums() {
         assert!((h[0] - 1.0).abs() < 1e-12);
         assert!(h.iter().all(|v| (-1e-12..=1.0 + 1e-12).contains(v)));
     }
-    let axes = [
+    let axes: [[f64; 3]; 6] = [
         [1.0, 0.0, 0.0],
         [-1.0, 0.0, 0.0],
         [0.0, 1.0, 0.0],
