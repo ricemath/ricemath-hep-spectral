@@ -721,3 +721,302 @@ fn fresh_inputs_are_not_fixture_inputs() {
         }));
     }
 }
+
+// ---- Round 2, fix 3: properties of the statements that the first report skipped. ----
+
+/// A fixed event of `n` particles.
+#[cfg(test)]
+fn event<T: Float>(state: &mut u64, n: usize) -> Vec<[T; 3]> {
+    (0..n)
+        .map(|_| [0, 1, 2].map(|_| T::from_f64(uniform(state) - 0.5)))
+        .collect()
+}
+
+/// Rotates every momentum about the z axis.
+#[cfg(test)]
+fn rotate<T: Float>(m: &[[T; 3]], angle: f64) -> Vec<[T; 3]> {
+    let (s, c) = angle.sin_cos();
+    m.iter()
+        .map(|p| {
+            let (x, y) = (p[0].to_f64(), p[1].to_f64());
+            [T::from_f64(c * x - s * y), T::from_f64(s * x + c * y), p[2]]
+        })
+        .collect()
+}
+
+/// The shape numbers of one event.
+#[cfg(test)]
+fn shape_numbers<T: Float>(m: &[[T; 3]]) -> Vec<f64> {
+    let t = thrust(m).unwrap();
+    let s = sphericity(m).unwrap();
+    let l = linear_tensor(m).unwrap();
+    let mut h = vec![T::ZERO; 6];
+    fox_wolfram(m, &mut h).unwrap();
+    let mut v = vec![t.thrust, t.major, t.minor, s.sphericity, s.aplanarity, l.c, l.d];
+    v.extend(h);
+    v.iter().map(|x| x.to_f64()).collect()
+}
+
+/// D4.1, D4.2, D4.25: rotation, scale and order do not change the shapes.
+#[cfg(test)]
+fn symmetries<T: Float>(tol: f64) {
+    let mut s = 11_u64;
+    for _ in 0..20 {
+        let n = 3 + (s % 9) as usize;
+        let m = event::<T>(&mut s, n);
+        let base = shape_numbers(&m);
+        let mut variants = vec![];
+        for k in 1..=5 {
+            variants.push(rotate(&m, 0.7 * f64::from(k)));
+        }
+        variants.push(m.iter().map(|p| p.map(|x| x * T::from_f64(3.0))).collect());
+        variants.push(m.iter().rev().copied().collect());
+        for v in variants {
+            for (a, b) in base.iter().zip(shape_numbers(&v)) {
+                assert!((a - b).abs() <= tol, "{a} {b}");
+            }
+        }
+    }
+}
+
+#[test]
+fn event_shape_symmetries_f64_and_f32() {
+    symmetries::<f64>(1e-11);
+    symmetries::<f32>(2e-4);
+}
+
+#[test]
+fn event_isotropy_turns_with_the_event_by_a_ring_step() {
+    let mut s = 5_u64;
+    let m = event::<f64>(&mut s, 6);
+    let ring = 8;
+    let mut work = vec![0.0; event_isotropy_work_len(6)];
+    let a = event_isotropy(&m, ring, RingMetric::default(), &mut work).unwrap();
+    let r = rotate(&m, std::f64::consts::TAU / 8.0);
+    let b = event_isotropy(&r, ring, RingMetric::default(), &mut work).unwrap();
+    assert!((a - b).abs() < 1e-9, "{a} {b}");
+}
+
+#[test]
+fn shape_values_and_eigenvalue_sums() {
+    let two = [[1.0_f64, 0.0, 0.0], [-1.0, 0.0, 0.0]];
+    assert!((thrust(&two).unwrap().thrust - 1.0).abs() < 1e-12);
+    let mut s = 3_u64;
+    for _ in 0..30 {
+        let m = event::<f64>(&mut s, 5);
+        let (sp, li) = (sphericity(&m).unwrap(), linear_tensor(&m).unwrap());
+        assert!(sp.eigenvalues.iter().all(|e| *e >= -1e-12));
+        assert!((sp.eigenvalues.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+        assert!((li.eigenvalues.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+        let mut h = [0.0; 8];
+        fox_wolfram(&m, &mut h).unwrap();
+        assert!((h[0] - 1.0).abs() < 1e-12);
+        assert!(h.iter().all(|v| (-1e-12..=1.0 + 1e-12).contains(v)));
+    }
+    let mut round = vec![];
+    for k in 0..12 {
+        let a = f64::from(k) * std::f64::consts::TAU / 12.0;
+        round.extend([[a.cos(), a.sin(), 0.0], [0.0, a.sin(), a.cos()]]);
+    }
+    let r = sphericity(&round).unwrap();
+    assert!(r.eigenvalues[0] - r.eigenvalues[2] < 0.2);
+}
+
+#[test]
+fn smear_properties() {
+    let n = 400;
+    let step = 0.1;
+    let density: Vec<f64> = (0..n)
+        .map(|i| (-(f64::from(i) * step - 20.0).powi(2) / 2.0).exp())
+        .collect();
+    let run = |res: f64| {
+        let mut out = vec![0.0; n as usize];
+        let mut sc = vec![0.0; smear_scratch_len(n as usize, step, res).unwrap()];
+        smear(&density, step, res, &mut out, &mut sc).unwrap();
+        out
+    };
+    let total = |v: &[f64]| v.iter().sum::<f64>() * step;
+    let a = run(0.5);
+    assert!((total(&a) - total(&density)).abs() < 1e-9);
+    let tiny = run(1e-4);
+    assert!(tiny.iter().zip(&density).all(|(x, y)| (x - y).abs() < 1e-9));
+    let (ab, one) = (run(0.5), run(0.5));
+    let two: Vec<f64> = {
+        let mut out = vec![0.0; n as usize];
+        let mut sc = vec![0.0; smear_scratch_len(n as usize, step, 0.5).unwrap()];
+        smear(&ab, step, 1.2, &mut out, &mut sc).unwrap();
+        out
+    };
+    let direct = run((0.5_f64 * 0.5 + 1.2 * 1.2).sqrt());
+    assert!(two.iter().zip(&direct).all(|(x, y)| (x - y).abs() < 1e-3));
+    assert_eq!(ab, one);
+    // A resolution under 2 steps still gives a value; the sum never grows.
+    let narrow = run(0.05);
+    assert!(narrow.iter().all(|v| v.is_finite()));
+    assert!(total(&narrow) <= total(&density) * (1.0 + 1e-9));
+}
+
+#[test]
+fn smear_kernel_delta_and_linearity() {
+    let d1: Vec<f64> = (0..20).map(|i| f64::from(i % 5) + 1.0).collect();
+    let d2: Vec<f64> = (0..20).map(|i| f64::from(i * i % 7)).collect();
+    let run = |d: &[f64], k: &[f64]| {
+        let mut out = vec![0.0; d.len()];
+        let mut sc = vec![0.0; smear_kernel_scratch_len(d.len(), k.len()).unwrap()];
+        smear_kernel(d, k, &mut out, &mut sc).unwrap();
+        out
+    };
+    assert_eq!(run(&d1, &[0.0, 1.0, 0.0]), d1);
+    let k = [0.2, 0.5, 0.3];
+    let sum: Vec<f64> = d1.iter().zip(&d2).map(|(a, b)| 2.0 * a + 3.0 * b).collect();
+    let (x, y, z) = (run(&d1, &k), run(&d2, &k), run(&sum, &k));
+    for i in 0..20 {
+        assert!((z[i] - (2.0 * x[i] + 3.0 * y[i])).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn langaus_properties() {
+    let p = |loc: f64, w: f64, sg: f64| Langaus {
+        location: loc,
+        width: w,
+        sigma: sg,
+    };
+    let par = p(20.0, 2.0, 1.0);
+    let mut last = 0.0;
+    for i in 0..200 {
+        let x = -10.0 + f64::from(i) * 1.0;
+        let c = langaus_cdf(x, par).unwrap();
+        assert!(c >= last - 1e-12 && (0.0..=1.0 + 1e-12).contains(&c));
+        assert!(langaus_pdf(x, par).unwrap() >= 0.0);
+        last = c;
+    }
+    assert!(langaus_cdf(-1e3, par).unwrap() < 1e-6);
+    assert!(langaus_cdf(1e6, par).unwrap() > 1.0 - 1e-5);
+    for i in 0..20 {
+        let x = 10.0 + f64::from(i);
+        let h = 1e-4;
+        let d = (langaus_cdf(x + h, par).unwrap() - langaus_cdf(x - h, par).unwrap()) / (2.0 * h);
+        let f = langaus_pdf(x, par).unwrap();
+        assert!((d - f).abs() < 1e-6 + 1e-5 * f, "{x} {d} {f}");
+    }
+    // Scale and shift: pdf(x; a, w, s) = (1/k) pdf(x/k; a/k, w/k, s/k).
+    for k in [0.5_f64, 2.0, 3.0] {
+        for x in [15.0_f64, 22.0, 40.0] {
+            let lhs = langaus_pdf(x, par).unwrap();
+            let rhs = langaus_pdf(x / k, p(20.0 / k, 2.0 / k, 1.0 / k)).unwrap() / k;
+            assert!((lhs - rhs).abs() < 1e-9 * lhs.max(1e-3), "{k} {x} {lhs} {rhs}");
+        }
+    }
+}
+
+#[test]
+fn compound_poisson_closure_and_methods_agree() {
+    let single = [0.0, 0.5, 0.3, 0.2];
+    for mean in [0.5_f64, 5.0, 40.0, 300.0] {
+        let n = 2048;
+        let mut a = vec![0.0; n];
+        let mut b = vec![0.0; n];
+        let mut sc = vec![0.0; compound_poisson_scratch_len(n, 4).unwrap()];
+        compound_poisson(mean, &single, &mut a, &mut sc).unwrap();
+        compound_poisson_panjer(mean, &single, &mut b).unwrap();
+        let sum: f64 = a.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-9, "{mean} {sum}");
+        let mu: f64 = a.iter().enumerate().map(|(i, v)| i as f64 * v).sum();
+        assert!((mu - mean * 1.7).abs() < 1e-6 * mean.max(1.0), "{mean} {mu}");
+        for (x, y) in a.iter().zip(&b) {
+            assert!((x - y).abs() < 1e-9, "{mean}");
+        }
+    }
+}
+
+#[test]
+fn wiener_identity_and_linearity() {
+    for n in [2_usize, 3, 5, 8, 12] {
+        let mut resp = vec![0.0; n];
+        resp[0] = 1.0;
+        let data: Vec<f64> = (0..n).map(|i| (i as f64 * 0.7).sin() + 2.0).collect();
+        let other: Vec<f64> = (0..n).map(|i| (i as f64).cos()).collect();
+        let run = |d: &[f64]| {
+            let mut out = vec![0.0; n];
+            let mut sc = vec![0.0; 6 * n];
+            wiener_deconvolve(d, &resp, &vec![0.0; n], &vec![1.0; n], &mut out, &mut sc).unwrap();
+            out
+        };
+        for (g, w) in run(&data).iter().zip(&data) {
+            assert!((g - w).abs() < 1e-12, "{n}");
+        }
+        let mix: Vec<f64> = data.iter().zip(&other).map(|(a, b)| 2.0 * a - b).collect();
+        let (x, y, z) = (run(&data), run(&other), run(&mix));
+        for i in 0..n {
+            assert!((z[i] - (2.0 * x[i] - y[i])).abs() < 1e-12);
+        }
+    }
+}
+
+#[test]
+fn jet_image_filter_linear_and_delta() {
+    let (rows, cols) = (7, 7);
+    let kernel = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+    let run = |img: &[f64]| {
+        let mut out = vec![0.0; rows * cols];
+        jet_image_filter(img, [rows, cols], &kernel, [3, 3], &mut out, &mut [0.0; 7]).unwrap();
+        out
+    };
+    let mut delta = vec![0.0; 49];
+    delta[3 * 7 + 3] = 1.0;
+    let d = run(&delta);
+    let mut seen: Vec<f64> = (2..5)
+        .flat_map(|r| (2..5).map(move |c| (r, c)))
+        .map(|(r, c)| d[r * 7 + c])
+        .collect();
+    seen.sort_by(f64::total_cmp);
+    assert_eq!(seen, kernel);
+    assert!((d.iter().sum::<f64>() - 45.0).abs() < 1e-12);
+    let a: Vec<f64> = (0..49).map(|i| f64::from(i % 5)).collect();
+    let b: Vec<f64> = (0..49).map(|i| f64::from(i % 3) - 1.0).collect();
+    let mix: Vec<f64> = a.iter().zip(&b).map(|(x, y)| 2.0 * x + y).collect();
+    let (ra, rb, rm) = (run(&a), run(&b), run(&mix));
+    for i in 0..49 {
+        assert!((rm[i] - (2.0 * ra[i] + rb[i])).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn beam_tune_sine_and_scale() {
+    let f = 0.1234;
+    let turns: Vec<f64> = (0..256)
+        .map(|i| (std::f64::consts::TAU * f * f64::from(i)).sin())
+        .collect();
+    let scaled: Vec<f64> = turns.iter().map(|v| 7.0 * v).collect();
+    let a = beam_tune(&turns, &mut [0.0; 256]).unwrap();
+    let b = beam_tune(&scaled, &mut [0.0; 256]).unwrap();
+    assert!((a - f).abs() < 1e-3, "{a}");
+    assert!((a - b).abs() < 1e-12);
+}
+
+#[test]
+fn transverse_momentum_hankel_pair() {
+    for q in [0.5_f64, 1.0, 2.0] {
+        let r = transverse_momentum(|b: f64| (-b * b / 2.0).exp(), q, 0.01, 2000).unwrap();
+        assert!((r.value - (-q * q / 2.0).exp()).abs() < 1e-6, "{q}");
+    }
+}
+
+#[test]
+fn determinism_and_dirty_scratch() {
+    let mut s = 9_u64;
+    let m = event::<f64>(&mut s, 6);
+    let mut w1 = vec![0.0; event_isotropy_work_len(6)];
+    let mut w2 = vec![123.456; w1.len()];
+    let a = event_isotropy(&m, 16, RingMetric::default(), &mut w1).unwrap();
+    let b = event_isotropy(&m, 16, RingMetric::default(), &mut w2).unwrap();
+    assert_eq!(a.to_bits(), b.to_bits());
+    let d: Vec<f64> = (0..50).map(|i| f64::from(i % 7)).collect();
+    let mut o1 = vec![0.0; 50];
+    let mut o2 = vec![0.0; 50];
+    let l = smear_scratch_len(50, 0.1, 0.5).unwrap();
+    smear(&d, 0.1, 0.5, &mut o1, &mut vec![0.0; l]).unwrap();
+    smear(&d, 0.1, 0.5, &mut o2, &mut vec![-9.0; l]).unwrap();
+    assert!(o1.iter().zip(&o2).all(|(x, y)| x.to_bits() == y.to_bits()));
+}
