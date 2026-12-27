@@ -348,7 +348,7 @@ public final class Tests {
         return false;
     }
 
-    private static List<String[]> shapeRows(String name) throws IOException {
+    private static List<String[]> shapeRows(String name) throws Exception {
         List<String[]> out = new ArrayList<>();
         for (String line : Files.readAllLines(Path.of("tests/fixtures/event_shapes.tsv"))) {
             String[] c = line.split("\t", -1);
@@ -384,7 +384,7 @@ public final class Tests {
         return r;
     }
 
-    private static void eventShapes() throws IOException {
+    private static void eventShapes() throws Exception {
         double tol = 256 * EPS;
         double tolF = 256 * Math.ulp(1.0f);
         for (String[] c : shapeRows("thrust")) {

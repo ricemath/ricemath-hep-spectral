@@ -12,3 +12,4 @@ Wasm, Python and R replays pass. Fortran tried to parse the empty scale of an er
 Fortran now passes 264 checks. Wasm, Python and R pass again. C# formatting completed. The gate is checking COBOL and the later language suites.
 COBOL also expected only numeric shape rows. Added an explicit invalid-status check for the generated error rows. Formatted Perl and Go replay changes before the later gate stages.
 COBOL passes all 298 checks. The restarted gate has passed the early checks and wasm and Python again. Waiting for the full result before making further changes.
+The gate reached Java. Its error assertion helper declares a checked exception. Updated the two shape replay methods to declare it as well. Restarted the gate with no change to the assertions.
