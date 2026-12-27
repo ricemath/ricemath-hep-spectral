@@ -849,7 +849,7 @@ fn smear_properties() {
     let (ab, one) = (run(0.5), run(0.5));
     let two: Vec<f64> = {
         let mut out = vec![0.0; n as usize];
-        let mut sc = vec![0.0; smear_scratch_len(n as usize, step, 0.5).unwrap()];
+        let mut sc = vec![0.0; smear_scratch_len(n as usize, step, 1.2).unwrap()];
         smear(&ab, step, 1.2, &mut out, &mut sc).unwrap();
         out
     };
