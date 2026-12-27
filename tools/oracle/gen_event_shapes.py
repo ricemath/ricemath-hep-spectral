@@ -31,7 +31,8 @@ Vec = list[Any]  # a vector of mpmath numbers
 
 def row(name: str, args: list[object], value: object, *, error: str = "") -> None:
     """Add one fixture row."""
-    ROWS.append("\t".join([name, ";".join(text(a) for a in args), error, text(value), "" if error else "1.0"]))
+    columns = [name, ";".join(text(a) for a in args), error, text(value), "" if error else "1.0"]
+    ROWS.append("\t".join(columns))
 
 
 def vectors(flat: list[float]) -> list[Vec]:
