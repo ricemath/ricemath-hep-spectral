@@ -195,8 +195,12 @@ class PackageTests(unittest.TestCase):
         rows = (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]
         for row in rows:
             name, args, error, value, scale = row.split("\t")
-            assert not error
             a = args.split(";")
+            if error:
+                with Rejection(hs.HepSpectralError) as caught:
+                    evaluate(name, a, [0.0] * 4, 1.0)
+                assert caught.value.name == error.partition(":")[2], name
+                continue
             want = numbers(value)
             tolerance = 512 * math.ulp(1.0) * float(scale)
             with self.subTest(name=name, args=args[:40]):
