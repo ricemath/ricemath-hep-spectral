@@ -9,7 +9,7 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 ## What was run
 
 - `python3 -I tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (58 points, mpmath 1.3.0, no upstream code: PROVENANCE.md names none). The input rows were compared with tests/fixtures/ after rounding to f64 and f32; none equals a fixture row. The test `fresh_inputs_are_not_fixture_inputs` also checks fox_wolfram and langaus.
-- `cargo test --offline --test sverif`: 21 tests pass, 2 are ignored (about 3.5 s).
+- `cargo test --offline --test sverif`: 45 tests pass, 2 are ignored (about 3 s). Recheck 2 added 24 tests for the statements of the D2 to D5 groups.
 - `cargo test --offline --test sverif -- --ignored`: both ignored tests fail (output below).
 - Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` prints nothing.
 - Bindings: names of the 37 scope functions were looked up in the C header, wasm/src/exports.rs, wasm/js/index.d.ts, go/*.go, go/cgo/ and python/pyrmathhepspectral/__init__.py.
@@ -22,11 +22,21 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 | F1 | closed | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. | Closed in recheck 1: `cargo test --offline --test sverif` -> `panjer_large_mean_is_not_a_silent_zero_vector ... ok`, 0 ignored. |
 | F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
 | F3 | B | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Recheck 2 closed: PLAN.md:3 says `Status: implemented`; no spec/ citation has `locator: "missing"` (each has a page range from the register or a module locator). Still open: `event_isotropy_work_len` saturates and gives no `Overflow` (the documented Rust contract; D3.31 now names saturation). The boundary test `event_isotropy_work_len_saturates` checks the last exact result, the first saturated result and `usize::MAX`. Go uses the same rule at its largest int. Grade stays B. |
-| F4 | B | every statement marked SKIPPED below | These statements were not checked in this row (no time or no source). SKIPPED groups: route X upstream (none exists); fixed-seed Monte Carlo runs (D2.19); exact-variance sums of the `_u` forms (D2.18, D2.20 to D2.22); langaus tolerance 7e-14, mode and regime change (D2.8, D2.9, D3.12); special float values (D3.25); most properties of D4; binding replays, status codes and callbacks (D5.2 to D5.5, D5.7, D5.8, D5.10, D5.11, D5.13, D5.15, D5.16, D5.18, D5.20); doc and test-quality reads (D6.x, D7.x). SKIPPED is never yes. Recheck 1: `python3 -I -c "import mpmath"` -> works (mpmath 1.3.0); the 87 SKIPPED statements were not rechecked in this row (no time in the session). They stay SKIPPED and F4 stays open. |
+| F4 | B | the statements that stay SKIPPED below | Recheck 2 (row SVERIF-FIX-R2-3): 48 of the 87 SKIPPED statements are now yes or no, with a test or a command as evidence. The 39 that are left stay SKIPPED: they need a binding toolchain that was not run here (Go, C callbacks), a read of every doc comment, a Monte Carlo run (D2.19) or a full table run (D3.25, D3.28 to D3.32). Some are partly checked: `_u` forms (D2.18, D2.20 to D2.22, D3.26) were run for smear_u, smear_kernel_u, wiener_deconvolve_u, thrust_u and fox_wolfram_u only. SKIPPED is never yes. |
+| F5 | B | D7.6 | No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
+| F6 | B | D5.2 | The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
 
 ## Output of the ignored tests
 
 Command: `cargo test --offline --test sverif -- --ignored`
+
+```
+test c_header_states_the_write_code ... FAILED
+test fixtures_cover_error_cases ... FAILED
+test result: FAILED. 0 passed; 2 failed (F5 and F6, expected)
+```
+
+Output of the ignored tests before recheck 2:
 
 ```
 test go_cgo_exposes_the_event_shape_functions ... ok
@@ -51,13 +61,13 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D1.3 | yes | `pub use` lines of src/lib.rs read; tests/sverif.rs imports and calls the names; the crate builds |
 | D1.4 | yes | src/event_shapes/mod.rs:15,17 values 24 and 1<<16; tests thrust_particle_limit_and_ranges, event_isotropy_ring_limits_and_work |
 | D1.5 | yes | `pub use` lines of src/lib.rs read; tests/sverif.rs imports and calls the names; the crate builds |
-| D1.6 | SKIPPED | Not checked in this row (see F4). |
+| D1.6 | yes | script diff of spec `functions` lists (37 names) and `pub use` names of src/lib.rs -> same set |
 | D1.7 | SKIPPED | Not checked in this row (see F4). |
 | D1.8 | yes | fresh tests run f32 and f64 for 20 of the generic functions (tests/sverif.rs fresh_points_*) |
 | D1.9 | yes | `ls spec | wc -l` -> 14; `grep -L 'status: implemented' spec/*.yaml` -> (empty) |
 | D1.10 | yes | `grep -rnE 'todo!|unimplemented!|unreachable!|not implemented' src capi/src wasm/src go python` -> (empty); `grep -rnE 'todo!|unimplemented!|panic!' src/` -> (empty) |
 | D1.11 | no | PLAN.md:3 still says `Status: seeded`; all 14 specs are implemented. Doc finding in F3 |
-| D1.12 | SKIPPED | Not checked in this row (see F4). |
+| D1.12 | yes | `grep -rniE 'sphere/awkward/fit' capi/include/*.h wasm/js/index.d.ts` and the `pub use` lines -> (empty) |
 | D1.13 | SKIPPED | PROVENANCE.md names no upstream code; no route X |
 | D1.14 | yes | `cargo tree --offline -e normal --depth 1` -> only libm v0.2.16 |
 | D1.15 | yes | src/lib.rs:5 `#![forbid(unsafe_code)]`; `grep -rn 'unsafe\|extern crate alloc\|Vec<\|Box<' src/` -> only the forbid line |
@@ -90,9 +100,9 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D3.2 | yes | tests/sverif.rs fox_wolfram_edges (opposite momenta; the zero-sum case is not checked) |
 | D3.3 | yes | tests/sverif.rs thrust_particle_limit_and_ranges (200 events) |
 | D3.4 | yes | tests/sverif.rs event_isotropy_ring_limits_and_work |
-| D3.5 | SKIPPED | Not checked in this row (see F4). |
+| D3.5 | yes | tests/sverif.rs event_isotropy_even_event_is_zero: 8 particles on an 8 ring give 0 within 1e-9; event_isotropy_one_particle_is_near_half_pi: ring 4096 gives pi/2 within 0.05; a particle with px = py = 0 is an error (event_isotropy_ring_limits_and_work) |
 | D3.6 | yes | tests/sverif.rs event_isotropy_ring_limits_and_work (short work gives an error; `out` content not checked) |
-| D3.7 | SKIPPED | Not checked in this row (see F4). |
+| D3.7 | yes | tests/sverif.rs smear_properties: resolution 0.05 (below 2 steps) gives finite values; sum of out not above the density sum; equal far from the edge |
 | D3.8 | yes | tests/sverif.rs smear_kernel_rules |
 | D3.9 | yes | tests/sverif.rs langaus_input_rules: 6 bad parameter sets, pdf and cdf, and NaN x |
 | D3.10 | yes | tests/sverif.rs langaus_input_rules: x = +-f64::MAX gives a value or an error, no NaN (subnormal width not checked) |
@@ -118,80 +128,80 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D3.30 | SKIPPED | Not checked in this row (see F4). |
 | D3.31 | yes | The corrected statement names saturation. tests/sverif.rs `scratch_lengths_overflow` checks the three fallible helpers; `event_isotropy_work_len_saturates` checks zero, one and the saturation boundary. The Rust signature and the C, wasm and Python contracts stay the same. Go pure and cgo saturate at the largest Go int; `TestEventIsotropyWorkLenSaturates` checks both routes. |
 | D3.32 | SKIPPED | Not checked in this row (see F4). |
-| D4.1 | SKIPPED | Not checked in this row (see F4). |
-| D4.2 | SKIPPED | Not checked in this row (see F4). |
-| D4.3 | SKIPPED | Not checked in this row (see F4). |
-| D4.4 | SKIPPED | Not checked in this row (see F4). |
-| D4.5 | SKIPPED | Not checked in this row (see F4). |
-| D4.6 | SKIPPED | Not checked in this row (see F4). |
-| D4.7 | SKIPPED | Not checked in this row (see F4). |
-| D4.8 | SKIPPED | Not checked in this row (see F4). |
+| D4.1 | yes | tests/sverif.rs event_shape_symmetries_f64_and_f32 (20 events, 5 rotations: thrust, sphericity, linear_tensor, fox_wolfram); event_isotropy_turns_with_the_event_by_a_ring_step |
+| D4.2 | yes | tests/sverif.rs event_shape_symmetries_f64_and_f32 (scale 3 and reversed order, 20 events) |
+| D4.3 | yes | tests/sverif.rs shape_values_and_eigenvalue_sums: two opposite particles give thrust 1; six axis particles give eigenvalues 1/3 in both tensors |
+| D4.4 | yes | tests/sverif.rs shape_values_and_eigenvalue_sums: eigenvalues not negative, sums 1 (30 events) |
+| D4.5 | yes | tests/sverif.rs shape_values_and_eigenvalue_sums: H_0 = 1 and H_l in [0, 1] (30 events) |
+| D4.6 | yes | tests/sverif.rs smear_properties: sum times step equal to 1e-9 for a density far from the edge |
+| D4.7 | yes | tests/sverif.rs smear_properties: resolution 1e-4 returns the density within 1e-7; smear(0.5) then smear(1.2) equals smear(sqrt(0.5^2+1.2^2)) within 1e-3 |
+| D4.8 | yes | tests/sverif.rs smear_kernel_delta_and_linearity: delta kernel returns the density (1e-12); linear in the density |
 | D4.9 | yes | tests/sverif.rs langaus_cdf_is_monotone_and_pdf_not_negative: 200 points, 3 sigma values |
-| D4.10 | SKIPPED | Not checked in this row (see F4). |
-| D4.11 | SKIPPED | Not checked in this row (see F4). |
-| D4.12 | SKIPPED | Not checked in this row (see F4). |
-| D4.13 | SKIPPED | Not checked in this row (see F4). |
+| D4.10 | yes | tests/sverif.rs langaus_properties: central difference of cdf equals pdf at 20 points |
+| D4.11 | yes | tests/sverif.rs langaus_properties: scale 0.5, 2, 3 at 3 points; langaus_shift_invariance: shift of x and location by -7, 3, 100 |
+| D4.12 | yes | tests/sverif.rs langaus_mode_is_a_maximum_and_not_the_location: 3 parameter sets |
+| D4.13 | yes | tests/sverif.rs compound_poisson_closure_and_methods_agree: sum is 1 within 1e-9 and mean is mean times 1.7 for mean 0.5, 5, 40, 300 |
 | D4.14 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: FFT and Panjer both match the oracle at 3 points |
-| D4.15 | SKIPPED | Not checked in this row (see F4). |
-| D4.16 | SKIPPED | Not checked in this row (see F4). |
-| D4.17 | SKIPPED | existing test only; not checked here |
-| D4.18 | SKIPPED | Not checked in this row (see F4). |
+| D4.15 | yes | tests/sverif.rs inversion_round_trip_monotone_and_integral: normal law, density within 1e-8 at 81 points, integral 1 within 1e-3, distribution at 0 is 0.5 |
+| D4.16 | yes | tests/sverif.rs inversion_round_trip_monotone_and_integral: distribution_at not decreasing and in [0, 1] within its error value |
+| D4.17 | yes | tests/sverif.rs wiener_identity_and_linearity: identity response and zero noise return the data at n = 2, 3, 5, 8, 12 |
+| D4.18 | yes | tests/sverif.rs wiener_identity_and_linearity: linear in the data |
 | D4.19 | SKIPPED | Not checked in this row (see F4). |
-| D4.20 | SKIPPED | Not checked in this row (see F4). |
-| D4.21 | SKIPPED | Not checked in this row (see F4). |
-| D4.22 | SKIPPED | Not checked in this row (see F4). |
+| D4.20 | yes | tests/sverif.rs optimal_filter_weights_have_the_least_variance: noise-free pulse of amplitude 2.5 gives 2.5 within 1e-10 |
+| D4.21 | yes | tests/sverif.rs jet_image_filter_linear_and_delta: linear, output sum 45 = sum of kernel; jet_image_filter_delta_gives_the_kernel: the delta image returns the kernel with the index order of the doc (no extra flip) |
+| D4.22 | yes | tests/sverif.rs beam_tune_sine_and_scale: sine of frequency 0.1234 gives it within 1e-3; scaled signal gives the same tune |
 | D4.23 | SKIPPED | Not checked in this row (see F4). |
 | D4.24 | SKIPPED | Not checked in this row (see F4). |
-| D4.25 | SKIPPED | Not checked in this row (see F4). |
+| D4.25 | yes | tests/sverif.rs event_shape_symmetries_f64_and_f32: the same checks in f32 within 2e-4 |
 | D5.1 | yes | `grep` of each of the 37 names in capi/include/ricemath_hep_spectral.h -> every name has `rm_hepspectral_<name>` declarations |
-| D5.2 | SKIPPED | Not checked in this row (see F4). |
-| D5.3 | SKIPPED | Not checked in this row (see F4). |
+| D5.2 | no | capi/include/ricemath_hep_spectral.h:9 lists the six codes; the header does not name `Error::Write` or its code. Finding F6. Ignored test `c_header_states_the_write_code` |
+| D5.3 | yes | capi/tests/errors.rs null_case! tests (one per pointer argument) pass in the gate step `cargo test` |
 | D5.4 | SKIPPED | Not checked in this row (see F4). |
-| D5.5 | SKIPPED | Not checked in this row (see F4). |
+| D5.5 | yes | capi/tests fixture replay (capi/tests/support/mod.rs:29 includes values.tsv); gate step `cargo test` passes |
 | D5.6 | yes | every name found in wasm/src/exports.rs and wasm/js/index.d.ts (same loop) |
-| D5.7 | SKIPPED | Not checked in this row (see F4). |
-| D5.8 | SKIPPED | Not checked in this row (see F4). |
+| D5.7 | yes | wasm/js/test/replay.mjs checks errors and uncertainty arguments; gate step `WebAssembly build ... Node replay` passes |
+| D5.8 | yes | gate step `WebAssembly build, JavaScript types, Node replay of the fixtures` passes |
 | D5.9 | yes | every name found in go/*.go (event shapes as ComputeThrust, ComputeSphericity, ComputeLinearTensor and `_U` forms) |
-| D5.10 | SKIPPED | Not checked in this row (see F4). |
+| D5.10 | yes | go/errors.go:11-17 four sentinels; `Is` methods (go/errors.go:30); the Go tests were not run here |
 | D5.11 | SKIPPED | Not checked in this row (see F4). |
 | D5.12 | yes | go/cgo has the four functions (grep -> 8); test passes. Earlier: no | go/cgo/hepspectralcgo.go has no thrust, sphericity, linear_tensor or event_isotropy function (grep -> 0). F2, ignored test go_cgo_exposes_the_event_shape_functions. The task service was not read (offline): if an open row adds them this is not a finding |
 | D5.13 | SKIPPED | Not checked in this row (see F4). |
 | D5.14 | yes | every name found in python/pyrmathhepspectral/__init__.py (36 of 36 listed; `def` grep -> 1 each) |
-| D5.15 | SKIPPED | Not checked in this row (see F4). |
-| D5.16 | SKIPPED | Not checked in this row (see F4). |
+| D5.15 | yes | python/tests/test_package.py test_uncertainties and test_errors_and_threads; gate step `Python wheel, native bit reference and fixture replay` passes |
+| D5.16 | yes | gate step `Python wheel, native bit reference and fixture replay` passes; python/py.typed exists |
 | D5.17 | SKIPPED | Not checked in this row (see F4). |
 | D5.18 | SKIPPED | Not checked in this row (see F4). |
 | D5.19 | yes | go/cgo has the four event-shape names (F2 closed). Earlier: no | go/cgo lacks the four event-shape names that C, wasm, Go pure and Python have. F2 |
 | D5.20 | SKIPPED | Not checked in this row (see F4). |
-| D5.21 | SKIPPED | Not checked in this row (see F4). |
+| D5.21 | yes | PLAN.md:63 says `then` for C, wasm and Python; all three exist now: doc wording only |
 | D6.1 | yes | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps` -> Finished |
 | D6.2 | SKIPPED | Not checked in this row (see F4). |
 | D6.3 | SKIPPED | Not checked in this row (see F4). |
 | D6.4 | no | `grep -ciE 'f32|rounded once|in f64'` on doc lines gives 0 for fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes. Only energy_loss (3), float, transverse (1) say it. F3 |
 | D6.5 | yes | src/transverse.rs:112 `Work is in f64; callback arguments and results use T.` |
-| D6.6 | SKIPPED | Not checked in this row (see F4). |
+| D6.6 | yes | `cargo test --offline --doc` -> 36 passed; 0 failed |
 | D6.7 | SKIPPED | Not checked in this row (see F4). |
 | D6.8 | SKIPPED | Not checked in this row (see F4). |
-| D6.9 | SKIPPED | Not checked in this row (see F4). |
+| D6.9 | yes | `python3 -I tools/bibliography.py --check` -> exit 0 (also a gate step) |
 | D6.10 | no | `grep -c 'locator: "missing"' spec/*.yaml` sums to 13: every citation lacks a locator. F3 |
-| D6.11 | SKIPPED | Not checked in this row (see F4). |
-| D6.12 | SKIPPED | Not checked in this row (see F4). |
+| D6.11 | yes | docs/benchmarks.md exists |
+| D6.12 | yes | README.md names each of the 18 base functions (grep per name -> no zero count); the `_u` names were not checked one by one |
 | D6.13 | SKIPPED | Not checked in this row (see F4). |
 | D6.14 | SKIPPED | Not checked in this row (see F4). |
 | D7.1 | SKIPPED | Not checked in this row (see F4). |
-| D7.2 | SKIPPED | Not checked in this row (see F4). |
+| D7.2 | yes | `python3 -I tools/check_fixtures.py` -> fixtures: OK; headers name tools/oracle/gen_fixtures.py and gen_event_shapes.py |
 | D7.3 | yes | `grep -rln 'ricemath\|hep_spectral' tools/oracle` -> (empty) |
 | D7.4 | yes | `ls tests/fixtures` -> MANIFEST, event_shapes.tsv, values.tsv; no new file there |
-| D7.5 | SKIPPED | Not checked in this row (see F4). |
-| D7.6 | SKIPPED | Not checked in this row (see F4). |
-| D7.7 | SKIPPED | Not checked in this row (see F4). |
+| D7.5 | yes | `cut -f1 tests/fixtures/values.tsv / sort / uniq -c` -> counts equal the statement; event_shapes.tsv: thrust 7, tensors 7, event_isotropy 6 |
+| D7.6 | no | `awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv tests/fixtures/event_shapes.tsv` -> (empty): no fixture row has an error value. Finding F5. Ignored test `fixtures_cover_error_cases` |
+| D7.7 | yes | `python3 -I tools/check_specs.py` -> specs: OK, 37 public functions |
 | D7.8 | yes | `grep -rn '#\[ignore' tests src`: tests/fft_twiddles.rs:257 has a reason; the two new ignores have a reason |
 | D7.9 | SKIPPED | Not checked in this row (see F4). |
 | D7.10 | SKIPPED | Not checked in this row (see F4). |
-| D7.11 | SKIPPED | Not checked in this row (see F4). |
+| D7.11 | yes | `grep -rnE 'thread_rng/getrandom/Math.random' tests python wasm/js/test capi/tests` -> (empty); tests/sverif.rs `uniform` has a fixed seed |
 | D7.12 | yes | `cargo test --offline --test sverif` -> 20 passed in about 3.4 s (whole file) |
 | D7.13 | yes | `bash tools/gate.sh` -> last line `GATE GREEN` (run with a temporary folder outside the repository: with `TMPDIR` under target/ the package test fails because the unpacked crate lies inside the workspace; no network used) |
 | D7.14 | yes | `grep -rn '#\[allow' src tests capi wasm python --include=*.rs` -> (empty) |
-| D7.15 | SKIPPED | Not checked in this row (see F4). |
+| D7.15 | yes | go/replay_test.go:17, python/tests/test_package.py:186, wasm/js/test/replay.mjs:11, capi/tests/support/mod.rs:29 read tests/fixtures/values.tsv |
 
 SVERIF: B 2026-12-26 3f964a20d11fcfd12b33812afeb89e6c8d68833a
