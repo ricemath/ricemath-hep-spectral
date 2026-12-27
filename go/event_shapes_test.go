@@ -143,8 +143,11 @@ func TestEventShapesTwoOppositeParticles(t *testing.T) {
 func TestEventIsotropyWorkLenSaturates(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
 	for _, tc := range []struct{ particles, want int }{
-		{0, 0}, {1, 2}, {maxInt / 2, maxInt - 1},
-		{maxInt/2 + 1, maxInt}, {maxInt, maxInt},
+		{0, 0},
+		{1, 2},
+		{maxInt / 2, maxInt - 1},
+		{maxInt/2 + 1, maxInt},
+		{maxInt, maxInt},
 	} {
 		if got := EventIsotropyWorkLen(tc.particles); got != tc.want {
 			t.Errorf("EventIsotropyWorkLen(%d) = %d, want %d", tc.particles, got, tc.want)

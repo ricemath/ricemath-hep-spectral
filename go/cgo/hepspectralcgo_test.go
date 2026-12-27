@@ -620,8 +620,11 @@ func TestEventIsotropyWorkLenSaturates(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
 	for _, length := range []func(int) (int, error){EventIsotropyWorkLen, EventIsotropyWorkLenF32} {
 		for _, tc := range []struct{ particles, want int }{
-			{0, 0}, {1, 2}, {maxInt / 2, maxInt - 1},
-			{maxInt/2 + 1, maxInt}, {maxInt, maxInt},
+			{0, 0},
+			{1, 2},
+			{maxInt / 2, maxInt - 1},
+			{maxInt/2 + 1, maxInt},
+			{maxInt, maxInt},
 		} {
 			got, err := length(tc.particles)
 			if err != nil || got != tc.want {
