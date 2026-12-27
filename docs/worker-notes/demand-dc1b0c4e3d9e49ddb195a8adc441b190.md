@@ -1,3 +1,4 @@
 Plan: resolve >=20 SKIPPED statements with Rust tests in tests/sverif.rs, update report.
 Go pure tests pass (D5.11 yes); cgo needs capi release lib (not built). Next: add tests for D3.27,D3.28,D3.30,D3.16 and resolve ~20 statements from existing tests.
 Added tests (D3.27, D3.16, D3.30 pass; F7 D3.28, F8 D1.16 ignored). Now: cgo build, doc greps.
+cgo go test passes after release build of capi. Collecting last greps then edit report.
