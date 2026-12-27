@@ -1,6 +1,6 @@
 # SVERIF 2 report: release 0.1 against docs/sverif/dod.md
 
-Base commit: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 3).
+Base commit: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 4; open findings F7 and F8, grade B; F4 stays B with the SKIPPED statements that need a tool or a long run that is not available here).
 
 Gate: `GATE GREEN` (see D7.13).
 
@@ -25,19 +25,17 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 | F4 | B | the statements that stay SKIPPED below | Recheck 3 (row SVERIF-FIX-R3-1): 20 more statements are now yes or no, with a test or a command as evidence. 19 stay SKIPPED: the Monte Carlo run (D2.19), the table runs (D3.25, D3.30, D3.32), the read of every doc comment (D6.2, D6.3, D6.7, D6.8), the self-reference read (D7.1, D7.9, D7.10), and the rest of the list below. Each stays SKIPPED, never yes. |
 | F7 | B | D3.28 | No public call returns `Error::Write`; only the Display text names it. Ignored test `error_write_is_reachable_from_a_public_call`. |
 | F8 | B | D1.16 | PLAN.md:3 says `publish = false` but the root Cargo.toml has no such key. Ignored test `root_manifest_states_publish_false`. |
-| F5 | B | D7.6 | No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
-| F6 | B | D5.2 | The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
+| F5 | closed | D7.6 | Closed in recheck 4: the error rows are in the fixtures (`awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv` lists rows such as `fox_wolfram ... invalid_input:momenta`), and test `fixtures_cover_error_cases` is not ignored and passes (`cargo test --offline --test sverif` -> 58 passed, 2 ignored). Old text: No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
+| F6 | closed | D5.2 | Closed in recheck 4: test `c_header_states_the_write_code` is not ignored and passes (`cargo test --offline --test sverif` -> 58 passed, 2 ignored). Old text: The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
 
 ## Output of the ignored tests
 
 Command: `cargo test --offline --test sverif -- --ignored`
 
 ```
-test c_header_states_the_write_code ... FAILED
-test fixtures_cover_error_cases ... FAILED
 test error_write_is_reachable_from_a_public_call ... FAILED
 test root_manifest_states_publish_false ... FAILED
-test result: FAILED. 0 passed; 4 failed (F5, F6, F7 and F8, expected)
+test result: FAILED. 0 passed; 2 failed (F7 and F8, expected; F5 and F6 are closed and no longer ignored)
 ```
 
 Output of the ignored tests before recheck 2:
@@ -158,7 +156,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D4.24 | yes | tests/sverif.rs determinism_and_dirty_scratch and same_call_twice_and_dirty_scratch_for_more_functions: same bits twice and dirty scratch or work for event_isotropy, smear, compound_poisson, wiener_deconvolve, langaus_pdf (not every function) |
 | D4.25 | yes | tests/sverif.rs event_shape_symmetries_f64_and_f32: the same checks in f32 within 2e-4 |
 | D5.1 | yes | `grep` of each of the 37 names in capi/include/ricemath_hep_spectral.h -> every name has `rm_hepspectral_<name>` declarations |
-| D5.2 | no | capi/include/ricemath_hep_spectral.h:9 lists the six codes; the header does not name `Error::Write` or its code. Finding F6. Ignored test `c_header_states_the_write_code` |
+| D5.2 | yes (recheck 4: F6 closed, test `c_header_states_the_write_code` passes) | capi/include/ricemath_hep_spectral.h:9 lists the six codes; the header does not name `Error::Write` or its code. Finding F6. Ignored test `c_header_states_the_write_code` |
 | D5.3 | yes | capi/tests/errors.rs null_case! tests (one per pointer argument) pass in the gate step `cargo test` |
 | D5.4 | yes | `cargo test --offline -p ricemath-hep-spectral-capi` -> all pass (null_case! tests for the callback arguments); `go test ./cgo/` -> ok: TestCgoAndPureGoAgreeOnEveryFixtureRow runs density_at, distribution_at and transverse_momentum through C callbacks, TestCgoCallbackPanicStopsTheCallAndPanicsAgain |
 | D5.5 | yes | capi/tests fixture replay (capi/tests/support/mod.rs:29 includes values.tsv); gate step `cargo test` passes |
@@ -197,7 +195,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D7.3 | yes | `grep -rln 'ricemath\|hep_spectral' tools/oracle` -> (empty) |
 | D7.4 | yes | `ls tests/fixtures` -> MANIFEST, event_shapes.tsv, values.tsv; no new file there |
 | D7.5 | yes | `cut -f1 tests/fixtures/values.tsv / sort / uniq -c` -> counts equal the statement; event_shapes.tsv: thrust 7, tensors 7, event_isotropy 6 |
-| D7.6 | no | `awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv tests/fixtures/event_shapes.tsv` -> (empty): no fixture row has an error value. Finding F5. Ignored test `fixtures_cover_error_cases` |
+| D7.6 | yes (recheck 4: F5 closed, test `fixtures_cover_error_cases` passes) | `awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv tests/fixtures/event_shapes.tsv` -> (empty): no fixture row has an error value. Finding F5. Ignored test `fixtures_cover_error_cases` |
 | D7.7 | yes | `python3 -I tools/check_specs.py` -> specs: OK, 37 public functions |
 | D7.8 | yes | `grep -rn '#\[ignore' tests src`: tests/fft_twiddles.rs:257 has a reason; the two new ignores have a reason |
 | D7.9 | SKIPPED | Not checked in this row (see F4). |
@@ -209,3 +207,4 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D7.15 | yes | go/replay_test.go:17, python/tests/test_package.py:186, wasm/js/test/replay.mjs:11, capi/tests/support/mod.rs:29 read tests/fixtures/values.tsv |
 
 SVERIF: B 2026-12-26 ccd6f4738fa3ab4daa46bd7b221da0afcb382914
+SVERIF: B 2026-12-27 5ba2d109c10611ceb5483799272587ede977f273
