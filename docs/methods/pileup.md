@@ -32,8 +32,8 @@ What it calculates: the same probabilities by recursion.
 
 Equation: `g_0 = exp(mean (p_0 - 1))` and `g_k = (mean / k) * sum over j of j p_j g_(k-j)`.
 
-Steps: set `g_0`; for each `k` up to the output length sum the products; store `g_k`.
+Steps: compute `g_0`; return `Overflow` if it is zero. Then set `out[0]`. For each `k` up to the output length sum the products; store `g_k`.
 
-Range and errors: `exp(mean (p_0 - 1))` underflows for a mean above about 700; the result is then wrong.
+Range and errors: for `p_0 < 1`, the largest supported mean is the largest value for which `exp(mean * (p_0 - 1))` is nonzero in the float type. A larger mean returns `Overflow` and leaves `out` unchanged. Nonzero subnormal starts are accepted. Use `compound_poisson` when the start rounds to zero.
 
 Source: Panjer 1981 (not read); stays in the gap list.

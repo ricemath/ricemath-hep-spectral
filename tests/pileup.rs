@@ -199,3 +199,52 @@ fn uncertainties_match_monte_carlo_and_values_keep_their_bits() {
 fn idx(i: usize) -> f64 {
     f64::from(u32::try_from(i).unwrap())
 }
+
+#[cfg(test)]
+fn panjer_underflow<T: Float>() {
+    let marker = T::from_f64(9.0);
+    let mut out = [marker; 16];
+    for mean in [800.0, f64::MAX] {
+        // Keep the mean finite in both float types.
+        let mean = T::from_f64(mean.min(f64::from(f32::MAX)));
+        assert_eq!(
+            compound_poisson_panjer(mean, &[T::ZERO, T::ONE], &mut out),
+            Err(Error::Overflow {
+                function: "compound_poisson_panjer",
+            })
+        );
+        assert!(out.iter().all(|value| *value == marker));
+    }
+    // A large mean is valid when every deposit has zero energy.
+    compound_poisson_panjer(T::from_f64(800.0), &[T::ONE], &mut out).unwrap();
+    assert_eq!(out[0], T::ONE);
+    assert!(out[1..].iter().all(|value| *value == T::ZERO));
+}
+
+#[test]
+fn panjer_underflow_returns_overflow_without_changing_output() {
+    panjer_underflow::<f64>();
+    panjer_underflow::<f32>();
+}
+
+#[test]
+fn panjer_supported_means_keep_the_probability_mass() {
+    for mean in [0.25_f64, 7.5, 80.0, 700.0] {
+        let mut out = [0.0; 1300];
+        compound_poisson_panjer(mean, &[0.0, 1.0], &mut out).unwrap();
+        assert!((out.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
+    let mut out = [0.0_f32; 300];
+    compound_poisson_panjer(80.0, &[0.0, 1.0], &mut out).unwrap();
+    assert!((out.iter().sum::<f32>() - 1.0).abs() < 1e-5);
+}
+
+#[test]
+fn panjer_accepts_nonzero_subnormal_starting_probabilities() {
+    let mut out = [0.0_f64];
+    compound_poisson_panjer(740.0, &[0.0, 1.0], &mut out).unwrap();
+    assert!(out[0] > 0.0 && out[0] < f64::MIN_POSITIVE);
+    let mut out = [0.0_f32];
+    compound_poisson_panjer(100.0, &[0.0, 1.0], &mut out).unwrap();
+    assert!(out[0] > 0.0 && out[0] < f32::MIN_POSITIVE);
+}

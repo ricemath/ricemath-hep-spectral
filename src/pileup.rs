@@ -239,17 +239,19 @@ pub fn compound_poisson<T: Float>(
 /// The law of the sum of a Poisson number of deposits, by the recursion of Panjer.
 ///
 /// `g_0 = exp(mean (p_0 - 1))` and `g_k = (mean / k) * sum over j of j p_j g_(k-j)`. The recursion
-/// is exact in order and needs no scratch. It starts with `exp(mean (p_0 - 1))`, so when this
-/// underflows (a `mean` above about 700) use [`compound_poisson`].
+/// is exact in order and needs no scratch. For `p_0 < 1`, the largest supported mean is the
+/// largest value for which `exp(mean * (p_0 - 1))` is nonzero in `T`. A larger mean returns
+/// [`Error::Overflow`]. This limit depends on `T` and `p_0`; nonzero subnormal starts are accepted.
 ///
 /// # How it fits
 ///
-/// It computes the same law as [`compound_poisson`]. Use [`compound_poisson`] when the mean is above
-/// about 700. The method is the [Panjer recursion](https://en.wikipedia.org/wiki/Panjer_recursion).
+/// It computes the same law as [`compound_poisson`]. Use [`compound_poisson`] when the starting
+/// probability underflows. The method is the [Panjer recursion](https://en.wikipedia.org/wiki/Panjer_recursion).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `mean` or `single`; [`Error::Length`] naming `out` or `single`
-/// when it is empty.
+/// when it is empty. [`Error::Overflow`] when the starting probability rounds to zero.
+/// Errors leave `out` unchanged.
 ///
 /// # Examples
 /// ```
@@ -272,8 +274,14 @@ pub fn compound_poisson_panjer<T: Float>(
 ) -> Result<(), Error> {
     check(mean, single, out.len())?;
     let first = single.first().copied().unwrap_or(T::ZERO);
+    let start = (mean * (first - T::ONE)).exp();
+    if start == T::ZERO {
+        return Err(Error::Overflow {
+            function: "compound_poisson_panjer",
+        });
+    }
     if let Some(g0) = out.first_mut() {
-        *g0 = (mean * (first - T::ONE)).exp();
+        *g0 = start;
     }
     for k in 1..out.len() {
         let (done, rest) = out.split_at_mut(k);

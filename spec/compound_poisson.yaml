@@ -36,7 +36,12 @@ fixture:
 formula: |
   The sum has the transform exp(mean (phi - 1)) with phi the transform of single. Panjer: g_0 = exp(mean (p_0 - 1)) and g_k = (mean / k) * sum over j of j p_j g_(k-j). The FFT version tilts the input with exp(-8 k / m), m the padded length, and removes the tilt after the inverse transform. The derivative with respect to p_j is mean * g_(k-j).
 range_note: |
-  mean finite and not negative; single not empty, finite and not negative. The wrapped part of the FFT result is at most exp(-8) times the probability above the padded length. Panjer starts with exp(mean (p_0 - 1)) and underflows for a mean above about 700. The padded grid has at most 2^30 points.
+  mean finite and not negative; single not empty, finite and not negative.
+  The wrapped part of the FFT result is at most exp(-8) times the probability above the padded length.
+  Panjer starts with exp(mean * (p_0 - 1)). For p_0 < 1, the largest supported mean is the
+  largest value for which this start is nonzero in the float type. A larger mean returns
+  Error::Overflow and leaves out unchanged. Nonzero subnormal starts are accepted.
+  Use compound_poisson when the starting probability rounds to zero.
 citations:
   - source: "Panjer 1981"
     work: panjer1981
