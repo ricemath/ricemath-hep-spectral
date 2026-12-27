@@ -126,7 +126,7 @@ final class Call
         $buffer = $this->ffi->new($this->type . '[' . max($length, 1) . ']');
         $this->buffers[$field] = $buffer;
         $to = $as === null ? $this->type : $as . ($this->single ? '32' : '64');
-        $this->args->{$field} = $this->ffi->cast($to . ' *', $buffer);
+        $this->args->{$field} = $this->ffi->cast($to . ' *', \FFI::addr($buffer[0]));
 
         return $this;
     }
