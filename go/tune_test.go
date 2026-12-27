@@ -18,6 +18,14 @@ func tuneReplay[T Float](t *testing.T) {
 	for _, row := range rows(t, "beam_tune") {
 		n, _ := strconv.Atoi(row.args[0])
 		phase, _ := strconv.ParseFloat(row.args[1], 64)
+		if row.errKind != "" {
+			x := tuneSignal[T](n, 0, phase)
+			_, err := BeamTune(x, make([]T, n))
+			if errorKind(err) != row.errKind {
+				t.Fatalf("beam_tune: got %v, want %s", err, row.errKind)
+			}
+			continue
+		}
 		want, _ := strconv.ParseFloat(row.value, 64)
 		scale, _ := strconv.ParseFloat(row.scale, 64)
 		x := tuneSignal[T](n, want, phase)
