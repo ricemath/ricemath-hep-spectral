@@ -39,7 +39,7 @@ d = pathlib.Path(sys.argv[1])
 (d / "expected.txt").write_text(out.group(1), encoding="utf-8")
 PY
 kotlinc -Werror -jvm-target 22 -cp "$OUT/java:$OUT/main" -d "$OUT/example/classes" "$OUT/example/Example.kt"
-java --enable-native-access=ALL-UNNAMED -Dricemath.hep-spectral.lib="$LIB" \
+java --enable-native-access=ALL-UNNAMED -Duser.language=en -Duser.country=US -Dricemath.hep-spectral.lib="$LIB" \
   -cp "$OUT/example/classes:$OUT/main:$OUT/java:$STDLIB" ExampleKt > "$OUT/example/actual.txt"
 diff -u "$OUT/example/expected.txt" "$OUT/example/actual.txt"
 echo "Kotlin: all checks passed"

@@ -39,7 +39,10 @@ fun main() {
 Output:
 
 ```text
-OUTPUT
+smeared: [0.053450, 0.242619, 0.398249, 0.242619, 0.053450]
+uncertainty: [0.046941, 0.052840, 0.053108, 0.052840, 0.046941]
+tune: 0.250000
+error: INVALID step: must be finite and positive
 ```
 
 ## How to read an error
