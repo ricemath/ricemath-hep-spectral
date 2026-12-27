@@ -161,7 +161,7 @@ await test("the event shape rows of event_shapes.tsv are replayed through the cu
   let thrust = 0;
   let tensors = 0;
   let isotropy = 0;
-  for (const line of text.split("\n")) {
+  for (const line of text.split("\n").slice(2).filter(Boolean)) {
     const [name = "", args = "", error = "", value = ""] = line.split("\t");
     if (error) {
       const [list = "", ring = "1"] = args.split(";");

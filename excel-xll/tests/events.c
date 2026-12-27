@@ -40,6 +40,19 @@ static int ev_row_numbers(const XLOPER12 *got, double *out, size_t want)
     return 1;
 }
 
+/* A scalar value, or the numeric error requested by a fixture row. */
+static int ev_scalar(const XLOPER12 *result, double *got, int error)
+{
+    if (error != 0) {
+        return result != NULL && is_error(result, xlerrNum);
+    }
+    if (result == NULL || result->xltype != xltypeNum) {
+        return 0;
+    }
+    got[0] = result->val.num;
+    return 1;
+}
+
 /* The values of one fixture row, in the order of the fixture file. */
 static int ev_got(HMODULE xll, const char *name, const char *args, double *got, int error)
 {
@@ -61,14 +74,7 @@ static int ev_got(HMODULE xll, const char *name, const char *args, double *got, 
         XLOPER12 *r;
         call_reset(&g_call);
         r = put_vec(&g_call, mom, n) ? iso(g_call.oper[0], strtod(semi + 1, NULL)) : NULL;
-        if (error != 0) {
-            return r != NULL && is_error(r, xlerrNum);
-        }
-        if (r == NULL || r->xltype != xltypeNum) {
-            return 0;
-        }
-        got[0] = r->val.num;
-        return 1;
+        return ev_scalar(r, got, error);
     }
     if (strcmp(name, "thrust") == 0) {
         if (error != 0) {
