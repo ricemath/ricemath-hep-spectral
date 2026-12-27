@@ -5,4 +5,4 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 cargo build --locked --release --target wasm32-unknown-unknown -p ricemath-hep-spectral-wasm
 cp target/wasm32-unknown-unknown/release/ricemath_hep_spectral_wasm.wasm wasm/js/hep_spectral.wasm
-cp NOTICE wasm/js/NOTICE
+cp NOTICE LICENSE-MIT LICENSE-APACHE wasm/js/

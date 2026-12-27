@@ -30,7 +30,7 @@ fn wheel_and_npm_package_ship_notice() {
     // Given the wheel backend, the npm build and its package file list, when read, then each names NOTICE.
     assert!(read("python/build_backend.py").contains("License-File: NOTICE"));
     assert!(read("python/build_backend.py").contains("\"LICENSE-APACHE\", \"NOTICE\""));
-    assert!(read("wasm/build-npm.sh").contains("cp NOTICE wasm/js/NOTICE"));
+    assert!(read("wasm/build-npm.sh").contains("cp NOTICE LICENSE-MIT LICENSE-APACHE wasm/js/"));
     assert!(read("wasm/js/package.json").contains("\"NOTICE\"]"));
     for line in read(".github/workflows/platform-wheels.yml")
         .lines()
@@ -53,10 +53,18 @@ fn c_archive_ships_notice() {
 fn copies_match_the_root_notice_when_present() {
     // Given the wheel and npm copies of NOTICE, when they exist, then each equals the root file.
     let root = read("NOTICE");
-    for copy in ["python/NOTICE", "wasm/js/NOTICE"] {
+    for copy in [
+        "python/NOTICE",
+        "wasm/js/NOTICE",
+        "python/LICENSE-MIT",
+        "wasm/js/LICENSE-MIT",
+        "python/LICENSE-APACHE",
+        "wasm/js/LICENSE-APACHE",
+    ] {
         let text = read(copy);
         if !text.is_empty() {
-            assert_eq!(text, root, "{copy}");
+            let root_name = copy.rsplit('/').next().unwrap_or(copy);
+            assert_eq!(text, read(root_name), "{copy}");
         }
     }
 }
