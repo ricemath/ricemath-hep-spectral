@@ -31,3 +31,4 @@ XLL complexity lint passes. Cppcheck requested const pointees for three result p
 Go formatting passes. Staticcheck could not write its default home cache in this sandbox. Reran the later checks with XDG_CACHE_HOME under target; this changes only the test environment.
 With a writable cache, Go lint found the shape replay had too many statements. Moved the shared error-kind checks to a helper and kept all assertions. Reran the later checks.
 Stopped only the earlier gate process in this checkout and its test children. Restarted the full gate with the writable cache so it can reach Go lint. No gate step or lint rule was changed.
+Go lint now reports zero issues. The earlier gate did not match the stop command and is still running toward its known cache failure. The new full run uses the writable cache.
