@@ -38,10 +38,22 @@ fn workflow_uploads_the_artifact_and_has_no_publish_step_and_no_key() {
     assert!(text.contains("workflow_dispatch"));
     assert!(text.contains("name: nuget-package"));
     assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
-    for banned in ["nuget push", "publish:", "secrets.", "api-key", "environment:"] {
+    for banned in [
+        "nuget push",
+        "publish:",
+        "secrets.",
+        "api-key",
+        "environment:",
+    ] {
         assert!(!text.contains(banned), "{banned}");
     }
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(text.contains(rid), "{rid}");
     }
 }
