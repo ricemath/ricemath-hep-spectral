@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- The NuGet package `RiceMath.HepSpectral` is built and tested by `csharp/pack.sh` (run by the gate and by `nuget.yml`). It is not uploaded from this repository.
 - Pages and gate steps for the Kotlin, PHP, Swift and Visual Basic packages (in preparation): `kotlin/`, `php/`, `swift/` and `vb/` each have a page; each gate step runs the `gate.sh` of its folder when it exists.
 - The shared C library names itself by its file name (SONAME on Linux, `@rpath` install name on macOS), so a program finds it in its installed folder and not in the build folder.
 - The compiled packages (wheel, npm package, C archive) carry NOTICE with the licence texts of the crates they contain; `tools/third_party_notices.py --write` writes the last section of NOTICE, and the gate runs it with `--check`. libm is MIT only.
