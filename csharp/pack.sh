@@ -72,6 +72,7 @@ cat > "$out/pkgtest/PackageReplay.csproj" <<XML
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DefineConstants>$(DefineConstants);FROM_PACKAGE</DefineConstants>
     <RestorePackagesPath>$out/pkgcache</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
