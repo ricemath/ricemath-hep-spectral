@@ -1,6 +1,18 @@
 //! Spectral recipes for particle physics for f32 and f64: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties. `no_std`, no allocation, bit-identical on every platform through libm.
 //!
 //! The seed has `fox_wolfram`. `PLAN.md` lists the functions that follow.
+//!
+//! ## Without the standard library
+//!
+//! The crate builds without the standard library, for example on a small chip. Put this line in the `[dependencies]` part of your `Cargo.toml`:
+//!
+//! ```toml
+//! ricemath-hep-spectral = { version = "0.1.0", default-features = false }
+//! ```
+//!
+//! The feature `std` is on by default. It enables no code yet, so the crate builds the same way with or without it.
+//!
+//! The crate has no other feature that you can select.
 #![no_std]
 #![forbid(unsafe_code)]
 
