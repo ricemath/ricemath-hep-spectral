@@ -30,27 +30,30 @@ fn each_action_has_a_full_commit_id_and_none_is_a_repository_workflow() {
 }
 
 #[test]
-fn only_a_v_tag_publishes() {
-    // Given nuget.yml, when read, then publish needs a v tag and the environment.
+fn workflow_uploads_the_artifact_and_has_no_publish_step_and_no_key() {
+    // Given nuget.yml, when read, then it uploads nuget-package and has no publish step or key.
     let text = read(".github/workflows/nuget.yml");
     assert!(text.contains("tags: ['v*']"));
+    assert!(text.contains("branches: ['nuget/**']"));
     assert!(text.contains("workflow_dispatch"));
-    let (before, publish) = text.split_once("  publish:").unwrap_or(("", ""));
-    assert!(publish.contains("startsWith(github.ref, 'refs/tags/v')"));
-    assert!(publish.contains("environment: nuget"));
-    assert!(publish.contains("is not set"));
-    assert!(publish.contains("already on NuGet"));
-    assert!(!before.contains("nuget push"));
-    for rid in [
-        "linux-x64",
-        "linux-arm64",
-        "osx-x64",
-        "osx-arm64",
-        "win-x64",
-        "win-arm64",
-    ] {
-        assert!(before.contains(rid), "{rid}");
+    assert!(text.contains("name: nuget-package"));
+    assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
+    for banned in ["nuget push", "publish:", "secrets.", "api-key", "environment:"] {
+        assert!(!text.contains(banned), "{banned}");
     }
+    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+        assert!(text.contains(rid), "{rid}");
+    }
+}
+
+#[test]
+fn pack_script_replays_against_the_package_and_the_gate_runs_it() {
+    // Given pack.sh and gate.sh, when read, then pack.sh replays from a local source and the gate runs it.
+    let pack = read("csharp/pack.sh");
+    assert!(pack.contains("dotnet pack csharp/src"));
+    assert!(pack.contains("dotnet restore \"$out/pkgtest\" --source \"$out/pkg\""));
+    assert!(pack.contains("unset RICEMATH_HEP_SPECTRAL_LIB"));
+    assert!(read("tools/gate.sh").contains("bash csharp/pack.sh"));
 }
 
 #[test]
@@ -61,7 +64,9 @@ fn package_metadata_has_the_fields_and_reads_the_cargo_version() {
         "<PackageId>RiceMath.HepSpectral</PackageId>",
         "<PackageProjectUrl>https://ricemath.com</PackageProjectUrl>",
         "<PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>",
-        "<RepositoryUrl>",
+        "<RepositoryUrl>https://github.com/ricemath/ricemath-hep-spectral</RepositoryUrl>",
+        "<Authors>Kevin J. Rice</Authors>",
+        "NativeDir",
         "<PackageReadmeFile>README.md</PackageReadmeFile>",
         "<GenerateDocumentationFile>true</GenerateDocumentationFile>",
         "Cargo.toml",

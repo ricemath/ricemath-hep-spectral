@@ -21,12 +21,12 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>particle-physics;landau;deconvolution;pileup;native</PackageTags>
-    <NativeRoot Condition="'$(NativeRoot)' == ''">$(MSBuildThisFileDirectory)../../target/nuget-native/</NativeRoot>
+    <NativeDir Condition="'$(NativeDir)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native/</NativeDir>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <!-- The C library per platform: runtimes/<rid>/native/<file>. A platform with no file is not packed. -->
-    <None Include="$(NativeRoot)runtimes/**" Pack="true" PackagePath="runtimes/" Visible="false" />
+    <!-- NativeDir holds <rid>/native/<file>; each file is packed as runtimes/<rid>/native/<file>. -->
+    <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.HepSpectral.Tests" />

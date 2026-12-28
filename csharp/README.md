@@ -10,7 +10,7 @@ Most functions can also return the standard uncertainty of each result.
 
 You need .NET 10 or later. The package is `RiceMath.HepSpectral`. It uses no other package.
 
-When the package is on NuGet, this command installs it:
+After the package is on NuGet, this command installs it. It is built and tested here, and not yet uploaded:
 
 ```
 dotnet add package RiceMath.HepSpectral
@@ -25,9 +25,9 @@ The package is not on NuGet yet. These steps work from the source today:
    (for example `target/release/libricemath_hep_spectral_capi.so` on Linux).
 
 The package holds the C library in `runtimes/<rid>/native/` for these platforms:
-`linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64`.
+`linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`.
 Each one is built on a real runner of that platform (`.github/workflows/nuget.yml`).
-No platform that `c-release.yml` builds is left out.
+The workflow builds and tests the package. It does not upload it.
 On any other platform, build the C library and set `RICEMATH_HEP_SPECTRAL_LIB`.
 
 The assembly calls the C library `ricemath_hep_spectral_capi`. The loader looks for it in this order:
