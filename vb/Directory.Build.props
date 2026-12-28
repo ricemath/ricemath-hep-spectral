@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <RepoTarget Condition="'$(RepoTarget)' == ''">$(MSBuildThisFileDirectory)../target/vb/$(MSBuildProjectName)/</RepoTarget>
+    <BaseIntermediateOutputPath>$(RepoTarget)obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(RepoTarget)bin/</BaseOutputPath>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>
