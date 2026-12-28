@@ -134,6 +134,13 @@ if have dotnet; then
     dotnet target/csharp/RiceMath.HepSpectral.Tests/bin/Release/net10.0/RiceMath.HepSpectral.Tests.dll
   echo "-- pack and replay against the package from the local folder only"
   bash csharp/pack.sh
+  CS_VER=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) CS_RID=osx-arm64 ;; Darwin-*) CS_RID=osx-x64 ;;
+    MINGW*|MSYS*|CYGWIN*) CS_RID=win-x64 ;;
+    *-aarch64|*-arm64) CS_RID=linux-arm64 ;; *) CS_RID=linux-x64 ;;
+  esac
+  python3 -I csharp/tools/check_nupkg.py "target/csharp/pkg/RiceMath.HepSpectral.$CS_VER.nupkg" "$CS_VER" "$CS_RID"
 else
   echo "STOP: dotnet is not installed; the C# step cannot run" >&2
   exit 1
