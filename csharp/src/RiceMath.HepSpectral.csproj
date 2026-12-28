@@ -26,7 +26,7 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
     <!-- NativeDir holds <rid>/native/<file>; each file is packed as runtimes/<rid>/native/<file>. -->
-    <None Include="$([MSBuild]::EnsureTrailingSlash('$(NativeDir)'))**/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" />
+    <None Include="$([MSBuild]::EnsureTrailingSlash('$(NativeDir)'))**/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.HepSpectral.Tests" />
