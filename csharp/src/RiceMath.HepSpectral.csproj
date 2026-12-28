@@ -14,7 +14,7 @@
     <CargoText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Cargo.toml'))</CargoText>
     <Version>$([System.Text.RegularExpressions.Regex]::Match($(CargoText), 'version = "([^"]+)"').Groups[1].Value)</Version>
     <PackageVersion>$(Version)</PackageVersion>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ricemath/ricemath-hep-spectral</RepositoryUrl>
