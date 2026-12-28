@@ -4,22 +4,35 @@
 
 This package calls the f64 C library with ctypes. It has no Python dependencies.
 Python 3.10 or later is required. The wheel contains the native library and both
-licences. This package is not published.
+licences.
 
 ## Install
+
+Install the release from PyPI:
+
+```sh
+pip install pyrmathhepspectral
+```
+
+The release on PyPI can have fewer functions than this page.
+
+## Build from the source
 
 Build from the repository. Rust and the cached Cargo dependencies are required. No C compiler is
 needed. The builder supports Linux, macOS and Windows. It uses no network.
 It uses the library in `pyrmathhepspectral/_lib/` when it is there. Else it
 builds `python/native/` with Cargo.
 
+Run these commands in the root of a fresh clone, in this order. The first command
+copies `NOTICE`, which git does not track in `python/`.
+
 ```sh
+cp NOTICE python/
 python3 python/build_backend.py
 python3 -m pip install --no-index python/dist/pyrmathhepspectral-*.whl
-
 ```
 
-You can also run `python3 -m pip wheel --no-deps --no-build-isolation ./python`.
+After the first command, you can also run `python3 -m pip wheel --no-deps --no-build-isolation ./python`.
 
 ## Use
 
@@ -114,7 +127,7 @@ error. It uses per-call buffers, callbacks and error records for calls from thre
 
 ## Release notes
 
-- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
+- 0.1.0: first version. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
