@@ -4,3 +4,4 @@
 - Feature facts: Cargo.toml has `default = ["std"]` and `std = []`; src/ has no cfg(feature = "std"). No other features exist, so no other feature sentence is needed.
 - Proof: build a small path-dependency crate in /tmp for thumbv7em-none-eabihf (installed) with default-features = false.
 - Then run tools/gate.sh and record GATE GREEN.
+- 10:28 edits done (README, lib.rs doc, CHANGELOG); probe crate built for thumbv7em. Running gate next.

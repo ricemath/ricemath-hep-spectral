@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+- The README and the crate text of `src/lib.rs` show the Cargo.toml line for a build without the standard library: `default-features = false`. The feature `std` is on by default and enables no code yet. The crate has no other feature.
+- Proof run: a small crate outside the repository, with this crate as a path dependency and `default-features = false`, built for `thumbv7em-none-eabihf` with `cargo build --offline` (it built).
 - The NuGet package `RiceMath.HepSpectral` is built and tested by `csharp/pack.sh` (run by the gate and by `nuget.yml`). It is not uploaded from this repository.
 - Pages and gate steps for the Kotlin, PHP, Swift and Visual Basic packages (in preparation): `kotlin/`, `php/`, `swift/` and `vb/` each have a page; each gate step runs the `gate.sh` of its folder when it exists.
 - The shared C library names itself by its file name (SONAME on Linux, `@rpath` install name on macOS), so a program finds it in its installed folder and not in the build folder.
