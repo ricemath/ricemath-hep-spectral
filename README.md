@@ -23,6 +23,18 @@ See [the function guide](docs/pages/functions.md) for a plain-words page with th
 cargo add ricemath-hep-spectral
 ```
 
+### Without the standard library
+
+The crate builds without the standard library, for example on a small chip. Put this line in the `[dependencies]` part of your `Cargo.toml`:
+
+```toml
+ricemath-hep-spectral = { version = "0.1.0", default-features = false }
+```
+
+The feature `std` is on by default. It enables no code yet, so the crate builds the same way with or without it.
+
+The crate has no other feature that you can select.
+
 ## Quick start
 
 ```rust

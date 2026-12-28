@@ -1,0 +1,6 @@
+# Worker notes: HEPSPECTRAL-PAGE-SAYS-HOW-TO-SWITCH-STD-OFF
+
+- Plan: add a "no standard library" Cargo.toml line (version 0.1.0, default-features = false) to README.md Install section and the crate doc of src/lib.rs.
+- Feature facts: Cargo.toml has `default = ["std"]` and `std = []`; src/ has no cfg(feature = "std"). No other features exist, so no other feature sentence is needed.
+- Proof: build a small path-dependency crate in /tmp for thumbv7em-none-eabihf (installed) with default-features = false.
+- Then run tools/gate.sh and record GATE GREEN.
