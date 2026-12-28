@@ -7,8 +7,8 @@ Module Program
         Dim inv As CultureInfo = CultureInfo.InvariantCulture
 
         ' Pileup: on average 2 particles, each deposits 1 or 2 units with equal chance.
-        Dim single As Double() = {0.0, 0.5, 0.5}
-        Dim p As Double() = HepSpectral.CompoundPoisson(2.0, single, 6)
+        Dim deposits As Double() = {0.0, 0.5, 0.5}
+        Dim p As Double() = HepSpectral.CompoundPoisson(2.0, deposits, 6)
         Console.WriteLine(String.Join(" ", Array.ConvertAll(p, Function(v As Double) v.ToString("F4", inv))))
 
         ' Most probable energy loss of the Landau-Gauss shape.
