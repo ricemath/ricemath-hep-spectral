@@ -61,7 +61,7 @@ Module Program
         End Try
     End Sub
 
-    Private Function Main() As Integer
+    Public Function Main() As Integer
         Dim root As String = FindRoot()
 
         Run("numbers only: LangausPdf and LangausCdf fixtures", Sub()
