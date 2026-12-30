@@ -1,0 +1,3 @@
+- Add `tools/check_basics.py`, `tools/make_sbom.py` and `tools/c_pkg_config.py`; the gate checks the basic rules, the parts list and the pkg-config file.
+- Add `.zenodo.json`, pin the Rust channel and put the example `python-reference` in the crate file.
+- Releases write a parts list and a build proof for the crate file and the C archives.
