@@ -10,9 +10,8 @@ import (
 func Example_uncertainty() {
 	density := []float64{1, 1, 1, 1, 1, 1, 1, 1}
 	stdDev := []float64{0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5}
-	scratch := make([]float64, 0)
 	n, _ := hep.SmearScratchLen(8, 1.0, 1.0)
-	scratch = make([]float64, n)
+	scratch := make([]float64, n)
 
 	plain := make([]float64, 8)
 	_ = hep.Smear(density, 1.0, 1.0, plain, scratch)
