@@ -205,10 +205,21 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
         Kind::Distribution => 0.5 - part,
     };
     let error = error + eps * value.abs();
-    Ok(Inverted {
+    let result = Inverted {
         value: T::from_f64(value),
         error: T::from_f64(error),
-    })
+    };
+    // A `t_max` near zero or a huge `x` can give a value that is not a number: give an error, not NaN.
+    if result.value.is_finite() && result.error.is_finite() {
+        Ok(result)
+    } else {
+        Err(Error::Overflow {
+            function: match kind {
+                Kind::Density => "density_at",
+                Kind::Distribution => "distribution_at",
+            },
+        })
+    }
 }
 
 /// Computes the probability density of a random variable at one point, when you know only its
@@ -233,6 +244,7 @@ fn integrate<T: Float, F: Fn(T) -> (T, T)>(
 ///
 /// [`Error::InvalidInput`] with the name `x` when `x` is not finite, with the name `limits` when
 /// a limit breaks its rule, and with the name `phi` when `phi` gives a value that is not finite.
+/// [`Error::Overflow`] when the value or its error value does not fit in `T`.
 ///
 /// # Examples
 ///
