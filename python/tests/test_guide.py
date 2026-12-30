@@ -1,8 +1,8 @@
 """Run the Python example of docs/guide/numbers-with-an-uncertainty.md and compare its output."""
 
-import contextlib
-import io
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -17,10 +17,10 @@ class GuideExample(unittest.TestCase):
         text = PAGE.read_text(encoding="utf-8")
         found = re.search(r"```python\n(.*?)```\n\n```text\n(.*?)```", text, re.DOTALL)
         assert found is not None
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            exec(compile(found.group(1), "guide", "exec"), {})
-        self.assertEqual(out.getvalue(), found.group(2))
+        run = subprocess.run(
+            [sys.executable, "-c", found.group(1)], check=True, capture_output=True, text=True
+        )
+        assert run.stdout == found.group(2)
 
 
 if __name__ == "__main__":
