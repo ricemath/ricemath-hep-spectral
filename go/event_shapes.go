@@ -602,6 +602,9 @@ func EventIsotropy[T Float](momenta [][3]T, ringPoints int, metric RingMetric, w
 			top = h
 		}
 	}
+	if !isFinite(top) {
+		return 0, &OverflowError{Function: "event_isotropy"}
+	}
 	if top <= 0 {
 		return 0, esBad("momenta", "need a transverse momentum that is not 0")
 	}
@@ -625,5 +628,8 @@ func EventIsotropy[T Float](momenta [][3]T, ringPoints int, metric RingMetric, w
 	c := (low + high) / 2
 	var distance T
 	esSweep(angles, weights, ring, func(v, l T) { distance += T(l * esAbs(v-c)) })
+	if !isFinite(distance) {
+		return 0, &OverflowError{Function: "event_isotropy"}
+	}
 	return distance, nil
 }
