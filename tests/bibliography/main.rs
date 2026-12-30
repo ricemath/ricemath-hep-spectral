@@ -153,12 +153,13 @@ fn a_ref_with_no_work_a_missing_via_or_heading_or_locator_fails() {
 }
 
 #[test]
-fn a_written_file_that_differs_fails() {
+fn a_made_file_is_written_by_the_check_and_not_compared() {
     let root = sample("differs", &format!("{PLAIN}\n{SAME}"), "", "");
     write(&root, "docs/pages/bibliography.md", "edited by hand\n");
     let (ok, text) = check(&root);
-    assert!(!ok);
-    assert!(text.contains("bibliography.md: differs"), "{text}");
+    assert!(ok, "{text}");
+    let page = fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap();
+    assert!(page.starts_with("# Bibliography"), "{page}");
 }
 
 #[test]
