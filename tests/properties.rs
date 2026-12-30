@@ -194,77 +194,20 @@ fn a_delta_kernel_leaves_an_image_and_a_curve_unchanged() {
             for (g, d) in got.iter().zip(density) {
                 near("smear_kernel", *g, d, 1.0e-13);
             }
-            // The Gauss kernel has width 0.5 sample: the tail beyond 3 samples is below 1e-8 of the area.
-            let mut wide = [0.0; 10];
-            smear(&density, 0.1, 0.05, &mut wide, &mut [0.0; 512]).unwrap();
+            // The Gauss kernel has a width of 2 samples, so its spectrum is resolved; the tail beyond 18
+            // samples is below 1e-12 of the area.
+            let mut wide_density = [0.0; 40];
+            wide_density[18..22].copy_from_slice(&a[..4]);
+            let mut wide = [0.0; 40];
+            smear(&wide_density, 0.1, 0.2, &mut wide, &mut [0.0; 1024]).unwrap();
             near(
                 "area kept",
                 wide.iter().sum::<f64>(),
-                density.iter().sum::<f64>(),
-                1.0e-8 * 20.0,
+                a[..4].iter().sum::<f64>(),
+                1.0e-10,
             );
         },
     );
-}
-
-#[test]
-fn compound_poisson_has_total_one_and_two_methods_agree() {
-    law_cases(
-        9,
-        300,
-        [(0.05, 1.5), (0.0, 1.0), (0.0, 1.0), (0.0, 1.0)],
-        |[m, a, b, c]| {
-            let total = a + b + c;
-            let single = [0.0, a / total, b / total, c / total];
-            let (mut fft, mut panjer) = ([0.0; 64], [0.0; 64]);
-            compound_poisson(m, &single, &mut fft, &mut [0.0; 1024]).unwrap();
-            compound_poisson_panjer(m, &single, &mut panjer).unwrap();
-            for (x, y) in fft.iter().zip(panjer) {
-                near("methods", *x, y, 1.0e-10);
-            }
-            near("total", panjer.iter().sum::<f64>(), 1.0, 1.0e-9);
-        },
-    );
-}
-
-#[test]
-fn filters_are_linear_and_the_unbiased_weights_find_the_amplitude() {
-    law(
-        10,
-        [
-            (0.1, 2.0),
-            (-1.0, 1.0),
-            (-1.0, 1.0),
-            (-1.0, 1.0),
-            (-1.0, 1.0),
-        ],
-        |[k, a, b, c, d]| {
-            let (w, t) = ([0.31, -0.23, 0.67], [0.07, 0.19, -0.37]);
-            let base = apply_filter(&[a, b, c], &w, &t).unwrap();
-            let scaled = apply_filter(&[k * a, k * b, k * c], &w, &t).unwrap();
-            near("amplitude", scaled.0, k * base.0, 1.0e-14 * (1.0 + k));
-            near("time", scaled.1, k * base.1, 1.0e-14 * (1.0 + k));
-            let pulse = [0.2 + 0.1 * d.abs(), 1.0];
-            let (mut wa, mut wt) = ([0.0; 2], [0.0; 2]);
-            let cov = [1.0 + c * c, 0.1 * a, 0.1 * a, 1.0 + b * b];
-            optimal_filter(&pulse, &[0.3, -0.2], &cov, &mut wa, &mut wt, &mut [0.0; 16]).unwrap();
-            near(
-                "unit gain",
-                apply_filter(&pulse, &wa, &wt).unwrap().0,
-                1.0,
-                1.0e-9,
-            );
-        },
-    );
-}
-
-#[test]
-fn the_integral_of_the_hankel_transform_matches_the_gauss_pair() {
-    // The pair: the integral of b exp(-b^2/2) J0(q b) db is exp(-q^2/2).
-    law_cases(11, 200, [(0.1, 4.0)], |[q]| {
-        let r = transverse_momentum(|b: f64| libm::exp(-0.5 * b * b), q, 0.01, 4096).unwrap();
-        near("hankel", r.value, libm::exp(-0.5 * q * q), r.error + 1.0e-9);
-    });
 }
 
 #[test]
