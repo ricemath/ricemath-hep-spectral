@@ -11,10 +11,13 @@ Each example below is a complete program. The gate runs it and compares its outp
 A detector measures an energy of 32 GeV with a resolution of 2 GeV. A sharp line becomes a bell curve. The bin width is 1 GeV. The result keeps the total weight of 1. The peak bin drops to about 0.2.
 
 ```rust
-//! A sharp line at 32 GeV is blurred by a detector with a resolution of 2 GeV.
+//! A sharp line at 32 `GeV` is blurred by a detector with a resolution of 2 `GeV`.
+use std::io::Write;
+
 use ricemath_hep_spectral::{smear, smear_scratch_len};
 
-fn main() -> Result<(), ricemath_hep_spectral::Error> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
+    let mut out_io = std::io::stdout().lock();
     // 64 bins of 1 GeV. All the weight is in bin 32 (a line at 32 GeV).
     let mut density = [0.0_f64; 64];
     density[32] = 1.0;
@@ -22,9 +25,9 @@ fn main() -> Result<(), ricemath_hep_spectral::Error> {
     let mut scratch = vec![0.0; smear_scratch_len(64, 1.0, 2.0)?];
     smear(&density, 1.0, 2.0, &mut out, &mut scratch)?;
     let total: f64 = out.iter().sum();
-    println!("bin 32: {:.4}", out[32]);
-    println!("bin 34: {:.4}", out[34]);
-    println!("total: {:.4}", total);
+    writeln!(out_io, "bin 32: {:.4}", out[32])?;
+    writeln!(out_io, "bin 34: {:.4}", out[34])?;
+    writeln!(out_io, "total: {total:.4}")?;
     Ok(())
 }
 ```
@@ -43,16 +46,19 @@ total: 1.0000
 On average 2 collisions overlap in one bunch crossing. Each one leaves 1 GeV. The result is the chance of each total energy in GeV. The chance of 0 GeV is e^-2, about 0.1353.
 
 ```rust
-//! On average 2 collisions overlap in one bunch crossing. Each one leaves 1 GeV.
+//! On average 2 collisions overlap in one bunch crossing. Each one leaves 1 `GeV`.
+use std::io::Write;
+
 use ricemath_hep_spectral::{compound_poisson, compound_poisson_scratch_len};
 
-fn main() -> Result<(), ricemath_hep_spectral::Error> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
+    let mut out_io = std::io::stdout().lock();
     let mut out = [0.0_f64; 4];
     let mut scratch = vec![0.0; compound_poisson_scratch_len(4, 2)?];
     // The deposit sizes: no chance of 0 GeV, certain 1 GeV.
     compound_poisson(2.0, &[0.0, 1.0], &mut out, &mut scratch)?;
     for (gev, p) in out.iter().enumerate() {
-        println!("{gev} GeV: {p:.4}");
+        writeln!(out_io, "{gev} GeV: {p:.4}")?;
     }
     Ok(())
 }
@@ -74,16 +80,19 @@ A beam position monitor reads 64 turns. The beam oscillates 0.31 times in each t
 
 ```rust
 //! A beam position monitor reads 64 turns. The beam oscillates 0.31 times per turn.
+use std::io::Write;
+
 use ricemath_hep_spectral::beam_tune;
 
-fn main() -> Result<(), ricemath_hep_spectral::Error> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
+    let mut out_io = std::io::stdout().lock();
     let turns: [f64; 64] = core::array::from_fn(|j| {
         let n = f64::from(u32::try_from(j).unwrap_or(0));
         (core::f64::consts::TAU * 0.31 * n).cos()
     });
     let mut work = [0.0_f64; 64];
     let tune = beam_tune(&turns, &mut work)?;
-    println!("tune: {tune:.3} oscillations per turn");
+    writeln!(out_io, "tune: {tune:.3} oscillations per turn")?;
     Ok(())
 }
 ```
