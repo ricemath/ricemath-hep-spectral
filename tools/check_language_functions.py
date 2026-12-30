@@ -84,7 +84,7 @@ def functions(root: Path) -> list[str]:
     return sorted({n for p in parts if not HELPER.fullmatch(n := "_".join(p))})
 
 
-def spellings(name: str, same_f32: bool = False) -> set[str]:
+def spellings(name: str, *, same_f32: bool = False) -> set[str]:
     """Return the names that another language can have for a function."""
     out = {""}
     again = True
@@ -93,8 +93,8 @@ def spellings(name: str, same_f32: bool = False) -> set[str]:
         for ending, words in ENDINGS.items():
             if name.endswith(ending):
                 name, again = name.removesuffix(ending), True
-                words = (*words, "") if ending == "_f32" and same_f32 else words
-                out = {word + rest for word in words for rest in out}
+                more = ("",) if ending == "_f32" and same_f32 else ()
+                out = {word + rest for word in (*words, *more) for rest in out}
     return {plain(name) + rest for rest in out}
 
 
@@ -126,7 +126,7 @@ def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, st
         (x, n)
         for x, there in have.items()
         for n in all_names
-        if not spellings(n, x in SAME_F32) & there
+        if not spellings(n, same_f32=x in SAME_F32) & there
     }
 
 
@@ -166,11 +166,11 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     out = []
     for language, there in have.items():
         same = language in SAME_F32
-        name = next((n for n in all_names if spellings(n, same) & there), None)
+        name = next((n for n in all_names if spellings(n, same_f32=same) & there), None)
         if name is None:
             out.append(f"self-test: {language}: no function was found")
             continue
-        lost = absent(all_names, {language: there - spellings(name, same)})
+        lost = absent(all_names, {language: there - spellings(name, same_f32=same)})
         if f"{language}: {name} is absent" not in check(lost, [], set()):
             out.append(f"self-test: {language}: the absent function {name} was not found")
     return out
