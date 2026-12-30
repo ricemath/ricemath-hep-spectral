@@ -9,16 +9,13 @@ fn the_gate_scope_self_test_passes() {
         );
         return;
     }
-    let out = match std::process::Command::new("python3")
+    let Ok(out) = std::process::Command::new("python3")
         .args(["-I", script, "--self-test"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
-    {
-        Ok(out) => out,
-        Err(_) => {
-            eprintln!("gate_scope: python3 is not installed: skipped");
-            return;
-        }
+    else {
+        eprintln!("gate_scope: python3 is not installed: skipped");
+        return;
     };
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(out.status.success(), "self-test failed: {text}");
