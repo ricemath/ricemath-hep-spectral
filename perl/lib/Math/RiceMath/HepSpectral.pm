@@ -1,7 +1,5 @@
 package Math::RiceMath::HepSpectral;
 
-
-
 use strict;
 use warnings;
 
