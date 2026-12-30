@@ -326,7 +326,7 @@ def make_functions_page(root: Path, reg: dict) -> str | None:
 
 
 def made(root: Path, reg: dict) -> dict[Path, str]:
-    """The two files that only a release has in git: path -> text."""
+    """Return the two files that only a release has in git: path -> text."""
     return {
         root / "docs" / "bibliography" / "works.bib": make_bib(reg),
         root / "docs" / "pages" / "bibliography.md": make_page(reg),
