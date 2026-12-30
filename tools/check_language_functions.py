@@ -27,12 +27,13 @@ LANGUAGES = {  # folder: the endings of its source files
     "java": (".java",),
     "csharp": (".cs",),
     "fortran": (".f90", ".F90", ".inc"),
-    "cobol": (".cpy", ".cob", ".cbl", ".md"),
+    "cobol": (".cpy", ".cob", ".cbl", ".md", ".h"),
     "perl": (".pm", ".pl"),
     "matlab": (".m", ".c"),
     "excel": (".ts", ".js", ".mjs", ".json"),
     "excel-xll": (".c", ".h", ".rs"),
 }
+SAME_F32 = {"go", "java", "csharp", "ada", "cobol", "matlab"}  # the 32-bit form has the same name
 SKIP = re.compile(r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/")
 TEST = re.compile(r"_test\.go$|Test\.java$|(^|/)test_|\.test\.")
 NAME = re.compile(r"\b(rm_\w+)\s*\(")
@@ -83,7 +84,7 @@ def functions(root: Path) -> list[str]:
     return sorted({n for p in parts if not HELPER.fullmatch(n := "_".join(p))})
 
 
-def spellings(name: str) -> set[str]:
+def spellings(name: str, same_f32: bool = False) -> set[str]:
     """Return the names that another language can have for a function."""
     out = {""}
     again = True
@@ -92,6 +93,7 @@ def spellings(name: str) -> set[str]:
         for ending, words in ENDINGS.items():
             if name.endswith(ending):
                 name, again = name.removesuffix(ending), True
+                words = (*words, "") if ending == "_f32" and same_f32 else words
                 out = {word + rest for word in words for rest in out}
     return {plain(name) + rest for rest in out}
 
@@ -120,7 +122,12 @@ def exceptions(root: Path) -> list[Row]:
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
     """Return each language with each function that it does not have."""
-    return {(x, n) for x, there in have.items() for n in all_names if not spellings(n) & there}
+    return {
+        (x, n)
+        for x, there in have.items()
+        for n in all_names
+        if not spellings(n, x in SAME_F32) & there
+    }
 
 
 def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]) -> list[str]:
@@ -158,11 +165,12 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     """Take one function away from each language; the check must name it."""
     out = []
     for language, there in have.items():
-        name = next((n for n in all_names if spellings(n) & there), None)
+        same = language in SAME_F32
+        name = next((n for n in all_names if spellings(n, same) & there), None)
         if name is None:
             out.append(f"self-test: {language}: no function was found")
             continue
-        lost = absent(all_names, {language: there - spellings(name)})
+        lost = absent(all_names, {language: there - spellings(name, same)})
         if f"{language}: {name} is absent" not in check(lost, [], set()):
             out.append(f"self-test: {language}: the absent function {name} was not found")
     return out
