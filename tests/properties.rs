@@ -213,8 +213,9 @@ fn a_delta_kernel_leaves_an_image_and_a_curve_unchanged() {
 #[test]
 fn the_tune_of_a_sine_is_found() {
     law_cases(12, 200, [(0.05, 0.45), (0.0, 6.0)], |[tune, phase]| {
-        let turns: [f64; 128] =
-            core::array::from_fn(|n| libm::cos(core::f64::consts::TAU * tune * n as f64 + phase));
+        let turns: [f64; 128] = core::array::from_fn(|n| {
+            libm::cos(core::f64::consts::TAU * tune * f64::from(u32::try_from(n).unwrap()) + phase)
+        });
         let found = beam_tune(&turns, &mut [0.0; 128]).unwrap();
         near("tune", found, tune, 1.0e-5);
     });
