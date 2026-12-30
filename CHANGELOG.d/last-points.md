@@ -1,0 +1,1 @@
+- Add docs/pages/examples.md with three run examples; the test tests/docs_examples.rs checks their output. Add keywords and licence to .zenodo.json and keywords to CITATION.cff.

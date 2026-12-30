@@ -32,6 +32,7 @@ LANGS = [
 PAGES = [
     "README.md",
     "docs/pages/functions.md",
+    "docs/pages/examples.md",
     "docs/pages/under-construction.md",
     "docs/c-api.md",
     "wasm/js/README.md",
