@@ -263,6 +263,20 @@ fn empty_lists_and_wrong_lengths() {
             "compound_poisson_panjer out",
             compound_poisson_panjer(1.0, &kernel, &mut []).is_err(),
         ),
+    ];
+    for (name, is_error) in results {
+        assert!(is_error, "{name}: a wrong length gave no error");
+    }
+}
+
+/// Empty lists and lists of a wrong length, second part: an error, never a panic.
+#[test]
+fn empty_lists_and_wrong_lengths_filters() {
+    let mut big = [0.0; 64];
+    let mut out = [0.0; 4];
+    let kernel = [0.2, 0.6, 0.2];
+    let data = [0.1, 0.9, 0.3, 0.7];
+    let results = [
         ("smear", smear(&[], 0.1, 0.1, &mut [], &mut big).is_err()),
         (
             "smear out",
