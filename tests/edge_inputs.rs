@@ -128,7 +128,7 @@ fn inversion_and_transverse() {
     sweeps! {
         density_at(x = 0.37, tol = 1.0e-9, t = 40.0) => density_at(phi, x, &limits(tol, t, 200));
         distribution_at(x = 0.37, tol = 1.0e-9, t = 40.0) => distribution_at(phi, x, &limits(tol, t, 200));
-        transverse_momentum(s = 1.0, q = 1.3, step = 0.01) => transverse_momentum(|b: f64| s * libm::exp(-0.7 * b * b), q, step, 256);
+        transverse_momentum(q = 1.3, step = 0.01) => transverse_momentum(|b: f64| libm::exp(-0.7 * b * b), q, step, 256);
     }
     count_sweep("density_at.max_panels", |n| {
         density_at(phi, 0.37, &limits(1.0e-9, 40.0, n.min(300)))
