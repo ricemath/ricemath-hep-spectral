@@ -3,7 +3,8 @@
 Standard library only. Reads docs/bibliography/works.toml and functions.toml, the gap lists and
 the public functions of src/. `--check` fails with the name and what to write; `--write` makes
 works.bib, docs/pages/bibliography.md, the `# References` part of each rustdoc, the Sources line
-of docs/pages/functions.md and the bibliography line of README.md.
+of each function in docs/pages/functions.md. `--check` writes works.bib and
+docs/pages/bibliography.md and does not compare them: only a release has them in git.
 """
 
 import argparse
@@ -20,7 +21,6 @@ READ_WORDS = {
 }
 KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constants", "same-as"}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
-README_MARK = "<!-- bibliography -->"
 REFS_HEAD = "/// # References"
 METHOD_RE = r"docs/methods/([\w-]+\.md)#([\w-]+)"
 
@@ -300,18 +300,6 @@ def make_page(reg: dict) -> str:
     return "\n".join(out)
 
 
-def counts(root: Path, reg: dict) -> str:
-    """Make the README line with the true counts."""
-    public = public_functions(root)
-    total = len(public)
-    gaps = len([n for n in reg["gaps"] if n in public])
-    return (
-        f"{README_MARK} Sources: {total - gaps} of {total} public functions show a complete "
-        f"source and method; {gaps} are in the gap list. See "
-        "[the bibliography](docs/pages/bibliography.md)."
-    )
-
-
 def make_functions_page(root: Path, reg: dict) -> str | None:
     """Make docs/pages/functions.md with a Sources line in each function section."""
     path = root / "docs" / "pages" / "functions.md"
@@ -337,34 +325,21 @@ def make_functions_page(root: Path, reg: dict) -> str | None:
     return "\n".join(out)
 
 
-def make_readme(root: Path, reg: dict) -> str | None:
-    """Make README.md with the counts line."""
-    path = root / "README.md"
-    if not path.is_file():
-        return None
-    lines = path.read_text(encoding="utf-8").split("\n")
-    for i, ln in enumerate(lines):
-        if ln.startswith(README_MARK):
-            del lines[i : i + 2]
-            break
-    at = next(
-        (i for i, ln in enumerate(lines) if ln.startswith("## Limits")), len(lines)
-    )
-    lines[at:at] = [counts(root, reg), ""]
-    return "\n".join(lines)
+def made(root: Path, reg: dict) -> dict[Path, str]:
+    """The two files that only a release has in git: path -> text."""
+    return {
+        root / "docs" / "bibliography" / "works.bib": make_bib(reg),
+        root / "docs" / "pages" / "bibliography.md": make_page(reg),
+    }
 
 
 def outputs(root: Path, reg: dict) -> dict[Path, str]:
     """Every generated file: path -> text."""
     out = make_rustdoc(reg, public_functions(root))
-    out[root / "docs" / "bibliography" / "works.bib"] = make_bib(reg)
-    out[root / "docs" / "pages" / "bibliography.md"] = make_page(reg)
-    for path, text in (
-        (root / "docs" / "pages" / "functions.md", make_functions_page(root, reg)),
-        (root / "README.md", make_readme(root, reg)),
-    ):
-        if text is not None:
-            out[path] = text
+    out |= made(root, reg)
+    text = make_functions_page(root, reg)
+    if text is not None:
+        out[root / "docs" / "pages" / "functions.md"] = text
     return out
 
 
@@ -384,9 +359,14 @@ def main() -> int:
             path.write_text(text, encoding="utf-8")
         return 0
     bad = check_register(root, reg)
+    for path, text in made(root, reg).items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     if not bad:
         for path, text in outputs(root, reg).items():
-            if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            if path not in made(root, reg) and (
+                not path.is_file() or path.read_text(encoding="utf-8") != text
+            ):
                 bad.append(f"{path.relative_to(root)}: differs; run tools/bibliography.py --write")
     for line in bad:
         print(f"FAIL: {line}")

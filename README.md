@@ -79,7 +79,7 @@ See [the function guide](docs/pages/functions.md) for the inputs, results and dr
 - `transverse_momentum`: Ogata Bessel integral with an error estimate (`Inverted`).
 - `beam_tune`, `beam_tune_u`: Hann-windowed tune and first-order independent sample uncertainty.
 
-<!-- bibliography --> Sources: 19 of 37 public functions show a complete source and method; 18 are in the gap list. See [the bibliography](docs/pages/bibliography.md).
+The [bibliography](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/pages/bibliography.md) names the source of each function.
 
 ## Limits
 
