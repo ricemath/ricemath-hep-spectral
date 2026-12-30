@@ -210,6 +210,14 @@ enum Kernel<'a, T> {
     Table(&'a [T]),
 }
 
+/// The name of the public function that runs the kernel, for errors.
+fn function_name<T>(kernel: &Kernel<'_, T>) -> &'static str {
+    match kernel {
+        Kernel::Gauss { .. } => "smear",
+        Kernel::Table(_) => "smear_kernel",
+    }
+}
+
 /// The whole job; every input check is done before any write to `out` or `out_std`. A result that
 /// is not finite gives `Error::Overflow` after the write.
 fn run<T: Float>(
@@ -291,10 +299,7 @@ fn run<T: Float>(
     for (o, &v) in out.iter_mut().zip(dre.iter()).take(n) {
         *o = v * scale;
     }
-    let function = match kernel {
-        Kernel::Gauss { .. } => "smear",
-        Kernel::Table(_) => "smear_kernel",
-    };
+    let function = function_name(&kernel);
     if let (Some(s), Some(o)) = (std_dev, out_std) {
         let o = o.get_mut(..n).unwrap_or_default();
         variance(Spectra { dre, dim, kre, kim }, s, o, scale);
