@@ -1,6 +1,6 @@
 //! Repository workflow contracts. The ignore check skips if git is absent.
 
-use std::{fs, path::Path};
+use std::{fs, path::Path, process::Command};
 
 #[cfg(test)]
 fn read(path: &str) -> String {
@@ -122,7 +122,7 @@ fn uses_check_rejects_ricemath_repositories_and_short_pins() {
 #[test]
 fn generated_python_build_output_is_ignored() {
     // Given generated Python files, when git checks them, then checkout rules ignore them.
-    let output = match std::process::Command::new("git")
+    let output = match Command::new("git")
         .args(["check-ignore", "--no-index", "python/build/generated.whl"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
@@ -155,7 +155,12 @@ fn version_is_0_1_0_and_the_crate_can_be_published() {
     ] {
         assert!(read(path).contains("version = \"0.1.0\""), "{path}");
     }
-    assert!(read("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
+    let shown = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "CHANGELOG.md"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&shown.stdout).contains("## 0.1.0 - 2026-12-24"));
 }
 
 #[test]
