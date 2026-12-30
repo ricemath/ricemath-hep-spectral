@@ -1,0 +1,3 @@
+- Fix the version of `libm` to `=0.2.16`.
+- Add the tests `plain_api` (bits of the plain calls), `edge_inputs`, `properties` and `api_names`.
+- Change of behaviour: an input that gave NaN now gives `Error::Overflow` in `thrust`, `event_isotropy`, `compound_poisson`, `compound_poisson_panjer`, `smear`, `smear_kernel` (and the `_u` forms), `density_at` and `distribution_at`.

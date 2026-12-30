@@ -4,6 +4,18 @@
 use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
+/// Gives `Error::Overflow` for `function` when a value is not a finite number.
+pub(crate) fn check_finite<T: Float>(
+    values: &[T],
+    function: &'static str,
+) -> Result<(), crate::Error> {
+    if values.iter().all(|v| v.is_finite()) {
+        Ok(())
+    } else {
+        Err(crate::Error::Overflow { function })
+    }
+}
+
 mod private {
     pub trait Sealed {}
     impl Sealed for f32 {}

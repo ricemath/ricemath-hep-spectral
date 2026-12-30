@@ -152,8 +152,14 @@ func CompoundPoisson[T Float](mean T, single []T, out []T, scratch []T) error {
 	}
 	pileupFFT(re, im, true)
 	scale := 1 / fromF64[T](float64(m))
+	value := func(k int) T { return T(T(re[k]*scale) * exp(fromF64[T](rate*float64(k)))) }
 	for k := range out {
-		out[k] = T(T(re[k]*scale) * exp(fromF64[T](rate*float64(k))))
+		if !isFinite(value(k)) {
+			return &OverflowError{Function: "compound_poisson"}
+		}
+	}
+	for k := range out {
+		out[k] = value(k)
 	}
 	return nil
 }
@@ -165,7 +171,7 @@ func CompoundPoisson[T Float](mean T, single []T, out []T, scratch []T) error {
 // 700) use CompoundPoisson.
 //
 // Errors: *InvalidInputError named "mean" or "single"; *LengthError named
-// "out" or "single" when it is empty.
+// "out" or "single" when it is empty; *OverflowError when a result does not fit.
 func CompoundPoissonPanjer[T Float](mean T, single []T, out []T) error {
 	if err := pileupCheck(mean, single, len(out)); err != nil {
 		return err
@@ -177,6 +183,11 @@ func CompoundPoissonPanjer[T Float](mean T, single []T, out []T) error {
 			acc += T(T(fromF64[T](float64(j))*single[j]) * out[k-j])
 		}
 		out[k] = T(mean/fromF64[T](float64(k))) * acc
+	}
+	for _, v := range out {
+		if !isFinite(v) {
+			return &OverflowError{Function: "compound_poisson_panjer"}
+		}
 	}
 	return nil
 }

@@ -220,6 +220,16 @@ func smearRun[T Float](j *smearJob[T]) error {
 	}
 	if j.withStd {
 		smearVariance(dre, dim, kre, kim, j.stdDev, j.outStd[:n], scale)
+		for _, v := range j.outStd[:n] {
+			if !isFinite(v) {
+				return &OverflowError{Function: "smear"}
+			}
+		}
+	}
+	for _, v := range j.out[:n] {
+		if !isFinite(v) {
+			return &OverflowError{Function: "smear"}
+		}
 	}
 	return nil
 }

@@ -181,7 +181,11 @@ func inversionIntegrate[T Float](phi func(T) (T, T), kind inversionKind, x T,
 	if a < tMax && tailValue > tolerance {
 		tailValue = math.Max(tailValue, tolerance)
 	}
-	return inversionResult[T](kind, sum, gap+tailValue, rounding), nil
+	result := inversionResult[T](kind, sum, gap+tailValue, rounding)
+	if !isFinite(result.Value) || !isFinite(result.Error) {
+		return Inverted[T]{}, &OverflowError{Function: "density_at"}
+	}
+	return result, nil
 }
 
 // inversionResult makes the result from the sums of the panels.

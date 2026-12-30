@@ -481,6 +481,27 @@ if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gat
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
+step "Basic rules of the repository (files, versions, workflows, links, words, package)"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
+
+step "Parts list (SBOM) and pkg-config file of the C library"
+BASICS_TMP="$(mktemp -d)"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+(cd "$BASICS_TMP" && python3 -I "$OLDPWD/tools/make_sbom.py" ricemath-hep-spectral-capi sbom.cdx.json)
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["bomFormat"]=="CycloneDX" and d["components"]' "$BASICS_TMP/sbom.cdx.json"
+if have pkg-config && have gcc; then
+  mkdir -p "$BASICS_TMP/pkg/include" "$BASICS_TMP/pkg/lib"
+  cp capi/include/*.h "$BASICS_TMP/pkg/include/"
+  cp target/release/libricemath_hep_spectral_capi.so "$BASICS_TMP/pkg/lib/" 2>/dev/null || cp target/release/libricemath_hep_spectral_capi.dylib "$BASICS_TMP/pkg/lib/"
+  python3 -I tools/c_pkg_config.py "$BASICS_TMP/pkg" ricemath_hep_spectral_capi
+  PKG_CONFIG_PATH="$BASICS_TMP/pkg/lib/pkgconfig" pkg-config --exists ricemath_hep_spectral_capi
+  # shellcheck disable=SC2046
+  gcc -std=c99 capi/examples/basic.c $(PKG_CONFIG_PATH="$BASICS_TMP/pkg/lib/pkgconfig" pkg-config --cflags --libs ricemath_hep_spectral_capi) -o "$BASICS_TMP/basic"
+  test "$(LD_LIBRARY_PATH="$BASICS_TMP/pkg/lib" DYLD_LIBRARY_PATH="$BASICS_TMP/pkg/lib" "$BASICS_TMP/basic")" = "2.0 0.5"
+fi
+rm -rf "$BASICS_TMP"
+
 # A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
 for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
