@@ -3,7 +3,7 @@
 use ricemath_hep_spectral::{smear, smear_scratch_len, smear_u};
 use std::io::Write;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut out = std::io::stdout().lock();
     // A flat curve of 8 samples, each 1.0 with a standard deviation of 0.5.
     let density = [1.0_f64; 8];

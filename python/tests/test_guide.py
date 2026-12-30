@@ -19,7 +19,7 @@ class GuideExample(unittest.TestCase):
         assert found is not None
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            exec(compile(found.group(1), "guide", "exec"), {})  # noqa: S102
+            exec(compile(found.group(1), "guide", "exec"), {})
         self.assertEqual(out.getvalue(), found.group(2))
 
 
