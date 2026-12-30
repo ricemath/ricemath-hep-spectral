@@ -265,8 +265,8 @@ pub fn compound_poisson<T: Float>(
 ///
 /// # Errors
 /// [`Error::InvalidInput`] naming `mean` or `single`; [`Error::Length`] naming `out` or `single`
-/// when it is empty. [`Error::Overflow`] when the starting probability rounds to zero.
-/// Errors leave `out` unchanged.
+/// when it is empty. [`Error::Overflow`] when the starting probability rounds to zero, or when a
+/// result does not fit in `T`. Other errors leave `out` unchanged.
 ///
 /// # Examples
 /// ```
@@ -312,6 +312,11 @@ pub fn compound_poisson_panjer<T: Float>(
         if let Some(slot) = rest.first_mut() {
             *slot = mean / T::from_f64(index_f64(k)) * acc;
         }
+    }
+    if out.iter().any(|v| !v.is_finite()) {
+        return Err(Error::Overflow {
+            function: "compound_poisson_panjer",
+        });
     }
     Ok(())
 }

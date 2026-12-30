@@ -290,11 +290,24 @@ fn run<T: Float>(
     for (o, &v) in out.iter_mut().zip(dre.iter()).take(n) {
         *o = v * scale;
     }
+    let mut errors_fit = true;
     if let (Some(s), Some(o)) = (std_dev, out_std) {
         let o = o.get_mut(..n).unwrap_or_default();
         variance(Spectra { dre, dim, kre, kim }, s, o, scale);
+        errors_fit = o.iter().all(|v| v.is_finite());
     }
-    Ok(())
+    // Samples near the largest number overflow in the convolution: give an error, not NaN.
+    let sums_fit = out.iter().take(n).all(|v| v.is_finite());
+    if sums_fit && errors_fit {
+        Ok(())
+    } else {
+        Err(Error::Overflow {
+            function: match kernel {
+                Kernel::Gauss { .. } => "smear",
+                Kernel::Table(_) => "smear_kernel",
+            },
+        })
+    }
 }
 
 /// Writes `exp(-(k sigma)^2 / 2)` at each frequency of the padded grid (the length of `spectrum`).
