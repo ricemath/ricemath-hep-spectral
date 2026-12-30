@@ -188,15 +188,22 @@ fn search<T: Float>(momenta: &[[T; 3]]) -> Result<Search<T>, Error> {
     let major_axis = unit_vector(sum_major).unwrap_or_else(|| perpendicular(&axis));
     let minor_axis = cross(&axis, &major_axis);
     let minor = (0..n).fold(T::ZERO, |s, j| s + abs(dot(&p(j), &minor_axis)));
+    let result = Thrust {
+        thrust: length(&sum) / total,
+        axis,
+        major: length(&sum_major) / total,
+        major_axis,
+        minor: minor / total,
+        minor_axis,
+    };
+    // Momenta near the largest number make unit vectors that are not numbers: give an error, not NaN.
+    let numbers = [result.thrust, result.major, result.minor, total];
+    let vectors = [axis, major_axis, minor_axis];
+    if numbers.iter().any(|v| !v.is_finite()) || vectors.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(Error::Overflow { function: "thrust" });
+    }
     Ok(Search {
-        result: Thrust {
-            thrust: length(&sum) / total,
-            axis,
-            major: length(&sum_major) / total,
-            major_axis,
-            minor: minor / total,
-            minor_axis,
-        },
+        result,
         mask,
         total,
     })
@@ -738,6 +745,11 @@ pub fn event_isotropy<T: Float>(
             s
         }
     });
+    if !top.is_finite() {
+        return Err(Error::Overflow {
+            function: "event_isotropy",
+        });
+    }
     if top <= T::ZERO {
         return Err(bad("momenta", "need a transverse momentum that is not 0"));
     }
@@ -789,5 +801,10 @@ pub fn event_isotropy<T: Float>(
     sweep(angles, weights, ring, |v, len| {
         distance = distance + len * abs(v - c);
     });
+    if !distance.is_finite() {
+        return Err(Error::Overflow {
+            function: "event_isotropy",
+        });
+    }
     Ok(distance)
 }
