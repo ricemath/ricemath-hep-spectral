@@ -8,9 +8,7 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 --exports compares the header with the names in the compiled C library.
 """
 
-import os
 import re
-import shlex
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -51,6 +49,7 @@ ENDINGS = {
 BAD_REASON = re.compile(
     r"not written|to ?do|tbd|later|missing|not done|under construction", re.IGNORECASE
 )
+DYNSYM = 11  # section type of the dynamic symbol table
 Row = tuple[str, str, str]
 
 
@@ -177,12 +176,42 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
+def dynamic_names(data: bytes) -> set[str]:
+    """Return the defined names of the dynamic symbol table of a 64-bit little-endian ELF file."""
+    if data[:4] != b"\x7fELF" or data[4:6] != b"\x02\x01":
+        return set()
+    shoff, shentsize, shnum = (
+        int.from_bytes(data[a:b], "little") for a, b in ((0x28, 0x30), (0x3A, 0x3C), (0x3C, 0x3E))
+    )
+    sections = []
+    for i in range(shnum):
+        head = data[shoff + i * shentsize : shoff + (i + 1) * shentsize]
+        sections.append(
+            [
+                int.from_bytes(head[a : a + n], "little")
+                for a, n in ((4, 4), (0x18, 8), (0x20, 8), (0x28, 4), (0x38, 8))
+            ]
+        )
+    out: set[str] = set()
+    for kind, offset, size, link, entry in sections:
+        if kind != DYNSYM:
+            continue
+        strings = sections[link][1]
+        for pos in range(offset, offset + size, entry):
+            name, _info, _other, shndx = (
+                int.from_bytes(data[pos + a : pos + a + n], "little")
+                for a, n in ((0, 4), (4, 1), (5, 1), (6, 2))
+            )
+            start = strings + name
+            text = data[start : data.index(b"\0", start)].decode("ascii", errors="replace")
+            if shndx and text.startswith("rm_"):
+                out.add(text)
+    return out
+
+
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    command = f"nm --dynamic --defined-only --format=posix {shlex.quote(library)}"
-    with os.popen(command) as pipe:
-        lines = pipe.read().splitlines()
-    there = {x.split()[0] for x in lines if x.startswith("rm_")}
+    there = dynamic_names(Path(library).read_bytes())
     if not there:
         return [f"no name of the C library was read from {library}"]
     want = c_names(root)
