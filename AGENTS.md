@@ -48,6 +48,7 @@ Read `PLAN.md` first.
 
 Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
 `python3 -I tools/parts.py --write` joins `_frame.EXT` and the parts. Run it before you read a joined file or run a tool alone.
+A Rust test that reads a joined file gets its text at run time from `python3 -I tools/parts.py --show NAME` (`std::process::Command`, `current_dir` `CARGO_MANIFEST_DIR`), because `cargo test --offline` must pass in a fresh clone where `tools/parts.py --write` never ran: no `include_str!` and no `read_to_string` of a joined file.
 Never commit a joined file and never change a `_frame` file: write your own part. WRITER is the name of your module or language;
 a later task for the same module uses the last part of its own task name. A part that says the same key as the frame replaces it.
 
