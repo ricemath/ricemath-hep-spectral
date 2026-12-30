@@ -1,0 +1,1 @@
+- The CPAN workflow installs `cpanm` and sets PERL5LIB and PATH; the Maven workflow sets up Java 25 (Temurin) in each job that uses Java. A test reads the workflows: each `$LIB_` name is defined, and each job installs `cpanm`, `pytest` and Java before it calls them. The release, npm, wheels and nuget workflows had no such fault.
