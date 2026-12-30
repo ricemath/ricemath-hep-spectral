@@ -14,11 +14,27 @@ fn main() -> Result<(), Error> {
 
     let mut value = [0.0_f64; 8];
     let mut spread = [0.0_f64; 8];
-    smear_u(&density, &std_dev, 1.0, 1.0, &mut value, &mut spread, &mut scratch)?;
+    smear_u(
+        &density,
+        &std_dev,
+        1.0,
+        1.0,
+        &mut value,
+        &mut spread,
+        &mut scratch,
+    )?;
     println!("uncertain {:.4} +- {:.4}", value[4], spread[4]);
 
     // A std_dev of 0 is an exact number: the spread is 0.
-    smear_u(&density, &[0.0], 1.0, 1.0, &mut value, &mut spread, &mut scratch)?;
+    smear_u(
+        &density,
+        &[0.0],
+        1.0,
+        1.0,
+        &mut value,
+        &mut spread,
+        &mut scratch,
+    )?;
     println!("exact     {:.4} +- {:.4}", value[4], spread[4]);
     Ok(())
 }
