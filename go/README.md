@@ -4,7 +4,7 @@
 
 ## Install
 
-The Go port is the package `hepspectral` in the module `ricemath.com/hep-spectral`. It uses the standard library only. There is no release yet. Use the folder `go/` of this repository.
+The Go port is the package `hepspectral` in the module `ricemath.com/hepspectral`. It uses the standard library only. There is no release yet. Use the folder `go/` of this repository.
 
 ## Quick start
 

@@ -1,3 +1,3 @@
-module ricemath.com/hep-spectral
+module ricemath.com/hepspectral
 
 go 1.24

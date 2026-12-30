@@ -1,6 +1,3 @@
-// Package hepspectral is a pure Go port of the Rust crate
-// ricemath-hep-spectral of this repository. It uses the Go standard library
-// only. The units are the units of src/lib.rs.
 package hepspectral
 
 // Version is the version of the port. It equals the crate version.
