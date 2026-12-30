@@ -5,6 +5,7 @@
 
 ## Unreleased
 
+- A review (`SKYBUILD_REVIEW_BASE` set to the base commit) runs only the gate steps of the languages that changed (`tools/gate_scope.py`); the merge gate runs every step.
 - The README and the crate text of `src/lib.rs` show the Cargo.toml line for a build without the standard library: `default-features = false`. The feature `std` is on by default and enables no code yet. The crate has no other feature.
 - Proof run: a small crate outside the repository, with this crate as a path dependency and `default-features = false`, built for `thumbv7em-none-eabihf` with `cargo build --offline` (it built).
 - The NuGet package `RiceMath.HepSpectral` is built and tested by `csharp/pack.sh` (run by the gate and by `nuget.yml`). It is not uploaded from this repository.
