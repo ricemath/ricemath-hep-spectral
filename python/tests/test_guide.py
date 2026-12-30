@@ -25,7 +25,7 @@ def test_python_example() -> None:
     assert out.getvalue() == found.group(2)
 
 
-def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, pattern: str | None) -> unittest.TestSuite:
+def load_tests(*_args: object) -> unittest.TestSuite:
     """Give unittest discovery the function above."""
     return unittest.TestSuite([unittest.FunctionTestCase(test_python_example)])
 
