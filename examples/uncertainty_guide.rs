@@ -1,8 +1,10 @@
 //! The example of `docs/guide/numbers-with-an-uncertainty.md`: a plain call and an uncertain call.
 
-use ricemath_hep_spectral::{Error, smear, smear_scratch_len, smear_u};
+use ricemath_hep_spectral::{smear, smear_scratch_len, smear_u};
+use std::io::Write;
 
-fn main() -> Result<(), Error> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut out = std::io::stdout().lock();
     // A flat curve of 8 samples, each 1.0 with a standard deviation of 0.5.
     let density = [1.0_f64; 8];
     let std_dev = [0.5_f64; 8];
@@ -10,7 +12,7 @@ fn main() -> Result<(), Error> {
 
     let mut plain = [0.0_f64; 8];
     smear(&density, 1.0, 1.0, &mut plain, &mut scratch)?;
-    println!("plain     {:.4}", plain[4]);
+    writeln!(out, "plain     {:.4}", plain[4])?;
 
     let mut value = [0.0_f64; 8];
     let mut spread = [0.0_f64; 8];
@@ -23,7 +25,7 @@ fn main() -> Result<(), Error> {
         &mut spread,
         &mut scratch,
     )?;
-    println!("uncertain {:.4} +- {:.4}", value[4], spread[4]);
+    writeln!(out, "uncertain {:.4} +- {:.4}", value[4], spread[4])?;
 
     // A std_dev of 0 is an exact number: the spread is 0.
     smear_u(
@@ -35,6 +37,6 @@ fn main() -> Result<(), Error> {
         &mut spread,
         &mut scratch,
     )?;
-    println!("exact     {:.4} +- {:.4}", value[4], spread[4]);
+    writeln!(out, "exact     {:.4} +- {:.4}", value[4], spread[4])?;
     Ok(())
 }
