@@ -235,8 +235,15 @@ pub fn compound_poisson<T: Float>(
     }
     fft(re, im, true);
     let scale = T::ONE / T::from_f64(index_f64(m));
+    let value = |k: usize, r: T| r * scale * T::from_f64(rate * index_f64(k)).exp();
+    // A mean near the largest number gives values that are not numbers: give an error, not NaN.
+    if re.iter().take(out.len()).enumerate().any(|(k, r)| !value(k, *r).is_finite()) {
+        return Err(Error::Overflow {
+            function: "compound_poisson",
+        });
+    }
     for (k, (o, r)) in out.iter_mut().zip(re.iter()).enumerate() {
-        *o = *r * scale * T::from_f64(rate * index_f64(k)).exp();
+        *o = value(k, *r);
     }
     Ok(())
 }
