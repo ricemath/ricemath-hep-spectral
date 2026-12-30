@@ -22,30 +22,13 @@ fn run(arg: Option<&str>) -> (bool, String) {
 }
 
 #[test]
-fn the_check_passes_and_prints_one_line_for_each_language() {
+fn the_check_passes_and_prints_one_summary_line() {
     let (ok, text) = run(None);
     assert!(ok, "{text}");
-    for lang in [
-        "go:",
-        "python:",
-        "wasm:",
-        "r:",
-        "perl:",
-        "java:",
-        "csharp:",
-        "ada:",
-        "fortran:",
-        "matlab:",
-        "excel:",
-        "excel-xll:",
-        "cobol:",
-    ] {
-        assert!(
-            text.lines()
-                .any(|l| l.starts_with(lang) && l.contains(" functions")),
-            "{lang} {text}"
-        );
-    }
+    assert!(
+        text.starts_with("languages: good, ") && text.contains(" functions, 13 languages"),
+        "{text}"
+    );
 }
 
 #[test]
