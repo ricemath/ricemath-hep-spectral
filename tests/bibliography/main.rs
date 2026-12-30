@@ -158,7 +158,7 @@ fn a_made_file_is_written_by_the_check_and_not_compared() {
     write(&root, "docs/pages/bibliography.md", "edited by hand\n");
     let (ok, text) = check(&root);
     assert!(ok, "{text}");
-    let page = std::fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap();
+    let page = fs::read_to_string(root.join("docs/pages/bibliography.md")).unwrap();
     assert!(page.starts_with("# Bibliography"), "{page}");
 }
 
