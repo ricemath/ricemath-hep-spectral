@@ -242,3 +242,94 @@ fn deconvolution_with_a_delta_response_and_no_noise_gives_the_data() {
         },
     );
 }
+
+#[test]
+fn a_gauss_characteristic_function_inverts_to_the_gauss_law() {
+    // The error value of the result is the documented bound; 1e-12 is added for the rounding of exp.
+    let limits = InversionLimits {
+        tolerance: 1.0e-11,
+        t_max: 60.0,
+        max_panels: 10_000,
+    };
+    law_cases(8, 200, [(-3.0, 3.0), (0.5, 2.0)], |[x, s]| {
+        let phi = |t: f64| (libm::exp(-0.5 * s * s * t * t), 0.0);
+        let exact = libm::exp(-0.5 * x * x / (s * s)) / (s * (2.0 * core::f64::consts::PI).sqrt());
+        let d = density_at(phi, x, &limits).unwrap();
+        near("density", d.value, exact, d.error + 1.0e-12);
+        let mirrored = density_at(phi, -x, &limits).unwrap();
+        near(
+            "symmetry",
+            mirrored.value,
+            d.value,
+            d.error + mirrored.error + 1.0e-12,
+        );
+        let c = distribution_at(phi, x, &limits).unwrap();
+        let mirror = distribution_at(phi, -x, &limits).unwrap();
+        near(
+            "cdf symmetry",
+            c.value + mirror.value,
+            1.0,
+            c.error + mirror.error + 1.0e-12,
+        );
+    });
+}
+
+#[test]
+fn compound_poisson_has_total_one_and_two_methods_agree() {
+    law_cases(
+        9,
+        300,
+        [(0.05, 1.5), (0.0, 1.0), (0.0, 1.0), (0.0, 1.0)],
+        |[m, a, b, c]| {
+            let total = a + b + c;
+            let single = [0.0, a / total, b / total, c / total];
+            let (mut fft, mut panjer) = ([0.0; 64], [0.0; 64]);
+            compound_poisson(m, &single, &mut fft, &mut [0.0; 1024]).unwrap();
+            compound_poisson_panjer(m, &single, &mut panjer).unwrap();
+            for (x, y) in fft.iter().zip(panjer) {
+                near("methods", *x, y, 1.0e-10);
+            }
+            near("total", panjer.iter().sum::<f64>(), 1.0, 1.0e-9);
+        },
+    );
+}
+
+#[test]
+fn filters_are_linear_and_the_unbiased_weights_find_the_amplitude() {
+    law(
+        10,
+        [
+            (0.1, 2.0),
+            (-1.0, 1.0),
+            (-1.0, 1.0),
+            (-1.0, 1.0),
+            (-1.0, 1.0),
+        ],
+        |[k, a, b, c, d]| {
+            let (w, t) = ([0.31, -0.23, 0.67], [0.07, 0.19, -0.37]);
+            let base = apply_filter(&[a, b, c], &w, &t).unwrap();
+            let scaled = apply_filter(&[k * a, k * b, k * c], &w, &t).unwrap();
+            near("amplitude", scaled.0, k * base.0, 1.0e-14 * (1.0 + k));
+            near("time", scaled.1, k * base.1, 1.0e-14 * (1.0 + k));
+            let pulse = [0.2 + 0.1 * d.abs(), 1.0];
+            let (mut wa, mut wt) = ([0.0; 2], [0.0; 2]);
+            let cov = [1.0 + c * c, 0.1 * a, 0.1 * a, 1.0 + b * b];
+            optimal_filter(&pulse, &[0.3, -0.2], &cov, &mut wa, &mut wt, &mut [0.0; 16]).unwrap();
+            near(
+                "unit gain",
+                apply_filter(&pulse, &wa, &wt).unwrap().0,
+                1.0,
+                1.0e-9,
+            );
+        },
+    );
+}
+
+#[test]
+fn the_integral_of_the_hankel_transform_matches_the_gauss_pair() {
+    // The pair: the integral of b exp(-b^2/2) J0(q b) db is exp(-q^2/2).
+    law_cases(11, 200, [(0.1, 4.0)], |[q]| {
+        let r = transverse_momentum(|b: f64| libm::exp(-0.5 * b * b), q, 0.01, 4096).unwrap();
+        near("hankel", r.value, libm::exp(-0.5 * q * q), r.error + 1.0e-9);
+    });
+}
