@@ -9,6 +9,7 @@
 //! it equals the minimum over `c` of the integral of `|F - G - c|`, where `F` and `G` are the two
 //! cumulative distributions along the angle.
 
+use crate::float::check_finite;
 use crate::{Error, Float};
 
 /// The largest number of particles that [`thrust`] accepts: the search has `2^(n - 1)` steps.
@@ -745,11 +746,7 @@ pub fn event_isotropy<T: Float>(
             s
         }
     });
-    if !top.is_finite() {
-        return Err(Error::Overflow {
-            function: "event_isotropy",
-        });
-    }
+    check_finite(&[top], "event_isotropy")?;
     if top <= T::ZERO {
         return Err(bad("momenta", "need a transverse momentum that is not 0"));
     }
@@ -801,10 +798,6 @@ pub fn event_isotropy<T: Float>(
     sweep(angles, weights, ring, |v, len| {
         distance = distance + len * abs(v - c);
     });
-    if !distance.is_finite() {
-        return Err(Error::Overflow {
-            function: "event_isotropy",
-        });
-    }
+    check_finite(&[distance], "event_isotropy")?;
     Ok(distance)
 }

@@ -8,6 +8,7 @@
 //! What the smearing moves beyond the ends of the grid is lost. To renormalise, multiply the result
 //! by the sum of the density over the sum of the result.
 
+use crate::float::check_finite;
 use crate::{Error, Float};
 
 /// The largest padded length: 2^30 points.
@@ -209,7 +210,8 @@ enum Kernel<'a, T> {
     Table(&'a [T]),
 }
 
-/// The whole job; every check is done before any write to `out` or `out_std`.
+/// The whole job; every input check is done before any write to `out` or `out_std`. A result that
+/// is not finite gives `Error::Overflow` after the write.
 fn run<T: Float>(
     density: &[T],
     std_dev: Option<&[T]>,
@@ -278,7 +280,6 @@ fn run<T: Float>(
         }
     }
     let scale = T::ONE / T::from_f64(index_f64(m));
-
     dim.fill(T::ZERO);
     dre.fill(T::ZERO);
     for (d, &v) in dre.iter_mut().zip(density) {
@@ -290,24 +291,16 @@ fn run<T: Float>(
     for (o, &v) in out.iter_mut().zip(dre.iter()).take(n) {
         *o = v * scale;
     }
-    let mut errors_fit = true;
+    let function = match kernel {
+        Kernel::Gauss { .. } => "smear",
+        Kernel::Table(_) => "smear_kernel",
+    };
     if let (Some(s), Some(o)) = (std_dev, out_std) {
         let o = o.get_mut(..n).unwrap_or_default();
         variance(Spectra { dre, dim, kre, kim }, s, o, scale);
-        errors_fit = o.iter().all(|v| v.is_finite());
+        check_finite(o, function)?;
     }
-    // Samples near the largest number overflow in the convolution: give an error, not NaN.
-    let sums_fit = out.iter().take(n).all(|v| v.is_finite());
-    if sums_fit && errors_fit {
-        Ok(())
-    } else {
-        Err(Error::Overflow {
-            function: match kernel {
-                Kernel::Gauss { .. } => "smear",
-                Kernel::Table(_) => "smear_kernel",
-            },
-        })
-    }
+    check_finite(out.get(..n).unwrap_or_default(), function)
 }
 
 /// Writes `exp(-(k sigma)^2 / 2)` at each frequency of the padded grid (the length of `spectrum`).
