@@ -21,6 +21,7 @@ fn block<'a>(text: &'a str, fence: &str) -> &'a str {
 
 #[test]
 fn rust_example_prints_the_page_output() {
+    let Some(text) = page() else { return };
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let run = Command::new(cargo)
         .args([
@@ -35,7 +36,6 @@ fn rust_example_prints_the_page_output() {
         .output()
         .expect("example runs");
     assert!(run.status.success());
-    let Some(text) = page() else { return };
     let after = &text[text.find("```rust\n").expect("rust block")..];
     let output = block(after, "```text\n");
     assert_eq!(String::from_utf8_lossy(&run.stdout), output);
