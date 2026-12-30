@@ -5,11 +5,18 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-/// The text of the page, or `None` in the packaged crate, which holds no `docs/` folder.
+/// The text of the page, or `None` in the packaged crate, which holds no `docs/guide/` folder.
+/// When the folder is there and the page is absent, the test fails.
 fn page() -> Option<String> {
-    let path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/guide/numbers-with-an-uncertainty.md");
-    fs::read_to_string(path).ok()
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/guide");
+    if !folder.is_dir() {
+        eprintln!("no docs/guide folder here (unpacked crate): test skipped");
+        return None;
+    }
+    Some(
+        fs::read_to_string(folder.join("numbers-with-an-uncertainty.md"))
+            .expect("page numbers-with-an-uncertainty.md in docs/guide"),
+    )
 }
 
 /// The text of the fenced block that starts with `fence`, and the one after it.
