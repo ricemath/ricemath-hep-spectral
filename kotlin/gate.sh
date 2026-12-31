@@ -2,9 +2,9 @@
 # Kotlin package: build over the Java classes, run the tests and the example of the page.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
-command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
-command -v javac >/dev/null 2>&1 || { echo "FAILED: Kotlin: javac is not installed"; exit 1; }
-command -v java >/dev/null 2>&1 || { echo "FAILED: Kotlin: java is not installed"; exit 1; }
+command -v kotlinc >/dev/null 2>&1 || { echo "MISSING TOOL: kotlinc"; exit 1; }
+command -v javac >/dev/null 2>&1 || { echo "MISSING TOOL: javac"; exit 1; }
+command -v java >/dev/null 2>&1 || { echo "MISSING TOOL: java"; exit 1; }
 KDIR="$(dirname "$(readlink -f "$(command -v kotlinc)")")"
 STDLIB="$KDIR/../lib/kotlin-stdlib.jar"
 test -f "$STDLIB" || { echo "FAILED: Kotlin: kotlin-stdlib.jar is not in $KDIR/../lib"; exit 1; }

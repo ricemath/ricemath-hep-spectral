@@ -7,6 +7,7 @@ use std::fs;
 use std::path::Path;
 
 /// The text of a file of the repository, read at run time. None when its folder is not there.
+#[cfg(test)]
 fn read_if_folder(folder: &str, file: &str) -> Option<String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join(folder).is_dir() {
@@ -18,13 +19,13 @@ fn read_if_folder(folder: &str, file: &str) -> Option<String> {
 }
 
 #[test]
-fn go_module_path_is_ricemath_hepspectral() {
-    // Given go/go.mod, when read, then the module path is ricemath.com/hepspectral.
+fn go_module_path_matches_the_crate_name_without_ricemath() {
+    // Given go/go.mod, when read, then the module path is ricemath.com/hep-spectral.
     let Some(text) = read_if_folder("go", "go/go.mod") else {
         return;
     };
     assert!(
-        text.starts_with("module ricemath.com/hepspectral\n"),
+        text.starts_with("module ricemath.com/hep-spectral\n"),
         "go.mod: {text}"
     );
     assert!(!text.contains("require"), "go.mod must not require modules");
@@ -49,7 +50,7 @@ fn go_package_is_hepspectral_with_a_package_comment_in_doc_go() {
         "doc.go names the function list"
     );
     assert!(
-        text.contains("import hepspectral \"ricemath.com/hepspectral\""),
+        text.contains("import hepspectral \"ricemath.com/hep-spectral\""),
         "doc.go import path"
     );
     assert!(
@@ -64,7 +65,7 @@ fn go_readme_names_the_module_and_package() {
     let Some(text) = read_if_folder("go", "go/README.md") else {
         return;
     };
-    assert!(text.contains("the package `hepspectral` in the module `ricemath.com/hepspectral`"));
+    assert!(text.contains("the package `hepspectral` in the module `ricemath.com/hep-spectral`"));
 }
 
 #[test]
@@ -84,7 +85,7 @@ fn ada_crate_has_its_final_name_and_author_fields() {
         "licences"
     );
     assert!(
-        text.contains("website = \"https://ricemath.com/hepspectral\"\n"),
+        text.contains("website = \"https://ricemath.com/hep-spectral\"\n"),
         "website"
     );
 }
