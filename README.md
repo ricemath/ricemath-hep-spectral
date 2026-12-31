@@ -25,6 +25,8 @@ See [the guide on numbers with an uncertainty](docs/guide/numbers-with-an-uncert
 cargo add ricemath-hep-spectral
 ```
 
+See [the index of task guides](docs/guide/index.md) for step-by-step pages on the most common tasks.
+
 ### Without the standard library
 
 The crate builds without the standard library, for example on a small chip. Put this line in the `[dependencies]` part of your `Cargo.toml`:
