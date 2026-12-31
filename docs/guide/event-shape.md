@@ -12,9 +12,9 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut stdout = std::io::stdout().lock();
     // Momenta [px, py, pz] in GeV.
     let momenta = [[0.0_f64, 0.0, 45.0], [0.0, 0.0, -45.0]];
-    let mut moments = [0.0_f64; 4];
-    fox_wolfram(&momenta, &mut moments)?;
-    for (l, h) in moments.iter().enumerate() {
+    let mut h_values = [0.0_f64; 4];
+    fox_wolfram(&momenta, &mut h_values)?;
+    for (l, h) in h_values.iter().enumerate() {
         writeln!(stdout, "H{l}: {h:.4}")?;
     }
     Ok(())

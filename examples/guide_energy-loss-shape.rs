@@ -11,8 +11,16 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         width: 1.0,
         sigma: 0.5,
     };
-    writeln!(stdout, "density at 10 MeV: {:.4}", langaus_pdf(10.0, shape)?)?;
-    writeln!(stdout, "chance below 10 MeV: {:.4}", langaus_cdf(10.0, shape)?)?;
+    writeln!(
+        stdout,
+        "density at 10 MeV: {:.4}",
+        langaus_pdf(10.0, shape)?
+    )?;
+    writeln!(
+        stdout,
+        "chance below 10 MeV: {:.4}",
+        langaus_cdf(10.0, shape)?
+    )?;
     writeln!(stdout, "peak: {:.4} MeV", langaus_mode(shape)?)?;
     Ok(())
 }
