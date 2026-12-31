@@ -17,7 +17,7 @@ require_tools() {
       program) command -v "$name" >/dev/null 2>&1 || { echo "MISSING TOOL: $name"; missing=1; } ;;
       perl) perl -M"$name" -e1 >/dev/null 2>&1 || { echo "MISSING TOOL: $name"; missing=1; } ;;
       toolchain) rustup toolchain list 2>/dev/null | grep -qE "^${name//./\\.}([.]0)?-" || { echo "MISSING TOOL: Rust toolchain $name"; missing=1; } ;;
-      ada) gprls -P "$name" >/dev/null 2>&1 || { echo "MISSING TOOL: $name"; missing=1; } ;;
+      ada) gprls -P "$name" -XRICEMATH_ADA_BUILD="$PWD/target/ada" >/dev/null 2>&1 || { echo "MISSING TOOL: $name"; missing=1; } ;;
       target) rustup target list --installed 2>/dev/null | grep -qx "$name" || { echo "MISSING TOOL: $name"; missing=1; } ;;
       rpkg) Rscript -e "quit(status = !requireNamespace('$name', quietly = TRUE))" >/dev/null 2>&1 || { echo "MISSING TOOL: $name"; missing=1; } ;;
     esac

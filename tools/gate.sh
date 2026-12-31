@@ -28,7 +28,7 @@ done
 while read -r key equals value; do
   if [ "$key" = rust-version ]; then MSRV=${value//\"/}; break; fi
 done < Cargo.toml
-GATE_TOOLS="$GATE_TOOLS rust-toolchain:$MSRV ada-project:aunit"
+GATE_TOOLS="$GATE_TOOLS rust-toolchain:$MSRV ada-project:ada/tests/ricemath_hep_spectral_tests.gpr"
 # shellcheck disable=SC2086
 require_tools $GATE_TOOLS || { echo "STOP: the tools above are not installed" >&2; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
