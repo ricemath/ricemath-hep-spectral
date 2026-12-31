@@ -320,3 +320,8 @@ pub fn distribution_at<T: Float, F: Fn(T) -> (T, T)>(
 ) -> Result<Inverted<T>, Error> {
     integrate(phi, Kind::Distribution, x, limits)
 }
+
+#[rustfmt::skip]
+#[path = "generated/inversion.rs"]
+mod forms;
+pub use forms::*;
