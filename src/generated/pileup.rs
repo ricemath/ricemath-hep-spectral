@@ -38,4 +38,20 @@ pub fn compound_poisson_panjer_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn compound_poisson_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        let (mut scratch_f64, mut scratch_f32) = ([0.0; 32], [0.0; 32]);
+        assert_eq!(compound_poisson_ratio(1_i64, &[0_i64, 1_i64], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]), super::super::compound_poisson(1.0, &[0.0, 1.0], &mut out_f64, &mut scratch_f64));
+        let big = compound_poisson_ratio(9_007_199_254_740_993_i64, &[0_i64, 1_i64], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mean")));
+    }
+
+    #[test]
+    fn compound_poisson_panjer_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(compound_poisson_panjer_ratio(1_i64, &[0_i64, 1_i64], &mut out_f64, &mut [0.0; 64]), super::super::compound_poisson_panjer(1.0, &[0.0, 1.0], &mut out_f64));
+        let big = compound_poisson_panjer_ratio(9_007_199_254_740_993_i64, &[0_i64, 1_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("mean")));
+    }
 }

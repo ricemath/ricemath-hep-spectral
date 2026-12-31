@@ -26,4 +26,12 @@ pub fn jet_image_filter_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn jet_image_filter_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        let (mut scratch_f64, mut scratch_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(jet_image_filter_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], [2, 2], &[1_i64], [1, 1], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]), super::super::jet_image_filter(&[1.0, 2.0, 3.0, 4.0], [2, 2], &[1.0], [1, 1], &mut out_f64, &mut scratch_f64));
+        let big = jet_image_filter_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], [2, 2], &[1_i64], [1, 1], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("image")));
+    }
 }

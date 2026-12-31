@@ -24,4 +24,17 @@ pub fn langaus_cdf_ratio(x: impl ExactNumber, parameters: Langaus<f64>) -> Resul
 mod tests {
     use super::*;
 
+    #[test]
+    fn langaus_pdf_forms() {
+        assert_eq!(langaus_pdf_ratio(0_i64, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }), super::super::langaus_pdf(0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }));
+        let big = langaus_pdf_ratio(9_007_199_254_740_993_i64, Langaus { location: 0.0, width: 1.0, sigma: 0.5 });
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn langaus_cdf_forms() {
+        assert_eq!(langaus_cdf_ratio(0_i64, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }), super::super::langaus_cdf(0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }));
+        let big = langaus_cdf_ratio(9_007_199_254_740_993_i64, Langaus { location: 0.0, width: 1.0, sigma: 0.5 });
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

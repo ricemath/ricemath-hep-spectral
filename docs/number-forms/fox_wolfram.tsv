@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-fox_wolfram	yes	native	yes	-	-			?
+fox_wolfram	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays

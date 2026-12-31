@@ -21,4 +21,11 @@ pub fn beam_tune_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn beam_tune_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 8], [0.0; 8]);
+        assert_eq!(beam_tune_ratio(&[1_i64, 0_i64, -1_i64, 0_i64, 1_i64, 0_i64, -1_i64, 0_i64], &mut work_f64, &mut [0.0; 64]), super::super::beam_tune(&[1.0, 0.0, -1.0, 0.0, 1.0, 0.0, -1.0, 0.0], &mut work_f64));
+        let big = beam_tune_ratio(&[9_007_199_254_740_993_i64, 0_i64, -1_i64, 0_i64, 1_i64, 0_i64, -1_i64, 0_i64], &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("turns")));
+    }
 }

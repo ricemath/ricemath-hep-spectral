@@ -45,6 +45,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn optimal_filter_forms() {
+        let (mut amplitude_weights_f64, mut amplitude_weights_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut time_weights_f64, mut time_weights_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 8], [0.0; 8]);
+        assert_eq!(optimal_filter_ratio(&[1_i64, 0_i64], &[0_i64, 1_i64], &[1_i64, 0_i64, 0_i64, 1_i64], &mut amplitude_weights_f64, &mut time_weights_f64, &mut work_f64, &mut [0.0; 64]), super::super::optimal_filter(&[1.0, 0.0], &[0.0, 1.0], &[1.0, 0.0, 0.0, 1.0], &mut amplitude_weights_f64, &mut time_weights_f64, &mut work_f64));
+        let big = optimal_filter_ratio(&[9_007_199_254_740_993_i64, 0_i64], &[0_i64, 1_i64], &[1_i64, 0_i64, 0_i64, 1_i64], &mut amplitude_weights_f64, &mut time_weights_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("pulse")));
+    }
+
+    #[test]
     fn apply_filter_forms() {
         assert_eq!(apply_filter_ratio(&[(2, 1), (-1, 2)], &[1_i64, 0_i64], &[0_i64, -1_i64], &mut [0.0; 64]), super::super::apply_filter(&[2.0, -0.5], &[1.0, 0.0], &[0.0, -1.0]));
     }

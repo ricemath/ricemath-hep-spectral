@@ -28,4 +28,12 @@ pub fn wiener_deconvolve_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn wiener_deconvolve_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut scratch_f64, mut scratch_f32) = ([0.0; 12], [0.0; 12]);
+        assert_eq!(wiener_deconvolve_ratio(&[1_i64, 2_i64], &[1_i64, 0_i64], &[0_i64, 0_i64], &[1_i64, 1_i64], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]), super::super::wiener_deconvolve(&[1.0, 2.0], &[1.0, 0.0], &[0.0, 0.0], &[1.0, 1.0], &mut out_f64, &mut scratch_f64));
+        let big = wiener_deconvolve_ratio(&[9_007_199_254_740_993_i64, 2_i64], &[1_i64, 0_i64], &[0_i64, 0_i64], &[1_i64, 1_i64], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("data")));
+    }
 }
