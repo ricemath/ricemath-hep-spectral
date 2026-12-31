@@ -21,6 +21,16 @@ PASS_CASES = (
     "3f64 + 2_f32 + 1_000.5",
     "#[cfg(test)]\n0.3",
     "fn f<'a>(x: &'a f64) {}",
+    "'a'; '\\n'; '\\u{30}'; b'0'",
+    '"0.1"',
+    "// 0.1",
+    "/* 0.1 /* 0.2 */ 0.3 */",
+    'r###"0.1 "# 0.2"###',
+    'br#"0.1"#; c"0.2"; b"0.3"',
+    '"#[cfg(test)]"; 1.0 / 3.0',
+    "0xffu8; 0o7_u64; 0b1usize; 1_u32; 1..=2; 1...2",
+    "0.1; // cited: source\n// exact-ok-begin: formula\n0.2\n// exact-ok-end",
+    "#[cfg(test)]\n// exact-ok-begin:",
 )
 FAIL_CASES = (
     "0.3333333333333333",
@@ -36,6 +46,16 @@ FAIL_CASES = (
     "// cited-begin:",
     "// cited-begin: source\n0.1\n// cited-end\n0.1",
     "0.1; // note: cited: x",
+    "// exact-ok-begin:",
+    "// cited-begin:   ",
+    "0.1; /* cited: source */",
+    'let text = "// cited: source"; 0.1',
+    "1..0.1",
+    "/* #[cfg(test)] */\n0.1",
+    'r#"\n#[cfg(test)]\n"#; 0.1',
+    "// exact-ok-begin: formula\n0.1\n// exact-ok-end\n0.2",
+    "// cited-begin:\n\n#[cfg(test)]",
+    "/* multi\nline */\n0.1",
 )
 
 
