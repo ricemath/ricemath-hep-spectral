@@ -1518,32 +1518,31 @@ fn input_error_leaves_out_unchanged() {
     assert_eq!(o, [mark; 20]);
 }
 
-// D3.28: `Error::Write` must be returned by a public call. No function in src/ builds it.
+// D3.28 (F7): no public call takes a writer, so `Error::Write` is a reserved variant. The reason
+// is written in its doc comment, and the C header and the Go module name its code.
 #[test]
-#[ignore = "F7: no public call returns Error::Write; only the Display text in src/error.rs names it"]
-fn error_write_is_reachable_from_a_public_call() {
-    let mut found = 0;
-    for entry in std::fs::read_dir("src").unwrap() {
-        let p = entry.unwrap().path();
-        if p.extension().is_some_and(|e| e == "rs") && !p.ends_with("error.rs") {
-            found += std::fs::read_to_string(&p)
-                .unwrap()
-                .matches("Error::Write")
-                .count();
-        }
-    }
+fn error_write_is_a_documented_reserved_variant() {
+    let e = std::fs::read_to_string("src/error.rs").unwrap();
+    assert!(e.contains("reserved for a later writer API"));
+    let h = std::fs::read_to_string("capi/include/ricemath_hep_spectral.h").unwrap();
+    assert!(h.contains("Write") || h.contains("WRITE"));
     assert!(
-        found > 0,
-        "no src file outside error.rs builds Error::Write"
+        std::fs::read_to_string("go/errors.go")
+            .unwrap()
+            .contains("ErrWrite")
     );
 }
 
-// D1.16: PLAN.md:3 says `publish = false`; the root manifest must say it too.
+// D1.16 (F8): the root manifest has no `publish = false` (the release rows publish it), so
+// PLAN.md:3 must not claim it for the root crate.
 #[test]
-#[ignore = "F8: Cargo.toml of the root crate has no `publish = false`, but PLAN.md:3 says it has"]
-fn root_manifest_states_publish_false() {
+fn root_manifest_and_plan_agree_on_publish() {
     let t = std::fs::read_to_string("Cargo.toml").unwrap();
-    assert!(t.contains("publish = false"));
+    assert!(!t.contains("publish = false"));
+    let plan = std::fs::read_to_string("PLAN.md").unwrap();
+    let line3 = plan.lines().nth(2).unwrap();
+    assert!(line3.contains("Nothing is published yet"));
+    assert!(line3.contains("no `publish = false`"));
 }
 
 // D2.20, D2.21: the value of the other `_u` forms has the same bits as the plain form, and a

@@ -1,6 +1,6 @@
 # PLAN: ricemath-hep-spectral
 
-Status: implemented. All planned functions are in `src/`, with fixtures, specs and the gate. Nothing is published (`publish = false`).
+Status: implemented. All planned functions are in `src/`, with fixtures, specs and the gate. Nothing is published yet. The root manifest has no `publish = false`; the release rows publish it (`docs/release-first.md`). The `capi/`, `wasm/` and `python/native/` manifests say `publish = false`.
 
 Spectral recipes for particle physics for f32 and f64: resolution smearing, Landau with Gauss, pileup energy, inversion of characteristic functions, waveform deconvolution, optimal filters, event shapes, jet images and beam tune, with uncertainties. no_std, no allocation, bit-identical on every platform through libm.
 
