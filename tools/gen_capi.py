@@ -14,7 +14,8 @@ def _forms() -> ModuleType:
     path = ROOT / "tools/gen_c_forms.py"
     spec = importlib.util.spec_from_file_location("gen_c_forms", path)
     if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load {path}")
+        msg = f"cannot load {path}"
+        raise ImportError(msg)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
