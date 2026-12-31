@@ -4,6 +4,13 @@ use std::process::Command;
 
 #[test]
 fn assigned_number_forms_are_complete() {
+    // The packaged crate has no repository tools; numerical tests below still run.
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tools/gen_number_forms.py")
+        .is_file()
+    {
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "tools/gen_number_forms.py", "--check"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
@@ -72,6 +79,6 @@ fn ratio_forms_reject_invalid_exact_inputs_and_short_work() {
     assert!(apply_filter_ratio(&[(1, 0)], &[1_i32], &[1_i32], &mut [0.0; 3]).is_err());
     assert!(matches!(
         apply_filter_ratio(&[1_i64], &[1_i64], &[1_i64], &mut [0.0; 2]),
-        Err(Error::Length { .. })
+        Err(Error::InvalidInput { name: "work", .. })
     ));
 }
