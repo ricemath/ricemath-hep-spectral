@@ -132,6 +132,7 @@ fn complete_check_rejects_a_new_function_without_a_list_entry() {
             .expect("python3 runs")
     };
     assert!(run(&["--write", "a"]).status.success());
+    assert!(run(&["--join"]).status.success());
     let output = run(&["--check", "--complete"]);
     assert!(
         output.status.success(),
@@ -149,6 +150,7 @@ fn complete_check_rejects_a_new_function_without_a_list_entry() {
         "{message}"
     );
     assert!(run(&["--write", "a"]).status.success());
+    assert!(run(&["--join"]).status.success());
     let output = run(&["--check", "--complete"]);
     let message = String::from_utf8_lossy(&output.stderr);
     assert!(
