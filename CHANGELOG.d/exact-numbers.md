@@ -1,0 +1,2 @@
+- Add the exact-number gate check, Rust lexer self-tests and a scope of 12 hand-written Rust files.
+- Document exact arithmetic and citation marks; leave four existing refused literals in three source files for a later task.
