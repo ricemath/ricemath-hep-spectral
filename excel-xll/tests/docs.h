@@ -1,3 +1,6 @@
+#ifndef RM_XLL_TEST_DOCS_H
+#define RM_XLL_TEST_DOCS_H
+
 /* Document check of the harness: the example block and the function list of docs/excel-xll.md must equal the XLL.
  * This file is part of the harness unit (harness.c includes it); it has no main. */
 
@@ -116,3 +119,5 @@ static void check_document(HMODULE xll, Inputs *in)
     }
     doc_check_ids();
 }
+
+#endif

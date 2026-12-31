@@ -1,3 +1,6 @@
+#ifndef RM_XLL_TEST_EVENTS_H
+#define RM_XLL_TEST_EVENTS_H
+
 /* Event shape check of the harness: the UDFs agree with tests/fixtures/event_shapes.tsv (read in place,
  * 1024 machine epsilons, as the Rust test does), the uncertainty forms keep the value, and bad input gives an error.
  * This file is part of the harness unit (harness.c includes it); it has no main. */
@@ -201,3 +204,5 @@ static void check_events(HMODULE xll, const char *folder)
     got = ev_call_q(thrust, mom, 8U);
     check(got->xltype == xltypeErr, "thrust of a part of a vector is an error");
 }
+
+#endif
