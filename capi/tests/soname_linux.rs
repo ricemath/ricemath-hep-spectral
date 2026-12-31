@@ -2,9 +2,9 @@
 //! records only the short name. Run `cargo build --release -p ricemath-hep-spectral-capi` first.
 #![cfg(target_os = "linux")]
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::io::Write;
 
 const SHORT_NAME: &str = "libricemath_hep_spectral_capi.so";
 
@@ -13,12 +13,12 @@ fn built_library() -> Result<Option<PathBuf>, String> {
     let default_target = manifest.join("..").join("target");
     let target_root = std::env::var_os("CARGO_TARGET_DIR").map_or(default_target, |value| {
         let path = PathBuf::from(value);
-            if path.is_absolute() {
-                path
-            } else {
-                manifest.join("..").join(path)
-            }
-        });
+        if path.is_absolute() {
+            path
+        } else {
+            manifest.join("..").join(path)
+        }
+    });
     let mut roots = vec![target_root.clone()];
     let workspace_target = manifest.join("..").join("target");
     if workspace_target != target_root {
