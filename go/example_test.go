@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	hepspectral "ricemath.com/hepspectral"
+	hepspectral "ricemath.com/hep-spectral"
 )
 
 func ExampleLangausPdf() {

@@ -1,0 +1,30 @@
+How do I blur a curve with Gaussian detector resolution?	smear
+How many workspace elements does a Gaussian blur need?	smear_scratch_len
+How can I blur a density with my own detector response weights?	smear_kernel
+How much buffer space does kernel convolution need?	smear_kernel_scratch_len
+What is the energy loss probability per unit energy after detector blur?	langaus_pdf
+What fraction of particles lose less energy than my threshold?	langaus_cdf
+Where is the most probable energy loss peak?	langaus_mode
+What are the total energy probabilities from random pileup deposits?	compound_poisson
+Can I get pileup probabilities with a recursion instead of a Fourier transform?	compound_poisson_panjer
+How large is the workspace for a pileup distribution?	compound_poisson_scratch_len
+How do I get a density from a characteristic function?	density_at
+How do I get cumulative probability from a characteristic function?	distribution_at
+How do I undo detector blur in a noisy waveform?	wiener_deconvolve
+What pulse weights give minimum variance in correlated noise?	optimal_filter
+How do fixed weights give a pulse amplitude and arrival time?	apply_filter
+How can I measure the angular spread of collision momenta?	fox_wolfram
+How much momentum lies along the strongest event axis?	thrust
+How round is the event and how far is it from a plane?	sphericity
+How do I get the C and D parameters for a collision event?	linear_tensor
+How evenly are particles spread around an azimuthal ring?	event_isotropy
+How much workspace does the ring comparison need per particle?	event_isotropy_work_len
+How do I filter energy pixels in a jet image with angular wrapping?	jet_image_filter
+How many beam oscillations occur per turn in my position readings?	beam_tune
+How do I transform an impact parameter function to transverse momentum?	transverse_momentum
+How can I smooth measured samples and retain independent error estimates?	smear
+How do I suppress noise while restoring a detector waveform?	wiener_deconvolve
+Where is the peak of a Landau distribution blurred by a Gaussian?	langaus_mode
+Which calculation gives the linear momentum tensor eigenvalues?	linear_tensor
+How can I find the strongest betatron frequency?	beam_tune
+How do I evaluate a Bessel integral with a truncation estimate?	transverse_momentum

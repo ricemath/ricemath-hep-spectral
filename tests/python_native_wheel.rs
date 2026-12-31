@@ -90,8 +90,7 @@ else:
 /// Build the wheel from a copy of python/ with the library in _lib/, with no cargo on PATH.
 fn wheel_scenario(mode: &str) {
     let Some(python) = python() else {
-        eprintln!("SKIPPED: python is not installed; cannot test the wheel");
-        return;
+        panic!("MISSING TOOL: python");
     };
     let library = build_library();
     let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("wheel-{mode}"));
@@ -194,8 +193,7 @@ fn build_output_is_untracked_and_backend_has_no_posix_spawn() {
         .current_dir(ROOT)
         .output()
     else {
-        eprintln!("SKIPPED: git is not installed; cannot list tracked files");
-        return;
+        panic!("MISSING TOOL: git");
     };
     assert!(listed.stdout.is_empty(), "build output is tracked");
 }

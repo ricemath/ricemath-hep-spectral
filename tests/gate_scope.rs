@@ -3,7 +3,9 @@
 #[test]
 fn the_gate_scope_self_test_passes() {
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/gate_scope.py");
+    let required = std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1");
     if !std::path::Path::new(script).exists() {
+        assert!(!required, "repository tests require tools/gate_scope.py");
         eprintln!(
             "gate_scope: tools/gate_scope.py is not here (the crate package has no tools/): skipped"
         );
@@ -14,6 +16,7 @@ fn the_gate_scope_self_test_passes() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
     else {
+        assert!(!required, "MISSING TOOL: python3");
         eprintln!("gate_scope: python3 is not installed: skipped");
         return;
     };
