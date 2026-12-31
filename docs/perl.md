@@ -11,7 +11,9 @@ that uses 32-bit `float` numbers.
 
 ## Install
 
-The module is not on CPAN. Use it from the repository.
+Install the module with `cpanm Math::RiceMath::HepSpectral`.
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`.
 2. Install `FFI::Platypus` (version 2.00 or later). This is the only run-time dependency.
@@ -769,7 +771,7 @@ the accuracy notes of each function.
 
 ## Release notes
 
-The module is at the version of `Cargo.toml`. It is not on CPAN.
+The module is at the version of `Cargo.toml`.
 
 ## Help
 

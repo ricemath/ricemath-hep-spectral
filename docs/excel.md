@@ -6,9 +6,9 @@ This add-in gives the functions of the Rust library to Excel as custom functions
 
 ## Install
 
-Nothing is published. The add-in is not in AppSource and not on npm.
+Install the package with `npm install hepspectral-excel`.
 
-Do these steps by hand on your computer.
+If the registry does not have this version, build it from the source:
 
 1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
 2. Serve the folder `target/excel/dist` over HTTPS on `localhost:3000`. The URLs in `excel/manifest.xml` are placeholders: change them to your host.
@@ -685,7 +685,7 @@ Each function equals the wrapper function bit for bit. The wrapper agrees with t
 
 ## Release notes
 
-Version 0.1.0: first form of the add-in. Not published.
+Version 0.1.0: first form of the add-in.
 
 ## Help
 
