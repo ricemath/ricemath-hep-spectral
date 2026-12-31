@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+density_at	yes	-	-	-	-		|t: f64| ((-0.5 * t * t).exp(), 0.0), 0.0, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }	f32 and ratio: generated signatures cannot carry the callback generic bound; uncertain: no callback uncertainty contract
+distribution_at	yes	-	-	-	-		|t: f64| ((-0.5 * t * t).exp(), 0.0), 0.0, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }	f32 and ratio: generated signatures cannot carry the callback generic bound; uncertain: no callback uncertainty contract

@@ -1,0 +1,1 @@
+- Record why callback inversion functions have no generated scalar forms.
