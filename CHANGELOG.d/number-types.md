@@ -1,0 +1,1 @@
+- New input types for the `_ratio` forms: `i32`, `u32`, `i64`, `u64`, `Fraction` and pairs of `i64`, as the trait `ExactNumber`; a value that `f64` cannot hold is an error, not a rounded number.
