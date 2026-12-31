@@ -114,9 +114,10 @@ def prepare_metadata_for_build_wheel(
 def _package_data() -> list[str]:
     """Read the declared package data from the project configuration."""
     text = (HERE / "pyproject.toml").read_text()
-    section = text.split("[tool.hepspectral.package-data]", 1)[1].split("[", 1)
-    # The table has one JSON-compatible array, also valid in TOML.
-    return json.loads("[" + section[1].split("]", 1)[0] + "]")
+    section = text.split("[tool.hepspectral.package-data]", 1)[1]
+    declaration = re.search(r"^files\s*=\s*(\[[^\]]*\])", section, re.MULTILINE)
+    return json.loads(declaration[1])
+
 
 
 def build_wheel(
@@ -141,7 +142,7 @@ def build_wheel(
     entries[f"{DIST_INFO}/WHEEL"] = _wheel().encode()
     for license_name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
         entries[f"{DIST_INFO}/licenses/{license_name}"] = (
-            HERE / license_name
+            ROOT / license_name
         ).read_bytes()
     record = io.StringIO(newline="")
     writer = csv.writer(record)

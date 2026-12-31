@@ -45,7 +45,7 @@
  "functions": [
   {
    "function": "apply_filter",
-   "summary": "Pulse height and timing estimates from samples and fixed filter weights",
+   "summary": "Pulse height and amplitude times arrival-time shift from samples and fixed filter weights",
    "other_names": [
     "pulse amplitude",
     "pulse arrival time",
@@ -66,8 +66,8 @@
     },
     {
      "name": "time_weights",
-     "unit": "T/U",
-     "meaning": "Fixed weights that set timing-output unit T."
+     "unit": "A*T/U",
+     "meaning": "Fixed weights for amplitude times time shift; A is amplitude, T is time, U is the sample unit."
     },
     {
      "name": "std_dev",
@@ -82,9 +82,9 @@
      "meaning": "First value: dot product of samples and amplitude weights."
     },
     {
-     "name": "time",
-     "unit": "T",
-     "meaning": "Second value: dot product of samples and timing weights. With std_dev, returns [values, uncertainties]."
+     "name": "amplitude_times_time",
+     "unit": "A*T",
+     "meaning": "Second value: amplitude times time shift with optimal weights. Divide by amplitude for time. With std_dev, returns [values, uncertainties]."
     }
    ],
    "forms": [
@@ -102,7 +102,10 @@
       0.5
      ]
     },
-    "result": null
+    "result": [
+     2.0,
+     1.0
+    ]
    },
    "source": "definition"
   },
@@ -175,7 +178,7 @@
       0.0
      ]
     },
-    "result": null
+    "result": 0.2500000000000018
    },
    "source": "laskar1990"
   },
@@ -235,7 +238,11 @@
      ],
      "n": 3
     },
-    "result": null
+    "result": [
+     0.36787944117144233,
+     0.3678794411714423,
+     0.1839397205857211
+    ]
    },
    "source": "panjer1981"
   },
@@ -283,7 +290,11 @@
      ],
      "n": 3
     },
-    "result": null
+    "result": [
+     0.36787944117144233,
+     0.36787944117144233,
+     0.18393972058572117
+    ]
    },
    "source": "panjer1981"
   },
@@ -321,7 +332,7 @@
      "n": 40,
      "single_len": 4
     },
-    "result": null
+    "result": 512
    },
    "source": "definition"
   },
@@ -377,7 +388,10 @@
       200000
      ]
     },
-    "result": null
+    "result": [
+     0.318309884526723,
+     4.954467314492683e-09
+    ]
    },
    "source": "gilpelaez1951"
   },
@@ -433,7 +447,10 @@
       200000
      ]
     },
-    "result": null
+    "result": [
+     0.5,
+     2.4088097054022585e-10
+    ]
    },
    "source": "gilpelaez1951"
   },
@@ -483,7 +500,7 @@
      ],
      "ring_points": 4
     },
-    "result": null
+    "result": 0.7853981633974483
    },
    "source": "definition"
   },
@@ -515,7 +532,7 @@
     "arguments": {
      "particles": 3
     },
-    "result": null
+    "result": 6
    },
    "source": "definition"
   },
@@ -572,7 +589,11 @@
      ],
      "moments": 3
     },
-    "result": null
+    "result": [
+     1.0,
+     0.0,
+     1.0
+    ]
    },
    "source": "fox1978"
   },
@@ -640,7 +661,9 @@
       1
      ]
     },
-    "result": null
+    "result": [
+     2.0
+    ]
    },
    "source": "definition"
   },
@@ -691,7 +714,7 @@
       0.5
      ]
     },
-    "result": null
+    "result": 0.2854899133660286
    },
    "source": "landau1944"
   },
@@ -729,7 +752,7 @@
       0.0
      ]
     },
-    "result": null
+    "result": -0.22278298125640994
    },
    "source": "landau1944"
   },
@@ -780,7 +803,7 @@
       0.5
      ]
     },
-    "result": null
+    "result": 0.1712732569239309
    },
    "source": "landau1944"
   },
@@ -831,13 +854,19 @@
       ]
      ]
     },
-    "result": null
+    "result": [
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ]
    },
    "source": "definition"
   },
   {
    "function": "optimal_filter",
-   "summary": "Pulse height and timing weights with the smallest variance in correlated noise",
+   "summary": "Pulse height and amplitude-times-time weights with the smallest variance in correlated noise",
    "other_names": [
     "minimum variance pulse weights",
     "matched pulse filter",
@@ -853,8 +882,8 @@
     },
     {
      "name": "slope",
-     "unit": "U/T",
-     "meaning": "Pulse slope per timing-output unit T; the slope sets the timing scale."
+     "unit": "U/(A*T)",
+     "meaning": "Pulse derivative per amplitude and time; U is the sample unit, A amplitude, T time."
     },
     {
      "name": "covariance",
@@ -870,13 +899,13 @@
     },
     {
      "name": "time_weights",
-     "unit": "T/U",
-     "meaning": "Second list: weights for the timing estimate."
+     "unit": "A*T/U",
+     "meaning": "Second list: weights for the amplitude-times-time estimate."
     },
     {
      "name": "variances",
      "unit": "mixed",
-     "meaning": "Third list: [amplitude variance in A^2, timing variance in T^2]."
+     "meaning": "Third list: [amplitude variance in A^2, amplitude-times-time variance in (A*T)^2]."
     }
    ],
    "forms": [],
@@ -897,7 +926,20 @@
       1.0
      ]
     },
-    "result": null
+    "result": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      -1.0
+     ],
+     [
+      1.0,
+      1.0
+     ]
+    ]
    },
    "source": "gatti1986"
   },
@@ -907,7 +949,9 @@
    "other_names": [
     "Gaussian blur",
     "detector resolution",
-    "normal smearing"
+    "normal smearing",
+    "smooth measured samples",
+    "independent error estimates"
    ],
    "group": "smearing",
    "whole_task": true,
@@ -951,7 +995,9 @@
      "step": 1.0,
      "resolution": 0.0
     },
-    "result": null
+    "result": [
+     1.0
+    ]
    },
    "source": "derivation"
   },
@@ -1001,7 +1047,9 @@
       1.0
      ]
     },
-    "result": null
+    "result": [
+     1.0
+    ]
    },
    "source": "definition"
   },
@@ -1039,7 +1087,7 @@
      "n": 1,
      "kernel_len": 1
     },
-    "result": null
+    "result": 8
    },
    "source": "definition"
   },
@@ -1084,7 +1132,7 @@
      "step": 1.0,
      "resolution": 0.0
     },
-    "result": null
+    "result": 8
    },
    "source": "definition"
   },
@@ -1135,7 +1183,13 @@
       ]
      ]
     },
-    "result": null
+    "result": [
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ]
    },
    "source": "definition"
   },
@@ -1186,7 +1240,20 @@
       ]
      ]
     },
-    "result": null
+    "result": [
+     1.0,
+     -1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -1.0,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.0
+    ]
    },
    "source": "definition"
   },
@@ -1244,7 +1311,10 @@
      "step": 0.01,
      "terms": 128
     },
-    "result": null
+    "result": [
+     0.6065306597127028,
+     2.273029837318129e-09
+    ]
    },
    "source": "ogata2005"
   },
@@ -1311,7 +1381,9 @@
       1.0
      ]
     },
-    "result": null
+    "result": [
+     2.0
+    ]
    },
    "source": "derivation"
   }
