@@ -119,3 +119,19 @@ fn package_replay_preserves_msbuild_constants() {
     assert!(text.contains("<RestorePackagesPath>package-output/pkgcache</RestorePackagesPath>"));
     assert!(text.contains("Version=\"1\""));
 }
+
+#[test]
+fn absent_module_target_and_toolchain_fail_and_are_named() {
+    if !repository_files_present() {
+        return;
+    }
+    let (code, text) = run(
+        "/no-gate-tools",
+        "perl-module:Absent::Module r-package:absent rust-target:absent rust-toolchain:1.85 ada-project:aunit",
+    );
+    assert_eq!(code, Some(1), "{text}");
+    for name in ["Absent::Module", "absent", "Rust toolchain 1.85", "aunit"] {
+        assert!(text.contains(&format!("MISSING TOOL: {name}\n")), "{text}");
+    }
+    assert_eq!(text.lines().count(), 5);
+}

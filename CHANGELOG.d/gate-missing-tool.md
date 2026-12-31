@@ -1,1 +1,2 @@
 - The gate stops with MISSING TOOL: name when a tool is not installed; one function checks the list first.
+- Keep MSBuild constants intact in the C# package replay. Check missing tools in called language gates. Let package-only Rust tests run without repository scripts.
