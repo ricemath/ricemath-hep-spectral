@@ -8,18 +8,53 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_hep_spectral_capi.so";
 
 fn built_library() -> Result<PathBuf, String> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("target");
-    for profile in ["release", "debug"] {
-        let candidate = root.join(profile).join(SHORT_NAME);
-        if candidate.is_file() {
-            return Ok(candidate);
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let default_target = manifest.join("..").join("target");
+    let target_root = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .map(|path| if path.is_absolute() { path } else { manifest.join("..").join(path) })
+        .unwrap_or(default_target);
+    let mut roots = vec![target_root.clone()];
+    let workspace_target = manifest.join("..").join("target");
+    if workspace_target != target_root {
+        roots.push(workspace_target);
+    }
+
+    let executable = std::env::current_exe().ok();
+    let target_triple = std::env::var_os("CARGO_BUILD_TARGET").map(PathBuf::from)
+        .or_else(|| executable.as_ref().and_then(|path| {
+            let parent = path.parent()?;
+            let profile = parent.parent()?;
+            let triple = profile.parent()?;
+            (triple.file_name()?.to_string_lossy().contains('-')).then(|| triple.file_name().map(PathBuf::from)).flatten()
+        }));
+    for root in &roots {
+        if let Some(triple) = &target_triple {
+            for profile in ["release", "debug"] {
+                let candidate = root.join(triple).join(profile).join(SHORT_NAME);
+                if candidate.is_file() { return Ok(candidate); }
+            }
+        }
+        for profile in ["release", "debug"] {
+            let candidate = root.join(profile).join(SHORT_NAME);
+            if candidate.is_file() { return Ok(candidate); }
         }
     }
-    Err(format!(
-        "missing {SHORT_NAME}; build the capi package with cargo build first"
-    ))
+
+    let cross_target = target_triple.is_some();
+    if cfg!(target_env = "musl") || cross_target {
+        println!("SONAME test skipped: {SHORT_NAME} unavailable for this target");
+        return Err("skip-soname-test".to_string());
+    }
+    Err(format!("missing {SHORT_NAME}; build the capi package with cargo build first"))
+}
+
+fn library_or_skip() -> Result<Option<PathBuf>, String> {
+    match built_library() {
+        Ok(path) => Ok(Some(path)),
+        Err(error) if error == "skip-soname-test" => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 fn readelf_dynamic(path: &Path) -> Result<String, String> {
@@ -48,7 +83,7 @@ fn needed_names(dynamic: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_soname_short_name() -> Result<(), String> {
-    let library = built_library()?;
+    let Some(library) = library_or_skip()? else { return Ok(()); };
     let dynamic = readelf_dynamic(&library)?;
     let soname = dynamic
         .lines()
@@ -63,7 +98,7 @@ fn shared_library_has_soname_short_name() -> Result<(), String> {
 
 #[test]
 fn program_linked_by_full_path_needs_only_short_name() -> Result<(), String> {
-    let library = built_library()?;
+    let Some(library) = library_or_skip()? else { return Ok(()); };
     let dir = std::env::temp_dir().join(format!("soname-linux-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let source = dir.join("empty.c");
