@@ -4,6 +4,7 @@ import base64
 import csv
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -115,7 +116,7 @@ def _package_data() -> list[str]:
     text = (HERE / "pyproject.toml").read_text()
     section = text.split("[tool.hepspectral.package-data]", 1)[1].split("[", 1)
     # The table has one JSON-compatible array, also valid in TOML.
-    return __import__("json").loads("[" + section[1].split("]", 1)[0] + "]")
+    return json.loads("[" + section[1].split("]", 1)[0] + "]")
 
 
 def build_wheel(

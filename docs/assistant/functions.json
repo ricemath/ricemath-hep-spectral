@@ -1,0 +1,1319 @@
+{
+ "library": "pyrmathhepspectral",
+ "groups": [
+  {
+   "id": "smearing",
+   "title": "Detector resolution"
+  },
+  {
+   "id": "energy_loss",
+   "title": "Particle energy loss"
+  },
+  {
+   "id": "pileup",
+   "title": "Pileup energy"
+  },
+  {
+   "id": "inversion",
+   "title": "Probability law inversion"
+  },
+  {
+   "id": "waveform",
+   "title": "Detector waveforms"
+  },
+  {
+   "id": "pulse",
+   "title": "Pulse height and timing"
+  },
+  {
+   "id": "event_shapes",
+   "title": "Collision event shapes"
+  },
+  {
+   "id": "image",
+   "title": "Jet images"
+  },
+  {
+   "id": "beam",
+   "title": "Beam oscillations"
+  },
+  {
+   "id": "transverse",
+   "title": "Transverse momentum"
+  }
+ ],
+ "functions": [
+  {
+   "function": "apply_filter",
+   "summary": "Pulse height and timing estimates from samples and fixed filter weights",
+   "other_names": [
+    "pulse amplitude",
+    "pulse arrival time",
+    "weighted pulse estimate"
+   ],
+   "group": "pulse",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "samples",
+     "unit": "U",
+     "meaning": "Measured pulse samples; U is their unit."
+    },
+    {
+     "name": "amplitude_weights",
+     "unit": "A/U",
+     "meaning": "Fixed weights that set amplitude unit A."
+    },
+    {
+     "name": "time_weights",
+     "unit": "T/U",
+     "meaning": "Fixed weights that set timing-output unit T."
+    },
+    {
+     "name": "std_dev",
+     "unit": "U",
+     "meaning": "Optional independent sample standard uncertainties."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "amplitude",
+     "unit": "A",
+     "meaning": "First value: dot product of samples and amplitude weights."
+    },
+    {
+     "name": "time",
+     "unit": "T",
+     "meaning": "Second value: dot product of samples and timing weights. With std_dev, returns [values, uncertainties]."
+    }
+   ],
+   "forms": [
+    "apply_filter_u"
+   ],
+   "example": {
+    "arguments": {
+     "samples": [
+      2.0
+     ],
+     "amplitude_weights": [
+      1.0
+     ],
+     "time_weights": [
+      0.5
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "beam_tune",
+   "summary": "Beam oscillations per turn from a sequence of measured positions",
+   "other_names": [
+    "betatron frequency",
+    "turn by turn oscillation",
+    "fractional beam tune"
+   ],
+   "group": "beam",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "turns",
+     "unit": "U",
+     "meaning": "Turn-by-turn beam positions in a consistent position unit U."
+    },
+    {
+     "name": "std_dev",
+     "unit": "U",
+     "meaning": "Optional independent position standard uncertainties; requires an isolated interior peak."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tune",
+     "unit": "turn^-1",
+     "meaning": "Largest Hann-windowed frequency in [0, 0.5], or [tune, uncertainty] with std_dev."
+    }
+   ],
+   "forms": [
+    "beam_tune_u"
+   ],
+   "example": {
+    "arguments": {
+     "turns": [
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0,
+      1.0,
+      0.0,
+      -1.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "laskar1990"
+  },
+  {
+   "function": "compound_poisson",
+   "summary": "Total deposited energy probabilities when a random number of particles pile up",
+   "other_names": [
+    "pileup energy distribution",
+    "random deposits",
+    "compound Poisson FFT"
+   ],
+   "group": "pileup",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "mean",
+     "unit": "1",
+     "meaning": "Mean Poisson count of independent deposits."
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "Single-deposit bin probabilities, starting with the zero-energy bin."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "Number of output bins or samples."
+    },
+    {
+     "name": "std_dev",
+     "unit": "1",
+     "meaning": "Optional independent single-bin standard uncertainties."
+    },
+    {
+     "name": "std_mean",
+     "unit": "1",
+     "meaning": "Standard uncertainty of the Poisson mean; defaults to zero."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "probabilities",
+     "unit": "1",
+     "meaning": "Total-energy bin probabilities, or [values, uncertainties] when std_dev is supplied."
+    }
+   ],
+   "forms": [
+    "compound_poisson_u"
+   ],
+   "example": {
+    "arguments": {
+     "mean": 1.0,
+     "single": [
+      0.0,
+      1.0
+     ],
+     "n": 3
+    },
+    "result": null
+   },
+   "source": "panjer1981"
+  },
+  {
+   "function": "compound_poisson_panjer",
+   "summary": "Total pileup energy probabilities using a recursion instead of a Fourier transform",
+   "other_names": [
+    "recursive pileup probabilities",
+    "Panjer recursion",
+    "aggregate deposits"
+   ],
+   "group": "pileup",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "mean",
+     "unit": "1",
+     "meaning": "Mean Poisson count of independent deposits."
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "Single-deposit bin probabilities, starting with the zero-energy bin."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "Number of output bins or samples."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "probabilities",
+     "unit": "1",
+     "meaning": "Total-energy bin probabilities from the recursion; use means below about 700."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "mean": 1.0,
+     "single": [
+      0.0,
+      1.0
+     ],
+     "n": 3
+    },
+    "result": null
+   },
+   "source": "panjer1981"
+  },
+  {
+   "function": "compound_poisson_scratch_len",
+   "summary": "Workspace size for total pileup energy probabilities",
+   "other_names": [
+    "pileup workspace",
+    "compound distribution buffer size"
+   ],
+   "group": "pileup",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "Number of output bins or samples."
+    },
+    {
+     "name": "single_len",
+     "unit": "1",
+     "meaning": "Number of single-deposit probability bins."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "elements",
+     "unit": "1",
+     "meaning": "Required workspace element count."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 40,
+     "single_len": 4
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "density_at",
+   "summary": "Probability density at a point from the transform of a probability law",
+   "other_names": [
+    "characteristic function inversion density",
+    "inverse probability transform",
+    "density from Fourier transform"
+   ],
+   "group": "inversion",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "phi",
+     "unit": "1",
+     "meaning": "Characteristic function: standard_cauchy means exp(-abs(t)), with t in inverse X."
+    },
+    {
+     "name": "x",
+     "unit": "X",
+     "meaning": "Point at which to evaluate the law; X is its sample unit."
+    },
+    {
+     "name": "limits",
+     "unit": "mixed",
+     "meaning": "[tolerance, t_max, max_panels]; tolerance has output units, t_max inverse X, count unit 1."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "density",
+     "unit": "1/X",
+     "meaning": "First item: density at x."
+    },
+    {
+     "name": "error",
+     "unit": "1/X",
+     "meaning": "Second item: estimated integration error, not a rigorous bound."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "phi": {
+      "law": "standard_cauchy"
+     },
+     "x": 0.0,
+     "limits": [
+      1e-08,
+      100000000.0,
+      200000
+     ]
+    },
+    "result": null
+   },
+   "source": "gilpelaez1951"
+  },
+  {
+   "function": "distribution_at",
+   "summary": "Probability below a threshold from the transform of a probability law",
+   "other_names": [
+    "characteristic function cumulative probability",
+    "inverse distribution transform",
+    "cumulative from Fourier transform"
+   ],
+   "group": "inversion",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "phi",
+     "unit": "1",
+     "meaning": "Characteristic function: standard_cauchy means exp(-abs(t)), with t in inverse X."
+    },
+    {
+     "name": "x",
+     "unit": "X",
+     "meaning": "Point at which to evaluate the law; X is its sample unit."
+    },
+    {
+     "name": "limits",
+     "unit": "mixed",
+     "meaning": "[tolerance, t_max, max_panels]; tolerance has output units, t_max inverse X, count unit 1."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "probability",
+     "unit": "1",
+     "meaning": "First item: cumulative probability at x."
+    },
+    {
+     "name": "error",
+     "unit": "1",
+     "meaning": "Second item: estimated integration error."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "phi": {
+      "law": "standard_cauchy"
+     },
+     "x": 0.0,
+     "limits": [
+      1e-08,
+      100000000.0,
+      200000
+     ]
+    },
+    "result": null
+   },
+   "source": "gilpelaez1951"
+  },
+  {
+   "function": "event_isotropy",
+   "summary": "Angular distance of transverse particle momenta from an evenly filled ring",
+   "other_names": [
+    "azimuthal uniformity",
+    "ring isotropy",
+    "Wasserstein arc distance"
+   ],
+   "group": "event_shapes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "momenta",
+     "unit": "M",
+     "meaning": "Particle vectors [px, py, pz] in a shared momentum unit M."
+    },
+    {
+     "name": "ring_points",
+     "unit": "1",
+     "meaning": "Number of equally weighted ring points, from 1 to 65536."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "distance",
+     "unit": "rad",
+     "meaning": "Arc-distance transport from the transverse event to the uniform ring; pz is unused."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "momenta": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "ring_points": 4
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "event_isotropy_work_len",
+   "summary": "Workspace size for comparing an event with an evenly filled ring",
+   "other_names": [
+    "isotropy workspace",
+    "ring comparison buffer size"
+   ],
+   "group": "event_shapes",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "particles",
+     "unit": "1",
+     "meaning": "Number of particles in the event."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "elements",
+     "unit": "1",
+     "meaning": "Two work items per particle, saturated at the largest size_t."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "particles": 3
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "fox_wolfram",
+   "summary": "Angular spread of a collision event as normalized momentum moments",
+   "other_names": [
+    "collision angular moments",
+    "event angular spread",
+    "Fox Wolfram moments"
+   ],
+   "group": "event_shapes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "momenta",
+     "unit": "M",
+     "meaning": "Particle vectors [px, py, pz] in a shared momentum unit M."
+    },
+    {
+     "name": "moments",
+     "unit": "1",
+     "meaning": "Number of moments, starting at H0; default 7."
+    },
+    {
+     "name": "std_dev",
+     "unit": "M",
+     "meaning": "Optional independent component standard uncertainties in the momentum unit."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "moments",
+     "unit": "1",
+     "meaning": "H0 through H(moments-1); with std_dev, [moments, uncertainties]."
+    }
+   ],
+   "forms": [
+    "fox_wolfram_u"
+   ],
+   "example": {
+    "arguments": {
+     "momenta": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "moments": 3
+    },
+    "result": null
+   },
+   "source": "fox1978"
+  },
+  {
+   "function": "jet_image_filter",
+   "summary": "Filtered jet energy image with an angularly periodic response kernel",
+   "other_names": [
+    "jet image convolution",
+    "energy pixel filter",
+    "azimuthal image blur"
+   ],
+   "group": "image",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "image",
+     "unit": "E",
+     "meaning": "Row-major energy pixels; E is the image unit."
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "[eta rows, phi columns], both positive."
+    },
+    {
+     "name": "kernel",
+     "unit": "1",
+     "meaning": "Fixed dimensionless kernel weights of odd length."
+    },
+    {
+     "name": "kernel_shape",
+     "unit": "1",
+     "meaning": "[kernel rows, kernel columns], both positive and odd."
+    },
+    {
+     "name": "std_dev",
+     "unit": "E",
+     "meaning": "Optional independent pixel standard uncertainties."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "image",
+     "unit": "E",
+     "meaning": "Filtered pixels, periodic in phi and zero beyond eta; with std_dev, [values, uncertainties]."
+    }
+   ],
+   "forms": [
+    "jet_image_filter_u"
+   ],
+   "example": {
+    "arguments": {
+     "image": [
+      2.0
+     ],
+     "shape": [
+      1,
+      1
+     ],
+     "kernel": [
+      1.0
+     ],
+     "kernel_shape": [
+      1,
+      1
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "langaus_cdf",
+   "summary": "Probability that a particle loses less energy than a threshold",
+   "other_names": [
+    "energy loss cumulative probability",
+    "Landau Gaussian distribution",
+    "HEPSPECTRAL.LANGAUS_CDF",
+    "LANGAUSCDF"
+   ],
+   "group": "energy_loss",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "X",
+     "meaning": "Point at which to evaluate the law; X is its sample unit."
+    },
+    {
+     "name": "parameters",
+     "unit": "X",
+     "meaning": "[location, width, sigma] in the same unit X as the energy coordinate."
+    },
+    {
+     "name": "std_dev",
+     "unit": "X",
+     "meaning": "Optional independent uncertainties of location, width and sigma; None omits errors."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "probability",
+     "unit": "1",
+     "meaning": "Cumulative probability, or [probability, uncertainty] when std_dev is supplied."
+    }
+   ],
+   "forms": [
+    "langaus_cdf_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": 0.0,
+     "parameters": [
+      0.0,
+      1.0,
+      0.5
+     ]
+    },
+    "result": null
+   },
+   "source": "landau1944"
+  },
+  {
+   "function": "langaus_mode",
+   "summary": "Most probable energy loss after Gaussian detector resolution",
+   "other_names": [
+    "energy loss peak",
+    "most probable deposit",
+    "Landau Gaussian mode",
+    "HEPSPECTRAL.LANGAUS_MODE"
+   ],
+   "group": "energy_loss",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "parameters",
+     "unit": "X",
+     "meaning": "[location, width, sigma] in the same unit X as the energy coordinate."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "mode",
+     "unit": "X",
+     "meaning": "Energy coordinate of the density maximum; it differs from location."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "parameters": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "landau1944"
+  },
+  {
+   "function": "langaus_pdf",
+   "summary": "Energy-loss probability density after detector resolution",
+   "other_names": [
+    "Landau Gaussian density",
+    "energy loss spectrum",
+    "HEPSPECTRAL.LANGAUS_PDF",
+    "LANGAUSPDF"
+   ],
+   "group": "energy_loss",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "X",
+     "meaning": "Point at which to evaluate the law; X is its sample unit."
+    },
+    {
+     "name": "parameters",
+     "unit": "X",
+     "meaning": "[location, width, sigma] in the same unit X as the energy coordinate."
+    },
+    {
+     "name": "std_dev",
+     "unit": "X",
+     "meaning": "Optional independent uncertainties of location, width and sigma; None omits errors."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "density",
+     "unit": "1/X",
+     "meaning": "Probability per energy unit, or [density, uncertainty] when std_dev is supplied."
+    }
+   ],
+   "forms": [
+    "langaus_pdf_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": 0.0,
+     "parameters": [
+      0.0,
+      1.0,
+      0.5
+     ]
+    },
+    "result": null
+   },
+   "source": "landau1944"
+  },
+  {
+   "function": "linear_tensor",
+   "summary": "C and D event shape values from the linear momentum tensor",
+   "other_names": [
+    "C parameter",
+    "D parameter",
+    "linear event shape"
+   ],
+   "group": "event_shapes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "momenta",
+     "unit": "M",
+     "meaning": "Particle vectors [px, py, pz] in a shared momentum unit M."
+    },
+    {
+     "name": "std_dev",
+     "unit": "M",
+     "meaning": "Optional independent component standard uncertainties in the momentum unit."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "[C, D, eigenvalue 1,2,3]; optional C and D uncertainties are appended."
+    }
+   ],
+   "forms": [
+    "linear_tensor_u"
+   ],
+   "example": {
+    "arguments": {
+     "momenta": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "optimal_filter",
+   "summary": "Pulse height and timing weights with the smallest variance in correlated noise",
+   "other_names": [
+    "minimum variance pulse weights",
+    "matched pulse filter",
+    "optimal amplitude timing"
+   ],
+   "group": "pulse",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "pulse",
+     "unit": "U/A",
+     "meaning": "Pulse template per amplitude unit A; U is the sample unit."
+    },
+    {
+     "name": "slope",
+     "unit": "U/T",
+     "meaning": "Pulse slope per timing-output unit T; the slope sets the timing scale."
+    },
+    {
+     "name": "covariance",
+     "unit": "U^2",
+     "meaning": "Symmetric positive-definite noise covariance in row-major order."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "amplitude_weights",
+     "unit": "A/U",
+     "meaning": "First list: weights for the amplitude estimate."
+    },
+    {
+     "name": "time_weights",
+     "unit": "T/U",
+     "meaning": "Second list: weights for the timing estimate."
+    },
+    {
+     "name": "variances",
+     "unit": "mixed",
+     "meaning": "Third list: [amplitude variance in A^2, timing variance in T^2]."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "pulse": [
+      1.0,
+      0.0
+     ],
+     "slope": [
+      0.0,
+      1.0
+     ],
+     "covariance": [
+      1.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "gatti1986"
+  },
+  {
+   "function": "smear",
+   "summary": "Detector-blurred density on a regular grid with Gaussian resolution",
+   "other_names": [
+    "Gaussian blur",
+    "detector resolution",
+    "normal smearing"
+   ],
+   "group": "smearing",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "density",
+     "unit": "D",
+     "meaning": "Density samples on a uniform grid; D is the supplied density unit."
+    },
+    {
+     "name": "step",
+     "unit": "X",
+     "meaning": "Grid spacing; X is the coordinate unit."
+    },
+    {
+     "name": "resolution",
+     "unit": "X",
+     "meaning": "Gaussian standard deviation in the grid coordinate unit."
+    },
+    {
+     "name": "std_dev",
+     "unit": "D",
+     "meaning": "Optional independent standard uncertainties in density units; None omits errors."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "density",
+     "unit": "D",
+     "meaning": "Blurred grid samples; weight beyond the grid is lost. With std_dev, [values, uncertainties]."
+    }
+   ],
+   "forms": [
+    "smear_u"
+   ],
+   "example": {
+    "arguments": {
+     "density": [
+      1.0
+     ],
+     "step": 1.0,
+     "resolution": 0.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "smear_kernel",
+   "summary": "Detector-blurred density using your own response weights",
+   "other_names": [
+    "kernel convolution",
+    "custom detector response",
+    "weighted blur"
+   ],
+   "group": "smearing",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "density",
+     "unit": "D",
+     "meaning": "Density samples on a uniform grid; D is the supplied density unit."
+    },
+    {
+     "name": "kernel",
+     "unit": "1",
+     "meaning": "Fixed dimensionless kernel weights of odd length."
+    },
+    {
+     "name": "std_dev",
+     "unit": "D",
+     "meaning": "Optional independent standard uncertainties in density units; None omits errors."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "density",
+     "unit": "D",
+     "meaning": "Convolved grid samples, or [values, uncertainties] when std_dev is supplied."
+    }
+   ],
+   "forms": [
+    "smear_kernel_u"
+   ],
+   "example": {
+    "arguments": {
+     "density": [
+      1.0
+     ],
+     "kernel": [
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "smear_kernel_scratch_len",
+   "summary": "Workspace size for blurring a curve with response weights",
+   "other_names": [
+    "kernel workspace",
+    "convolution buffer size"
+   ],
+   "group": "smearing",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "Number of output bins or samples."
+    },
+    {
+     "name": "kernel_len",
+     "unit": "1",
+     "meaning": "Number of kernel weights."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "elements",
+     "unit": "1",
+     "meaning": "Required workspace element count."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 1,
+     "kernel_len": 1
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "smear_scratch_len",
+   "summary": "Workspace size for a curve blurred by Gaussian detector resolution",
+   "other_names": [
+    "Gaussian workspace",
+    "blur buffer size",
+    "resolution scratch size"
+   ],
+   "group": "smearing",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "Number of output bins or samples."
+    },
+    {
+     "name": "step",
+     "unit": "X",
+     "meaning": "Grid spacing; X is the coordinate unit."
+    },
+    {
+     "name": "resolution",
+     "unit": "X",
+     "meaning": "Gaussian standard deviation in the grid coordinate unit."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "elements",
+     "unit": "1",
+     "meaning": "Required workspace element count."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 1,
+     "step": 1.0,
+     "resolution": 0.0
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "sphericity",
+   "summary": "Roundness and departure from a plane of the event momentum distribution",
+   "other_names": [
+    "event roundness",
+    "aplanarity",
+    "quadratic momentum tensor"
+   ],
+   "group": "event_shapes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "momenta",
+     "unit": "M",
+     "meaning": "Particle vectors [px, py, pz] in a shared momentum unit M."
+    },
+    {
+     "name": "std_dev",
+     "unit": "M",
+     "meaning": "Optional independent component standard uncertainties in the momentum unit."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "[sphericity, aplanarity, eigenvalue 1,2,3]; optional shape uncertainties are appended."
+    }
+   ],
+   "forms": [
+    "sphericity_u"
+   ],
+   "example": {
+    "arguments": {
+     "momenta": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "thrust",
+   "summary": "Fraction of event momentum along the strongest axis, plus major and minor axes",
+   "other_names": [
+    "pencil shaped event",
+    "momentum alignment",
+    "event thrust axis"
+   ],
+   "group": "event_shapes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "momenta",
+     "unit": "M",
+     "meaning": "Particle vectors [px, py, pz] in a shared momentum unit M."
+    },
+    {
+     "name": "std_dev",
+     "unit": "M",
+     "meaning": "Optional independent component standard uncertainties in the momentum unit."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "[thrust, axis x,y,z, major, major axis x,y,z, minor, minor axis x,y,z]; optional thrust uncertainty is appended."
+    }
+   ],
+   "forms": [
+    "thrust_u"
+   ],
+   "example": {
+    "arguments": {
+     "momenta": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "transverse_momentum",
+   "summary": "Transverse momentum integral from a function of impact distance",
+   "other_names": [
+    "Hankel integral",
+    "Bessel transform",
+    "impact parameter transform"
+   ],
+   "group": "transverse",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "F",
+     "meaning": "Function of impact distance b in inverse Q units; gaussian_impact means exp(-b*b/2)."
+    },
+    {
+     "name": "q",
+     "unit": "Q",
+     "meaning": "Positive transverse momentum; Q is the chosen momentum unit."
+    },
+    {
+     "name": "step",
+     "unit": "1",
+     "meaning": "Positive quadrature spacing."
+    },
+    {
+     "name": "terms",
+     "unit": "1",
+     "meaning": "Positive maximum number of quadrature nodes."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "integral",
+     "unit": "F/Q^2",
+     "meaning": "First item: integral of b J0(q b) f(b)."
+    },
+    {
+     "name": "error",
+     "unit": "F/Q^2",
+     "meaning": "Second item: truncation estimate; check convergence for the supplied function."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "f": {
+      "law": "gaussian_impact"
+     },
+     "q": 1.0,
+     "step": 0.01,
+     "terms": 128
+    },
+    "result": null
+   },
+   "source": "ogata2005"
+  },
+  {
+   "function": "wiener_deconvolve",
+   "summary": "Restored detector waveform after removing response blur and suppressing noise",
+   "other_names": [
+    "waveform deconvolution",
+    "Wiener filter",
+    "undo detector blur",
+    "noise suppression"
+   ],
+   "group": "waveform",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "data",
+     "unit": "U",
+     "meaning": "Measured waveform samples; U is the sample unit."
+    },
+    {
+     "name": "response",
+     "unit": "R",
+     "meaning": "Fixed detector impulse response; R is the response unit."
+    },
+    {
+     "name": "noise_power",
+     "unit": "U^2",
+     "meaning": "Fixed noise spectral power in DFT order; even spectrum."
+    },
+    {
+     "name": "signal_power",
+     "unit": "(U/R)^2",
+     "meaning": "Fixed signal spectral power in DFT order; even spectrum."
+    },
+    {
+     "name": "std_dev",
+     "unit": "U",
+     "meaning": "Optional independent data standard uncertainties."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "waveform",
+     "unit": "U/R",
+     "meaning": "Circularly deconvolved samples, or [values, uncertainties] when std_dev is supplied."
+    }
+   ],
+   "forms": [
+    "wiener_deconvolve_u"
+   ],
+   "example": {
+    "arguments": {
+     "data": [
+      2.0
+     ],
+     "response": [
+      1.0
+     ],
+     "noise_power": [
+      0.0
+     ],
+     "signal_power": [
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  }
+ ]
+}
