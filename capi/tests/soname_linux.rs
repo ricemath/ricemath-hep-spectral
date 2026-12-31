@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::io::Write;
 
 const SHORT_NAME: &str = "libricemath_hep_spectral_capi.so";
 
@@ -56,7 +57,10 @@ fn built_library() -> Result<Option<PathBuf>, String> {
 
     let cross_target = target_triple.is_some();
     if cfg!(target_env = "musl") || cross_target {
-        eprintln!("SONAME test skipped: {SHORT_NAME} unavailable for this target");
+        let _ = writeln!(
+            std::io::stderr(),
+            "SONAME test skipped: {SHORT_NAME} unavailable for this target"
+        );
         return Ok(None);
     }
     Err(format!(
