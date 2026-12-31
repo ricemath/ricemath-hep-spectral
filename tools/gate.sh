@@ -269,9 +269,7 @@ for f in $PERL_PM; do
 done
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-if have perlcritic; then
-  for f in $PERL_FILES; do perlcritic --profile perl/.perlcriticrc "$f"; done
-fi
+# perlcritic runs in tools/lint.sh.
 if grep -rnE '##[[:space:]]*no critic' perl | grep -vE '## no critic \([A-Za-z:]+\) -- .+'; then
   echo "FAIL: a no critic line needs a named policy and a reason"; exit 1
 fi
@@ -385,7 +383,6 @@ fi
 step "Go: staticcheck and golangci-lint"
 if have_go "no Go lint"; then
   if have staticcheck; then (cd go && staticcheck ./...); fi
-  if have golangci-lint; then (cd go && golangci-lint run ./...); fi
 fi
 step "Go: tests with the race detector, benchmarks once"
 if have_go "no Go tests"; then
@@ -410,9 +407,8 @@ step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 if grep -rnE 'mh:ignore_style[[:space:]]*$|mh:ignore_style[[:space:]]*[^-[:space:]]|pragma Justify\([^,]*,[^,]*\)|pragma Justify\([^,)]*\)' matlab --include='*.m' --exclude-dir=generated; then
   echo "FAILED: a lint exception has no reason"; exit 1
 fi
-for mh in mh_style mh_lint mh_metric; do
-  if have "$mh"; then if [ "$mh" = mh_metric ]; then "$mh" --ci matlab; else "$mh" matlab; fi; else echo "SKIPPED: $mh is not installed"; fi
-done
+# mh_style and mh_lint run in tools/lint.sh.
+if have mh_metric; then mh_metric --ci matlab; else echo "SKIPPED: mh_metric is not installed"; fi
 step "MATLAB: MEX gateway C lint"
 if have mkoctfile; then
   OCT_INC=$(mkoctfile -p OCTINCLUDEDIR)

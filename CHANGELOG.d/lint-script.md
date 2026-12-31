@@ -1,0 +1,1 @@
+- tools/lint.sh lints the languages other than Rust and Python (`--all`, `--list`, or the languages that changed); the gate runs it with `--all` in `tools/gate.d/50-lint.sh`. The Go, Perl, MATLAB and Excel lint commands moved from `tools/gate.sh` into it.
