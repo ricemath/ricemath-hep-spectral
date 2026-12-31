@@ -377,3 +377,8 @@ pub(crate) mod filter_support {
         }
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/pulse.rs"]
+mod forms;
+pub use forms::*;

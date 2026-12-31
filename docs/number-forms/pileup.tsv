@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+compound_poisson_scratch_len	-	-	-	-	-			no real number
+compound_poisson	yes	native	yes	-	-		1.0, &[0.0, 1.0], &mut [0.0; 4], &mut [0.0; 32]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
+compound_poisson_panjer	yes	native	-	-	-		1.0, &[0.0, 1.0], &mut [0.0; 4]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings; uncertain: to do

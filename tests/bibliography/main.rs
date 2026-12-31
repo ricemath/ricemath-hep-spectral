@@ -215,3 +215,26 @@ fn a_spec_citation_may_not_say_more_than_the_register() {
         "{text}"
     );
 }
+
+#[test]
+fn generated_forms_use_the_plain_functions_citations() {
+    let root = sample("forms", &format!("{PLAIN}\n{SAME}"), "", "");
+    write(
+        &root,
+        "src/generated/nested/forms.rs",
+        "pub fn plain_ratio(x: f64) -> f64 { x }\npub fn plain_f32(x: f32) -> f32 { x }\n",
+    );
+    let (ok, text) = check(&root);
+    assert!(ok, "{text}");
+    write(
+        &root,
+        "src/handwritten.rs",
+        "pub fn other_ratio(x: f64) -> f64 { x }\n",
+    );
+    let (ok, text) = check(&root);
+    assert!(!ok);
+    assert!(
+        text.contains("other_ratio: public function has no entry"),
+        "{text}"
+    );
+}
