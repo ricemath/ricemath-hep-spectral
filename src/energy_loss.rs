@@ -432,3 +432,8 @@ pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error> {
     }
     Ok(result)
 }
+
+#[rustfmt::skip]
+#[path = "generated/energy_loss.rs"]
+mod forms;
+pub use forms::*;

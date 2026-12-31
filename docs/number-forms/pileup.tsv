@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+compound_poisson_scratch_len	-	-	-	-	-			no real number
+compound_poisson	yes	native	yes	rounded	yes		?	
+compound_poisson_panjer	yes	native	-	rounded	yes		?	?

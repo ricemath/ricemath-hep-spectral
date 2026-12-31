@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+langaus_pdf	yes	native	yes	rounded	yes		?	
+langaus_cdf	yes	native	yes	rounded	yes		?	
+langaus_mode	yes	native	-	-	-			?

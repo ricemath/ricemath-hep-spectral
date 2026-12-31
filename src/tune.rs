@@ -233,3 +233,8 @@ pub fn beam_tune_u<T: Float>(turns: &[T], std_dev: &[T], work: &mut [T]) -> Resu
     }
     Ok((value, uncertainty))
 }
+
+#[rustfmt::skip]
+#[path = "generated/tune.rs"]
+mod forms;
+pub use forms::*;

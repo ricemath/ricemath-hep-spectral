@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+optimal_filter	yes	native	-	rounded	yes		?	?
+apply_filter	yes	native	yes	rounded	yes		&[2.0_f64, -0.5], &[1.0, 0.0], &[0.0, -1.0]	

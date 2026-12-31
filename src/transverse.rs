@@ -167,3 +167,8 @@ pub fn transverse_momentum<T: Float>(
     }
     Ok(Inverted { value, error })
 }
+
+#[rustfmt::skip]
+#[path = "generated/transverse.rs"]
+mod forms;
+pub use forms::*;

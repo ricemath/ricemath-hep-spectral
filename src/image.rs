@@ -377,3 +377,8 @@ fn cosine<T: Float>(p: &[T; 3], q: &[T; 3]) -> T {
         sum
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/image.rs"]
+mod forms;
+pub use forms::*;

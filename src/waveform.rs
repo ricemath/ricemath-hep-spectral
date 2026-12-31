@@ -293,3 +293,8 @@ pub fn wiener_deconvolve_u<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/waveform.rs"]
+mod forms;
+pub use forms::*;
