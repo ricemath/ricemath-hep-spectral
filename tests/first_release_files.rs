@@ -62,7 +62,7 @@ fn go_has_the_licence_files_and_the_module_path() {
         assert_ne!(here, "", "{name}");
         assert_eq!(here, read(name), "{name}");
     }
-    assert!(read("go/go.mod").starts_with("module ricemath.com/hep-spectral\n"));
+    assert!(read("go/go.mod").starts_with("module ricemath.com/hepspectral\n"));
 }
 
 #[test]

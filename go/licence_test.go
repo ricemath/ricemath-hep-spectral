@@ -24,13 +24,13 @@ func TestLicenceFilesEqualTheRootFiles(t *testing.T) {
 	}
 }
 
-// Given go.mod, when read, then the module path is ricemath.com/hep-spectral.
+// Given go.mod, when read, then the module path is ricemath.com/hepspectral.
 func TestModulePath(t *testing.T) {
 	mod, err := fs.ReadFile(os.DirFS("."), "go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(mod), "module ricemath.com/hep-spectral\n") {
+	if !strings.HasPrefix(string(mod), "module ricemath.com/hepspectral\n") {
 		t.Fatalf("go.mod starts with %q", string(mod))
 	}
 }
