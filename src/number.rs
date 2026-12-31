@@ -220,6 +220,7 @@ mod tests {
         assert_eq!(of(i128::MAX, 1).checked_mul(of(2, 1)), None);
         assert_eq!(of(i128::MAX, 1).checked_add(of(1, 1)), None);
         assert!(exact(None).is_err());
+        assert_eq!((1_i64, 3_i64).to_fraction(), Fraction::new(1, 3));
         agrees(Ok(of(1, 3)), 1.0 / 3.0);
     }
 
