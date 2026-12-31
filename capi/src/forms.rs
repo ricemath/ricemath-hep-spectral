@@ -35,7 +35,10 @@ pub struct LangausPdfRatio {
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_ratio(args: LangausPdfRatio, detail: *mut Detail) -> i32 {
+pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_ratio(
+    args: LangausPdfRatio,
+    detail: *mut Detail,
+) -> i32 {
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.result, 1, true, "result"),
@@ -44,17 +47,23 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_ratio(args: LangausPdfRatio,
     if let Err(status) = unsafe { validate(detail, &regions) } {
         return status;
     }
-    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
-        || -> Result<(), Fault> {
-            let value = rust::langaus_pdf_ratio((args.x.num, args.x.den), rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
+    let outcome =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
+            let value = rust::langaus_pdf_ratio(
+                (args.x.num, args.x.den),
+                rust::Langaus {
+                    location: args.parameters.location,
+                    width: args.parameters.width,
+                    sigma: args.parameters.sigma,
+                },
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(value);
             }
             Ok(())
-        },
-    ))
-    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
+        }))
+        .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
 }
@@ -80,7 +89,10 @@ pub struct LangausPdfI64 {
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_i64(args: LangausPdfI64, detail: *mut Detail) -> i32 {
+pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_i64(
+    args: LangausPdfI64,
+    detail: *mut Detail,
+) -> i32 {
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.result, 1, true, "result"),
@@ -89,17 +101,23 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_i64(args: LangausPdfI64, det
     if let Err(status) = unsafe { validate(detail, &regions) } {
         return status;
     }
-    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
-        || -> Result<(), Fault> {
-            let value = rust::langaus_pdf_ratio(args.x, rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
+    let outcome =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
+            let value = rust::langaus_pdf_ratio(
+                args.x,
+                rust::Langaus {
+                    location: args.parameters.location,
+                    width: args.parameters.width,
+                    sigma: args.parameters.sigma,
+                },
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(value);
             }
             Ok(())
-        },
-    ))
-    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
+        }))
+        .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
 }
@@ -125,7 +143,10 @@ pub struct LangausCdfRatio {
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_ratio(args: LangausCdfRatio, detail: *mut Detail) -> i32 {
+pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_ratio(
+    args: LangausCdfRatio,
+    detail: *mut Detail,
+) -> i32 {
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.result, 1, true, "result"),
@@ -134,17 +155,23 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_ratio(args: LangausCdfRatio,
     if let Err(status) = unsafe { validate(detail, &regions) } {
         return status;
     }
-    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
-        || -> Result<(), Fault> {
-            let value = rust::langaus_cdf_ratio((args.x.num, args.x.den), rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
+    let outcome =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
+            let value = rust::langaus_cdf_ratio(
+                (args.x.num, args.x.den),
+                rust::Langaus {
+                    location: args.parameters.location,
+                    width: args.parameters.width,
+                    sigma: args.parameters.sigma,
+                },
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(value);
             }
             Ok(())
-        },
-    ))
-    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
+        }))
+        .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
 }
@@ -170,7 +197,10 @@ pub struct LangausCdfI64 {
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_i64(args: LangausCdfI64, detail: *mut Detail) -> i32 {
+pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_i64(
+    args: LangausCdfI64,
+    detail: *mut Detail,
+) -> i32 {
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.result, 1, true, "result"),
@@ -179,17 +209,23 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_i64(args: LangausCdfI64, det
     if let Err(status) = unsafe { validate(detail, &regions) } {
         return status;
     }
-    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
-        || -> Result<(), Fault> {
-            let value = rust::langaus_cdf_ratio(args.x, rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
+    let outcome =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
+            let value = rust::langaus_cdf_ratio(
+                args.x,
+                rust::Langaus {
+                    location: args.parameters.location,
+                    width: args.parameters.width,
+                    sigma: args.parameters.sigma,
+                },
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(value);
             }
             Ok(())
-        },
-    ))
-    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
+        }))
+        .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
 }
@@ -217,7 +253,10 @@ pub struct SmearScratchLenRatio {
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_ratio(args: SmearScratchLenRatio, detail: *mut Detail) -> i32 {
+pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_ratio(
+    args: SmearScratchLenRatio,
+    detail: *mut Detail,
+) -> i32 {
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.result, 1, true, "result"),
@@ -226,17 +265,20 @@ pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_ratio(args: SmearScrat
     if let Err(status) = unsafe { validate(detail, &regions) } {
         return status;
     }
-    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
-        || -> Result<(), Fault> {
-            let value = rust::smear_scratch_len_ratio(args.n, (args.step.num, args.step.den), (args.resolution.num, args.resolution.den))?;
+    let outcome =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
+            let value = rust::smear_scratch_len_ratio(
+                args.n,
+                (args.step.num, args.step.den),
+                (args.resolution.num, args.resolution.den),
+            )?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(value);
             }
             Ok(())
-        },
-    ))
-    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
+        }))
+        .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
 }
@@ -264,7 +306,10 @@ pub struct SmearScratchLenI64 {
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_i64(args: SmearScratchLenI64, detail: *mut Detail) -> i32 {
+pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_i64(
+    args: SmearScratchLenI64,
+    detail: *mut Detail,
+) -> i32 {
     let regions = [
         Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
         Region::new(args.result, 1, true, "result"),
@@ -273,17 +318,16 @@ pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_i64(args: SmearScratch
     if let Err(status) = unsafe { validate(detail, &regions) } {
         return status;
     }
-    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
-        || -> Result<(), Fault> {
+    let outcome =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| -> Result<(), Fault> {
             let value = rust::smear_scratch_len_ratio(args.n, args.step, args.resolution)?;
             // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
             unsafe {
                 args.result.write(value);
             }
             Ok(())
-        },
-    ))
-    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
+        }))
+        .unwrap_or(Err(Fault(5, "internal", "Rust panic")));
     // SAFETY: The optional detail object passed validation and is disjoint.
     unsafe { finish(detail, outcome) }
 }
