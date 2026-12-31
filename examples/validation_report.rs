@@ -574,3 +574,40 @@ fn main() -> Res<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixture_columns_are_checked() -> Res<()> {
+        let row =
+            parse_row("sample\tx;y\t\tvalue\tscale", "sample")?.ok_or("missing sample row")?;
+        assert_eq!(row.args, ["x", "y"]);
+        assert_eq!((row.error, row.value, row.scale), ("", "value", "scale"));
+        assert!(parse_row("sample\tx", "sample").is_err());
+        assert!(parse_row("sample\tx\terror\tvalue\t", "sample").is_err());
+        assert!(parse_row("sample\tx\t\tvalue\tbad;scale", "sample").is_err());
+        assert!(parse_row("other\tx", "sample")?.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn lists_preserve_bits_and_return_parse_errors() -> Res<()> {
+        let got: Vec<u64> = list::<f64>("1.5,,-0,2")?
+            .into_iter()
+            .map(f64::to_bits)
+            .collect();
+        assert_eq!(got, [1.5_f64, -0.0, 2.0].map(f64::to_bits));
+        assert!(list::<f64>("")?.is_empty());
+        assert!(list::<f64>("not a number").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn fixture_selection_requires_a_known_function() -> Res<()> {
+        assert!(!rows("langaus")?.is_empty());
+        assert!(rows("unknown fixture function").is_err());
+        Ok(())
+    }
+}
