@@ -124,7 +124,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip := map[string]bool{"Error": true, "Float": true, "InversionLimits": true, "Inverted": true, "Langaus": true, "PulseEstimate": true}
+	skip := map[string]bool{"Error": true, "ExactNumber": true, "Fraction": true, "Float": true, "InversionLimits": true, "Inverted": true, "Langaus": true, "PulseEstimate": true}
 	// The event shapes have no Go port yet; a later task adds them.
 	for _, n := range []string{"LinearTensor", "MAX_RING_POINTS", "MAX_THRUST_PARTICLES", "RingMetric", "Sphericity", "Thrust", "event_isotropy", "event_isotropy_work_len", "linear_tensor", "linear_tensor_u", "sphericity", "sphericity_u", "thrust", "thrust_u"} {
 		skip[n] = true

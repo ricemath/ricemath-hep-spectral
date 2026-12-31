@@ -197,7 +197,8 @@ step "package test: the unpacked crate passes cargo test with no python3, node o
 PKG_TMP="$(mktemp -d)"
 trap 'rm -rf "$PKG_TMP"' EXIT
 rm -f target/package/ricemath-hep-spectral-*.crate
-cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || cargo package --no-verify --allow-dirty --offline
+NUMCORE_PATCH="patch.crates-io.ricemath-core.path='$PWD_GATE/vendor/generated/num-core'"
+cargo package --no-verify --allow-dirty --offline --config "$NUMCORE_PATCH" >/dev/null 2>&1 || cargo package --no-verify --allow-dirty --offline --config "$NUMCORE_PATCH"
 pkg_crates=(target/package/ricemath-hep-spectral-*.crate)
 if [ "${#pkg_crates[@]}" -ne 1 ] || [ ! -f "${pkg_crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
 mkdir -p "$PKG_TMP/unpacked" "$PKG_TMP/bin"
@@ -212,7 +213,7 @@ for tool in python3 node git; do
 done
 pkg_dirs=("$PKG_TMP"/unpacked/ricemath-hep-spectral-*)
 pkg_rc=0
-(cd "${pkg_dirs[0]}" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline) > "$PKG_TMP/out.txt" 2>&1 || pkg_rc=$?
+(cd "${pkg_dirs[0]}" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline --config "$NUMCORE_PATCH") > "$PKG_TMP/out.txt" 2>&1 || pkg_rc=$?
 if [ "$pkg_rc" -ne 0 ]; then cat "$PKG_TMP/out.txt"; echo "package test failed"; exit 1; fi
 pkg_sum=0
 while IFS= read -r line; do
