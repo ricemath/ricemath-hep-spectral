@@ -11,7 +11,8 @@ const REGISTRIES: [&str; 6] = ["nuget", "maven central", "npm", "cpan", "pypi", 
 const PREFIXES: [&str; 4] = ["not on ", "not yet on ", "not in ", "not yet in "];
 
 /// The sentence that must follow the install command.
-const BUILD_SENTENCE: &str = "If the registry does not have this version, build it from the source:";
+const BUILD_SENTENCE: &str =
+    "If the registry does not have this version, build it from the source:";
 
 /// Pages for users that name a registry in their install text.
 const PAGES: [&str; 5] = [
@@ -52,9 +53,11 @@ const INSTALL_MARKS: [&str; 6] = [
 /// True when the text says that a package is absent from one of the named registries.
 fn absent_sentence(text: &str) -> bool {
     let lower = text.to_lowercase();
-    PREFIXES
-        .iter()
-        .any(|p| REGISTRIES.iter().any(|r| lower.contains(&format!("{p}{r}"))))
+    PREFIXES.iter().any(|p| {
+        REGISTRIES
+            .iter()
+            .any(|r| lower.contains(&format!("{p}{r}")))
+    })
 }
 
 #[cfg(test)]
@@ -82,7 +85,9 @@ fn page(name: &str) -> Option<String> {
 fn check_fails_on_the_absent_sentence() {
     assert!(absent_sentence("The package is not on NuGet yet"));
     assert!(absent_sentence("It is not yet on Maven Central."));
-    assert!(!absent_sentence("Install the package: dotnet add package RiceMath.HepSpectral"));
+    assert!(!absent_sentence(
+        "Install the package: dotnet add package RiceMath.HepSpectral"
+    ));
 }
 
 #[test]
@@ -97,7 +102,10 @@ fn check_fails_when_the_command_is_after_the_build_steps() {
 fn no_user_page_says_a_package_is_absent_from_a_registry() {
     for name in USER_PAGES {
         if let Some(text) = page(name) {
-            assert!(!absent_sentence(&text), "{name} says a package is absent from a registry");
+            assert!(
+                !absent_sentence(&text),
+                "{name} says a package is absent from a registry"
+            );
         }
     }
 }
@@ -106,7 +114,10 @@ fn no_user_page_says_a_package_is_absent_from_a_registry() {
 fn install_command_comes_before_the_build_steps() {
     for name in PAGES {
         if let Some(text) = page(name) {
-            assert!(install_before_build(&text), "{name}: the install command is not before the build steps");
+            assert!(
+                install_before_build(&text),
+                "{name}: the install command is not before the build steps"
+            );
         }
     }
 }
