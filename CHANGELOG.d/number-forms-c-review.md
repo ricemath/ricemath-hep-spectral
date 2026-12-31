@@ -1,0 +1,1 @@
+- Keep the MATLAB generator coverage test strict while accepting the six C ratio and integer forms assigned to a later MATLAB task.
