@@ -32,4 +32,17 @@ pub fn distribution_at_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn density_at_forms() {
+        assert_eq!(density_at_ratio(|t: f64| ((-0.5 * t * t).exp(), 0.0), 0_i64, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }), super::super::density_at(|t: f64| ((-0.5 * t * t).exp(), 0.0), 0.0, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }));
+        let big = density_at_ratio(|t: f64| ((-0.5 * t * t).exp(), 0.0), 9_007_199_254_740_993_i64, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 });
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn distribution_at_forms() {
+        assert_eq!(distribution_at_ratio(|t: f64| ((-0.5 * t * t).exp(), 0.0), 0_i64, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }), super::super::distribution_at(|t: f64| ((-0.5 * t * t).exp(), 0.0), 0.0, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }));
+        let big = distribution_at_ratio(|t: f64| ((-0.5 * t * t).exp(), 0.0), 9_007_199_254_740_993_i64, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 });
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }
