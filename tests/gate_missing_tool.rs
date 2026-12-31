@@ -135,3 +135,20 @@ fn absent_module_target_and_toolchain_fail_and_are_named() {
     }
     assert_eq!(text.lines().count(), 5);
 }
+
+#[test]
+fn lint_baseline_requires_ruff() {
+    if !repository_files_present() {
+        return;
+    }
+    let out = Command::new("python3")
+        .args([
+            "-I", "-c",
+            "import pathlib, runpy, shutil; check = runpy.run_path('tools/lint/check_lints.py'); shutil.which = lambda name: None; check['ruff_pairs'](pathlib.Path('.'))",
+        ])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("python3 runs");
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "MISSING TOOL: ruff\n");
+}
