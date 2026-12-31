@@ -131,10 +131,11 @@ def build_wheel(
         message = "the _lib folder must hold exactly one native library"
         raise RuntimeError(message)
     library = shipped[0] if shipped else _built_library()
+    package_data = _package_data()
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
-        if p.is_file() and (p.suffix == ".py" or p.name in _package_data())
+        if p.is_file() and (p.suffix == ".py" or p.name in package_data)
     }
     entries[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     entries[f"{DIST_INFO}/METADATA"] = _metadata().encode()
