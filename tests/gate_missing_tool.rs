@@ -3,9 +3,23 @@
 #![cfg(unix)]
 
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 
-fn run(path: &str, tools: &str) -> (bool, String) {
+#[cfg(test)]
+fn repository_files_present() -> bool {
+    let present = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tools/require_tools.sh")
+        .is_file();
+    assert!(
+        present || std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+        "repository gate tests require tools/require_tools.sh"
+    );
+    present
+}
+
+#[cfg(test)]
+fn run(path: &str, tools: &str) -> (Option<i32>, String) {
     let script = format!(". tools/require_tools.sh; require_tools {tools}");
     let out = Command::new("/bin/bash")
         .args(["-c", &script])
@@ -14,15 +28,18 @@ fn run(path: &str, tools: &str) -> (bool, String) {
         .output()
         .expect("bash runs");
     (
-        out.status.success(),
+        out.status.code(),
         String::from_utf8_lossy(&out.stdout).into_owned(),
     )
 }
 
 #[test]
 fn missing_tool_fails_and_is_named() {
-    let (ok, text) = run("/usr/bin:/bin", "no-such-tool-a bash no-such-tool-b");
-    assert!(!ok);
+    if !repository_files_present() {
+        return;
+    }
+    let (code, text) = run("/usr/bin:/bin", "no-such-tool-a bash no-such-tool-b");
+    assert_eq!(code, Some(1), "{text}");
     assert!(text.contains("MISSING TOOL: no-such-tool-a"), "{text}");
     assert!(text.contains("MISSING TOOL: no-such-tool-b"), "{text}");
     assert!(!text.contains("MISSING TOOL: bash"), "{text}");
@@ -30,20 +47,61 @@ fn missing_tool_fails_and_is_named() {
 
 #[test]
 fn present_tools_pass() {
-    let (ok, text) = run("/usr/bin:/bin", "bash");
-    assert!(ok, "{text}");
+    if !repository_files_present() {
+        return;
+    }
+    let (code, text) = run("/usr/bin:/bin", "bash");
+    assert_eq!(code, Some(0), "{text}");
 }
 
 #[test]
 fn gate_scripts_do_not_skip_a_missing_tool() {
+    if !repository_files_present() {
+        return;
+    }
     let root = env!("CARGO_MANIFEST_DIR");
     let mut files = vec![format!("{root}/tools/gate.sh")];
     for e in fs::read_dir(format!("{root}/tools/gate.d")).expect("gate.d") {
         files.push(e.expect("entry").path().display().to_string());
+    }
+    for script in ["tools/require_tools.sh", "tools/lint.sh", "csharp/pack.sh",
+        "kotlin/gate.sh", "php/gate.sh", "swift/gate.sh", "vb/gate.sh"] {
+        files.push(format!("{root}/{script}"));
     }
     for f in files {
         let text = fs::read_to_string(&f).expect("read");
         let hit = text.lines().find(|l| l.contains("SKIPPED"));
         assert!(hit.is_none(), "{f}: {hit:?}");
     }
+}
+
+#[test]
+fn absent_path_tool_fails_and_is_named() {
+    if !repository_files_present() {
+        return;
+    }
+    let (code, text) = run("/no-gate-tools", "bash");
+    assert_eq!(code, Some(1), "{text}");
+    assert_eq!(text, "MISSING TOOL: bash\n");
+}
+
+#[test]
+fn package_replay_preserves_msbuild_constants() {
+    if !repository_files_present() {
+        return;
+    }
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = fs::read_to_string(format!("{root}/csharp/pack.sh")).expect("pack script");
+    let (_, heredoc) = script.split_once("<<XML\n").expect("project heredoc");
+    let (project, _) = heredoc.split_once("\nXML\n").expect("heredoc end");
+    let out = Command::new("/bin/bash")
+        .args(["-c", &format!("out=package-output; version=1; cat <<XML\n{project}\nXML\n")])
+        .output()
+        .expect("bash runs");
+    assert!(out.status.success());
+    assert!(out.stderr.is_empty(), "{}", String::from_utf8_lossy(&out.stderr));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("<DefineConstants>$(DefineConstants);FROM_PACKAGE</DefineConstants>"));
+    assert!(text.contains("<RestorePackagesPath>package-output/pkgcache</RestorePackagesPath>"));
+    assert!(text.contains("Version=\"1\""));
 }
