@@ -51,6 +51,9 @@ def public_functions(root: Path) -> dict[str, Path]:
     """Name (or `Type::method`) of each `pub fn` in src/ -> its file."""
     found: dict[str, Path] = {}
     for path in sorted((root / "src").rglob("*.rs")):
+        # Generated forms use the citation of their plain function.
+        if (root / "src" / "generated") in path.parents:
+            continue
         owner = None
         for line in path.read_text(encoding="utf-8").splitlines():
             imp = re.match(r"^impl(?:<[^>]*>)?\s+(?:[\w:]+(?:<[^>]*>)?\s+for\s+)?(\w+)", line)
