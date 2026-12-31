@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-langaus_pdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	
-langaus_cdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	
+langaus_pdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	ratio: Langaus fields keep f64
+langaus_cdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	ratio: Langaus fields keep f64
 langaus_mode	yes	native	-	-	-			ratio and integer: the generator does not convert Langaus fields; uncertain: to do
