@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	hepspectral "ricemath.com/hep-spectral"
-	"ricemath.com/hep-spectral/internal/fixture"
+	hepspectral "ricemath.com/hepspectral"
+	"ricemath.com/hepspectral/internal/fixture"
 )
 
 const valuesPath = "../../tests/fixtures/values.tsv"

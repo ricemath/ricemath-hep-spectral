@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	hepspectral "ricemath.com/hep-spectral"
+	hepspectral "ricemath.com/hepspectral"
 )
 
 // failure maps a status and the error record of the C library to the error
