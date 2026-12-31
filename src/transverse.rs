@@ -167,4 +167,3 @@ pub fn transverse_momentum<T: Float>(
     }
     Ok(Inverted { value, error })
 }
-

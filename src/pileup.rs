@@ -413,8 +413,3 @@ pub fn compound_poisson_u<T: Float>(
     }
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/pileup.rs"]
-mod forms;
-pub use forms::*;

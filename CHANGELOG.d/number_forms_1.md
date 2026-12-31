@@ -1,0 +1,2 @@
+- Add number-form lists for the ten spectral recipe modules. Export supported ratio forms. Record generator limits for missing forms.
+- Keep generated forms under the citation and language coverage of their plain functions.

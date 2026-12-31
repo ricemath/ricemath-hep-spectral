@@ -15,40 +15,6 @@ pub fn smear_scratch_len_ratio(
     super::smear_scratch_len(n, number::real(step, "step")?, number::real(resolution, "resolution")?)
 }
 
-/// [`smear`](super::smear) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn smear_ratio(
-    density: &[impl ExactNumber],
-    step: impl ExactNumber,
-    resolution: impl ExactNumber,
-    out: &mut [f64],
-    scratch: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (density_f64, _work) = number::fill(density, work, "density")?;
-    super::smear(density_f64, number::real(step, "step")?, number::real(resolution, "resolution")?, out, scratch)
-}
-
-/// [`smear_kernel`](super::smear_kernel) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn smear_kernel_ratio(
-    density: &[impl ExactNumber],
-    kernel: &[impl ExactNumber],
-    out: &mut [f64],
-    scratch: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (density_f64, work) = number::fill(density, work, "density")?;
-    let (kernel_f64, _work) = number::fill(kernel, work, "kernel")?;
-    super::smear_kernel(density_f64, kernel_f64, out, scratch)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,23 +24,5 @@ mod tests {
         assert_eq!(smear_scratch_len_ratio(4, 1_i64, 0_i64), super::super::smear_scratch_len(4, 1.0, 0.0));
         let big = smear_scratch_len_ratio(4, 9_007_199_254_740_993_i64, 0_i64);
         assert_eq!(big.err(), Some(number::refused("step")));
-    }
-
-    #[test]
-    fn smear_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
-        let (mut scratch_f64, mut scratch_f32) = ([0.0; 32], [0.0; 32]);
-        assert_eq!(smear_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], 1_i64, 0_i64, &mut out_f64, &mut scratch_f64, &mut [0.0; 64]), super::super::smear(&[1.0, 2.0, 3.0, 4.0], 1.0, 0.0, &mut out_f64, &mut scratch_f64));
-        let big = smear_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], 1_i64, 0_i64, &mut out_f64, &mut scratch_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("density")));
-    }
-
-    #[test]
-    fn smear_kernel_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
-        let (mut scratch_f64, mut scratch_f32) = ([0.0; 32], [0.0; 32]);
-        assert_eq!(smear_kernel_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], &[1_i64], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]), super::super::smear_kernel(&[1.0, 2.0, 3.0, 4.0], &[1.0], &mut out_f64, &mut scratch_f64));
-        let big = smear_kernel_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], &[1_i64], &mut out_f64, &mut scratch_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("density")));
     }
 }

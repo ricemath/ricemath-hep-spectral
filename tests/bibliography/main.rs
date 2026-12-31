@@ -195,5 +195,8 @@ fn generated_forms_use_the_plain_functions_citations() {
     );
     let (ok, text) = check(&root);
     assert!(!ok);
-    assert!(text.contains("other_ratio: public function has no entry"), "{text}");
+    assert!(
+        text.contains("other_ratio: public function has no entry"),
+        "{text}"
+    );
 }

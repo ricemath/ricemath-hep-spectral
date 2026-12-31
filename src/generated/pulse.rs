@@ -3,26 +3,6 @@
 
 use crate::{Error, ExactNumber, number};
 
-/// [`optimal_filter`](super::optimal_filter) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn optimal_filter_ratio(
-    pulse: &[impl ExactNumber],
-    slope: &[impl ExactNumber],
-    covariance: &[impl ExactNumber],
-    amplitude_weights: &mut [f64],
-    time_weights: &mut [f64],
-    work: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(f64, f64), Error> {
-    let (pulse_f64, work_f64) = number::fill(pulse, work_f64, "pulse")?;
-    let (slope_f64, work_f64) = number::fill(slope, work_f64, "slope")?;
-    let (covariance_f64, _work_f64) = number::fill(covariance, work_f64, "covariance")?;
-    super::optimal_filter(pulse_f64, slope_f64, covariance_f64, amplitude_weights, time_weights, work)
-}
-
 /// [`apply_filter`](super::apply_filter) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -43,16 +23,6 @@ pub fn apply_filter_ratio(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn optimal_filter_forms() {
-        let (mut amplitude_weights_f64, mut amplitude_weights_f32) = ([0.0; 2], [0.0; 2]);
-        let (mut time_weights_f64, mut time_weights_f32) = ([0.0; 2], [0.0; 2]);
-        let (mut work_f64, mut work_f32) = ([0.0; 8], [0.0; 8]);
-        assert_eq!(optimal_filter_ratio(&[1_i64, 0_i64], &[0_i64, 1_i64], &[1_i64, 0_i64, 0_i64, 1_i64], &mut amplitude_weights_f64, &mut time_weights_f64, &mut work_f64, &mut [0.0; 64]), super::super::optimal_filter(&[1.0, 0.0], &[0.0, 1.0], &[1.0, 0.0, 0.0, 1.0], &mut amplitude_weights_f64, &mut time_weights_f64, &mut work_f64));
-        let big = optimal_filter_ratio(&[9_007_199_254_740_993_i64, 0_i64], &[0_i64, 1_i64], &[1_i64, 0_i64, 0_i64, 1_i64], &mut amplitude_weights_f64, &mut time_weights_f64, &mut work_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("pulse")));
-    }
 
     #[test]
     fn apply_filter_forms() {

@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-beam_tune	yes	native	yes	rounded	yes		&[1.0, 0.0, -1.0, 0.0, 1.0, 0.0, -1.0, 0.0], &mut [0.0; 8]	
+beam_tune	yes	native	yes	-	-		&[1.0, 0.0, -1.0, 0.0, 1.0, 0.0, -1.0, 0.0], &mut [0.0; 8]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
