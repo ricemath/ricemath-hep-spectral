@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import re
+from fractions import Fraction
 from pathlib import Path
 
 PASS_CASES = (
@@ -37,9 +39,127 @@ FAIL_CASES = (
 )
 
 
+# Skip non-code before recognizing a number. A tuple index is an integer token.
+TOKEN = re.compile(
+    r'(?P<block>/\*)|(?P<comment>//[^\n]*)'
+    r'|(?P<raw>(?:br|cr|r)(?P<hashes>\#*)".*?"(?P=hashes))'
+    r'|(?P<string>(?:b|c)?"(?:\\.|[^"\\])*")'
+    r"|(?P<char>b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])')"
+    r'|(?P<ident>[^\W\d]\w*)'
+    r'|(?P<base>0(?:x[0-9a-fA-F_]+|o[0-7_]+|b[01_]+)(?:[ui](?:8|16|32|64|128|size))?)'
+    r'|(?P<index>(?<=\.)[0-9][0-9_]*)'
+    r'|(?P<number>[0-9][0-9_]*(?:\.(?![.\w])|\.[0-9][0-9_]*)?'
+    r'(?:[eE][+-]?[0-9][0-9_]*)?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size))?)'
+    r'|(?P<other>.)',
+    re.DOTALL,
+)
+MARK = re.compile(r"^(cited|exact-ok)(-begin)?:\s*(.*)$")
+CUTOFF = re.compile(r"^\s*#\[cfg\(test\)\]\s*$", re.MULTILINE)
+
+
+def block_end(text: str, start: int) -> int:
+    """Find the end of a possibly nested block comment."""
+    depth = 1
+    position = start + 2
+    while depth and position < len(text):
+        pair = text[position : position + 2]
+        if pair == "/*":
+            depth += 1
+            position += 2
+        elif pair == "*/":
+            depth -= 1
+            position += 2
+        else:
+            position += 1
+    return position
+
+
+def blank(text: str) -> str:
+    """Mask a token while preserving its lines and column positions."""
+    return "".join("\n" if char == "\n" else " " for char in text)
+
+
+def lex(text: str) -> tuple[str, dict[int, str], list[tuple[int, str]]]:
+    """Mask Rust non-code and return line comments and numeric tokens."""
+    code: list[str] = []
+    comments: dict[int, str] = {}
+    numbers: list[tuple[int, str]] = []
+    position, line = 0, 1
+    while match := TOKEN.match(text, position):
+        kind = match.lastgroup
+        end = block_end(text, position) if kind == "block" else match.end()
+        token = text[position:end]
+        hidden = kind in {"block", "comment", "raw", "string", "char"}
+        code.append(blank(token) if hidden else token)
+        if kind == "comment":
+            comments[line] = token[2:].strip()
+        if kind == "number":
+            numbers.append((line, token))
+        line += token.count("\n")
+        position = end
+    return "".join(code), comments, numbers
+
+
+def marked_lines(comments: dict[int, str], name: str, stop: int) -> tuple[set[int], list[str]]:
+    """Validate marks and collect the lines that they cover."""
+    active: set[str] = set()
+    marked: set[int] = set()
+    errors: list[str] = []
+    for line in range(1, stop):
+        comment = comments.get(line, "")
+        if comment in {"cited-end", "exact-ok-end"}:
+            active.discard(comment.removesuffix("-end"))
+        if active:
+            marked.add(line)
+        if match := MARK.fullmatch(comment):
+            kind, begin, reason = match.groups()
+            if not reason.strip():
+                errors.append(f"{name}:{line}: mark {kind}{begin or ''}: needs text")
+            else:
+                marked.add(line)
+                if begin:
+                    active.add(kind)
+    return marked, errors
+
+
+def is_exact(literal: str) -> bool:
+    """Test the reduced rational denominator without binary float conversion."""
+    value = re.sub(r"f(?:32|64)$", "", literal).replace("_", "")
+    if not any(char in value for char in ".eE") and value.isdigit():
+        return True
+    if re.search(r"[ui](?:8|16|32|64|128|size)$", value):
+        return True
+    denominator = Fraction(value).denominator
+    return denominator & (denominator - 1) == 0
+
+
 def check_text(text: str, name: str) -> list[str]:
     """Return diagnostics for unmarked decimal literals in Rust code."""
-    return []
+    code, comments, numbers = lex(text)
+    cutoff = CUTOFF.search(code)
+    stop = code.count("\n", 0, cutoff.start()) + 1 if cutoff else code.count("\n") + 2
+    marked, errors = marked_lines(comments, name, stop)
+    errors.extend(
+        f"{name}:{line}: literal {literal} is not exact; use a fraction or mark"
+        for line, literal in numbers
+        if line < stop and line not in marked and not is_exact(literal)
+    )
+    return errors
+
+
+def check_scope(root: Path) -> list[str]:
+    """Read relative scope paths and return diagnostics, including missing files."""
+    errors: list[str] = []
+    try:
+        names = (root / "tools/exact_scope.txt").read_text(encoding="utf-8").splitlines()
+        for name in filter(None, names):
+            path = Path(name)
+            if path.is_absolute() or ".." in path.parts or not (root / path).is_file():
+                return [f"{name}: scope path is not a relative file"]
+            errors.extend(check_text((root / path).read_text(encoding="utf-8"), name))
+    except (OSError, UnicodeError) as error:
+        return [f"check_exact_numbers: {error}"]
+    return errors
 
 
 def self_test() -> list[str]:
