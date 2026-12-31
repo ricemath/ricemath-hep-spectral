@@ -12,7 +12,7 @@ fn assigned_number_forms_are_complete() {
         return;
     }
     let output = Command::new("python3")
-        .args(["-I", "tools/gen_number_forms.py", "--check"])
+        .args(["-I", "tools/gen_number_forms.py", "--check", "--complete"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("number forms check runs");
@@ -81,4 +81,58 @@ fn ratio_forms_reject_invalid_exact_inputs_and_short_work() {
         apply_filter_ratio(&[1_i64], &[1_i64], &[1_i64], &mut [0.0; 2]),
         Err(Error::InvalidInput { name: "work", .. })
     ));
+}
+
+#[test]
+fn exact_number_conversion_rejects_unrepresentable_integers() {
+    use ricemath_hep_spectral::{ExactNumber, Fraction};
+
+    let limit = 9_007_199_254_740_992_i64; // 2^53
+    assert_eq!(limit.to_f64(), Some(9_007_199_254_740_992.0));
+    assert_eq!(9_007_199_254_740_993_i64.to_f64(), None);
+    assert_eq!(u64::MAX.to_f64(), None);
+    assert_eq!(i32::MIN.to_f64(), Some(-2_147_483_648.0));
+    assert_eq!(7_u32.to_f64(), Some(7.0));
+    assert_eq!((1, 3).to_f64(), Fraction::new(1, 3).and_then(Fraction::to_float));
+    assert_eq!((1, 0).to_f64(), None);
+}
+
+#[test]
+fn complete_check_rejects_a_new_function_without_a_list_entry() {
+    use std::{fs, path::Path, process::Command};
+
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !here.join("tools").is_dir() {
+        eprintln!("number_forms: tools/ absent from packaged crate: skipped");
+        return;
+    }
+    let root = std::env::temp_dir().join(format!("number-forms-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("src")).expect("make source folder");
+    fs::create_dir_all(root.join("tools")).expect("make tools folder");
+    fs::copy(here.join("tools/gen_number_forms.py"), root.join("tools/gen_number_forms.py"))
+        .expect("copy generator");
+    fs::write(root.join("src/a.rs"), "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n\npub fn half_u() {}\n")
+        .expect("write source");
+    let run = |args: &[&str]| {
+        Command::new("python3")
+            .arg("-I")
+            .arg(root.join("tools/gen_number_forms.py"))
+            .args(args)
+            .output()
+            .expect("python3 runs")
+    };
+    assert!(run(&["--write", "a"]).status.success());
+    assert!(run(&["--check", "--complete"]).status.success());
+    let mut source = fs::read_to_string(root.join("src/a.rs")).expect("read source");
+    source.push_str("\npub fn twice(x: f64) -> f64 {}\n");
+    fs::write(root.join("src/a.rs"), source).expect("add function");
+    let output = run(&["--check", "--complete"]);
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success() && message.contains("a.tsv: is old"), "{message}");
+    assert!(run(&["--write", "a"]).status.success());
+    let output = run(&["--check", "--complete"]);
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success() && message.contains("twice: replace the `?`"), "{message}");
+    let _ = fs::remove_dir_all(root);
 }
