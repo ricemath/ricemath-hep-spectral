@@ -4,7 +4,6 @@ import (
 	"io/fs"
 	"math"
 	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"sort"
@@ -127,15 +126,16 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		t.Fatal(err)
 	}
 	generated := map[string]bool{}
+	generatedFS := os.DirFS("../src/generated")
 	// Generated forms follow their plain function in each language port.
-	err = filepath.WalkDir("../src/generated", func(path string, entry fs.DirEntry, walkErr error) error {
+	err = fs.WalkDir(generatedFS, ".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if entry.IsDir() || !strings.HasSuffix(path, ".rs") {
 			return nil
 		}
-		text, readErr := os.ReadFile(path)
+		text, readErr := fs.ReadFile(generatedFS, path)
 		if readErr != nil {
 			return readErr
 		}
