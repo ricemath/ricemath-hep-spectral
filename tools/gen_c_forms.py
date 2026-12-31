@@ -109,10 +109,10 @@ def rust_text() -> str:
                 "/// # Safety",
                 "/// The result pointer must be live and writable. Detail may be null.",
                 "#[unsafe(no_mangle)]",
-                f"pub unsafe extern \"C\" fn rm_hepspectral_{name}_{form}(args: {args}, detail: *mut Detail) -> i32 {{",
+                f'pub unsafe extern "C" fn rm_hepspectral_{name}_{form}(args: {args}, detail: *mut Detail) -> i32 {{',
                 "    let regions = [",
-                "        Region::new(detail, usize::from(!detail.is_null()), true, \"detail\"),",
-                "        Region::new(args.result, 1, true, \"result\"),",
+                '        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),',
+                '        Region::new(args.result, 1, true, "result"),',
                 "    ];",
                 "    // SAFETY: Validation checks the optional detail range before it writes it.",
                 "    if let Err(status) = unsafe { validate(detail, &regions) } {",
@@ -128,7 +128,7 @@ def rust_text() -> str:
                 "            Ok(())",
                 "        },",
                 "    ))",
-                "    .unwrap_or(Err(Fault(5, \"internal\", \"Rust panic\")));",
+                '    .unwrap_or(Err(Fault(5, "internal", "Rust panic")));',
                 "    // SAFETY: The optional detail object passed validation and is disjoint.",
                 "    unsafe { finish(detail, outcome) }",
                 "}",
@@ -176,7 +176,9 @@ def main() -> None:
     text = rust_text()
     if sys.argv[1:] == ["--check"]:
         if TARGET.read_text(encoding="utf-8") != text:
-            raise SystemExit("capi/src/forms.rs differs; run python3 -I tools/gen_c_forms.py")
+            raise SystemExit(
+                "capi/src/forms.rs differs; run python3 -I tools/gen_c_forms.py"
+            )
     else:
         TARGET.write_text(text, encoding="utf-8")
 

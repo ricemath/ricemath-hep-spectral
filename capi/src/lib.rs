@@ -2,6 +2,7 @@
 
 mod boundary;
 mod exports;
+#[rustfmt::skip]
 mod forms;
 pub use boundary::Detail;
 pub use exports::*;
