@@ -17,7 +17,7 @@ PASS_CASES = (
     "// exact-ok-begin: formula 4/405\n0.3\n// exact-ok-end",
     "7; 0xFF; 0b1; 0o7; 1_000",
     "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
-    '\"0.1\"; // 0.1\n/* 0.1 /* 0.1 */ 0.1 */ r#"0.3"#',
+    '"0.1"; // 0.1\n/* 0.1 /* 0.1 */ 0.1 */ r#"0.3"#',
     "3f64 + 2_f32 + 1_000.5",
     "#[cfg(test)]\n0.3",
     "fn f<'a>(x: &'a f64) {}",
@@ -47,14 +47,14 @@ TOKEN = re.compile(
     r"|(?P<char>b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])')"
     r'|(?P<ident>[^\W\d]\w*)'
     r'|(?P<base>0(?:x[0-9a-fA-F_]+|o[0-7_]+|b[01_]+)(?:[ui](?:8|16|32|64|128|size))?)'
-    r'|(?P<index>(?<=\.)[0-9][0-9_]*)'
+    r'|(?P<index>(?<!\.\.)(?<=\.)[0-9][0-9_]*)'
     r'|(?P<number>[0-9][0-9_]*(?:\.(?![.\w])|\.[0-9][0-9_]*)?'
     r'(?:[eE][+-]?[0-9][0-9_]*)?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size))?)'
     r'|(?P<other>.)',
     re.DOTALL,
 )
 MARK = re.compile(r"^(cited|exact-ok)(-begin)?:\s*(.*)$")
-CUTOFF = re.compile(r"^\s*#\[cfg\(test\)\]\s*$", re.MULTILINE)
+CUTOFF = re.compile(r"^[^\S\n]*#\[cfg\(test\)\][^\S\n]*$", re.MULTILINE)
 
 
 def block_end(text: str, start: int) -> int:
