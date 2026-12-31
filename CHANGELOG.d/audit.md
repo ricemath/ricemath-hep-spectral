@@ -1,0 +1,1 @@
+- Correct the Go module and import paths to `ricemath.com/hep-spectral`. Keep the package name `hepspectral`.
