@@ -7,5 +7,17 @@
     {
       "name": "Rice, Kevin J."
     }
+  ],
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "particle physics",
+    "detector resolution",
+    "Landau distribution",
+    "pileup",
+    "waveform deconvolution",
+    "optimal filter",
+    "beam tune",
+    "no_std",
+    "Rust"
   ]
 }
