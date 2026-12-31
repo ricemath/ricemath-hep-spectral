@@ -1,0 +1,4 @@
+Continue the retained number forms implementation within its module scope.
+Inspect the reported Go reader lint failure and prove it before changing code.
+Run focused number form, fixture, citation, and lint checks; leave the whole gate to merge tests.
+Keep existing function behavior and generated fixtures unchanged.
