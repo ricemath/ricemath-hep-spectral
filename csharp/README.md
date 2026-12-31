@@ -10,13 +10,13 @@ Most functions can also return the standard uncertainty of each result.
 
 You need .NET 10 or later. The package is `RiceMath.HepSpectral`. It uses no other package.
 
-After the package is on NuGet, this command installs it. It is built and tested here, and not yet uploaded:
+Install the package:
 
 ```
 dotnet add package RiceMath.HepSpectral
 ```
 
-The package is not on NuGet yet. These steps work from the source today:
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. Build the project: `dotnet build csharp/src/RiceMath.HepSpectral.csproj`

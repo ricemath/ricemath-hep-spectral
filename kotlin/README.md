@@ -4,9 +4,17 @@
 
 Kotlin layer over the Java package. It does no calculation and makes no native call of its own: each function calls the Java class `HepSpectral`.
 
-The Kotlin package is not on Maven Central. Build it from the source folder. It is for the desktop and server JVM, Java 22 or later. It does not run on Android.
+The Kotlin package is for the desktop and server JVM, Java 22 or later. It does not run on Android.
 
 ## Install
+
+Install the Java package first, from Maven Central. It holds the class `HepSpectral` that this layer calls. Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-hep-spectral:0.1.0'
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. Compile the Java classes: `javac --release 22 -d build/java $(find java/src/main -name '*.java')`
@@ -99,7 +107,7 @@ Each function has a `Double` form and a `Float` form. The `Float` form has the s
 
 ## Release notes
 
-- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
+- 0.1.0: first version. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

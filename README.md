@@ -117,7 +117,7 @@ It has no Python dependencies.
 
 ## Perl
 
-The Perl dist `perl/` binds the C library with FFI::Platypus. It is not on CPAN. See [docs/perl.md](docs/perl.md).
+The Perl dist `perl/` binds the C library with FFI::Platypus. Install it with `cpanm Math::RiceMath::HepSpectral`. If CPAN does not have this version, build it from the source as shown in [docs/perl.md](docs/perl.md).
 
 ## Licence
 

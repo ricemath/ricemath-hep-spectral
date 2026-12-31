@@ -1,0 +1,1 @@
+- The install texts of the pages for users give the install command first, and no page says that a package is absent from a registry. A check in tools/check_pages.py and tests/install_texts_registry.rs fails such a page.
