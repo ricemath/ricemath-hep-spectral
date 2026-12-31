@@ -1,0 +1,1 @@
+- Add assistant descriptions for the Python API, executable examples, and plain-word search checks. Include the catalog in the wheel.

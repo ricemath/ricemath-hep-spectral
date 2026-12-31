@@ -1,0 +1,2 @@
+- Check every number-form list for missing functions and open cells in the gate.
+- Explain numeric input forms to Rust users.
