@@ -69,3 +69,28 @@ fn only_a_tag_publishes() {
     assert!(text.contains("> SHA256SUMS\n"));
     assert!(!text.contains("SHA256SUMS.txt"));
 }
+
+#[test]
+fn matrix_has_arm_windows_and_levels() {
+    let text = workflow();
+    assert!(text.contains("target: aarch64-pc-windows-msvc\n            os: windows-11-arm\n            shared: dll\n            static: lib\n"));
+    assert_eq!(text.matches("level: baseline").count(), 6);
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        assert_eq!(
+            text.matches(&format!("level: {level}\n")).count(),
+            2,
+            "{level}"
+        );
+        assert_eq!(
+            text.matches(&format!(
+                "rustflags: \"-C target-cpu={level} -C target-feature=-fma\""
+            ))
+            .count(),
+            2
+        );
+    }
+    assert!(!text.contains("target-cpu=native"));
+    assert!(text.contains("-arch=$arch"));
+    assert!(text.contains("-eq 10"));
+    assert!(text.contains("package=\"${package}-${LEVEL}\""));
+}

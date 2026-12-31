@@ -156,6 +156,23 @@ Platforms:
 - macOS x86_64 and aarch64 (`tar.gz`)
 - Windows x86_64 and aarch64 (`zip`)
 
+Archives, normal one first:
+
+| Archive name ends with | Processor | Use |
+| --- | --- | --- |
+| the target name (no suffix) | any processor of the platform (baseline) | Recommended |
+| `-x86-64-v3` | x86-64 with AVX2, BMI2 and FMA (x86-64-v3) | Linux and Windows x86_64 only |
+| `-x86-64-v4` | x86-64 with AVX-512 (x86-64-v4) | Linux and Windows x86_64 only |
+
+The level builds use `-C target-cpu=<level> -C target-feature=-fma`, so no fused
+multiply-add can change a result bit. Before packing, the workflow replays the
+fixtures on each build; the bits equal the baseline. A runner without AVX-512
+builds the v4 archive but does not run it; the release text says so.
+
+To see the level of your processor: on Linux, run `grep -o -w -E 'avx2|bmi2|fma|avx512f' /proc/cpuinfo | sort -u`
+(v3 needs `avx2`, `bmi2` and `fma`; v4 also needs `avx512f`). On Windows, run in PowerShell
+`[System.Runtime.Intrinsics.X86.Avx512F]::IsSupported` (and `Avx2`). When in doubt, use the normal archive.
+
 Each archive holds `include/ricemath_hep_spectral.h`, the shared and the static
 library in `lib/`, and the licence files. On Windows, `lib/` also holds the import
 library `ricemath_hep_spectral_capi.dll.lib`.
