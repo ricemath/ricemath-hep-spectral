@@ -8,7 +8,13 @@ The Kotlin package is for the desktop and server JVM, Java 22 or later. It does 
 
 ## Install
 
-Build and install from the source:
+Install the Java package first, from Maven Central. It holds the class `HepSpectral` that this layer calls. Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-hep-spectral:0.1.0'
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. Compile the Java classes: `javac --release 22 -d build/java $(find java/src/main -name '*.java')`

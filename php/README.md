@@ -6,7 +6,7 @@ This package calls the C library of ricemath-hep-spectral from PHP, with the FFI
 
 PHP 8.2 or later with the extension `ffi`. The package has no other dependency. The namespace is `RiceMath\HepSpectral`.
 
-The package is not on Packagist yet. Use the source of this repository.
+Build it from the source of this repository, as shown in the Install section.
 
 ## Install
 
