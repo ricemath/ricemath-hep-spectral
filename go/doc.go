@@ -23,5 +23,5 @@
 //
 // The functions are listed in the function guide, docs/pages/functions.md, and
 // the Go guide is docs/go.md. Import the package with
-// import hepspectral "ricemath.com/hepspectral".
+// import hepspectral "ricemath.com/hep-spectral".
 package hepspectral

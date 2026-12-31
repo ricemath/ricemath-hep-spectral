@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"ricemath.com/hepspectral/internal/fixture"
+	"ricemath.com/hep-spectral/internal/fixture"
 )
 
 const valuesPath = "../tests/fixtures/values.tsv"

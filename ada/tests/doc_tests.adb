@@ -330,7 +330,7 @@ package body Doc_Tests is
       Assert (Value ("maintainers") = "[""Kevin J. Rice <info@ricemath.com>""]", "maintainers");
       Assert (Value ("maintainers-logins") = "[""justanyone""]", "maintainers-logins");
       Assert (Contains (Value ("website"), "https://ricemath.com"), "website");
-      Assert (Contains (Value ("long-description"), "https://ricemath.com/hepspectral"), "link");
+      Assert (Contains (Value ("long-description"), "https://ricemath.com/hep-spectral"), "link");
       declare
          Tags  : constant String := Value ("tags");
          Start : Natural := 0;
