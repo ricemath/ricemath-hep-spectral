@@ -1,3 +1,6 @@
+#ifndef RM_XLL_TEST_REPLAY_H
+#define RM_XLL_TEST_REPLAY_H
+
 /* Replay of the fixture results through the UDFs of the XLL. The harness includes this file: it is one unit
  * with harness.c, because the gate compiles the harness as one file. The harness defines check(), bits(),
  * is_error() and invoke() before the include.
@@ -500,3 +503,5 @@ static void replay_results(HMODULE xll, const char *path)
     check(stats.replayed > 0U, "some lines are replayed");
     check(stats.differences == 0U, "replay has no difference");
 }
+
+#endif
