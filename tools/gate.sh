@@ -310,7 +310,11 @@ if [ -n "$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' |
   grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+'
   echo "FAILED: eslint-disable without a rule and a reason"; exit 1
 fi
-# eslint runs in tools/lint.sh.
+if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+else
+  echo "SKIPPED: eslint or typescript-eslint is not installed"
+fi
 if have prettier; then prettier --config excel/package.json --check excel; fi
 step "Excel: manifest check"
 if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
