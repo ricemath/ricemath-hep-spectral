@@ -110,6 +110,14 @@ def prepare_metadata_for_build_wheel(
     return DIST_INFO
 
 
+def _package_data() -> list[str]:
+    """Read the declared package data from the project configuration."""
+    text = (HERE / "pyproject.toml").read_text()
+    section = text.split("[tool.hepspectral.package-data]", 1)[1].split("[", 1)
+    # The table has one JSON-compatible array, also valid in TOML.
+    return __import__("json").loads("[" + section[1].split("]", 1)[0] + "]")
+
+
 def build_wheel(
     wheel_directory: str,
     config_settings: dict | None = None,
@@ -125,7 +133,7 @@ def build_wheel(
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
-        if p.is_file() and (p.suffix == ".py" or p.name == "py.typed")
+        if p.is_file() and (p.suffix == ".py" or p.name in _package_data())
     }
     entries[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     entries[f"{DIST_INFO}/METADATA"] = _metadata().encode()
