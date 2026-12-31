@@ -99,17 +99,22 @@ def rust_text() -> str:
                     )
                 else:
                     call.append(f"args.{field}")
+            signature = (
+                f'pub unsafe extern "C" fn rm_hepspectral_{name}_{form}'
+                f"(args: {args}, detail: *mut Detail) -> i32 {{"
+            )
             out += [
                 f"/// C form of `{name}` with the number form `{form}`. See `docs/c-api.md`.",
                 "///",
                 "/// # Errors",
-                "/// Returns the status kind. A ratio with the denominator 0, and an `i64` that",
-                "/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.",
+                "/// Returns the status kind. A ratio with the denominator 0, and an `i64`",
+                "/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.",
+                "/// Outputs change only on success.",
                 "///",
                 "/// # Safety",
                 "/// The result pointer must be live and writable. Detail may be null.",
                 "#[unsafe(no_mangle)]",
-                f'pub unsafe extern "C" fn rm_hepspectral_{name}_{form}(args: {args}, detail: *mut Detail) -> i32 {{',
+                signature,
                 "    let regions = [",
                 '        Region::new(detail, usize::from(!detail.is_null()), true, "detail"),',
                 '        Region::new(args.result, 1, true, "result"),',
@@ -121,7 +126,7 @@ def rust_text() -> str:
                 "    let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(",
                 "        || -> Result<(), Fault> {",
                 f"            let value = rust::{name}_ratio({', '.join(call)})?;",
-                "            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.",
+                "            // SAFETY: The checked scalar output is live, aligned, writable.",
                 "            unsafe {",
                 "                args.result.write(value);",
                 "            }",
@@ -176,9 +181,8 @@ def main() -> None:
     text = rust_text()
     if sys.argv[1:] == ["--check"]:
         if TARGET.read_text(encoding="utf-8") != text:
-            raise SystemExit(
-                "capi/src/forms.rs differs; run python3 -I tools/gen_c_forms.py"
-            )
+            message = "capi/src/forms.rs differs; run python3 -I tools/gen_c_forms.py"
+            raise SystemExit(message)
     else:
         TARGET.write_text(text, encoding="utf-8")
 

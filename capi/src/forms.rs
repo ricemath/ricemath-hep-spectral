@@ -29,8 +29,9 @@ pub struct LangausPdfRatio {
 /// C form of `langaus_pdf` with the number form `ratio`. See `docs/c-api.md`.
 ///
 /// # Errors
-/// Returns the status kind. A ratio with the denominator 0, and an `i64` that
-/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.
+/// Returns the status kind. A ratio with the denominator 0, and an `i64`
+/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.
+/// Outputs change only on success.
 ///
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
@@ -47,7 +48,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_ratio(args: LangausPdfRatio,
     let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
         || -> Result<(), Fault> {
             let value = rust::langaus_pdf_ratio((args.x.num, args.x.den), rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
-            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+            // SAFETY: The checked scalar output is live, aligned, writable.
             unsafe {
                 args.result.write(value);
             }
@@ -74,8 +75,9 @@ pub struct LangausPdfI64 {
 /// C form of `langaus_pdf` with the number form `i64`. See `docs/c-api.md`.
 ///
 /// # Errors
-/// Returns the status kind. A ratio with the denominator 0, and an `i64` that
-/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.
+/// Returns the status kind. A ratio with the denominator 0, and an `i64`
+/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.
+/// Outputs change only on success.
 ///
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
@@ -92,7 +94,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_pdf_i64(args: LangausPdfI64, det
     let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
         || -> Result<(), Fault> {
             let value = rust::langaus_pdf_ratio(args.x, rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
-            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+            // SAFETY: The checked scalar output is live, aligned, writable.
             unsafe {
                 args.result.write(value);
             }
@@ -119,8 +121,9 @@ pub struct LangausCdfRatio {
 /// C form of `langaus_cdf` with the number form `ratio`. See `docs/c-api.md`.
 ///
 /// # Errors
-/// Returns the status kind. A ratio with the denominator 0, and an `i64` that
-/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.
+/// Returns the status kind. A ratio with the denominator 0, and an `i64`
+/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.
+/// Outputs change only on success.
 ///
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
@@ -137,7 +140,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_ratio(args: LangausCdfRatio,
     let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
         || -> Result<(), Fault> {
             let value = rust::langaus_cdf_ratio((args.x.num, args.x.den), rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
-            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+            // SAFETY: The checked scalar output is live, aligned, writable.
             unsafe {
                 args.result.write(value);
             }
@@ -164,8 +167,9 @@ pub struct LangausCdfI64 {
 /// C form of `langaus_cdf` with the number form `i64`. See `docs/c-api.md`.
 ///
 /// # Errors
-/// Returns the status kind. A ratio with the denominator 0, and an `i64` that
-/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.
+/// Returns the status kind. A ratio with the denominator 0, and an `i64`
+/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.
+/// Outputs change only on success.
 ///
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
@@ -182,7 +186,7 @@ pub unsafe extern "C" fn rm_hepspectral_langaus_cdf_i64(args: LangausCdfI64, det
     let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
         || -> Result<(), Fault> {
             let value = rust::langaus_cdf_ratio(args.x, rust::Langaus { location: args.parameters.location, width: args.parameters.width, sigma: args.parameters.sigma })?;
-            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+            // SAFETY: The checked scalar output is live, aligned, writable.
             unsafe {
                 args.result.write(value);
             }
@@ -211,8 +215,9 @@ pub struct SmearScratchLenRatio {
 /// C form of `smear_scratch_len` with the number form `ratio`. See `docs/c-api.md`.
 ///
 /// # Errors
-/// Returns the status kind. A ratio with the denominator 0, and an `i64` that
-/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.
+/// Returns the status kind. A ratio with the denominator 0, and an `i64`
+/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.
+/// Outputs change only on success.
 ///
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
@@ -229,7 +234,7 @@ pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_ratio(args: SmearScrat
     let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
         || -> Result<(), Fault> {
             let value = rust::smear_scratch_len_ratio(args.n, (args.step.num, args.step.den), (args.resolution.num, args.resolution.den))?;
-            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+            // SAFETY: The checked scalar output is live, aligned, writable.
             unsafe {
                 args.result.write(value);
             }
@@ -258,8 +263,9 @@ pub struct SmearScratchLenI64 {
 /// C form of `smear_scratch_len` with the number form `i64`. See `docs/c-api.md`.
 ///
 /// # Errors
-/// Returns the status kind. A ratio with the denominator 0, and an `i64` that
-/// `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`. Outputs change only on success.
+/// Returns the status kind. A ratio with the denominator 0, and an `i64`
+/// that `f64` cannot hold, give `RM_HEPSPECTRAL_INVALID`.
+/// Outputs change only on success.
 ///
 /// # Safety
 /// The result pointer must be live and writable. Detail may be null.
@@ -276,7 +282,7 @@ pub unsafe extern "C" fn rm_hepspectral_smear_scratch_len_i64(args: SmearScratch
     let outcome = std::panic::catch_unwind(core::panic::AssertUnwindSafe(
         || -> Result<(), Fault> {
             let value = rust::smear_scratch_len_ratio(args.n, args.step, args.resolution)?;
-            // SAFETY: The checked scalar output is live, aligned, writable, and disjoint.
+            // SAFETY: The checked scalar output is live, aligned, writable.
             unsafe {
                 args.result.write(value);
             }

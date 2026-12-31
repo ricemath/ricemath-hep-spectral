@@ -4,11 +4,12 @@ import argparse
 import importlib.util
 import re
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _forms():
+def _forms() -> ModuleType:
     """Load the generator of the `_ratio` and `_i64` exports."""
     path = ROOT / "tools/gen_c_forms.py"
     spec = importlib.util.spec_from_file_location("gen_c_forms", path)
