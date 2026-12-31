@@ -1,0 +1,109 @@
+//! Batch calls give the bits of the plain function for each element.
+
+use ricemath_hep_spectral::{
+    Error, Langaus, langaus_cdf, langaus_cdf_batch, langaus_pdf, langaus_pdf_batch,
+};
+
+const LENGTHS: [usize; 6] = [0, 1, 63, 64, 65, 200];
+
+#[cfg(test)]
+fn params() -> Langaus<f64> {
+    Langaus {
+        location: 0.5,
+        width: 1.25,
+        sigma: 0.5,
+    }
+}
+
+#[cfg(test)]
+#[expect(clippy::cast_precision_loss, reason = "small test index")]
+fn table(n: usize) -> Vec<f64> {
+    (0..n).map(|i| -3.0 + 0.173 * i as f64).collect()
+}
+
+type Plain = fn(f64, Langaus<f64>) -> Result<f64, Error>;
+type Batch = fn(&[f64], Langaus<f64>, &mut [f64]) -> Result<(), ricemath_hep_spectral::BatchError>;
+
+#[cfg(test)]
+fn pairs() -> [(Plain, Batch); 2] {
+    [
+        (langaus_pdf::<f64>, langaus_pdf_batch),
+        (langaus_cdf::<f64>, langaus_cdf_batch),
+    ]
+}
+
+#[test]
+fn each_length_gives_the_bits_of_the_plain_function() {
+    for (plain, batch) in pairs() {
+        for n in LENGTHS {
+            let x = table(n);
+            let mut out = vec![0.0; n];
+            assert_eq!(batch(&x, params(), &mut out), Ok(()));
+            for (v, o) in x.iter().zip(&out) {
+                assert_eq!(o.to_bits(), plain(*v, params()).unwrap().to_bits());
+            }
+        }
+    }
+}
+
+#[test]
+fn one_bad_element_gets_nan_and_the_first_index_is_returned() {
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for (plain, batch) in pairs() {
+            let mut x = table(65);
+            x[40] = bad;
+            let mut out = vec![0.0; 65];
+            let err = batch(&x, params(), &mut out).unwrap_err();
+            assert_eq!(err.index, 40);
+            assert_eq!(Err(err.error), plain(bad, params()));
+            for (i, (v, o)) in x.iter().zip(&out).enumerate() {
+                if i == 40 {
+                    assert!(o.is_nan());
+                } else {
+                    assert_eq!(o.to_bits(), plain(*v, params()).unwrap().to_bits());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_first_of_two_bad_elements_is_reported() {
+    let mut x = table(10);
+    x[7] = f64::NAN;
+    x[3] = f64::INFINITY;
+    let mut out = vec![0.0; 10];
+    assert_eq!(langaus_pdf_batch(&x, params(), &mut out).unwrap_err().index, 3);
+    assert!(out[7].is_nan());
+}
+
+#[test]
+fn an_invalid_parameter_makes_each_element_nan() {
+    let p = Langaus {
+        width: -1.0,
+        ..params()
+    };
+    let x = table(5);
+    let mut out = vec![0.0; 5];
+    let err = langaus_cdf_batch(&x, p, &mut out).unwrap_err();
+    assert_eq!(err.index, 0);
+    assert!(out.iter().all(|v| v.is_nan()));
+}
+
+#[test]
+fn a_length_error_writes_nothing() {
+    for (_, batch) in pairs() {
+        let x = table(4);
+        let mut out = vec![7.0; 3];
+        let err = batch(&x, params(), &mut out).unwrap_err();
+        assert_eq!(
+            err.error,
+            Error::Length {
+                name: "out",
+                expected: 4,
+                found: 3
+            }
+        );
+        assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
+    }
+}

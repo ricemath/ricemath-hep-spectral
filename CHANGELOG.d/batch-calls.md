@@ -1,0 +1,1 @@
+- Add `langaus_pdf_batch` and `langaus_cdf_batch`: one call for a table of `x` values, with the bits of the plain function. Add the page `docs/benchmarks.md` decision for each function.

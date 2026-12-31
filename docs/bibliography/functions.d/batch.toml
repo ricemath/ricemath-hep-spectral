@@ -1,0 +1,7 @@
+["langaus_pdf_batch"]
+kind = "same-as"
+of = "langaus_pdf"
+
+["langaus_cdf_batch"]
+kind = "same-as"
+of = "langaus_cdf"

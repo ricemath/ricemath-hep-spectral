@@ -28,3 +28,33 @@ that stage. The arithmetic of each butterfly is the same, so the output bits are
 
 The old code allocates its own buffers for each run. The new code uses the caller's scratch buffer.
 The timing shows the work of the transform and the allocation together.
+
+## Batch calls and SIMD
+
+A loop over a table in a slow language costs more than the formula. So the library has batch calls
+for the functions that a user calls for each row of a table.
+
+### The choice
+
+- `langaus_pdf_batch` and `langaus_cdf_batch` (`src/batch.rs`). Each takes one slice of `x` values,
+  one `Langaus` parameter set and a result slice of the caller. An invalid element gets NaN. The
+  call returns the first such index with the error of the plain function.
+- Each element has the bits of the plain function. The batch call calls the plain function, so
+  there is no fused multiply-add and no reordered sum.
+- The other public functions take a whole array, a closure or a grid (`smear`, `compound_poisson`,
+  `optimal_filter`, `apply_filter`, `wiener_deconvolve`, `beam_tune`, `fox_wolfram`, `event_shapes`,
+  `jet_image_filter`, `density_at`, `transverse_momentum`). They are whole-array algorithms, not
+  row functions, so they have no batch call.
+- The C library and the Python package have no batch call yet.
+
+### SIMD decision
+
+| Function | SIMD candidate | Reason |
+|---|---|---|
+| `langaus_pdf_batch` | No | Its main work is a contour quadrature that calls `exp`, `log`, `sin` and `cos` of `libm`. |
+| `langaus_cdf_batch` | No | The same quadrature as the density. |
+
+The whole-array functions: the butterfly of the Fourier transform used by `smear` and
+`compound_poisson` is a fixed sequence of add, subtract and multiply, so it is a SIMD candidate.
+Its twiddle factors come from `sin` and `cos`, which are not. This task writes no SIMD kernel and
+measured no speed of a batch call. The only measured speed on this page is the table above.

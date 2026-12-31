@@ -18,6 +18,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod batch;
 mod energy_loss;
 mod error;
 mod event_shapes;
@@ -33,6 +34,7 @@ mod transverse;
 mod tune;
 mod waveform;
 
+pub use batch::{BatchError, langaus_cdf_batch, langaus_pdf_batch};
 pub use energy_loss::{
     Langaus, langaus_cdf, langaus_cdf_ratio, langaus_cdf_u, langaus_mode, langaus_pdf,
     langaus_pdf_ratio, langaus_pdf_u,
