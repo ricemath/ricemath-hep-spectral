@@ -4,6 +4,8 @@
 
 See [the guide on numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md) for the `_u` calls and `std_dev`.
 
+Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once. Its `name_u` form takes measured numbers. Its `name_ratio` form takes integers and exact ratios. A ratio result is exact when its listed formula uses only addition, subtraction, multiplication, division, and whole powers. An integer that `f64` cannot hold gives an error. For example, `smear_scratch_len(16, 0.1, 0.07)` returns `Ok(128)`; the `f32` inputs `0.1_f32` and `0.07_f32` also return `Ok(128)`. A ratio input `(1, 3)` to `langaus_pdf_ratio` is converted once to `f64`, so its output is the rounded density. The measured form returns the value and its uncertainty. See `docs/number-forms.tsv` for the list of forms.
+
 ## In plain words
 
 This library turns the measured signals of a particle-physics experiment into the numbers that a physicist wants. It smears curves like a real detector, models energy loss and pileup, and reads pulses and beam frequencies from noisy samples. Each result can come with an <abbr title="A number that says how far a result may be from the true value.">uncertainty</abbr>.

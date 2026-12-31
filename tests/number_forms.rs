@@ -93,7 +93,10 @@ fn exact_number_conversion_rejects_unrepresentable_integers() {
     assert_eq!(u64::MAX.to_f64(), None);
     assert_eq!(i32::MIN.to_f64(), Some(-2_147_483_648.0));
     assert_eq!(7_u32.to_f64(), Some(7.0));
-    assert_eq!((1, 3).to_f64(), Fraction::new(1, 3).and_then(Fraction::to_float));
+    assert_eq!(
+        (1, 3).to_f64(),
+        Fraction::new(1, 3).and_then(Fraction::to_float)
+    );
     assert_eq!((1, 0).to_f64(), None);
 }
 
@@ -110,10 +113,16 @@ fn complete_check_rejects_a_new_function_without_a_list_entry() {
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(root.join("src")).expect("make source folder");
     fs::create_dir_all(root.join("tools")).expect("make tools folder");
-    fs::copy(here.join("tools/gen_number_forms.py"), root.join("tools/gen_number_forms.py"))
-        .expect("copy generator");
-    fs::write(root.join("src/a.rs"), "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n\npub fn half_u() {}\n")
-        .expect("write source");
+    fs::copy(
+        here.join("tools/gen_number_forms.py"),
+        root.join("tools/gen_number_forms.py"),
+    )
+    .expect("copy generator");
+    fs::write(
+        root.join("src/a.rs"),
+        "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n\npub fn half_u() {}\n",
+    )
+    .expect("write source");
     let run = |args: &[&str]| {
         Command::new("python3")
             .arg("-I")
@@ -123,16 +132,28 @@ fn complete_check_rejects_a_new_function_without_a_list_entry() {
             .expect("python3 runs")
     };
     assert!(run(&["--write", "a"]).status.success());
-    assert!(run(&["--check", "--complete"]).status.success());
+    let output = run(&["--check", "--complete"]);
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut source = fs::read_to_string(root.join("src/a.rs")).expect("read source");
     source.push_str("\npub fn twice(x: f64) -> f64 {}\n");
     fs::write(root.join("src/a.rs"), source).expect("add function");
     let output = run(&["--check", "--complete"]);
     let message = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.status.success() && message.contains("a.tsv: is old"), "{message}");
+    assert!(
+        !output.status.success() && message.contains("a.tsv: is old"),
+        "{message}"
+    );
     assert!(run(&["--write", "a"]).status.success());
     let output = run(&["--check", "--complete"]);
     let message = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.status.success() && message.contains("twice: replace the `?`"), "{message}");
+    assert!(
+        !output.status.success() && message.contains("twice: replace the `?`"),
+        "{message}"
+    );
     let _ = fs::remove_dir_all(root);
 }
