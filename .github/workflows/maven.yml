@@ -89,6 +89,10 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: java/native-libs
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Check the version and build the jar
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
@@ -127,6 +131,10 @@ jobs:
         with:
           name: maven-jar
           path: jarout
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Replay the fixtures from the jar with no library property
         run: |
           jar=$(ls jarout/ricemath-hep-spectral-*[0-9].jar | head -1)
@@ -173,6 +181,11 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: java/native-libs
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: steps.exists.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and deploy
         if: steps.exists.outputs.skip != 'true'
         run: |
