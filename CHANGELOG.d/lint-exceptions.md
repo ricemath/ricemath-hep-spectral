@@ -1,0 +1,1 @@
+- Split the C event shape fixture tests into three groups. Use headers for the XLL harness helpers. Remove their lint exceptions.

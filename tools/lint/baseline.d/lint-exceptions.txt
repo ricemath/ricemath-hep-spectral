@@ -1,0 +1,2 @@
+-excel-xll/tests/harness.c
+-capi/tests/event_shapes.rs
