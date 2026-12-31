@@ -129,8 +129,7 @@ fn generated_python_build_output_is_ignored() {
     {
         Ok(output) => output,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            eprintln!("SKIPPED: git is not installed; cannot check generated file rules");
-            return;
+            panic!("MISSING TOOL: git");
         }
         Err(error) => panic!("cannot run git: {error}"),
     };
