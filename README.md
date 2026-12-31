@@ -17,6 +17,8 @@ Spectral recipes for particle physics, for `f32` and `f64`. The library turns th
 
 See [the function guide](docs/pages/functions.md) for a plain-words page with the inputs, results and drawings of each function.
 
+See [the guide on numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md) for the `_u` calls and `std_dev`.
+
 ## Install
 
 ```sh

@@ -3,7 +3,7 @@ package hepspectral_test
 import (
 	"fmt"
 
-	hepspectral "ricemath.com/hep-spectral"
+	hepspectral "ricemath.com/hepspectral"
 )
 
 func ExampleComputeThrust() {

@@ -41,13 +41,13 @@ Check: open `https://metacpan.org/dist/Math-RiceMath-HepSpectral`. Then run `cpa
 
 ## Go
 
-Tag: `go/v<version>`. The module is in the folder `go/`, so its tags have the prefix `go/`. The module path is `ricemath.com/hep-spectral`.
+Tag: `go/v<version>`. The module is in the folder `go/`, so its tags have the prefix `go/`. The module path is `ricemath.com/hepspectral`.
 
-1. Serve the `go-import` meta tag at `https://ricemath.com/hep-spectral` so that the path points to `https://github.com/ricemath/ricemath-hep-spectral`, subdirectory `go`.
+1. Serve the `go-import` meta tag at `https://ricemath.com/hepspectral` so that the path points to `https://github.com/ricemath/ricemath-hep-spectral`, subdirectory `go`.
 2. Push the tag `go/v<version>`.
-3. Ask the proxy once: `GOPROXY=https://proxy.golang.org go list -m ricemath.com/hep-spectral@v<version>`.
+3. Ask the proxy once: `GOPROXY=https://proxy.golang.org go list -m ricemath.com/hepspectral@v<version>`.
 
-Check: open `https://pkg.go.dev/ricemath.com/hep-spectral`. The page shows the licence MIT OR Apache-2.0.
+Check: open `https://pkg.go.dev/ricemath.com/hepspectral`. The page shows the licence MIT OR Apache-2.0.
 
 ## PyPI
 

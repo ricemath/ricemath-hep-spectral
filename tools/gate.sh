@@ -62,6 +62,20 @@ elif have gcc; then
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
 fi
+step "C library exports match the C header; each complete program of docs/c-api.md builds and runs"
+if have cc; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  CAPI_SO=$(ls target/release/libricemath_hep_spectral_capi.so 2>/dev/null | head -n 1 || true)
+  if [ -n "$CAPI_SO" ]; then python3 -I tools/check_language_functions.py --exports "$CAPI_SO"; else echo "SKIPPED: no shared C library on this system"; fi
+  PAGE_TMP=$(mktemp -d)
+  python3 -I tools/check_c_page.py "$PAGE_TMP"
+  for src in "$PAGE_TMP"/p*.c; do
+    cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include "$src" target/release/libricemath_hep_spectral_capi.a -ldl -lpthread -lm -o "${src%.c}"
+    "${src%.c}" > "${src%.c}.got"
+    cmp "${src%.c}.got" "${src%.c}.out"
+  done
+fi
+
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi

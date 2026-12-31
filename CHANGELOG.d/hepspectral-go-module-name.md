@@ -1,0 +1,2 @@
+- The Go module path is `ricemath.com/hepspectral`. The package comment is in `go/doc.go`.
+- The Ada crate data is checked by `tests/go_ada_package_names.rs`.
