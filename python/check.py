@@ -26,7 +26,7 @@ def main() -> None:
                     p.endswith("/licenses/" + license_name) for p in wheel.namelist()
                 )
         if "--assistant" in sys.argv[1:]:
-            env = dict(os.environ, PYTHONPATH=str(dest / "installed"))
+            env = os.environ | {"PYTHONPATH": str(dest / "installed")}
             subprocess.run(
                 [
                     sys.executable,
@@ -78,11 +78,10 @@ def main() -> None:
         bits = subprocess.run(
             [str(reference)], check=True, capture_output=True, text=True
         ).stdout
-        env = dict(
-            os.environ,
-            PYTHONPATH=str(dest / "installed"),
-            HEP_SPECTRAL_REFERENCE_BITS=bits,
-        )
+        env = os.environ | {
+            "PYTHONPATH": str(dest / "installed"),
+            "HEP_SPECTRAL_REFERENCE_BITS": bits,
+        }
         subprocess.run(
             [
                 sys.executable,

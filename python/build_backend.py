@@ -16,9 +16,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 NAME = "pyrmathhepspectral"
-VERSION = re.search(
+VERSION = re.findall(
     r'^version = "([^"]+)"', (HERE / "pyproject.toml").read_text(), re.MULTILINE
-)[1]
+)[0]
 DIST_INFO = f"{NAME}-{VERSION}.dist-info"
 
 
@@ -115,8 +115,8 @@ def _package_data() -> list[str]:
     """Read the declared package data from the project configuration."""
     text = (HERE / "pyproject.toml").read_text()
     section = text.split("[tool.hepspectral.package-data]", 1)[1]
-    declaration = re.search(r"^files\s*=\s*(\[[^\]]*\])", section, re.MULTILINE)
-    return json.loads(declaration[1])
+    declaration = re.findall(r"^files\s*=\s*(\[[^\]]*\])", section, re.MULTILINE)
+    return json.loads(declaration[0])
 
 
 def build_wheel(
