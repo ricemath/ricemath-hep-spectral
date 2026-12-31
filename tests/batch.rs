@@ -73,7 +73,10 @@ fn the_first_of_two_bad_elements_is_reported() {
     x[7] = f64::NAN;
     x[3] = f64::INFINITY;
     let mut out = vec![0.0; 10];
-    assert_eq!(langaus_pdf_batch(&x, params(), &mut out).unwrap_err().index, 3);
+    assert_eq!(
+        langaus_pdf_batch(&x, params(), &mut out).unwrap_err().index,
+        3
+    );
     assert!(out[7].is_nan());
 }
 
