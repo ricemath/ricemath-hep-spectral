@@ -287,6 +287,8 @@ private fun page() {
     check(missing.isEmpty(), "the page does not name: $missing")
     val staleRegistryText = Regex("(?i)\\bnot\\s+(?:yet\\s+)?(?:on|in)\\s+(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\\.io)\\b")
     check(!staleRegistryText.containsMatchIn(text), "registry availability text appears in kotlin/README.md")
+    val example = "The package is not on NuGet yet"
+    check(staleRegistryText.containsMatchIn(example), "the registry wording check missed its regression example")
     println("page ok")
 }
 
