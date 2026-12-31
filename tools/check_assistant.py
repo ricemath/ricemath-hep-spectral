@@ -198,7 +198,10 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        # One entry per line keeps both catalog copies within the task line limit.
+        header = json.dumps({k: v for k, v in data.items() if k != "functions"}, ensure_ascii=False)
+        entries = ",\n".join(json.dumps(e, ensure_ascii=False) for e in data["functions"])
+        text = header[:-1] + ', "functions": [\n' + entries + "\n]}\n"
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
