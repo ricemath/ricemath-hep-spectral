@@ -4,6 +4,7 @@ import base64
 import csv
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -15,9 +16,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 NAME = "pyrmathhepspectral"
-VERSION = re.search(
+VERSION = re.findall(
     r'^version = "([^"]+)"', (HERE / "pyproject.toml").read_text(), re.MULTILINE
-)[1]
+)[0]
 DIST_INFO = f"{NAME}-{VERSION}.dist-info"
 
 
@@ -110,6 +111,14 @@ def prepare_metadata_for_build_wheel(
     return DIST_INFO
 
 
+def _package_data() -> list[str]:
+    """Read the declared package data from the project configuration."""
+    text = (HERE / "pyproject.toml").read_text()
+    section = text.split("[tool.hepspectral.package-data]", 1)[1]
+    declaration = re.findall(r"^files\s*=\s*(\[[^\]]*\])", section, re.MULTILINE)
+    return json.loads(declaration[0])
+
+
 def build_wheel(
     wheel_directory: str,
     config_settings: dict | None = None,
@@ -122,18 +131,20 @@ def build_wheel(
         message = "the _lib folder must hold exactly one native library"
         raise RuntimeError(message)
     library = shipped[0] if shipped else _built_library()
+    package_data = _package_data()
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
-        if p.is_file() and (p.suffix == ".py" or p.name == "py.typed")
+        if p.is_file() and (p.suffix == ".py" or p.name in package_data)
     }
     entries[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     entries[f"{DIST_INFO}/METADATA"] = _metadata().encode()
     entries[f"{DIST_INFO}/WHEEL"] = _wheel().encode()
     for license_name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        entries[f"{DIST_INFO}/licenses/{license_name}"] = (
-            HERE / license_name
-        ).read_bytes()
+        path = HERE / license_name
+        if not path.is_file():
+            path = ROOT / license_name
+        entries[f"{DIST_INFO}/licenses/{license_name}"] = path.read_bytes()
     record = io.StringIO(newline="")
     writer = csv.writer(record)
     for path, content in sorted(entries.items()):
