@@ -1,0 +1,1 @@
+- The gate stops with MISSING TOOL: name when a tool is not installed; one function checks the list first.

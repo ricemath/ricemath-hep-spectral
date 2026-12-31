@@ -6,6 +6,19 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 cd "$(dirname "$0")/.."
+# Every tool of the gate is required. One function checks the whole list first, so that a run fails in
+# its first seconds and names all missing tools at one time.
+. tools/require_tools.sh
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+PATH="$JS_TOOLS/node_modules/.bin:$PATH:$HOME/perl5/bin:$HOME/.local/go/bin:$HOME/go/bin"
+GATE_TOOLS="python3 cargo rustup gcc g++ cc clang-tidy cppcheck node tsc eslint prettier ruff mypy
+  Rscript R r-package:testthat gfortran fpm java javac jar javadoc dotnet perl perltidy podchecker prove
+  perl-module:FFI::Platypus=2.00 perl-module:Test2::V0 cobc
+  x86_64-w64-mingw32-gcc wine go gofumpt goimports staticcheck mh_metric mkoctfile octave pkg-config
+  gnat gprbuild gnatformat gnatcheck gnatprove gprls
+  rust-target:wasm32-unknown-unknown rust-target:thumbv7em-none-eabihf rust-target:x86_64-pc-windows-gnu"
+# shellcheck disable=SC2086
+require_tools $GATE_TOOLS || { echo "STOP: the tools above are not installed" >&2; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -42,14 +55,13 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
-have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
+have() { command -v "$1" >/dev/null 2>&1 || { echo "MISSING TOOL: $1"; exit 1; }; }
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
-elif have gcc; then
+if [ -n "$C_FILES" ] && have gcc; then
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
@@ -66,7 +78,8 @@ step "C library exports match the C header; each complete program of docs/c-api.
 if have cc; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   CAPI_SO=$(ls target/release/libricemath_hep_spectral_capi.so 2>/dev/null | head -n 1 || true)
-  if [ -n "$CAPI_SO" ]; then python3 -I tools/check_language_functions.py --exports "$CAPI_SO"; else echo "SKIPPED: no shared C library on this system"; fi
+  test -n "$CAPI_SO" || { echo "MISSING TOOL: shared C library"; exit 1; }
+  python3 -I tools/check_language_functions.py --exports "$CAPI_SO"
   PAGE_TMP=$(mktemp -d)
   python3 -I tools/check_c_page.py "$PAGE_TMP"
   for src in "$PAGE_TMP"/p*.c; do
@@ -78,16 +91,13 @@ fi
 
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "WebAssembly build, JavaScript types, Node replay of the fixtures"
-if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+if true; then
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-hep-spectral-wasm
   if have node; then node wasm/js/test/replay.mjs; fi
   if have tsc; then tsc -p wasm/js/tsconfig.json; fi
-else
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
 step "third-party notices: NOTICE is current and the wheel and npm copies match it (tools/third_party_notices.py)"
 python3 -I tools/third_party_notices.py --check
@@ -110,7 +120,7 @@ if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testth
   HEP_SPECTRAL_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$R_LIB_TMP" Rscript -e 'library(testthat); library(hepspectral); r <- as.data.frame(test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(r$failed) == 0, !any(r$error))'
   rm -rf "$R_LIB_TMP"
 else
-  echo "SKIPPED: R with testthat is not installed"
+  echo "MISSING TOOL: R with testthat"; exit 1
 fi
 
 step "Fortran binding: fpm build, tests replay the fixtures"
@@ -118,7 +128,7 @@ if have gfortran && have fpm; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   (cd fortran && HEP_SPECTRAL_FIXTURES="$OLDPWD/tests/fixtures/values.tsv" LD_LIBRARY_PATH="$OLDPWD/target/release${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" fpm test --link-flag "-L$OLDPWD/target/release")
 else
-  echo "SKIPPED: gfortran and fpm are not both installed"
+  echo "MISSING TOOL: gfortran and fpm"; exit 1
 fi
 
 step "COBOL binding: cobc builds the shim and the tests, tests replay the fixtures (cobol/)"
@@ -147,7 +157,7 @@ if have java && have javac && have jar && have javadoc; then
   test "$cargo_version" = "$pom_version"
   python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' java/pom.xml
 else
-  echo "SKIPPED: java, javac, jar and javadoc are not all installed"
+  echo "MISSING TOOL: java, javac, jar and javadoc"; exit 1
 fi
 
 step "C#: build without a package source, format check, replay tests (csharp/)"
@@ -252,11 +262,7 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
-  cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
-else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
-fi
+cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
@@ -281,11 +287,7 @@ if have perltidy; then
 fi
 
 step "Perl: tests under prove"
-if ! perl -MFFI::Platypus=2.00 -e1 >/dev/null 2>&1; then
-  echo "SKIPPED: Perl module FFI::Platypus 2.00 is not installed"
-elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-  echo "SKIPPED: Perl module Test2::V0 is not installed"
-else
+if true; then
   cargo build --offline --locked $J --release -p ricemath-hep-spectral-capi
   mkdir -p target/perl
   if [ -f wasm/examples/fixture_results.rs ]; then
@@ -298,7 +300,7 @@ fi
 
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 step "Excel: functions.json matches the JSDoc"
-if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check; else echo "MISSING TOOL: excel/tools/addin.mjs"; exit 1; fi
 step "Excel: tsc --strict --noEmit"
 if have tsc; then
   tsc -p excel/tsconfig.json --noEmit
@@ -314,25 +316,25 @@ fi
 if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
   eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 else
-  echo "SKIPPED: eslint or typescript-eslint is not installed"
+  echo "MISSING TOOL: eslint or typescript-eslint"; exit 1
 fi
 if have prettier; then prettier --config excel/package.json --check excel; fi
 step "Excel: manifest check"
-if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
+if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest; else echo "MISSING TOOL: excel/manifest.xml"; exit 1; fi
 step "Excel: custom functions under Node over the wasm module"
 if have node && [ -f target/wasm32-unknown-unknown/release/ricemath_hep_spectral_wasm.wasm ]; then
   RICEMATH_HEP_SPECTRAL_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_hep_spectral_wasm.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
 else
-  echo "SKIPPED: node or the wasm module is missing"
+  echo "MISSING TOOL: node or the wasm module"; exit 1
 fi
 step "Excel: add-in build"
-if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "MISSING TOOL: excel/tools/addin.mjs"; exit 1; fi
 
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 xll_ready() {
   have "$XLL_CC" || return 1
-  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "SKIPPED: rust target $XLL_TARGET is not installed"; return 1; }
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "MISSING TOOL: rust target $XLL_TARGET"; exit 1; }
 }
 XLL_WARN="-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
 XLL_FLAGS="-std=c11 -O2 $XLL_WARN -Werror -Icapi/include -Iexcel-xll/src"
@@ -365,7 +367,7 @@ if xll_ready && have wine; then
 fi
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
+have_go() { command -v go >/dev/null 2>&1 || { echo "MISSING TOOL: go ($1)"; exit 1; }; }
 step "Go: build, vet, standard library only (go/)"
 if have_go "no Go build or vet"; then
   test ! -e go/go.sum
@@ -387,11 +389,9 @@ if have_go "no Go lint"; then
 fi
 step "Go: tests with the race detector, benchmarks once"
 if have_go "no Go tests"; then
-  if have cc; then
+  have cc
+  if true; then
     (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
-  else
-    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
   fi
 fi
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
@@ -409,16 +409,16 @@ if grep -rnE 'mh:ignore_style[[:space:]]*$|mh:ignore_style[[:space:]]*[^-[:space
   echo "FAILED: a lint exception has no reason"; exit 1
 fi
 # mh_style and mh_lint run in tools/lint.sh.
-if have mh_metric; then mh_metric --ci matlab; else echo "SKIPPED: mh_metric is not installed"; fi
+if have mh_metric; then mh_metric --ci matlab; fi
 step "MATLAB: MEX gateway C lint"
 if have mkoctfile; then
   OCT_INC=$(mkoctfile -p OCTINCLUDEDIR)
   M_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $OCT_INC"
   gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_FLAGS -c matlab/src/mex_core.c -o /dev/null
-  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_FLAGS; else echo "SKIPPED: clang-tidy is not installed"; fi
-  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; else echo "SKIPPED: cppcheck is not installed"; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_FLAGS; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
 else
-  echo "SKIPPED: mkoctfile is not installed"
+  echo "MISSING TOOL: mkoctfile"; exit 1
 fi
 step "MATLAB: mkoctfile --mex build and Octave tests"
 if have octave && have mkoctfile; then
@@ -428,7 +428,7 @@ if have octave && have mkoctfile; then
   cargo run --offline --locked $J --quiet -p ricemath-hep-spectral-wasm --example fixture_results > target/matlab/fixture_results.tsv
   RICEMATH_HEP_SPECTRAL_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 else
-  echo "SKIPPED: octave or mkoctfile is not installed"
+  echo "MISSING TOOL: octave or mkoctfile"; exit 1
 fi
 echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
 
