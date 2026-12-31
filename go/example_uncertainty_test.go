@@ -3,7 +3,7 @@ package hepspectral_test
 import (
 	"fmt"
 
-	hep "ricemath.com/hep-spectral"
+	hep "ricemath.com/hepspectral"
 )
 
 // The example of docs/guide/numbers-with-an-uncertainty.md.
