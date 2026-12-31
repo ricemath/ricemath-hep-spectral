@@ -8,13 +8,7 @@ The Kotlin package is for the desktop and server JVM, Java 22 or later. It does 
 
 ## Install
 
-Install the package with Gradle:
-
-```groovy
-implementation 'com.ricemath:ricemath-hep-spectral-kotlin:0.1.0'
-```
-
-If the registry does not have this version, build it from the source:
+Build and install from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. Compile the Java classes: `javac --release 22 -d build/java $(find java/src/main -name '*.java')`
