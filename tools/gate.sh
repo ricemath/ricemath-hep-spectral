@@ -13,7 +13,7 @@ export RICEMATH_REPO_TESTS=1
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 PATH="$JS_TOOLS/node_modules/.bin:$PATH:$HOME/perl5/bin:$HOME/.local/go/bin:$HOME/go/bin"
-GATE_TOOLS="bash sh git sed grep find sort head tail cat cp cmp diff mkdir mktemp
+GATE_TOOLS="bash sh env git ls sed grep find sort head tail cat cp cmp diff mkdir mktemp
   chmod ln readlink tee touch uname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc eslint prettier ruff mypy maturin
   Rscript R r-package:testthat gfortran fpm java javac jar javadoc dotnet perl perlcritic perltidy podchecker prove
   perl-module:FFI::Platypus=2.00 perl-module:Test2::V0 cobc
