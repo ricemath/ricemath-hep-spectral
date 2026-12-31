@@ -42,7 +42,8 @@ fn public_ratio_forms_agree_with_plain_results() {
     }
     let samples = [Fraction::new(1, 3).unwrap(), Fraction::new(-2, 5).unwrap()];
     let got = apply_filter_ratio(&samples, &[2_i32, -1], &[1_u64, 3], &mut [0.0; 6]).unwrap();
-    let want = apply_filter(&[1.0 / 3.0, -2.0 / 5.0], &[2.0, -1.0], &[1.0, 3.0]).unwrap();
+    let want: (f64, f64) =
+        apply_filter(&[1.0 / 3.0, -2.0 / 5.0], &[2.0, -1.0], &[1.0, 3.0]).unwrap();
     assert_eq!(
         (got.0.to_bits(), got.1.to_bits()),
         (want.0.to_bits(), want.1.to_bits())

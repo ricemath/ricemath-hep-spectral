@@ -5,3 +5,4 @@ I will run focused tests and lint checks. The whole gate is reserved for merge t
 The lists are generated and examples are filled. The test wrapper selected no Rust files and passed a pytest option to cargo; I will disable that selection for explicitly named Rust tests.
 The transverse ratio wrapper imports a nonexistent module item Fn. I disabled that generated form as the task directs and recorded its reason. Citation scanning now skips only src/generated, with a regression for handwritten ratio names.
 Generated tests passed, but strict clippy rejected unused f32 buffers for eight ratio forms. I disabled those forms with reasons, kept four supported ratios, and updated the Go reader to discover generated declarations.
+The generator check, citation check, fixture hashes and lint self-test pass. I added exact-input and short-work regressions, corrected a test type annotation, and started the existing recipe and bit-preservation tests.
