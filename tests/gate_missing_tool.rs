@@ -13,7 +13,10 @@ fn run(path: &str, tools: &str) -> (bool, String) {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("bash runs");
-    (out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
 }
 
 #[test]
@@ -40,8 +43,7 @@ fn gate_scripts_do_not_skip_a_missing_tool() {
     }
     for f in files {
         let text = fs::read_to_string(&f).expect("read");
-        for line in text.lines().filter(|l| l.contains("SKIPPED")) {
-            panic!("{f}: {line}");
-        }
+        let hit = text.lines().find(|l| l.contains("SKIPPED"));
+        assert!(hit.is_none(), "{f}: {hit:?}");
     }
 }
