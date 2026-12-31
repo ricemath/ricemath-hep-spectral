@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+jet_image_filter	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], [2, 2], &[1.0], [1, 1], &mut [0.0; 4], &mut [0.0; 2]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings

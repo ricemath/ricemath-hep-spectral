@@ -568,3 +568,8 @@ pub fn smear_kernel_u<T: Float>(
         scratch,
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/smear.rs"]
+mod forms;
+pub use forms::*;

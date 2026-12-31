@@ -34,7 +34,8 @@ mod tune;
 mod waveform;
 
 pub use energy_loss::{
-    Langaus, langaus_cdf, langaus_cdf_u, langaus_mode, langaus_pdf, langaus_pdf_u,
+    Langaus, langaus_cdf, langaus_cdf_ratio, langaus_cdf_u, langaus_mode, langaus_pdf,
+    langaus_pdf_ratio, langaus_pdf_u,
 };
 pub use error::Error;
 pub use event_shapes::{
@@ -51,10 +52,11 @@ pub use pileup::{
     compound_poisson, compound_poisson_panjer, compound_poisson_scratch_len, compound_poisson_u,
 };
 pub use smear::{
-    smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len, smear_u,
+    smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u, smear_scratch_len,
+    smear_scratch_len_ratio, smear_u,
 };
 
-pub use pulse::{PulseEstimate, apply_filter, apply_filter_u, optimal_filter};
+pub use pulse::{PulseEstimate, apply_filter, apply_filter_ratio, apply_filter_u, optimal_filter};
 pub use waveform::{wiener_deconvolve, wiener_deconvolve_u};
 
 pub use transverse::transverse_momentum;

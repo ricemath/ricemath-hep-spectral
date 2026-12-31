@@ -1,0 +1,2 @@
+- Split the C event shape fixture tests into three groups. Use headers for the XLL harness helpers. Remove their lint exceptions.
+- Parse validation report fixtures with checked columns and returned errors. Remove the test helper lint exceptions.

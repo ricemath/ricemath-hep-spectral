@@ -1,6 +1,7 @@
 package hepspectral
 
 import (
+	"io/fs"
 	"math"
 	"os"
 	"reflect"
@@ -124,6 +125,28 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	generated := map[string]bool{}
+	generatedFS := os.DirFS("../src/generated")
+	// Generated forms follow their plain function in each language port.
+	err = fs.WalkDir(generatedFS, ".", func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".rs") {
+			return nil
+		}
+		text, readErr := fs.ReadFile(generatedFS, path)
+		if readErr != nil {
+			return readErr
+		}
+		for _, match := range regexp.MustCompile(`(?m)^pub fn ([a-z_0-9]+)`).FindAllStringSubmatch(string(text), -1) {
+			generated[match[1]] = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	skip := map[string]bool{"Error": true, "ExactNumber": true, "Fraction": true, "Float": true, "InversionLimits": true, "Inverted": true, "Langaus": true, "PulseEstimate": true}
 	// The event shapes have no Go port yet; a later task adds them.
 	for _, n := range []string{"LinearTensor", "MAX_RING_POINTS", "MAX_THRUST_PARTICLES", "RingMetric", "Sphericity", "Thrust", "event_isotropy", "event_isotropy_work_len", "linear_tensor", "linear_tensor_u", "sphericity", "sphericity_u", "thrust", "thrust_u"} {
@@ -133,7 +156,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	names := map[string]bool{}
 	for _, m := range use.FindAllStringSubmatch(string(src), -1) {
 		for _, n := range strings.Split(strings.Trim(m[1], "{}"), ",") {
-			if n = strings.TrimSpace(n); n != "" && !skip[n] {
+			if n = strings.TrimSpace(n); n != "" && !skip[n] && !generated[n] {
 				names[n] = true
 			}
 		}

@@ -59,11 +59,7 @@ macro_rules! shapes_replay {
                     .collect()
             }
             #[test]
-            #[expect(
-                clippy::too_many_lines,
-                reason = "one replay of every fixture row of three functions"
-            )]
-            fn replays_fixtures() {
+            fn replays_thrust_fixtures() {
                 for (args, v) in rows("thrust") {
                     let m = triples(args[0]);
                     let sd = vec![[<$f>::default(); 3]; m.len()];
@@ -109,6 +105,9 @@ macro_rules! shapes_replay {
                     assert_eq!(outu, out);
                     assert_eq!(spread[0], 0.0);
                 }
+            }
+            #[test]
+            fn replays_tensor_fixtures() {
                 for (args, v) in rows("tensors") {
                     let m = triples(args[0]);
                     let sd = vec![[<$f>::default(); 3]; m.len()];
@@ -182,6 +181,9 @@ macro_rules! shapes_replay {
                     assert_eq!(s, 0);
                     assert_eq!((spu, liu, a, b), (sp, li, [0.0; 2], [0.0; 2]));
                 }
+            }
+            #[test]
+            fn replays_isotropy_fixtures() {
                 for (args, v) in rows("event_isotropy") {
                     let m = triples(args[0]);
                     let mt = $Triples {

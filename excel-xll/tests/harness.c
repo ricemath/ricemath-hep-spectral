@@ -328,12 +328,9 @@ static void check_direct_bits(HMODULE xll, Inputs *in)
 }
 
 /* One unit with the harness: the gate compiles the harness as one file. */
-// NOLINTNEXTLINE(bugprone-suspicious-include)
-#include "replay.c"
-// NOLINTNEXTLINE(bugprone-suspicious-include)
-#include "docs.c"
-// NOLINTNEXTLINE(bugprone-suspicious-include)
-#include "events.c"
+#include "replay.h"
+#include "docs.h"
+#include "events.h"
 
 int main(int argc, char **argv)
 {

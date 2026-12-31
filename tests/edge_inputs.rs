@@ -21,6 +21,11 @@ const SPECIAL: [f64; 12] = [
     -1.0,
 ];
 
+#[cfg(target_pointer_width = "64")]
+const TOO_LARGE_FOR_U32: usize = 1 << 32;
+#[cfg(target_pointer_width = "32")]
+const TOO_LARGE_FOR_U32: usize = u32::MAX as usize;
+
 /// The edge values of a count: 0, one, the largest values of the types, and a value that does not fit in `u32`.
 const COUNTS: [usize; 8] = [
     0,
@@ -30,7 +35,7 @@ const COUNTS: [usize; 8] = [
     usize::MAX - 1,
     usize::MAX / 2 + 1,
     u32::MAX as usize,
-    1 << 32,
+    TOO_LARGE_FOR_U32,
 ];
 
 /// Runs the call; a panic gives the name of the function.
