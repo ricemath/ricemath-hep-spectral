@@ -10,6 +10,8 @@ Install the package with `npm install hepspectral-excel`.
 
 If the registry does not have this version, build it from the source:
 
+Do these steps by hand on your computer.
+
 1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
 2. Serve the folder `target/excel/dist` over HTTPS on `localhost:3000`. The URLs in `excel/manifest.xml` are placeholders: change them to your host.
 3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
