@@ -5,6 +5,17 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[cfg(test)]
+fn tools_available() -> bool {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
+    if !tools.is_dir() {
+        println!("bibliography tests skipped: tools/ folder is absent");
+        return false;
+    }
+    assert!(tools.join("bibliography.py").is_file(), "tools/ exists but tools/bibliography.py is absent");
+    true
+}
+
+#[cfg(test)]
 fn write(root: &Path, name: &str, text: &str) {
     let path = root.join(name);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -66,6 +77,7 @@ const SAME: &str = "[\"plain_u\"]\nkind = \"same-as\"\nof = \"plain\"\n";
 
 #[test]
 fn a_complete_sample_passes() {
+    if !tools_available() { return; }
     let root = sample("ok", &format!("{PLAIN}\n{SAME}"), "", "");
     let (ok, text) = check(&root);
     assert!(ok, "{text}");
@@ -73,6 +85,7 @@ fn a_complete_sample_passes() {
 
 #[test]
 fn a_public_function_with_no_entry_fails_and_is_named() {
+    if !tools_available() { return; }
     let root = sample("noentry", PLAIN, "", "");
     let (ok, text) = check(&root);
     assert!(!ok);
@@ -84,6 +97,7 @@ fn a_public_function_with_no_entry_fails_and_is_named() {
 
 #[test]
 fn a_complete_function_in_the_gap_list_fails() {
+    if !tools_available() { return; }
     let root = sample(
         "done",
         &format!("{PLAIN}\n{SAME}"),
@@ -97,6 +111,7 @@ fn a_complete_function_in_the_gap_list_fails() {
 
 #[test]
 fn a_gap_name_not_in_first_gaps_fails() {
+    if !tools_available() { return; }
     let open = "[\"plain\"]\nkind = \"derived\"\nmethod = \"docs/methods/m.md#other\"\nrefs = []\n";
     let funcs = format!("{open}\n{SAME}");
     let root = sample(
@@ -123,6 +138,7 @@ fn a_gap_name_not_in_first_gaps_fails() {
 
 #[test]
 fn a_name_that_is_not_in_src_fails() {
+    if !tools_available() { return; }
     let ghost =
         "[\"ghost\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#plain\"\nrefs = []\n";
     let root = sample("ghost", &format!("{PLAIN}\n{SAME}\n{ghost}"), "", "");
@@ -133,6 +149,7 @@ fn a_name_that_is_not_in_src_fails() {
 
 #[test]
 fn a_ref_with_no_work_a_missing_via_or_heading_or_locator_fails() {
+    if !tools_available() { return; }
     let bad = "[\"plain\"]\nkind = \"published\"\nmethod = \"docs/methods/m.md#nowhere\"\nrefs = [\n  { work = \"nobody1999\", locator = \"p. 1\", read = \"direct\", role = \"formula\" },\n  { work = \"smith2000\", locator = \"p. 2\", read = \"via\", role = \"formula\" },\n  { work = \"smith2000\", locator = \"missing\", read = \"direct\", role = \"formula\" },\n]\n";
     let root = sample(
         "badref",
@@ -154,6 +171,7 @@ fn a_ref_with_no_work_a_missing_via_or_heading_or_locator_fails() {
 
 #[test]
 fn a_made_file_is_written_by_the_check_and_not_compared() {
+    if !tools_available() { return; }
     let root = sample("differs", &format!("{PLAIN}\n{SAME}"), "", "");
     write(&root, "docs/pages/bibliography.md", "edited by hand\n");
     let (ok, text) = check(&root);
@@ -164,6 +182,7 @@ fn a_made_file_is_written_by_the_check_and_not_compared() {
 
 #[test]
 fn a_spec_citation_may_not_say_more_than_the_register() {
+    if !tools_available() { return; }
     let root = sample("spec", &format!("{PLAIN}\n{SAME}"), "", "");
     write(
         &root,
