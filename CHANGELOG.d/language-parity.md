@@ -1,0 +1,1 @@
+- The language check has the new form: gap list `tools/language_gaps.txt`, `--write`, `--exports`; the page `docs/language-coverage.md` has the table of exceptions. A gate step builds and runs each complete C program of `docs/c-api.md`.
