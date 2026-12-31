@@ -9,14 +9,26 @@ cd "$(dirname "$0")/.."
 # Every tool of the gate is required. One function checks the whole list first, so that a run fails in
 # its first seconds and names all missing tools at one time.
 . tools/require_tools.sh
+export RICEMATH_REPO_TESTS=1
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 PATH="$JS_TOOLS/node_modules/.bin:$PATH:$HOME/perl5/bin:$HOME/.local/go/bin:$HOME/go/bin"
-GATE_TOOLS="python3 cargo rustup gcc g++ cc clang-tidy cppcheck node tsc eslint prettier ruff mypy
-  Rscript R r-package:testthat gfortran fpm java javac jar javadoc dotnet perl perltidy podchecker prove
+GATE_TOOLS="bash sh git sed grep find sort head tail cat cp cmp diff mkdir mktemp tar gzip unzip zip
+  chmod ln readlink tee touch uname python3 cargo rustup gcc g++ cc c++ clang-tidy cppcheck node tsc eslint prettier ruff mypy maturin
+  Rscript R r-package:testthat gfortran fpm java javac jar javadoc dotnet perl perlcritic perltidy podchecker prove
   perl-module:FFI::Platypus=2.00 perl-module:Test2::V0 cobc
-  x86_64-w64-mingw32-gcc wine go gofumpt goimports staticcheck mh_metric mkoctfile octave pkg-config
+  x86_64-w64-mingw32-gcc wine go gofmt golangci-lint gofumpt goimports staticcheck mh_lint mh_style mh_metric mkoctfile octave pkg-config
   gnat gprbuild gnatformat gnatcheck gnatprove gprls
   rust-target:wasm32-unknown-unknown rust-target:thumbv7em-none-eabihf rust-target:x86_64-pc-windows-gnu"
+for language_tool in kotlin:kotlinc php:php swift:swift vb:dotnet; do
+  if [ -f "${language_tool%:*}/gate.sh" ]; then
+    GATE_TOOLS="$GATE_TOOLS ${language_tool#*:}"
+  fi
+done
+while read -r key equals value; do
+  if [ "$key" = rust-version ]; then MSRV=${value//\"/}; break; fi
+done < Cargo.toml
+GATE_TOOLS="$GATE_TOOLS rust-toolchain:$MSRV ada-project:aunit"
 # shellcheck disable=SC2086
 require_tools $GATE_TOOLS || { echo "STOP: the tools above are not installed" >&2; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
@@ -110,7 +122,7 @@ python3 -I python/check.py
 
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests python/pyrmathhepspectral python/tests -name '*.py' | sort); fi
-command -v mypy >/dev/null 2>&1 || { echo "FAILED: mypy is not installed; the Python type check is required"; exit 1; }
+require_tools mypy
 mypy python/pyrmathhepspectral
 step "R package: build, install to a temporary library, testthat replay of the fixtures"
 if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
@@ -133,7 +145,7 @@ fi
 
 step "COBOL binding: cobc builds the shim and the tests, tests replay the fixtures (cobol/)"
 # cobc is required (GnuCOBOL 3 or later): a missing cobc fails the gate, it is not skipped.
-command -v cobc >/dev/null 2>&1 || { echo "STOP: cobc (GnuCOBOL 3 or later) is not installed; the COBOL steps cannot run" >&2; exit 1; }
+require_tools cobc
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 bash cobol/tests/run.sh check
 
@@ -180,7 +192,7 @@ if have dotnet; then
   esac
   python3 -I csharp/tools/check_nupkg.py "target/csharp/pkg/RiceMath.HepSpectral.$CS_VER.nupkg" "$CS_VER" "$CS_RID"
 else
-  echo "STOP: dotnet is not installed; the C# step cannot run" >&2
+  echo "MISSING TOOL: dotnet" >&2
   exit 1
 fi
 
@@ -194,10 +206,8 @@ if rustup toolchain list 2>/dev/null | grep -qE "^${MSRV}(\.[0-9]+)?-"; then
   echo "running: RUSTUP_TOOLCHAIN=$MSRV cargo check --workspace --lib"
   RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
   echo "MSRV check ran with Rust $MSRV"
-elif [ "${CI:-}" = "true" ]; then
-  echo "FAILED: Rust toolchain $MSRV is not installed and CI=true"; exit 1
 else
-  echo "NOT RUN: Rust toolchain $MSRV is not installed on this host; the gate goes on"
+  echo "MISSING TOOL: Rust toolchain $MSRV"; exit 1
 fi
 
 step "cargo test"
@@ -223,7 +233,7 @@ for tool in python3 node git; do
 done
 pkg_dirs=("$PKG_TMP"/unpacked/ricemath-hep-spectral-*)
 pkg_rc=0
-(cd "${pkg_dirs[0]}" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline --config "$NUMCORE_PATCH") > "$PKG_TMP/out.txt" 2>&1 || pkg_rc=$?
+(cd "${pkg_dirs[0]}" && env -u RICEMATH_REPO_TESTS PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline --config "$NUMCORE_PATCH") > "$PKG_TMP/out.txt" 2>&1 || pkg_rc=$?
 if [ "$pkg_rc" -ne 0 ]; then cat "$PKG_TMP/out.txt"; echo "package test failed"; exit 1; fi
 pkg_sum=0
 while IFS= read -r line; do
@@ -434,10 +444,10 @@ echo "MATLAB steps: $((SECONDS - MATLAB_T0)) s"
 
 # Ada steps. Every Ada tool is required: a missing tool fails the gate with its name.
 ADA_BUILD="$PWD/target/ada"
-require_tool() { command -v "$1" >/dev/null 2>&1 || { echo "STOP: $1 is not installed; the Ada steps cannot run" >&2; exit 1; }; }
+require_tool() { require_tools "$1" || exit 1; }
 for tool in gnat gprbuild gnatformat gnatcheck gnatprove gprls; do require_tool "$tool"; done
 if ! gprls -P ada/tests/ricemath_hep_spectral_tests.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD" >/dev/null 2>&1; then
-  echo "STOP: AUnit is not installed; the Ada steps cannot run" >&2; exit 1
+  echo "MISSING TOOL: AUnit" >&2; exit 1
 fi
 step "Ada: build with warnings as errors (Float and Long_Float instances)"
 gprbuild -q -P ada/ricemath_hep_spectral.gpr -XRICEMATH_ADA_BUILD="$ADA_BUILD"

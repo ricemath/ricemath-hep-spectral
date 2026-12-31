@@ -64,8 +64,15 @@ fn gate_scripts_do_not_skip_a_missing_tool() {
     for e in fs::read_dir(format!("{root}/tools/gate.d")).expect("gate.d") {
         files.push(e.expect("entry").path().display().to_string());
     }
-    for script in ["tools/require_tools.sh", "tools/lint.sh", "csharp/pack.sh",
-        "kotlin/gate.sh", "php/gate.sh", "swift/gate.sh", "vb/gate.sh"] {
+    for script in [
+        "tools/require_tools.sh",
+        "tools/lint.sh",
+        "csharp/pack.sh",
+        "kotlin/gate.sh",
+        "php/gate.sh",
+        "swift/gate.sh",
+        "vb/gate.sh",
+    ] {
         files.push(format!("{root}/{script}"));
     }
     for f in files {
@@ -95,11 +102,18 @@ fn package_replay_preserves_msbuild_constants() {
     let (_, heredoc) = script.split_once("<<XML\n").expect("project heredoc");
     let (project, _) = heredoc.split_once("\nXML\n").expect("heredoc end");
     let out = Command::new("/bin/bash")
-        .args(["-c", &format!("out=package-output; version=1; cat <<XML\n{project}\nXML\n")])
+        .args([
+            "-c",
+            &format!("out=package-output; version=1; cat <<XML\n{project}\nXML\n"),
+        ])
         .output()
         .expect("bash runs");
     assert!(out.status.success());
-    assert!(out.stderr.is_empty(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.contains("<DefineConstants>$(DefineConstants);FROM_PACKAGE</DefineConstants>"));
     assert!(text.contains("<RestorePackagesPath>package-output/pkgcache</RestorePackagesPath>"));
