@@ -9,15 +9,6 @@
 //! it is empty). A row whose column `error` is not empty is counted in `error_rows` and not
 //! replayed. The fixture replay tests check the error kind.
 
-#[path = "../tests/common/mod.rs"]
-#[expect(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "the reader of the fixtures is shared with the tests, which may unwrap and index"
-)]
-mod common;
-
-use common::Row;
 use ricemath_hep_spectral::{
     Float, InversionLimits, Langaus, RingMetric, beam_tune, compound_poisson,
     compound_poisson_panjer, compound_poisson_scratch_len, density_at, distribution_at,
@@ -28,6 +19,56 @@ use ricemath_hep_spectral::{
 use std::io::Write;
 
 type Res<V> = Result<V, Box<dyn core::error::Error>>;
+
+/// The columns used from a row of `values.tsv`.
+struct Row {
+    args: Vec<&'static str>,
+    error: &'static str,
+    value: &'static str,
+    scale: &'static str,
+}
+
+fn parse_row(line: &'static str, function: &str) -> Res<Option<Row>> {
+    let mut columns = line.split('\t');
+    if columns.next() != Some(function) {
+        return Ok(None);
+    }
+    let mut column = || columns.next().ok_or("a short line in values.tsv");
+    let row = Row {
+        args: column()?.split(';').collect(),
+        error: column()?,
+        value: column()?,
+        scale: column()?,
+    };
+    if (!row.error.is_empty() && !row.value.is_empty()) || row.scale.contains(';') {
+        return Err("invalid columns in values.tsv".into());
+    }
+    Ok(Some(row))
+}
+
+fn rows(function: &str) -> Res<Vec<Row>> {
+    let mut found = Vec::new();
+    for line in include_str!("../tests/fixtures/values.tsv").lines().skip(2) {
+        if let Some(row) = parse_row(line, function)? {
+            found.push(row);
+        }
+    }
+    if found.is_empty() {
+        return Err(format!("no fixture rows for {function}").into());
+    }
+    Ok(found)
+}
+
+fn list<T: core::str::FromStr>(text: &str) -> Res<Vec<T>>
+where
+    T::Err: core::error::Error + 'static,
+{
+    Ok(text
+        .split(',')
+        .filter(|t| !t.is_empty())
+        .map(str::parse)
+        .collect::<Result<_, _>>()?)
+}
 
 /// The count and the worst error of one fixture function in one type.
 struct Acc {
@@ -95,14 +136,11 @@ fn scale_of(r: &Row) -> Res<f64> {
     }
 }
 
-fn floats<T: Float>(text: &str) -> Vec<T> {
-    common::list::<f64>(text)
-        .into_iter()
-        .map(T::from_f64)
-        .collect()
+fn floats<T: Float>(text: &str) -> Res<Vec<T>> {
+    Ok(list::<f64>(text)?.into_iter().map(T::from_f64).collect())
 }
 
-fn all_floats<T: Float>(r: &Row) -> Vec<Vec<T>> {
+fn all_floats<T: Float>(r: &Row) -> Res<Vec<Vec<T>>> {
     r.args.iter().map(|s| floats::<T>(s)).collect()
 }
 
@@ -122,7 +160,7 @@ fn each_of(
     mut f: impl FnMut(&mut Acc, &Row) -> Res<()>,
 ) -> Res<Acc> {
     let mut acc = Acc::new(name);
-    for r in common::rows(fixture) {
+    for r in rows(fixture)? {
         acc.rows += 1;
         if r.error.is_empty() {
             f(&mut acc, &r)?;
@@ -144,7 +182,7 @@ fn langaus<T: Float>() -> Res<Acc> {
         let got = [langaus_pdf(x, p)?.to_f64(), langaus_cdf(x, p)?.to_f64()];
         acc.check(
             &got,
-            &common::list::<f64>(r.value),
+            &list::<f64>(r.value)?,
             T::EPSILON.to_f64(),
             scale_of(r)?,
         )
@@ -184,7 +222,7 @@ fn inversion<T: Float>() -> Res<Acc> {
         let got = [d.value.to_f64(), c.value.to_f64()];
         acc.check(
             &got,
-            &common::list::<f64>(r.value),
+            &list::<f64>(r.value)?,
             T::EPSILON.to_f64(),
             scale_of(r)?,
         )
@@ -194,8 +232,8 @@ fn inversion<T: Float>() -> Res<Acc> {
 fn poisson<T: Float>() -> Res<Acc> {
     each("compound_poisson", |acc, r| {
         let mean = T::from_f64(num(r, 0)?);
-        let single = floats::<T>(arg(r, 1)?);
-        let want = common::list::<f64>(r.value);
+        let single = floats::<T>(arg(r, 1)?)?;
+        let want = list::<f64>(r.value)?;
         let mut out = vec![T::ZERO; want.len()];
         let mut scratch = vec![T::ZERO; compound_poisson_scratch_len(out.len(), single.len())?];
         compound_poisson(mean, &single, &mut out, &mut scratch)?;
@@ -219,7 +257,7 @@ fn langaus_part<T: Float>(name: &'static str, part: usize) -> Res<Acc> {
         } else {
             langaus_cdf(x, p)?
         };
-        let want = common::list::<f64>(r.value);
+        let want = list::<f64>(r.value)?;
         acc.check(
             &[got.to_f64()],
             want.get(part..=part).ok_or("a short langaus row")?,
@@ -249,7 +287,7 @@ fn inversion_part<T: Float>(name: &'static str, part: usize) -> Res<Acc> {
         } else {
             distribution_at(|t| phi(law, t), x, &lim)?.value
         };
-        let want = common::list::<f64>(r.value);
+        let want = list::<f64>(r.value)?;
         acc.check(
             &[got.to_f64()],
             want.get(part..=part).ok_or("a short inversion row")?,
@@ -262,8 +300,8 @@ fn inversion_part<T: Float>(name: &'static str, part: usize) -> Res<Acc> {
 fn panjer<T: Float>() -> Res<Acc> {
     each_of("compound_poisson", "compound_poisson_panjer", |acc, r| {
         let mean = T::from_f64(num(r, 0)?);
-        let single = floats::<T>(arg(r, 1)?);
-        let want = common::list::<f64>(r.value);
+        let single = floats::<T>(arg(r, 1)?)?;
+        let want = list::<f64>(r.value)?;
         let mut out = vec![T::ZERO; want.len()];
         compound_poisson_panjer(mean, &single, &mut out)?;
         acc.check(&to_f64(&out), &want, T::EPSILON.to_f64(), scale_of(r)?)
@@ -272,7 +310,7 @@ fn panjer<T: Float>() -> Res<Acc> {
 
 fn fox<T: Float>() -> Res<Acc> {
     each("fox_wolfram", |acc, r| {
-        let parts = common::list::<f64>(arg(r, 0)?);
+        let parts = list::<f64>(arg(r, 0)?)?;
         let momenta: Vec<[T; 3]> = parts
             .chunks_exact(3)
             .map(|p| [0, 1, 2].map(|i| T::from_f64(p.get(i).copied().unwrap_or(0.0))))
@@ -281,7 +319,7 @@ fn fox<T: Float>() -> Res<Acc> {
         fox_wolfram(&momenta, &mut out)?;
         acc.check(
             &to_f64(&out),
-            &common::list::<f64>(r.value),
+            &list::<f64>(r.value)?,
             T::EPSILON.to_f64(),
             scale_of(r)?,
         )
@@ -292,13 +330,13 @@ fn jet_image<T: Float>() -> Res<Acc> {
     each("jet_image_filter", |acc, r| {
         let n = |k: usize| -> Res<usize> { Ok(arg(r, k)?.parse()?) };
         let (shape, ks) = ([n(0)?, n(1)?], [n(3)?, n(4)?]);
-        let (image, kernel) = (floats::<T>(arg(r, 2)?), floats::<T>(arg(r, 5)?));
+        let (image, kernel) = (floats::<T>(arg(r, 2)?)?, floats::<T>(arg(r, 5)?)?);
         let mut out = vec![T::ZERO; shape[0] * shape[1]];
         let mut scratch = vec![T::ZERO; shape[1]];
         jet_image_filter(&image, shape, &kernel, ks, &mut out, &mut scratch)?;
         acc.check(
             &to_f64(&out),
-            &common::list::<f64>(r.value),
+            &list::<f64>(r.value)?,
             T::EPSILON.to_f64(),
             scale_of(r)?,
         )
@@ -307,7 +345,7 @@ fn jet_image<T: Float>() -> Res<Acc> {
 
 fn optimal<T: Float>() -> Res<Acc> {
     each("optimal_filter", |acc, r| {
-        let args = all_floats::<T>(r);
+        let args = all_floats::<T>(r)?;
         let [pulse, derivative, cov] = args.as_slice() else {
             return Err("optimal_filter needs three arguments".into());
         };
@@ -324,7 +362,7 @@ fn optimal<T: Float>() -> Res<Acc> {
         a.extend(b);
         acc.check(
             &to_f64(&a),
-            &common::list::<f64>(r.value),
+            &list::<f64>(r.value)?,
             T::EPSILON.to_f64(),
             scale_of(r)?,
         )
@@ -334,13 +372,13 @@ fn optimal<T: Float>() -> Res<Acc> {
 fn smearing<T: Float>() -> Res<Acc> {
     each("smear", |acc, r| {
         let (step, res) = (T::from_f64(num(r, 0)?), T::from_f64(num(r, 1)?));
-        let density = floats::<T>(arg(r, 2)?);
+        let density = floats::<T>(arg(r, 2)?)?;
         let mut out = vec![T::ZERO; density.len()];
         let mut scratch = vec![T::ZERO; smear_scratch_len(density.len(), step, res)?];
         smear(&density, step, res, &mut out, &mut scratch)?;
         acc.check(
             &to_f64(&out),
-            &common::list::<f64>(r.value),
+            &list::<f64>(r.value)?,
             T::EPSILON.to_f64(),
             scale_of(r)?,
         )
@@ -391,11 +429,11 @@ fn tune<T: Float>() -> Res<Acc> {
 
 fn wiener<T: Float>() -> Res<Acc> {
     each("wiener_deconvolve", |acc, r| {
-        let args = all_floats::<T>(r);
+        let args = all_floats::<T>(r)?;
         let [a, b, c, d] = args.as_slice() else {
             return Err("wiener_deconvolve needs four arguments".into());
         };
-        let want = common::list::<f64>(r.value);
+        let want = list::<f64>(r.value)?;
         let mut out = vec![T::ZERO; want.len()];
         wiener_deconvolve(a, b, c, d, &mut out, &mut vec![T::ZERO; 6 * want.len()])?;
         acc.check(&to_f64(&out), &want, T::EPSILON.to_f64(), scale_of(r)?)
@@ -430,11 +468,11 @@ fn shape_rows(function: &str) -> Res<Vec<ShapeRow>> {
     Ok(found)
 }
 
-fn vectors<T: Float>(text: &str) -> Vec<[T; 3]> {
-    let v = common::list::<f64>(text);
-    v.chunks_exact(3)
+fn vectors<T: Float>(text: &str) -> Res<Vec<[T; 3]>> {
+    let v = list::<f64>(text)?;
+    Ok(v.chunks_exact(3)
         .map(|p| [0, 1, 2].map(|i| T::from_f64(p.get(i).copied().unwrap_or(0.0))))
-        .collect()
+        .collect())
 }
 
 fn shapes<T: Float>(name: &'static str) -> Res<Acc> {
@@ -451,7 +489,7 @@ fn shapes<T: Float>(name: &'static str) -> Res<Acc> {
             acc.error_rows += 1;
             continue;
         }
-        let m = vectors::<T>(args.first().copied().ok_or("no momenta")?);
+        let m = vectors::<T>(args.first().copied().ok_or("no momenta")?)?;
         let got: Vec<f64> = match name {
             "thrust" => {
                 let t = thrust(&m)?;
@@ -535,4 +573,41 @@ fn main() -> Res<()> {
         None => std::io::stdout().lock().write_all(text.as_bytes())?,
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixture_columns_are_checked() -> Res<()> {
+        let row =
+            parse_row("sample\tx;y\t\tvalue\tscale", "sample")?.ok_or("missing sample row")?;
+        assert_eq!(row.args, ["x", "y"]);
+        assert_eq!((row.error, row.value, row.scale), ("", "value", "scale"));
+        assert!(parse_row("sample\tx", "sample").is_err());
+        assert!(parse_row("sample\tx\terror\tvalue\t", "sample").is_err());
+        assert!(parse_row("sample\tx\t\tvalue\tbad;scale", "sample").is_err());
+        assert!(parse_row("other\tx", "sample")?.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn lists_preserve_bits_and_return_parse_errors() -> Res<()> {
+        let got: Vec<u64> = list::<f64>("1.5,,-0,2")?
+            .into_iter()
+            .map(f64::to_bits)
+            .collect();
+        assert_eq!(got, [1.5_f64, -0.0, 2.0].map(f64::to_bits));
+        assert!(list::<f64>("")?.is_empty());
+        assert!(list::<f64>("not a number").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn fixture_selection_requires_a_known_function() -> Res<()> {
+        assert!(!rows("langaus")?.is_empty());
+        assert!(rows("unknown fixture function").is_err());
+        Ok(())
+    }
 }
