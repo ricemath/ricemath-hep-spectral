@@ -59,10 +59,6 @@ macro_rules! shapes_replay {
                     .collect()
             }
             #[test]
-            #[expect(
-                clippy::too_many_lines,
-                reason = "one replay of every fixture row of three functions"
-            )]
             fn replays_fixtures() {
                 for (args, v) in rows("thrust") {
                     let m = triples(args[0]);
