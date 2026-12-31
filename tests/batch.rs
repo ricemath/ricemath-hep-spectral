@@ -15,10 +15,15 @@ fn params() -> Langaus<f64> {
     }
 }
 
-#[cfg(test)]
-#[expect(clippy::cast_precision_loss, reason = "small test index")]
 fn table(n: usize) -> Vec<f64> {
-    (0..n).map(|i| -3.0 + 0.173 * i as f64).collect()
+    let mut index = 0.0_f64;
+    (0..n)
+        .map(|_| {
+            let value = -3.0 + 0.173 * index;
+            index += 1.0;
+            value
+        })
+        .collect()
 }
 
 type Plain = fn(f64, Langaus<f64>) -> Result<f64, Error>;
