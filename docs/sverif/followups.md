@@ -18,3 +18,8 @@ CRITERIA:
 1. Given the report, when the statement table is read, then fewer than 10 statements are SKIPPED and each other one is yes or no with evidence.
 2. Given a statement found no, when the report is read, then it is a finding with a grade and an ignored failing test.
 3. Given the head, when `tools/gate.sh` runs, then its last line is GATE GREEN.
+
+REPAIR STATUS (task SVERIF-FIX-OPEN-FINDINGS):
+F7 repaired: `Error::Write` kept as a reserved variant (C header and Go name it; no function takes a writer). Proof: `cargo test --offline --test sverif error_write_is_a_documented_reserved_variant` -> ok.
+F8 repaired: PLAN.md:3 corrected; tests/shared_workflows.rs:148 needs the root manifest without `publish = false`. Proof: `cargo test --offline --test sverif root_manifest_and_plan_agree_on_publish` -> ok.
+F4 not closed here: the 19 SKIPPED statements need table runs and a doc-comment read that this offline run cannot do. Task R4-2 stays open.
