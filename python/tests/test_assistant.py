@@ -15,7 +15,9 @@ class AssistantTests(unittest.TestCase):
 
     def test_installed_catalog(self) -> None:
         """Given the wheel, when its resource opens, then the catalog is identical."""
-        resource = importlib.resources.files(pyrmathhepspectral).joinpath("assistant.json")
+        resource = importlib.resources.files(pyrmathhepspectral).joinpath(
+            "assistant.json"
+        )
         content = resource.read_bytes()
         assert content == (ROOT / "docs/assistant/functions.json").read_bytes()
         assert json.loads(content)["library"] == "pyrmathhepspectral"

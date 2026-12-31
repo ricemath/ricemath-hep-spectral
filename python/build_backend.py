@@ -119,7 +119,6 @@ def _package_data() -> list[str]:
     return json.loads(declaration[1])
 
 
-
 def build_wheel(
     wheel_directory: str,
     config_settings: dict | None = None,
@@ -141,9 +140,10 @@ def build_wheel(
     entries[f"{DIST_INFO}/METADATA"] = _metadata().encode()
     entries[f"{DIST_INFO}/WHEEL"] = _wheel().encode()
     for license_name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        entries[f"{DIST_INFO}/licenses/{license_name}"] = (
-            ROOT / license_name
-        ).read_bytes()
+        path = HERE / license_name
+        if not path.is_file():
+            path = ROOT / license_name
+        entries[f"{DIST_INFO}/licenses/{license_name}"] = path.read_bytes()
     record = io.StringIO(newline="")
     writer = csv.writer(record)
     for path, content in sorted(entries.items()):

@@ -28,15 +28,28 @@ def main() -> None:
         if "--assistant" in sys.argv[1:]:
             env = dict(os.environ, PYTHONPATH=str(dest / "installed"))
             subprocess.run(
-                [sys.executable, "-m", "unittest", "discover", "-s", str(HERE / "tests"),
-                 "-p", "test_assistant.py", "-v"],
+                [
+                    sys.executable,
+                    "-m",
+                    "unittest",
+                    "discover",
+                    "-s",
+                    str(HERE / "tests"),
+                    "-p",
+                    "test_assistant.py",
+                    "-v",
+                ],
                 check=True,
                 env=env,
             )
             for mode in (["--self-test"], []):
                 subprocess.run(
-                    [sys.executable, str(ROOT / "tools/check_assistant.py"),
-                     "pyrmathhepspectral", *mode],
+                    [
+                        sys.executable,
+                        str(ROOT / "tools/check_assistant.py"),
+                        "pyrmathhepspectral",
+                        *mode,
+                    ],
                     check=True,
                     env=env,
                 )
@@ -71,7 +84,15 @@ def main() -> None:
             HEP_SPECTRAL_REFERENCE_BITS=bits,
         )
         subprocess.run(
-            [sys.executable, "-m", "unittest", "discover", "-s", str(HERE / "tests"), "-v"],
+            [
+                sys.executable,
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                str(HERE / "tests"),
+                "-v",
+            ],
             check=True,
             env=env,
         )

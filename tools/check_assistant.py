@@ -53,8 +53,12 @@ def words(value: object) -> list[str]:
 
 def public(package: ModuleType) -> dict[str, Function]:
     """Return the plain public functions of the Python package."""
-    every = {n: f for n, f in vars(package).items() if inspect.isfunction(f) and n[0] != "_"}
-    bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
+    every = {
+        n: f for n, f in vars(package).items() if inspect.isfunction(f) and n[0] != "_"
+    }
+    bases = {
+        n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every
+    }
     return {n: f for n, f in every.items() if bases[n] not in every}
 
 
@@ -108,14 +112,18 @@ def search(entries: list[Entry], question: str) -> list[str]:
     texts = [{f: words(e[f]) for f, _ in WEIGHTS} for e in entries]
 
     def hit(word: str, there: list[str]) -> bool:
-        return any(w == word or (len(word) >= WORD_START and w.startswith(word)) for w in there)
+        return any(
+            w == word or (len(word) >= WORD_START and w.startswith(word)) for w in there
+        )
 
     often = {w: sum(hit(w, t["function"] + t["summary"]) for t in texts) for w in asked}
     order = []
     for entry, text in zip(entries, texts, strict=True):
         score = 0.0
         for word in asked:
-            best = max((weight for f, weight in WEIGHTS if hit(word, text[f])), default=0.0)
+            best = max(
+                (weight for f, weight in WEIGHTS if hit(word, text[f])), default=0.0
+            )
             score += best * (1 + math.log(1 + len(entries) / (1 + often[word])))
         phrase = " ".join(text["summary"] + text["other_names"])
         if score and len(asked) > 1 and f" {' '.join(asked)} " in f" {phrase} ":
@@ -124,14 +132,20 @@ def search(entries: list[Entry], question: str) -> list[str]:
     return [name for score, name in sorted(order) if score]
 
 
-def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) -> list[str]:
+def check_entry(
+    entry: Entry, functions: dict[str, Function], groups: set[str]
+) -> list[str]:
     """Check one entry against the function of the package."""
     name = entry.get("function", "?")
     wrong = [f for f, kind in FIELDS.items() if not isinstance(entry.get(f), kind)]
     if wrong or name not in functions:
-        return [f"{name}: {'field ' + ', '.join(wrong) if wrong else 'the package lacks it'}"]
+        return [
+            f"{name}: {'field ' + ', '.join(wrong) if wrong else 'the package lacks it'}"
+        ]
     out = []
-    if not 0 < len(entry["summary"]) <= SUMMARY or entry["summary"].startswith("Compute"):
+    if not 0 < len(entry["summary"]) <= SUMMARY or entry["summary"].startswith(
+        "Compute"
+    ):
         out.append(
             f"{name}: the summary has 1 to {SUMMARY} characters and starts with the quantity"
         )
@@ -143,7 +157,9 @@ def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) 
     if [x.get("name") for x in entry["inputs"]] != want:
         out.append(f"{name}: the inputs are {want}")
     parts = entry["inputs"] + entry["outputs"]
-    if not entry["outputs"] or any({"name", "unit", "meaning"} - x.keys() for x in parts):
+    if not entry["outputs"] or any(
+        {"name", "unit", "meaning"} - x.keys() for x in parts
+    ):
         out.append(f"{name}: each input and output has name, unit and meaning")
     result = run(functions[name], entry)
     if not same(result, entry["example"].get("result")):
@@ -151,12 +167,16 @@ def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) 
     return out
 
 
-def check(data: Entry, questions: list[list[str]], functions: dict[str, Function]) -> list[str]:
+def check(
+    data: Entry, questions: list[list[str]], functions: dict[str, Function]
+) -> list[str]:
     """Return all faults of the entries and of the questions."""
     entries = data["functions"]
     names = [e.get("function", "?") for e in entries]
     out = (
-        [] if names == sorted(set(names)) else ["the entries are not sorted, or one is there twice"]
+        []
+        if names == sorted(set(names))
+        else ["the entries are not sorted, or one is there twice"]
     )
     out += [f"{n}: no entry" for n in sorted(functions.keys() - set(names))]
     groups = {g["id"] for g in data["groups"]}
@@ -172,13 +192,18 @@ def check(data: Entry, questions: list[list[str]], functions: dict[str, Function
     return out
 
 
-def self_test(data: Entry, questions: list[list[str]], functions: dict[str, Function]) -> list[str]:
+def self_test(
+    data: Entry, questions: list[list[str]], functions: dict[str, Function]
+) -> list[str]:
     """Break one thing at a time; the check must name it."""
     first = data["functions"][0]["function"]
     lost, wrong = copy.deepcopy(data), copy.deepcopy(data)
     del lost["functions"][0]
     wrong["functions"][0]["example"]["result"] = "x"
-    cases = [(f"{first}: no entry", lost, questions), (f"{first}: the example", wrong, questions)]
+    cases = [
+        (f"{first}: no entry", lost, questions),
+        (f"{first}: the example", wrong, questions),
+    ]
     cases.append(("question 'zzz'", data, [["zzz", first]]))
     return [
         f"self-test: not found: {t}"
@@ -198,9 +223,19 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        # One entry per line keeps both catalog copies within the task line limit.
-        header = json.dumps({k: v for k, v in data.items() if k != "functions"}, ensure_ascii=False)
-        entries = ",\n".join(json.dumps(e, ensure_ascii=False) for e in data["functions"])
+        # Compact field values keep both catalog copies within the task line limit.
+        header = json.dumps(
+            {k: v for k, v in data.items() if k != "functions"}, ensure_ascii=False
+        )
+        entries = ",\n".join(
+            "{\n"
+            + ",\n".join(
+                f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}"
+                for k, v in e.items()
+            )
+            + "\n}"
+            for e in data["functions"]
+        )
         text = header[:-1] + ', "functions": [\n' + entries + "\n]}\n"
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
