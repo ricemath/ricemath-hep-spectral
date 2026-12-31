@@ -3,3 +3,4 @@ I will read each function before choosing exact arithmetic and fill complete exa
 I will update readers only to exclude generated forms and keep handwritten checks intact.
 I will run focused tests and lint checks. The whole gate is reserved for merge tests.
 The lists are generated and examples are filled. The test wrapper selected no Rust files and passed a pytest option to cargo; I will disable that selection for explicitly named Rust tests.
+The transverse ratio wrapper imports a nonexistent module item Fn. I disabled that generated form as the task directs and recorded its reason. Citation scanning now skips only src/generated, with a regression for handwritten ratio names.

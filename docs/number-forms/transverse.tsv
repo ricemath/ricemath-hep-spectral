@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-transverse_momentum	yes	native	-	rounded	yes		|b: f64| libm::exp(-b*b/2.0), 1.0, 0.001, 4096	uncertain: to do
+transverse_momentum	yes	native	-	-	-		|b: f64| libm::exp(-b*b/2.0), 1.0, 0.001, 4096	ratio and integer: generated code imports Fn from the module and does not compile; uncertain: to do
