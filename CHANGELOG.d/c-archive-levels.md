@@ -1,0 +1,1 @@
+- The C library downloads now include x86-64-v3 and x86-64-v4 builds for Linux and Windows (x86_64); the normal archives keep their names. Windows on ARM stays in the set.
