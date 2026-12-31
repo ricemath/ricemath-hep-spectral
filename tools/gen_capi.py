@@ -1,10 +1,20 @@
 """Generate the C header from the concrete Rust exports."""
 
 import argparse
+import importlib.util
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _forms():
+    """Load the generator of the `_ratio` and `_i64` exports."""
+    path = ROOT / "tools/gen_c_forms.py"
+    spec = importlib.util.spec_from_file_location("gen_c_forms", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def c_type(kind: str) -> str:
@@ -100,8 +110,11 @@ def header(exports: str) -> str:
             else:
                 text += f"    {c_type(kind)} {field};\n"
         text += f"}} {name};\n"
+    forms = _forms()
+    text += forms.header_types()
     for name, args in re.findall(r"c_export! \{\s*(\w+), (\w+),", exports):
         text += f"int32_t {name}({args} args, Detail *detail);\n"
+    text += forms.header_functions()
     return text + "#ifdef __cplusplus\n}\n#endif\n#endif\n"
 
 
