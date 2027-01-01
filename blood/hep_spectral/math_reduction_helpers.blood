@@ -39,7 +39,7 @@ priv fn math_reduction_floor(x: f64) -> f64 {
         let mask = 0x000fffffffffffffu64 >> exponent.to_u64()
         if (bits & mask) == 0 { return x }
         if (bits >> 63) != 0 { bits += mask }
-        bits &= !mask
+        bits &= (0xffffffffffffffffu64 ^ mask)
         return std.f64.from_bits(bits)
     }
     if (bits >> 63) == 0 { return 0.0 }

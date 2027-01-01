@@ -136,7 +136,7 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
     ui &= 0x000fffffffffffffu64
     ui |= (0x3ffu64 + 23) << 52
     let z = std.f64.from_bits(ui)
-    let tx = [0.0; 3]
+    let tx: [f64; 3] = [0.0; 3]
     for i in 0..2 {
         tx[i] = z.to_i32().to_f64()
         z = (z - tx[i]) * x1p24
@@ -147,7 +147,7 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
     while i != 0 && tx[i] == 0.0 {
         i -= 1
     }
-    let ty = [0.0; 3]
+    let ty: [f64; 3] = [0.0; 3]
     let n = rem_pio2_large(tx[0..i + 1], mut ty, ((ix.to_i32()) >> 20) - (0x3ff + 23), 1)
     if sign != 0 {
         return (-n, -ty[0], -ty[1])
