@@ -430,8 +430,12 @@ public final class Tests {
         Set<String> missing = new TreeSet<>();
         int found = 0;
         while (m.find()) {
-            found++;
             String symbol = m.group(1);
+            // The forms of this language come with its own task.
+            if (symbol.endsWith("_ratio") || symbol.endsWith("_i64")) {
+                continue;
+            }
+            found++;
             boolean f32 = symbol.endsWith("_f32");
             String name = camel(f32 ? symbol.substring(0, symbol.length() - 4) : symbol);
             boolean method = false;

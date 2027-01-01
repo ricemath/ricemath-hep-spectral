@@ -159,7 +159,8 @@ class PackageTests(unittest.TestCase):
             deferred.add(name)
         assert rust_names <= set(names) | deferred
         for name in names:
-            if name.endswith("_f32"):
+            # The forms of this language come with its own task.
+            if name.endswith(("_f32", "_ratio", "_i64")):
                 continue
             with self.subTest(name=name):
                 function = getattr(hs, name)

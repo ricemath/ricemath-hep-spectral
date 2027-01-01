@@ -1,0 +1,1 @@
+- Add the C forms `_ratio` and `_i64` for `langaus_pdf`, `langaus_cdf` and `smear_scratch_len`, written by `tools/gen_c_forms.py`, and the page section `Number types`.
