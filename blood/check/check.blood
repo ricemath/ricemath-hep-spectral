@@ -56,14 +56,19 @@ priv fn replay(table: str) -> Option<u64> {
     .Some(count)
 }
 
+priv fn mismatch() -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("ERROR: the Blood functions and the table differ or are incomplete")
+    1
+}
+
 /// Replay a Rust text table with the native error type.
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         let args = std.os.args()
         if args.len() == 1 {
             let table = std.sys.Fs.read_text(args[0]) catch {
-                std.sys.IoError { .. } => "",
-                std.Malformed => "",
+                std.sys.IoError { .. } => return mismatch(),
+                std.Malformed => return mismatch(),
             }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
@@ -71,7 +76,6 @@ pub fn main() -> u8 {
                 if written.is_ok() { return 0 }
             }
         }
-        std.sys.Stdio.eprintln("ERROR: the Blood functions and the table differ or are incomplete")
-        1
+        mismatch()
     }
 }
