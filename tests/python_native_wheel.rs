@@ -9,6 +9,7 @@ use std::{
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
+#[cfg(test)]
 fn library_name() -> &'static str {
     if cfg!(target_os = "windows") {
         "pyrmathhepspectral_native.dll"
@@ -19,6 +20,7 @@ fn library_name() -> &'static str {
     }
 }
 
+#[cfg(test)]
 fn build_library() -> PathBuf {
     let target = Path::new(env!("CARGO_TARGET_TMPDIR")).join("python-native");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
@@ -34,6 +36,7 @@ fn build_library() -> PathBuf {
     target.join("release").join(library_name())
 }
 
+#[cfg(test)]
 fn python() -> Option<PathBuf> {
     ["python3", "python"].iter().find_map(|name| {
         let found = Command::new(name)
@@ -45,6 +48,7 @@ fn python() -> Option<PathBuf> {
     })
 }
 
+#[cfg(test)]
 fn copy_dir(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {
@@ -88,6 +92,7 @@ else:
 "#;
 
 /// Build the wheel from a copy of python/ with the library in _lib/, with no cargo on PATH.
+#[cfg(test)]
 fn wheel_scenario(mode: &str) {
     let Some(python) = python() else {
         panic!("MISSING TOOL: python");
@@ -97,6 +102,9 @@ fn wheel_scenario(mode: &str) {
     let _ = fs::remove_dir_all(&work);
     let copy = work.join("python");
     copy_dir(&Path::new(ROOT).join("python"), &copy);
+    for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
+        fs::copy(Path::new(ROOT).join(name), work.join(name)).unwrap();
+    }
     fs::create_dir_all(copy.join("pyrmathhepspectral/_lib")).unwrap();
     fs::copy(
         &library,

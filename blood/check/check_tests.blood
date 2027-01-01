@@ -1,0 +1,68 @@
+namespace check
+
+priv fn reference() -> str {
+    "InvalidInput\tx\tmust be finite\tx: must be finite\nLength\tout\t4\t3\tout: length 3, expected 4\nOverflow\tf\tf: the value does not fit\nWrite\tthe writer reported an error\n"
+}
+
+test "complete Rust error table replays all variants" {
+    // Given four Rust rows, when replayed, then each native error agrees.
+    assert replay(reference()) == .Some(4)
+}
+
+test "every error variant is required independently" {
+    // Given each missing variant, when replayed, then coverage fails.
+    for row in reference().lines() {
+        assert replay(reference().replace("$row\n", "")) == .None
+    }
+}
+
+test "every duplicate variant is rejected" {
+    // Given a complete table plus a repeated row, when replayed, then it fails.
+    for row in reference().lines() {
+        assert replay("${reference()}$row\n") == .None
+    }
+}
+
+test "each one bit reason change is rejected" {
+    // Given altered result text, when replayed, then exact comparison fails.
+    assert replay(reference().replace("x: must be finite", "x: must be finitu")) == .None
+    assert replay(reference().replace("out: length 3", "out: length 2")) == .None
+    assert replay(reference().replace("f: the value does not fit", "f: the value does not fiu")) == .None
+    assert replay(reference().replace("the writer reported an error", "the writer reported an erros")) == .None
+}
+
+test "unknown names and wrong columns are rejected" {
+    // Given complete coverage with invalid rows, when replayed, then it fails.
+    assert replay("${reference()}unknown\tx\n") == .None
+    assert replay(reference().replace("Write\t", "Unknown\t")) == .None
+    assert replay(reference().replace("Write\t", "Write\textra\t")) == .None
+    assert replay(reference().replace("Length\tout\t4\t3\t", "Length\tout\t4\t")) == .None
+}
+
+test "empty blank and malformed numeric tables are rejected" {
+    // Given invalid text or length inputs, when replayed, then it fails safely.
+    assert replay("") == .None
+    assert replay("\n") == .None
+    assert replay("${reference()}\n") == .None
+    for value in ["", "-1", "no", "18446744073709551616"] {
+        assert replay(reference().replace("\t4\t3\t", "\t$value\t3\t")) == .None
+        assert replay(reference().replace("\t4\t3\t", "\t4\t$value\t")) == .None
+    }
+}
+
+test "order and terminal newline do not define coverage" {
+    // Given valid rows in reverse order, when replayed, then coverage holds.
+    let reversed = ""
+    for row in reference().lines() { reversed = "$row\n$reversed" }
+    assert replay(reversed) == .Some(4)
+    assert replay(reference().trim()) == .Some(4)
+}
+
+test "error inputs are used to construct native values" {
+    // Given changed inputs, when replayed, then the result must change with them.
+    assert replay(reference().replace("\t4\t3\t", "\t3\t4\t")) == .None
+    let table = reference().replace("\t4\t3\t", "\t18446744073709551615\t0\t")
+    assert replay(table.replace("length 3, expected 4", "length 0, expected 18446744073709551615")) == .Some(4)
+    assert replay(reference().replace("\tx\tmust be finite\t", "\ty\tmust be finite\t")) == .None
+    assert replay(reference().replace("Overflow\tf\t", "Overflow\tg\t")) == .None
+}
