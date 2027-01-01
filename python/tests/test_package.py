@@ -1,5 +1,6 @@
 """Acceptance tests for the typed Python interface."""
 
+from array import array
 import doctest
 import inspect
 import math
@@ -152,6 +153,35 @@ class PackageTests(unittest.TestCase):
                 for parameter in inspect.signature(function).parameters:
                     assert parameter in hints
                 assert ">>>" in (function.__doc__ or "")
+
+    def test_batch_bits_and_buffers(self) -> None:
+        """Given tables and double buffers, each batch preserves scalar bits."""
+        parameters = [0.5, 1.25, 0.5]
+        for plain, batch in ((hs.langaus_pdf, hs.langaus_pdf_batch),
+                             (hs.langaus_cdf, hs.langaus_cdf_batch)):
+            for n in (0, 1, 63, 64, 65, 200):
+                data = [-3.0 + 0.173 * i for i in range(n)]
+                want = [struct.pack("d", plain(x, parameters)) for x in data]
+                for source in (data, array("d", data), memoryview(array("d", data))):
+                    got = batch(source, parameters)
+                    assert [struct.pack("d", x) for x in got] == want
+            view = memoryview(array("d", [0.0, 9.0, 1.0, 9.0]))[::2]
+            assert batch(view, parameters) == batch([0.0, 1.0], parameters)
+
+    def test_batch_invalid_inputs(self) -> None:
+        """Given a bad row or parameter count, batches report the scalar error."""
+        for plain, batch in ((hs.langaus_pdf, hs.langaus_pdf_batch),
+                             (hs.langaus_cdf, hs.langaus_cdf_batch)):
+            for bad in (math.nan, math.inf, -math.inf):
+                with Rejection(hs.HepSpectralError) as scalar_error:
+                    plain(bad, [0.0, 1.0, 0.5])
+                with Rejection(hs.HepSpectralError) as batch_error:
+                    batch([0.0, bad, 1.0], [0.0, 1.0, 0.5])
+                assert str(batch_error.value) == str(scalar_error.value)
+            with Rejection(hs.HepSpectralError, "parameters"):
+                batch([0.0], [0.0, 1.0])
+            with Rejection(hs.HepSpectralError, "width"):
+                batch([0.0, 1.0], [0.0, -1.0, 0.5])
 
     def test_event_shapes(self) -> None:
         """Given event shape fixtures, Python matches them and rejects bad input."""

@@ -45,7 +45,9 @@ for the functions that a user calls for each row of a table.
   `optimal_filter`, `apply_filter`, `wiener_deconvolve`, `beam_tune`, `fox_wolfram`, `event_shapes`,
   `jet_image_filter`, `density_at`, `transverse_momentum`). They are whole-array algorithms, not
   row functions, so they have no batch call.
-- The C library and the Python package have no batch call yet.
+- The C library exports both batch calls. Python calls these exports once per table and
+  accepts sequences and buffers of doubles. Other language wrappers use their plain calls
+  for each row; their batch exclusions are in `docs/language-coverage.md`.
 
 ### SIMD decision
 
