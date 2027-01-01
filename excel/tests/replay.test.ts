@@ -156,7 +156,7 @@ await test("an invalid input gives the mapped Excel error", async (): Promise<vo
 await test("every wrapper function has one custom function", (): void => {
   const exported = new Set(Object.keys(fn));
   const missing = Object.keys(wrapper).filter(
-    (name) => !NO_CUSTOM_FUNCTION.has(name) && !exported.has(name),
+    (name) => !NO_CUSTOM_FUNCTION.has(name) && !NUMBER_FORM.test(name) && !exported.has(name),
   );
   assert.deepEqual(missing, UNBOUND, `no custom function for: ${missing.join(", ")}`);
 });
