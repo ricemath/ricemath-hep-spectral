@@ -1,8 +1,8 @@
 //! SVERIF check of release 0.1: fresh oracle points and the edges of docs/sverif/dod.md.
 //!
 //! The points are in `tests/sverif/generated/fresh_points.tsv` (made by
-//! `tools/sverif/fresh_points.py`). A test with `#[ignore]` names a finding of
-//! `docs/sverif/report.md` that fails with the code of today.
+//! `tools/sverif/fresh_points.py`). The repaired findings have active regression tests.
+//! Remaining verification limits are listed in `docs/sverif/followups.md`.
 
 #[cfg(test)]
 mod common;
@@ -1755,4 +1755,22 @@ fn compound_poisson_padded_grid_limit_is_overflow() {
     let e = compound_poisson_scratch_len(1 << 31, 4);
     assert!(matches!(e, Err(Error::Overflow { .. })), "{e:?}");
     assert!(compound_poisson_scratch_len(64, 4).is_ok());
+}
+
+// Given the verification report, when a finding is repaired or deferred, then its
+// follow-up names evidence or a specific limit for every skipped or failed statement.
+#[test]
+fn verification_followups_cover_every_open_statement() {
+    let report = std::fs::read_to_string("docs/sverif/report.md").unwrap();
+    let followups = std::fs::read_to_string("docs/sverif/followups.md").unwrap();
+    for line in report.lines().filter(|line| line.starts_with("| D")) {
+        let columns: Vec<_> = line.split('|').map(str::trim).collect();
+        if columns[2] == "SKIPPED" || columns[2] == "no" {
+            assert!(followups.contains(columns[1]), "missing {}", columns[1]);
+        }
+    }
+    for finding in ["F4", "F7", "F8"] {
+        assert!(followups.contains(&format!("{finding} repaired")));
+    }
+    assert!(!followups.contains("cannot do offline"));
 }
