@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+priv fn oe(p: [f64], s: [f64], c: [f64], aw: u64, tw: u64, ww: u64) -> str {
+    let a: [f64; 8] = [0.0; 8]
+    let b: [f64; 8] = [0.0; 8]
+    let w: [f64; 96] = [0.0; 96]
+    let r = optimal_filter(p, s, c, mut a[0..aw], mut b[0..tw], mut w[0..ww]) catch {
+        e => return error_message(e),
+    }
+    "ok ${r.0.to_bits()} ${r.1.to_bits()}"
+}
+
+priv fn af(x: [f64], a: [f64], b: [f64]) -> str {
+    let r = apply_filter(x, a, b) catch {
+        e => return error_message(e),
+    }
+    "ok ${r.0.to_bits()} ${r.1.to_bits()}"
+}
+
+test "optimal_filter normal case: identity covariance, orthogonal templates" {
+    let a: [f64; 2] = [9.0; 2]
+    let b: [f64; 2] = [9.0; 2]
+    let w: [f64; 8] = [0.0; 8]
+    let r = optimal_filter([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut b, mut w) catch { e => return }
+    assert r.0 == 1.0 && r.1 == 1.0
+    assert a[0] == 1.0 && a[1] == 0.0 && b[0] == 0.0 && b[1] == 1.0
+}
+
+test "optimal_filter error cases keep Rust order and reasons" {
+    let i: [f64; 4] = [1.0, 0.0, 0.0, 1.0]
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    assert oe([1.0], [0.0], [1.0], 2, 2, 8) == "pulse: length 1, expected 2"
+    assert oe([nan, 0.0], [0.0, 1.0], i, 2, 2, 8) == "pulse: must be finite"
+    assert oe([1.0, 0.0], [0.0], i, 2, 2, 8) == "slope: length 1, expected 2"
+    assert oe([1.0, 0.0], [0.0, inf], i, 2, 2, 8) == "slope: must be finite"
+    assert oe([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 1.0], 2, 2, 8) == "covariance: length 3, expected 4"
+    assert oe([1.0, 0.0], [0.0, 1.0], [1.0, nan, 0.0, 1.0], 2, 2, 8) == "covariance: must be finite"
+    assert oe([1.0, 0.0], [0.0, 1.0], i, 1, 2, 8) == "amplitude_weights: length 1, expected 2"
+    assert oe([1.0, 0.0], [0.0, 1.0], i, 2, 1, 8) == "time_weights: length 1, expected 2"
+    assert oe([1.0, 0.0], [0.0, 1.0], i, 2, 2, 7) == "work: length 7, expected 8"
+    assert oe([1.0, 0.0], [0.0, 1.0], [1.0, 0.5, 0.0, 1.0], 2, 2, 8) == "covariance: must be symmetric"
+    assert oe([1.0, 0.0], [0.0, 1.0], [1.0, 2.0, 2.0, 1.0], 2, 2, 8) == "covariance: must be positive definite"
+    assert oe([1.0, 0.0], [0.0, 0.0], i, 2, 2, 8) == "slope: templates must be independent"
+    assert oe([1.0, 2.0], [2.0, 4.0], i, 2, 2, 8) == "slope: templates must be independent"
+    assert oe([1e200, 1.0], [0.0, 1.0], i, 2, 2, 8) == "optimal_filter: the value does not fit"
+}
+
+test "apply_filter normal case" {
+    let r = apply_filter([1.0, 2.0], [0.5, 0.25], [1.0, -1.0]) catch { e => return }
+    assert r.0 == 1.0 && r.1 == -1.0
+}
+
+test "apply_filter error cases keep Rust order and reasons" {
+    let nan: f64 = 0.0 / 0.0
+    assert af([], [], []) == "samples: length 0, expected 1"
+    assert af([nan], [1.0], [1.0]) == "samples: must be finite"
+    assert af([1.0, 2.0], [1.0], [1.0, 1.0]) == "amplitude_weights: length 1, expected 2"
+    assert af([1.0], [nan], [1.0]) == "amplitude_weights: must be finite"
+    assert af([1.0, 2.0], [1.0, 1.0], [1.0]) == "time_weights: length 1, expected 2"
+    assert af([1.0], [1.0], [nan]) == "time_weights: must be finite"
+    assert af([1e200], [1e200], [1.0]) == "apply_filter: the value does not fit"
+}
+
+priv fn oe_f32(p: [f32], s: [f32], c: [f32], aw: u64, tw: u64, ww: u64) -> str {
+    let a: [f32; 8] = [0.0; 8]
+    let b: [f32; 8] = [0.0; 8]
+    let w: [f32; 96] = [0.0; 96]
+    let r = optimal_filter_f32(p, s, c, mut a[0..aw], mut b[0..tw], mut w[0..ww]) catch {
+        e => return error_message(e),
+    }
+    "ok ${r.0.to_bits()} ${r.1.to_bits()}"
+}
+
+priv fn af_f32(x: [f32], a: [f32], b: [f32]) -> str {
+    let r = apply_filter_f32(x, a, b) catch {
+        e => return error_message(e),
+    }
+    "ok ${r.0.to_bits()} ${r.1.to_bits()}"
+}
+
+test "optimal_filter_f32 normal case: identity covariance, orthogonal templates" {
+    let a: [f32; 2] = [9.0; 2]
+    let b: [f32; 2] = [9.0; 2]
+    let w: [f32; 8] = [0.0; 8]
+    let r = optimal_filter_f32([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut b, mut w) catch { e => return }
+    assert r.0 == 1.0 && r.1 == 1.0
+    assert a[0] == 1.0 && a[1] == 0.0 && b[0] == 0.0 && b[1] == 1.0
+}
+
+test "optimal_filter_f32 error cases keep Rust order and reasons" {
+    let i: [f32; 4] = [1.0, 0.0, 0.0, 1.0]
+    let nan: f32 = 0.0 / 0.0
+    let inf: f32 = 1.0 / 0.0
+    assert oe_f32([1.0], [0.0], [1.0], 2, 2, 8) == "pulse: length 1, expected 2"
+    assert oe_f32([nan, 0.0], [0.0, 1.0], i, 2, 2, 8) == "pulse: must be finite"
+    assert oe_f32([1.0, 0.0], [0.0], i, 2, 2, 8) == "slope: length 1, expected 2"
+    assert oe_f32([1.0, 0.0], [0.0, inf], i, 2, 2, 8) == "slope: must be finite"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 1.0], 2, 2, 8) == "covariance: length 3, expected 4"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], [1.0, nan, 0.0, 1.0], 2, 2, 8) == "covariance: must be finite"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], i, 1, 2, 8) == "amplitude_weights: length 1, expected 2"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], i, 2, 1, 8) == "time_weights: length 1, expected 2"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], i, 2, 2, 7) == "work: length 7, expected 8"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], [1.0, 0.5, 0.0, 1.0], 2, 2, 8) == "covariance: must be symmetric"
+    assert oe_f32([1.0, 0.0], [0.0, 1.0], [1.0, 2.0, 2.0, 1.0], 2, 2, 8) == "covariance: must be positive definite"
+    assert oe_f32([1.0, 0.0], [0.0, 0.0], i, 2, 2, 8) == "slope: templates must be independent"
+    assert oe_f32([1.0, 2.0], [2.0, 4.0], i, 2, 2, 8) == "slope: templates must be independent"
+    assert oe_f32([1e30, 1.0], [0.0, 1.0], i, 2, 2, 8) == "optimal_filter: the value does not fit"
+}
+
+test "apply_filter_f32 normal case" {
+    let r = apply_filter_f32([1.0, 2.0], [0.5, 0.25], [1.0, -1.0]) catch { e => return }
+    assert r.0 == 1.0 && r.1 == -1.0
+}
+
+test "apply_filter_f32 error cases keep Rust order and reasons" {
+    let nan: f32 = 0.0 / 0.0
+    assert af_f32([], [], []) == "samples: length 0, expected 1"
+    assert af_f32([nan], [1.0], [1.0]) == "samples: must be finite"
+    assert af_f32([1.0, 2.0], [1.0], [1.0, 1.0]) == "amplitude_weights: length 1, expected 2"
+    assert af_f32([1.0], [nan], [1.0]) == "amplitude_weights: must be finite"
+    assert af_f32([1.0, 2.0], [1.0, 1.0], [1.0]) == "time_weights: length 1, expected 2"
+    assert af_f32([1.0], [1.0], [nan]) == "time_weights: must be finite"
+    assert af_f32([1e30], [1e30], [1.0]) == "apply_filter: the value does not fit"
+}
