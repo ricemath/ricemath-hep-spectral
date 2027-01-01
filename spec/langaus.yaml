@@ -7,6 +7,7 @@ functions:
   - langaus_pdf_u
   - langaus_cdf_u
   - langaus_mode
+  - langaus_mode_u
 signatures: |
   pub fn langaus_pdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error>
   pub fn langaus_cdf<T: Float>(x: T, parameters: Langaus<T>) -> Result<T, Error>
@@ -21,6 +22,10 @@ signatures: |
       std_dev: Langaus<T>,
   ) -> Result<(T, T), Error>
   pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error>
+  pub fn langaus_mode_u<T: Float>(
+      parameters: Langaus<T>,
+      std_dev: Langaus<T>,
+  ) -> Result<(T, T), Error>
 summary: |
   Density, distribution, first-order uncertainty and most probable value of a Landau law with Gaussian resolution.
 fixture:
@@ -55,5 +60,8 @@ validation:
   - route: P
     what: "tail accuracy through x = 1000"
     test: "tests/energy_loss.rs::tail_accuracy_through_one_thousand"
+  - route: P
+    what: "mode uncertainty, value bits, zero errors and invalid inputs"
+    test: "tests/energy_loss.rs::mode_u_has_the_plain_value_and_the_slopes_of_the_mode"
 types:
   - Langaus

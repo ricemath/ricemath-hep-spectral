@@ -106,6 +106,17 @@ test("f32 form with an uncertainty", () => {
   assert.ok(got.value instanceof Float32Array && got.stdDev instanceof Float32Array);
 });
 
+test("mode f32 uncertainty rounds both parameter structs and the result", () => {
+  const parameters = { location: 0.1, width: 0.7, sigma: 0.3 };
+  const stdDev = { location: 0.02, width: 0.01, sigma: 0.015 };
+  const want = single(hs.langausModeU(single(parameters), single(stdDev)));
+  assert.deepEqual(hs.langausModeUF32(parameters, stdDev), want);
+  const zero = { location: 0, width: 0, sigma: 0 };
+  const got = hs.langausModeUF32(parameters, zero);
+  assert.equal(got.value, hs.langausModeF32(parameters));
+  assert.equal(got.stdDev, 0);
+});
+
 test("ratio and integer forms: the plain function, a ratio and a mix", () => {
   const plain = hs.langausPdf(0, L);
   assert.equal(hs.langausPdfRatio(0n, L), plain);

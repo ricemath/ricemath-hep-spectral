@@ -3,6 +3,7 @@
 import ast
 import csv
 import importlib
+import inspect
 import math
 import re
 import sys
@@ -173,7 +174,20 @@ class TestNumberForms(unittest.TestCase):
                         assert calls.call_args.args[0].endswith("_ratio")
                     _close(result, plain)
             if row["uncertain"] == "yes":
-                self._uncertainty(name, args, numpy.float32)
+                if "std_dev" in inspect.signature(function).parameters:
+                    self._uncertainty(name, args, numpy.float32)
+                else:
+                    # Rust-only forms need the same explicit deferral as API coverage.
+                    deferred = page.split(
+                        "## Forms with uncertainty that are not in this language yet\n",
+                        1,
+                    )[1].split("\n## ", 1)[0]
+                    assert not hasattr(hs, name + "_u"), name
+                    assert re.search(
+                        rf"^\| `{re.escape(name)}_u` \| [^|\n]*\S[^|\n]* \|$",
+                        deferred,
+                        re.MULTILINE,
+                    ), f"{name}_u has no Python form or documented reason"
 
     def _form_args(
         self, name: str, args: tuple, form: str, kind: Callable[[float], object]

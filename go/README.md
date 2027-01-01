@@ -12,7 +12,13 @@ The full guide, with a complete program and its printed output, is in [the Go gu
 
 ## Functions
 
-The Go package has every function of the library, for `float32` and `float64`. See [the function guide](../docs/pages/functions.md).
+The Go package has the functions below, for `float32` and `float64`. See [the function guide](../docs/pages/functions.md).
+
+## Forms with uncertainty that are not in this language yet
+
+| Function | Reason |
+| --- | --- |
+| `langaus_mode_u` | Not exported. The Go form comes with its own task. |
 
 ## Release notes
 

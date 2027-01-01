@@ -37,3 +37,15 @@ Steps: with `s = sigma / width`, bisect 48 times on the standard variable in `[-
 Range and errors: as `langaus_pdf`; `Overflow` when `sigma / width` or the result does not fit.
 
 Source: Landau 1944 for the law (not read); stays in the gap list.
+
+## langaus_mode_u
+
+What it calculates: the mode and its first-order standard uncertainty for independent parameter errors.
+
+Equation: write the mode as `location + width * m(sigma / width)`. With `s = sigma / width`, the three slopes are `1`, `m(s) - s * m'(s)` and `m'(s)`. Add the squared products of each slope and its standard deviation, then take the square root.
+
+Steps: call `langaus_mode` for the value. Estimate `m'(s)` from the mode search with a central difference. Use a one-sided difference at zero resolution. Combine the three error terms with `hypot`.
+
+Range and errors: as `langaus_mode`. Each standard deviation must be finite and not negative. Zero errors give zero uncertainty. Return `Overflow` if the uncertainty does not fit.
+
+Source: same method as `langaus_mode`; stays in the gap list.

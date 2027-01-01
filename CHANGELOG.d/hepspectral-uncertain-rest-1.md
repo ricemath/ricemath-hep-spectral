@@ -1,0 +1,4 @@
+- Add `langaus_mode_u`: most probable loss with a first-order standard deviation; give reasons in the lists of number forms for four functions that have no `_u` form.
+- Document the C, Python and Go deferrals for `langaus_mode_u` and check each deferral against the plain function. Add the mode uncertainty form to the energy-loss spec.
+- Check documented Python deferrals for Rust uncertainty forms in the number-form coverage test.
+- Document the Excel mode uncertainty function and update the metadata test to count all 35 custom functions.

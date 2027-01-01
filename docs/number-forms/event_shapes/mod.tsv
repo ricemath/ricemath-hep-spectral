@@ -3,4 +3,4 @@ thrust	yes	native	yes	-	-			ratio and integer: the generator does not convert ne
 sphericity	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays
 linear_tensor	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays
 event_isotropy_work_len	-	-	-	-	-			no real number
-event_isotropy	yes	native	-	-	-			ratio and integer: the generator does not convert nested momentum arrays; uncertain: to do
+event_isotropy	yes	native	-	-	-			ratio and integer: the generator does not convert nested momentum arrays; uncertain: list input, use Monte Carlo of the caller

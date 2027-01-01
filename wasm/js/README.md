@@ -70,7 +70,7 @@ Functions that have `F32` and `Ratio` forms: `langausPdf`, `langausCdf` and `sme
 | `init(source?)` | Load the module. |
 | `langausPdf(x, parameters, stdDev?)`, `langausPdfU` | Landau density with Gauss resolution. `parameters` is `{ location, width, sigma }`. |
 | `langausCdf(x, parameters, stdDev?)`, `langausCdfU` | The distribution. |
-| `langausMode(parameters)` | The mode. |
+| `langausMode(parameters)`, `langausModeU(parameters, stdDev)` | The mode, and the mode with its uncertainty. |
 | `foxWolfram(momenta, count = 7)`, `foxWolframU(momenta, stdDev, count)` | Fox-Wolfram moments of `[px, py, pz]` items. |
 | `thrust(momenta)`, `thrustU(momenta, stdDev)` | Thrust, major and minor with their axes: `{ thrust, axis, major, majorAxis, minor, minorAxis }`. Up to 24 particles. `thrustU` also gives the uncertainty of the thrust. |
 | `sphericity(momenta)`, `sphericityU(momenta, stdDev)` | `{ sphericity, aplanarity, eigenvalues }`. `stdDev` has one `[px, py, pz]` item for each momentum; the uncertainty is `[sphericity, aplanarity]`. |

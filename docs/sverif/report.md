@@ -1,6 +1,6 @@
 # SVERIF 2 report: release 0.1 against docs/sverif/dod.md
 
-Historical baseline: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 4; open findings F7 and F8, grade B; F4 stays B with the SKIPPED statements that need a tool or a long run that is not available here).
+Recheck 5 (independent): see the section at the end. Historical baseline: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 4; open findings F7 and F8, grade B; F4 stays B with the SKIPPED statements that need a tool or a long run that is not available here).
 
 Gate: `GATE GREEN` (see D7.13).
 
@@ -23,8 +23,8 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 | F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
 | F3 | closed | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Recheck 2 closed: PLAN.md:3 says `Status: implemented`; no spec/ citation has `locator: "missing"` (each has a page range from the register or a module locator). Still open: `event_isotropy_work_len` saturates and gives no `Overflow` (the documented Rust contract; D3.31 now names saturation). The boundary test `event_isotropy_work_len_saturates` checks the last exact result, the first saturated result and `usize::MAX`. Go uses the same rule at its largest int. Grade stays B. Recheck 3: closed. `cargo test --offline --test sverif` -> 46 passed, 2 ignored; `grep -c 'locator: "missing"' spec/*.yaml` -> 0 for every file; `grep -ciE 'f32\|rounded once\|in f64'` on src/ docs gives at least 1 for fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes; PLAN.md:3 says `Status: implemented`; `event_isotropy_work_len` saturation is the documented contract (D3.31). |
 | F4 | B | the statements that stay SKIPPED below | The repair register now itemizes every skipped or failed statement. Bounded checks have named tests; unproved claims keep their explicit limits. No new grade is assigned here. |
-| F7 | repaired | D3.28 | `Error::Write` is a reserved variant; its doc comment says why. Test `error_write_is_a_documented_reserved_variant` passes. |
-| F8 | repaired | D1.16 | PLAN.md:3 now says the root manifest has no `publish = false`. Test `root_manifest_and_plan_agree_on_publish` passes. |
+| F7 | closed | D3.28 | `Error::Write` is a reserved variant; its doc comment says why. Test `error_write_is_a_documented_reserved_variant` passes. |
+| F8 | closed | D1.16 | PLAN.md:3 now says the root manifest has no `publish = false`. Test `root_manifest_and_plan_agree_on_publish` passes. |
 | F5 | closed | D7.6 | Closed in recheck 4: the error rows are in the fixtures (`awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv` lists rows such as `fox_wolfram ... invalid_input:momenta`), and test `fixtures_cover_error_cases` is not ignored and passes (`cargo test --offline --test sverif` -> 58 passed, 2 ignored). Old text: No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
 | F6 | closed | D5.2 | Closed in recheck 4: test `c_header_states_the_write_code` is not ignored and passes (`cargo test --offline --test sverif` -> 58 passed, 2 ignored). Old text: The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
 
@@ -235,3 +235,18 @@ Focused repair checks:
   1e-10. Its maximum measured relative density error is 6.88338275267597e-14.
 - `cargo clippy --offline --test sverif --test energy_loss -- -D warnings`
   passes without an exception.
+
+## Recheck 5
+
+Each repaired finding was run again; the word `repaired` was not taken as proof.
+
+- `mw-test --full tests/sverif.rs tests/shared_workflows.rs tests/energy_loss.rs` -> exit 0; sverif suite 61 passed, 0 ignored.
+- F1 (D3.14): `panjer_large_mean_is_not_a_silent_zero_vector` passes. Closed.
+- F2 (D5.12, D5.19): `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; `go_cgo_exposes_the_event_shape_functions` passes. Closed.
+- F3, F5, F6, F7, F8: `optimal_filter_rules`, `fixtures_cover_error_cases`, `c_header_states_the_write_code`, `error_write_is_a_documented_reserved_variant`, `root_manifest_and_plan_agree_on_publish` pass. Closed.
+- `grep -rn '#\[ignore' tests src` -> only tests/fft_twiddles.rs:257, a benchmark with a reason.
+- F4 stays open at grade B. The statements D1.13, D2.8, D2.9, D2.19, D3.17, D3.25, D3.32, D5.18, D6.2, D6.7, D7.1, D7.9, D7.10 are limits: each needs a source we may not use (no upstream is named in PROVENANCE.md), a proof over all floats, or an audit that a finite test cannot give. Each limit and its reason is in docs/sverif/followups.md. No code was changed.
+- `python3 -I -c 'import mpmath'` works; no fallback interpreter was needed.
+- The full gate is a merge check and was not run in this session.
+
+SVERIF: B 2027-01-01 0740c31e3023a6ca1429a8022e086a528c16c1c3

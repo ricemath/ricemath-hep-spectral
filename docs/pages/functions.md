@@ -88,7 +88,7 @@ The library works in `f32` and `f64`. It needs no allocation: you pass the outpu
 
 - **The usual three steps.** (1) Ask a `*_scratch_len` function for the buffer length, when it exists. (2) Call the function. (3) Call the `_u` twin when you need uncertainties. The `_u` function gives the same values as the plain one.
 - **Smearing:** [smear](#smear) blurs with a Gaussian. [smear_kernel](#smear_kernel) blurs with a kernel that you give. The lengths come from [smear_scratch_len](#smear_scratch_len) and [smear_kernel_scratch_len](#smear_kernel_scratch_len). The uncertainties come from [smear_u](#smear_u) and [smear_kernel_u](#smear_kernel_u).
-- **Energy loss:** [langaus_pdf](#langaus_pdf) and [langaus_cdf](#langaus_cdf) give the curve. [langaus_mode](#langaus_mode) gives the peak. The `_u` twins are [langaus_pdf_u](#langaus_pdf_u) and [langaus_cdf_u](#langaus_cdf_u). Landau and Gauss are already combined here, so the Gaussian resolution is already in the result of [langaus_pdf](#langaus_pdf).
+- **Energy loss:** [langaus_pdf](#langaus_pdf) and [langaus_cdf](#langaus_cdf) give the curve. [langaus_mode](#langaus_mode) gives the peak. The `_u` twins are [langaus_pdf_u](#langaus_pdf_u), [langaus_cdf_u](#langaus_cdf_u) and [langaus_mode_u](#langaus_mode_u). Landau and Gauss are already combined here, so the Gaussian resolution is already in the result of [langaus_pdf](#langaus_pdf).
 - **Pileup:** [compound_poisson](#compound_poisson) uses the FFT. [compound_poisson_panjer](#compound_poisson_panjer) uses a recursion with no buffer; use it for a mean below about 700. [compound_poisson_u](#compound_poisson_u) adds uncertainties. Get the buffer length from [compound_poisson_scratch_len](#compound_poisson_scratch_len).
 - **Inversion:** [density_at](#density_at) and [distribution_at](#distribution_at) work for any law with a known characteristic function. Use them when no special function like [langaus_pdf](#langaus_pdf) exists.
 - **Waveforms:** [wiener_deconvolve](#wiener_deconvolve) cleans a whole waveform. To read one pulse, call [optimal_filter](#optimal_filter) once for the weights, then [apply_filter](#apply_filter) for each waveform.
@@ -290,6 +290,27 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 **More detail:** The rules are those of [langaus_pdf_u](#langaus_pdf_u): independent parameter errors, exact `x`, zero errors give zero uncertainty. The result is local: it holds for small parameter errors.
 
 **How it fits:** See [langaus_pdf_u](#langaus_pdf_u) for the density.
+
+
+### langaus_mode_u
+
+**In plain words:** Gives the most probable energy loss and how much it can change when the three parameters are uncertain.
+
+**Inputs:** the same as [langaus_pdf_u](#langaus_pdf_u), without `x`.
+
+**Result:** A pair `(mode, uncertainty)`. The mode has the same bits as [langaus_mode](#langaus_mode).
+
+**It fails when:** with the errors of [langaus_mode](#langaus_mode), or when a field of `std_dev` is negative or not finite.
+
+**Method:** First-order propagation. The mode is `location + width * m(sigma / width)`; the slope of `m` comes from a central difference of the mode search.
+
+**Sources:** Same method as `langaus_mode`.
+
+**Precision:** The value has the same bits as `langaus_mode`. The uncertainty uses slopes computed in `f64`, then rounds once to the caller's number type. It is a local first-order estimate for small input errors.
+
+**More detail:** The three parameter errors are independent. Zero errors give zero uncertainty.
+
+**How it fits:** For the density use [langaus_pdf_u](#langaus_pdf_u).
 
 ### langaus_mode
 

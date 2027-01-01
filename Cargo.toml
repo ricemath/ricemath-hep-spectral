@@ -70,3 +70,7 @@ unwrap_used = "deny"
 [[example]]
 name = "python-reference"
 path = "python/tests/reference.rs"
+
+[[example]]
+name = "blood_table"
+path = "examples/blood_table.rs"
