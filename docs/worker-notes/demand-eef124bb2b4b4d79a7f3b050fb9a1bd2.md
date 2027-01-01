@@ -7,3 +7,4 @@ The checkout tests passed before the fix. The test now distinguishes a Cargo arc
 Focused Cargo tests pass with repository checks required. The mw-test wrapper uses an unsupported Cargo option; I use Cargo directly. User-page checks pass; basics reports an unrelated existing bibliography link.
 All six native Blood error tests pass in 1–2 ms each. After the prescribed bibliography generation, basics and lint standard v1 pass. Archive regression and missing-source guard checks are running.
 Blood check and lint pass. Nine focused Rust tests and Clippy pass. The supplied base object is unavailable locally, so the archive regression will recreate the retained missing-file behavior in the disposable copy.
+Correction: the supplied base object exists, but has no tests/blood_package.rs. The archive copy also needs an empty workspace table to prevent parent-workspace discovery; only the disposable manifest changes.
