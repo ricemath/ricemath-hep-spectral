@@ -1,0 +1,4 @@
+// Not ported: fox_wolfram: needs hypot, which the math task left as Not ported (no native sqrt kernel).
+// Not ported: fox_wolfram_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
