@@ -368,6 +368,21 @@ pub fn langaus_cdf_u<T: Float>(
     Ok((value, uncertainty(x, parameters, std_dev, false)?))
 }
 
+/// Mode of the standardized law (location 0, width 1) for the resolution `s`, by bisection.
+fn standard_mode(s: f64) -> Result<f64, Error> {
+    let mut lo = -1.0;
+    let mut hi = 2.0 + libm::log(1.0 + s) * 2.0;
+    for _ in 0..48 {
+        let mid = lo + (hi - lo) * 0.5;
+        if finite(standard(mid, s))?.dx > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    Ok((lo + hi) * 0.5)
+}
+
 /// Gives the most probable energy loss: the position of the peak of the curve. Use it when you need
 /// the peak, not the location parameter.
 ///
@@ -413,24 +428,87 @@ pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error> {
             function: "langaus_mode",
         });
     }
-    let mut lo = -1.0;
-    let mut hi = 2.0 + libm::log(1.0 + s) * 2.0;
-    for _ in 0..48 {
-        let mid = lo + (hi - lo) * 0.5;
-        if finite(standard(mid, s))?.dx > 0.0 {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
+    let m = standard_mode(s)?;
     let result =
-        T::from_f64(parameters.location.to_f64() + parameters.width.to_f64() * (lo + hi) * 0.5);
+        T::from_f64(parameters.location.to_f64() + parameters.width.to_f64() * m);
     if !result.is_finite() {
         return Err(Error::Overflow {
             function: "langaus_mode",
         });
     }
     Ok(result)
+}
+
+/// Gives the most probable energy loss and how much it can change when the three parameters are
+/// uncertain.
+///
+/// Mode and first-order standard uncertainty of independent parameters.
+///
+/// `std_dev` holds the errors of location, width and sigma in their own units. The value has the
+/// same bits as [`langaus_mode`]. Zero errors give zero uncertainty. The mode is
+/// `location + width * m(sigma / width)`, so the slope for the location is 1. The slope of `m` comes
+/// from a central difference of the mode search (a one-sided difference at zero resolution).
+///
+/// # How it fits
+///
+/// The uncertainty is a first-order [propagation of
+/// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty). See [`langaus_pdf_u`] for
+/// the density.
+///
+/// # Errors
+/// The errors of [`langaus_mode`], or an error naming `std_dev` for a negative or non-finite field.
+/// Returns [`Error::Overflow`] if the uncertainty does not fit.
+///
+/// # Examples
+/// ```
+/// use ricemath_hep_spectral::{Langaus, langaus_mode_u};
+/// let p = Langaus { location: 0.0_f64, width: 1.0, sigma: 0.5 };
+/// let sd = Langaus { location: 0.01, width: 0.01, sigma: 0.01 };
+/// assert!(langaus_mode_u(p, sd)?.1 > 0.0);
+/// # Ok::<(), ricemath_hep_spectral::Error>(())
+/// ```
+///
+/// # f32 rule
+///
+/// The formula has published `f64` coefficients: it computes in `f64` and rounds once to the number type of the caller.
+///
+/// # References
+///
+/// - Same method as `langaus_mode`.
+pub fn langaus_mode_u<T: Float>(
+    parameters: Langaus<T>,
+    std_dev: Langaus<T>,
+) -> Result<(T, T), Error> {
+    let value = langaus_mode(parameters)?;
+    for v in [std_dev.location, std_dev.width, std_dev.sigma] {
+        if !(v.is_finite() && v >= T::ZERO) {
+            return Err(bad("std_dev", "each field must be finite and not negative"));
+        }
+    }
+    if std_dev.location == T::ZERO && std_dev.width == T::ZERO && std_dev.sigma == T::ZERO {
+        return Ok((value, T::ZERO));
+    }
+    let overflow = Error::Overflow {
+        function: "langaus_mode uncertainty",
+    };
+    let s = parameters.sigma.to_f64() / parameters.width.to_f64();
+    let m = standard_mode(s)?;
+    let h = 1e-3 * s.max(1.0);
+    let slope = if s >= h {
+        (standard_mode(s + h)? - standard_mode(s - h)?) / (2.0 * h)
+    } else {
+        (4.0 * standard_mode(s + h)? - 3.0 * m - standard_mode(s + 2.0 * h)?) / (2.0 * h)
+    };
+    let width_slope = m - s * slope;
+    let u = libm::hypot(
+        libm::hypot(std_dev.location.to_f64(), width_slope * std_dev.width.to_f64()),
+        slope * std_dev.sigma.to_f64(),
+    );
+    let u = T::from_f64(u);
+    if !u.is_finite() {
+        return Err(overflow);
+    }
+    Ok((value, u))
 }
 
 #[rustfmt::skip]
