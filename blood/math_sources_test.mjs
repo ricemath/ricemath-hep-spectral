@@ -64,7 +64,7 @@ test("Elementary function sources and provenance", () => {
     for (const notice of rust.matchAll(/Copyright[^\n]+|Permission to use, copy, modify, and distribute this|is preserved\./g)) {
       assert.ok(source.includes(notice[0]), `${name}: notice`);
     }
-    if (!source.startsWith("// Not ported:")) assert.match(source, new RegExp(`priv fn ${name}\\(`));
+    if (!source.startsWith("// Not ported:")) assert.match(source, new RegExp(`priv fn math_${name}\\(`));
   }
 });
 

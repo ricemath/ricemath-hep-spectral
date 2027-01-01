@@ -1,12 +1,12 @@
 // origin: FreeBSD /usr/src/lib/msun/src/s_cosf.c
-// 
+//
 // Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
 // Optimized by Bruce D. Evans.
-// 
-// 
+//
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
@@ -17,13 +17,13 @@
 namespace ricemath_hep_spectral
 
 // Translated from locked libm 0.2.16; floating status flags are not exposed.
-priv const COSF_C1_PIO2: f64 = 1.0 * 1.57079632679489661923132169163975144 
-priv const COSF_C2_PIO2: f64 = 2.0 * 1.57079632679489661923132169163975144 
-priv const COSF_C3_PIO2: f64 = 3.0 * 1.57079632679489661923132169163975144 
-priv const COSF_C4_PIO2: f64 = 4.0 * 1.57079632679489661923132169163975144 
-priv fn cosf(x: f32) -> f32 {
+priv const COSF_C1_PIO2: f64 = 1.0 * 1.57079632679489661923132169163975144
+priv const COSF_C2_PIO2: f64 = 2.0 * 1.57079632679489661923132169163975144
+priv const COSF_C3_PIO2: f64 = 3.0 * 1.57079632679489661923132169163975144
+priv const COSF_C4_PIO2: f64 = 4.0 * 1.57079632679489661923132169163975144
+priv fn math_cosf(x: f32) -> f32 {
     let x64 = x.to_f64()
-    let x1p120 = std.f32.from_bits(0x7b800000) 
+    // Floating status flags are not exposed.
     let ix = x.to_bits()
     let sign = (ix >> 31) != 0
     ix &= 0x7fffffff

@@ -44,7 +44,7 @@ for name in NAMES:
     )
 rust = rust.replace("// SOURCE_MODULES", "\n".join(modules))
 rust += (ROOT / "blood/elementary_reference.rs.in").read_text()
-rust = rust.replace("fn main() {", "fn main() {\n    elementary_tests();")
+rust = rust.replace('    println!("test \"kernel source', '    elementary_tests();\n    println!("test \"kernel source', 1)
 
 (work / "src/main.rs").write_text(rust)
 output = subprocess.check_output(

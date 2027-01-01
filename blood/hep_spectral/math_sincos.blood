@@ -1,8 +1,8 @@
 // origin: FreeBSD /usr/src/lib/msun/src/s_sin.c
-// 
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
@@ -13,7 +13,7 @@
 namespace ricemath_hep_spectral
 
 // Translated from locked libm 0.2.16; floating status flags are not exposed.
-priv fn sincos(x: f64) -> (f64, f64) {
+priv fn math_sincos(x: f64) -> (f64, f64) {
     let s: f64 = 0.0
     let c: f64 = 0.0
     let ix: u32 = 0
@@ -21,10 +21,6 @@ priv fn sincos(x: f64) -> (f64, f64) {
     ix &= 0x7fffffff
     if ix <= 0x3fe921fb {
         if ix < 0x3e46a09e {
-            let x1p120 = std.f64.from_bits(0x4770000000000000) 
-            if ix < 0x00100000 {
-            } else {
-            }
             return (x, 1.0)
         }
         return (k_sin(x, 0.0, 0), k_cos(x, 0.0))

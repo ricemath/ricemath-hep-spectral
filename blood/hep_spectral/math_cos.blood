@@ -12,7 +12,7 @@
 namespace ricemath_hep_spectral
 
 // Translated from locked libm 0.2.16; floating status flags are not exposed.
-priv fn cos(x: f64) -> f64 {
+priv fn math_cos(x: f64) -> f64 {
     let ix = (x.to_bits() >> 32).to_u32() & 0x7fffffff
     if ix <= 0x3fe921fb {
         if ix < 0x3e46a09e {

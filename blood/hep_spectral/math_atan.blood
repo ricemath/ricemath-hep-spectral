@@ -1,27 +1,27 @@
 // origin: FreeBSD /usr/src/lib/msun/src/s_atan.c
-// 
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-// 
+//
 // atan(x)
 // Method
 // 1. Reduce x to positive by atan(x) = -atan(-x).
 // 2. According to the integer k=4t+0.25 chopped, t=x, the argument
 // is further reduced to one of the following intervals and the
 // arctangent of t is evaluated by the corresponding formula:
-// 
+//
 // [0,7/16]      atan(x) = t-t^3*(a1+t^2*(a2+...(a10+t^2*a11)...)
 // [7/16,11/16]  atan(x) = atan(1/2) + atan( (t-0.5)/(1+t/2) )
 // [11/16.19/16] atan(x) = atan( 1 ) + atan( (t-1)/(1+t) )
 // [19/16,39/16] atan(x) = atan(3/2) + atan( (t-1.5)/(1+1.5t) )
 // [39/16,INF]   atan(x) = atan(INF) + atan( -1/t )
-// 
+//
 // Constants:
 // The hexadecimal values are the intended ones for the following
 // constants. The decimal values may be used, provided that the
@@ -33,31 +33,31 @@ namespace ricemath_hep_spectral
 
 // Translated from locked libm 0.2.16; floating status flags are not exposed.
 priv const ATAN_ATANHI: [f64; 4] = [
-    4.63647609000806093515e-01, 
-    7.85398163397448278999e-01, 
-    9.82793723247329054082e-01, 
-    1.57079632679489655800e+00, 
+    4.63647609000806093515e-01,
+    7.85398163397448278999e-01,
+    9.82793723247329054082e-01,
+    1.57079632679489655800e+00,
 ]
 priv const ATAN_ATANLO: [f64; 4] = [
-    2.26987774529616870924e-17, 
-    3.06161699786838301793e-17, 
-    1.39033110312309984516e-17, 
-    6.12323399573676603587e-17, 
+    2.26987774529616870924e-17,
+    3.06161699786838301793e-17,
+    1.39033110312309984516e-17,
+    6.12323399573676603587e-17,
 ]
 priv const ATAN_AT: [f64; 11] = [
-    3.33333333333329318027e-01,  
-    -1.99999999998764832476e-01, 
-    1.42857142725034663711e-01,  
-    -1.11111104054623557880e-01, 
-    9.09088713343650656196e-02,  
-    -7.69187620504482999495e-02, 
-    6.66107313738753120669e-02,  
-    -5.83357013379057348645e-02, 
-    4.97687799461593236017e-02,  
-    -3.65315727442169155270e-02, 
-    1.62858201153657823623e-02,  
+    3.33333333333329318027e-01,
+    -1.99999999998764832476e-01,
+    1.42857142725034663711e-01,
+    -1.11111104054623557880e-01,
+    9.09088713343650656196e-02,
+    -7.69187620504482999495e-02,
+    6.66107313738753120669e-02,
+    -5.83357013379057348645e-02,
+    4.97687799461593236017e-02,
+    -3.65315727442169155270e-02,
+    1.62858201153657823623e-02,
 ]
-priv fn atan(x: f64) -> f64 {
+priv fn math_atan(x: f64) -> f64 {
     let x = x
     let ix = (x.to_bits() >> 32).to_u32()
     let sign = ix >> 31
@@ -66,13 +66,11 @@ priv fn atan(x: f64) -> f64 {
         if x.is_nan() {
             return x
         }
-        let z = ATAN_ATANHI[3] + std.f64.from_bits(0x0380_0000) 
+        let z = ATAN_ATANHI[3] + std.f64.from_bits(0x0380_0000)
         return if sign != 0 { -z } else { z }
     }
     let id: i32 = if ix < 0x3fdc_0000 {
         if ix < 0x3e40_0000 {
-            if ix < 0x0010_0000 {
-            }
             return x
         }
         -1

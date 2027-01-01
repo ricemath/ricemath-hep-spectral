@@ -8,9 +8,9 @@ PROVENANCE.md names the sources of the methods and the packages that make the te
 The compiled packages contain libm 0.2.16 (https://github.com/rust-lang/libm), licensed under MIT only.
 Its licence text is in the last section of this file.
 
-The Blood trigonometric kernels and reduction retain this upstream notice:
+The Blood trigonometric kernels, reduction and elementary functions retain this upstream notice:
 
-Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+Copyright (C) 1993 and 2004 by Sun Microsystems, Inc. All rights reserved.
 Developed at SunSoft or SunPro, a Sun Microsystems, Inc. business.
 Permission to use, copy, modify, and distribute this
 software is freely granted, provided that this notice
