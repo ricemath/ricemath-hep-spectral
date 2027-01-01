@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -73,12 +74,16 @@ def signatures() -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
             continue
         body = statement[match.end() :]
         params, _, result = body.rpartition("): ")
-        found.setdefault(match.group(1), []).append((" ".join(params.split()), result.strip()))
+        found.setdefault(match.group(1), []).append(
+            (" ".join(params.split()), result.strip())
+        )
     types = re.findall(r"^export (?:type|interface) (\w+)", text, re.MULTILINE)
     return found, types
 
 
-def single_names(row: dict[str, str], known: dict[str, list[tuple[str, str]]]) -> list[tuple[str, str]]:
+def single_names(
+    row: dict[str, str], known: dict[str, list[tuple[str, str]]]
+) -> list[tuple[str, str]]:
     """Return (plain JavaScript name, form name) for a row with an f32 form."""
     if row["f32"] == "-":
         return []
@@ -172,7 +177,8 @@ def js_text(known: dict[str, list[tuple[str, str]]]) -> str:
                 items.append(f'internals.count("{field}", {field})')
             else:
                 items += [
-                    f'internals.real("{part}", p.{part})' for part in ("location", "width", "sigma")
+                    f'internals.real("{part}", p.{part})'
+                    for part in ("location", "width", "sigma")
                 ]
         out += [
             f"/** Exact form of `{js_name}`: each real input is a `bigint` or `{{ num, den }}`. @param {{...any}} args */",
@@ -182,7 +188,7 @@ def js_text(known: dict[str, list[tuple[str, str]]]) -> str:
             out.append("  const p = parameters ?? {};")
         out += [
             f'  const [r] = internals.call("{name}_ratio", [{", ".join(items)}, internals.out(1)]);',
-            f"  return /** @type {{number}} */ (r?.[0]);",
+            "  return /** @type {number} */ (r?.[0]);",
             "}",
             f"/** Integer form of `{js_name}`: the same function as the ratio form. */",
             f"export const {js_name}I64 = {js_name}Ratio;",
@@ -208,7 +214,9 @@ def dts_text(known: dict[str, list[tuple[str, str]]], types: list[str]) -> str:
         js_name = camel(name)
         params = []
         for field, kind in fields:
-            kind_ts = {"ratio": "RatioInput", "count": "number", "langaus": "Langaus"}[kind]
+            kind_ts = {"ratio": "RatioInput", "count": "number", "langaus": "Langaus"}[
+                kind
+            ]
             params.append(f"{field}: {kind_ts}")
         body.append(f"export function {js_name}Ratio({', '.join(params)}): number;")
         body.append(f"export const {js_name}I64: typeof {js_name}Ratio;")
@@ -236,12 +244,20 @@ def rust_text() -> str:
         ratios = [f for f, k in fields if k == "ratio"]
         for field, kind in fields:
             if kind == "ratio":
-                args += [f"{field}_num: i64", f"{field}_den: i64", f"{field}_whole: i32"]
+                args += [
+                    f"{field}_num: i64",
+                    f"{field}_den: i64",
+                    f"{field}_whole: i32",
+                ]
             elif kind == "count":
                 args.append(f"{field}: usize")
             else:
                 args += ["location: f64", "width: f64", "sigma: f64"]
-        value = "value" if result == "f64" else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
+        value = (
+            "value"
+            if result == "f64"
+            else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
+        )
         selector = ", ".join(f"{f}_whole != 0" for f in ratios)
         selector = selector if len(ratios) == 1 else f"({selector})"
         arms = []
@@ -250,31 +266,59 @@ def rust_text() -> str:
             call = []
             for field, kind in fields:
                 if kind == "ratio":
-                    call.append(f"{field}_num" if whole[field] else f"({field}_num, {field}_den)")
+                    call.append(
+                        f"{field}_num"
+                        if whole[field]
+                        else f"({field}_num, {field}_den)"
+                    )
                 elif kind == "count":
                     call.append(field)
                 else:
                     call.append("rs::Langaus { location, width, sigma }")
             pattern = ", ".join("true" if m else "false" for m in mask)
             pattern = pattern if len(mask) == 1 else f"({pattern})"
-            arms.append(f"            {pattern} => rs::{name}_ratio({', '.join(call)}),")
+            arms.append(
+                f"            {pattern} => rs::{name}_ratio({', '.join(call)}),"
+            )
+        if len(ratios) == 1:  # a match on one bool is a clippy finding
+            selector = f"{ratios[0]}_whole != 0"
+            head = [f"        let result = if {selector} {{"]
+            body = [
+                arms[0].split("=>", 1)[1].strip().rstrip(","),
+                "        } else {",
+                arms[1].split("=>", 1)[1].strip().rstrip(","),
+                "        };",
+            ]
+        else:
+            head = [f"        let result = match {selector} {{"]
+            body = [*arms, "        };"]
         out += [
             f"/// Exact form of `{name}`. A `_whole` flag that is not 0 marks an integer: then the",
             "/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is",
             "/// rounded one time, and a denominator 0 is an error.",
             "#[unsafe(no_mangle)]",
-            f"pub extern \"C\" fn {name}_ratio({', '.join(args)}, out: *mut f64) -> i32 {{",
+            f'pub extern "C" fn {name}_ratio({", ".join(args)}, out: *mut f64) -> i32 {{',
             "    run(|| {",
-            f"        let value = match {selector} {{",
-            *arms,
-            "        }?;",
+            *head,
+            *body,
+            "        let value = result?;",
             f'        output(out, 1, "result")?.copy_from_slice(&[{value}]);',
             "        Ok(())",
             "    })",
             "}",
             "",
         ]
-    return "\n".join(out).rstrip("\n") + "\n"
+    text = "\n".join(out).rstrip("\n") + "\n"
+    # The gate checks `cargo fmt`, so the generated text has the form that rustfmt gives.
+    done = subprocess.run(
+        ["rustfmt", "--edition", "2024", "--emit", "stdout"],
+        input=text,
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=ROOT / "wasm",
+    )
+    return done.stdout
 
 
 def check_list() -> None:

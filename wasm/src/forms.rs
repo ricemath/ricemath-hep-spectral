@@ -7,12 +7,36 @@ use ricemath_hep_spectral as rs;
 /// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
 /// rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
-pub extern "C" fn langaus_pdf_ratio(x_num: i64, x_den: i64, x_whole: i32, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
+pub extern "C" fn langaus_pdf_ratio(
+    x_num: i64,
+    x_den: i64,
+    x_whole: i32,
+    location: f64,
+    width: f64,
+    sigma: f64,
+    out: *mut f64,
+) -> i32 {
     run(|| {
-        let value = match x_whole != 0 {
-            true => rs::langaus_pdf_ratio(x_num, rs::Langaus { location, width, sigma }),
-            false => rs::langaus_pdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
-        }?;
+        let result = if x_whole != 0 {
+            rs::langaus_pdf_ratio(
+                x_num,
+                rs::Langaus {
+                    location,
+                    width,
+                    sigma,
+                },
+            )
+        } else {
+            rs::langaus_pdf_ratio(
+                (x_num, x_den),
+                rs::Langaus {
+                    location,
+                    width,
+                    sigma,
+                },
+            )
+        };
+        let value = result?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
         Ok(())
     })
@@ -22,12 +46,36 @@ pub extern "C" fn langaus_pdf_ratio(x_num: i64, x_den: i64, x_whole: i32, locati
 /// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
 /// rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
-pub extern "C" fn langaus_cdf_ratio(x_num: i64, x_den: i64, x_whole: i32, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
+pub extern "C" fn langaus_cdf_ratio(
+    x_num: i64,
+    x_den: i64,
+    x_whole: i32,
+    location: f64,
+    width: f64,
+    sigma: f64,
+    out: *mut f64,
+) -> i32 {
     run(|| {
-        let value = match x_whole != 0 {
-            true => rs::langaus_cdf_ratio(x_num, rs::Langaus { location, width, sigma }),
-            false => rs::langaus_cdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
-        }?;
+        let result = if x_whole != 0 {
+            rs::langaus_cdf_ratio(
+                x_num,
+                rs::Langaus {
+                    location,
+                    width,
+                    sigma,
+                },
+            )
+        } else {
+            rs::langaus_cdf_ratio(
+                (x_num, x_den),
+                rs::Langaus {
+                    location,
+                    width,
+                    sigma,
+                },
+            )
+        };
+        let value = result?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
         Ok(())
     })
@@ -37,15 +85,32 @@ pub extern "C" fn langaus_cdf_ratio(x_num: i64, x_den: i64, x_whole: i32, locati
 /// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
 /// rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
-pub extern "C" fn smear_scratch_len_ratio(n: usize, step_num: i64, step_den: i64, step_whole: i32, resolution_num: i64, resolution_den: i64, resolution_whole: i32, out: *mut f64) -> i32 {
+pub extern "C" fn smear_scratch_len_ratio(
+    n: usize,
+    step_num: i64,
+    step_den: i64,
+    step_whole: i32,
+    resolution_num: i64,
+    resolution_den: i64,
+    resolution_whole: i32,
+    out: *mut f64,
+) -> i32 {
     run(|| {
-        let value = match (step_whole != 0, resolution_whole != 0) {
+        let result = match (step_whole != 0, resolution_whole != 0) {
             (true, true) => rs::smear_scratch_len_ratio(n, step_num, resolution_num),
-            (true, false) => rs::smear_scratch_len_ratio(n, step_num, (resolution_num, resolution_den)),
+            (true, false) => {
+                rs::smear_scratch_len_ratio(n, step_num, (resolution_num, resolution_den))
+            }
             (false, true) => rs::smear_scratch_len_ratio(n, (step_num, step_den), resolution_num),
-            (false, false) => rs::smear_scratch_len_ratio(n, (step_num, step_den), (resolution_num, resolution_den)),
-        }?;
-        output(out, 1, "result")?.copy_from_slice(&[f64::from(u32::try_from(value).unwrap_or(u32::MAX))]);
+            (false, false) => rs::smear_scratch_len_ratio(
+                n,
+                (step_num, step_den),
+                (resolution_num, resolution_den),
+            ),
+        };
+        let value = result?;
+        output(out, 1, "result")?
+            .copy_from_slice(&[f64::from(u32::try_from(value).unwrap_or(u32::MAX))]);
         Ok(())
     })
 }
