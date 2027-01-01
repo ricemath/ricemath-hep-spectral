@@ -165,5 +165,20 @@ fn the_generated_python_types_keep_batches_without_number_dispatch() {
         assert!(stub.contains(&format!("def {name}(")));
         assert!(!forms.contains(&format!("namespace[\"{name}\"]")));
     }
-    assert!(stub.contains("Vector | memoryview | c.Array[c.c_double]"));
+    assert!(stub.contains("    x: Vector | memoryview | c.Array[c.c_double],"));
+}
+
+#[test]
+fn each_chosen_function_has_a_simd_decision_and_reason() {
+    let page = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/benchmarks.md"),
+    )
+    .unwrap();
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
+        let prefix = format!("| `{name}` | No | ");
+        let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
+        assert!(!row.strip_prefix(&prefix).unwrap().trim_matches([' ', '|']).is_empty());
+    }
+    assert!(page.contains("whole-array algorithms"));
+    assert!(page.contains("measured no speed of a batch call"));
 }
