@@ -24,6 +24,10 @@ A sampled check proves only its stated inputs. It is not a proof for all floats.
   Their assertions are retained and run in the checkout.
   `mw-test --full tests/sverif.rs tests/shared_workflows.rs` checks both suites.
   The packaged `sverif` tests use only files included in the crate.
+  The package-layout replay failed all three checks before this move.
+  After the move, `mw-test --full tests/sverif.rs` in the unpacked crate
+  passes all 61 tests. In the checkout, the verification suite passes 61 tests
+  and the shared workflow suite passes 10 tests. No test is ignored.
 
 ## Statement evidence and limits
 
