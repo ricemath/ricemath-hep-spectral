@@ -1,0 +1,1 @@
+The private Blood math modules are translations of libm 0.2.16. This is an exception to the seed statement that no upstream code is ported. The task requires this translation. The libm MIT licence and the permission notices in each source permit it. The source notices remain at the head of each module. No forbidden library is used.
