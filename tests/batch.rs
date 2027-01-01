@@ -179,27 +179,3 @@ fn the_generated_python_types_keep_batches_without_number_dispatch() {
         assert!(!forms.contains(&format!("namespace[\"{name}\"]")));
     }
 }
-
-#[test]
-fn the_benchmark_page_explains_each_batch_simd_decision() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let path = root.join("docs/benchmarks.md");
-    if !path.is_file() {
-        return;
-    }
-    let page = std::fs::read_to_string(path).unwrap();
-    let decisions = page.split("### SIMD decision").nth(1).unwrap();
-    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
-        let prefix = format!("| `{name}` |");
-        let row = decisions
-            .lines()
-            .find(|line| line.starts_with(&prefix))
-            .unwrap();
-        let columns: Vec<_> = row.split('|').map(str::trim).collect();
-        assert_eq!(columns[2], "No");
-        assert!(!columns[3].is_empty(), "{name} needs a SIMD reason");
-    }
-    assert!(decisions.contains("`exp`, `log`, `sin` and `cos`"));
-    assert!(page.contains("They are whole-array algorithms"));
-    assert!(page.contains("measured no speed of a batch call"));
-}

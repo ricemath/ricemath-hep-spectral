@@ -46,5 +46,7 @@ fn each_chosen_function_has_a_simd_decision_and_reason() {
         let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
         assert_ne!(row.trim_start_matches(&prefix).trim_matches([' ', '|']), "");
     }
+    assert!(page.contains("`exp`, `log`, `sin` and `cos`"));
+    assert!(page.contains("They are whole-array algorithms"));
     assert!(page.contains("measured no speed of a batch call"));
 }

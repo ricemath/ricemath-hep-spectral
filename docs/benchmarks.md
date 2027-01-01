@@ -66,8 +66,10 @@ measured no speed of a batch call. The only measured speed on this page is the t
 
 `cargo test --offline --test batch` checks each batch against the plain function with
 `to_bits`. It covers lengths 0, 1, 63, 64, 65 and 200, invalid rows, invalid parameters,
-and output length errors. The test `the_benchmark_page_explains_each_batch_simd_decision`
-checks that this page gives a decision and reason for both batch calls.
+and output length errors.
+`cargo test --offline --test language_functions` includes the test
+`each_chosen_function_has_a_simd_decision_and_reason`. It checks that this page gives
+a decision and reason for both batch calls.
 
 `cargo test --offline -p ricemath-hep-spectral-capi --test batch` checks the C exports.
 Python checks buffers and scalar bits in `test_batch_bits_and_buffers`, and invalid
