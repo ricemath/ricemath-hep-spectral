@@ -332,6 +332,9 @@ test("every _u function and langausMode is called and checked", () => {
   same(cp.value, hs.compoundPoisson(1, [0, 1], 4));
   const mode = hs.langausMode({ location: 0, width: 1, sigma: 0 });
   assert.ok(Number.isFinite(mode) && mode < 0, `mode ${mode}`);
+  const mu = hs.langausModeU({ location: 0, width: 1, sigma: 0.5 }, { location: 0.1, width: 0.1, sigma: 0.1 });
+  assert.equal(bits(mu.value), bits(hs.langausMode({ location: 0, width: 1, sigma: 0.5 })));
+  assert.ok(mu.stdDev > 0);
   rejects(() => hs.langausMode({ location: 0, width: -1, sigma: 1 }), "width");
 });
 

@@ -247,6 +247,11 @@ export function langausCdf(x, parameters, stdDev) {
   const [r] = call("langaus_cdf", [real("x", x), real("location", p.location), real("width", p.width), real("sigma", p.sigma), out(1)]);
   return /** @type {number} */ (r?.[0]);
 }
+/** @param {any} parameters @param {any} stdDev */
+export function langausModeU(parameters, stdDev) {
+  const [r] = call("langaus_mode_u", [triple("parameters", parameters), triple("stdDev", stdDev), out(2)]);
+  return { value: /** @type {number} */ (r?.[0]), stdDev: /** @type {number} */ (r?.[1]) };
+}
 /** @param {any} parameters */
 export function langausMode(parameters) {
   const p = parameters ?? {};

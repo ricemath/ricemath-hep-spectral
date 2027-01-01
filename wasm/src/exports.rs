@@ -82,6 +82,15 @@ pub extern "C" fn langaus_cdf_u(x: f64, p: *const f64, s: *const f64, out: *mut 
         put(out, &[r.0, r.1])
     })
 }
+/// Langaus mode with the uncertainty; `out` has two values.
+#[unsafe(no_mangle)]
+pub extern "C" fn langaus_mode_u(p: *const f64, s: *const f64, out: *mut f64) -> i32 {
+    run(|| {
+        let (p, s) = (input(p, 3, "parameters")?, input(s, 3, "std_dev")?);
+        let r = rs::langaus_mode_u(triple(p), triple(s))?;
+        put(out, &[r.0, r.1])
+    })
+}
 /// Langaus mode.
 #[unsafe(no_mangle)]
 pub extern "C" fn langaus_mode(location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
