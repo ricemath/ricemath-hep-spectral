@@ -1829,8 +1829,8 @@ fn invalid_deviations_preserve_buffers<T: Float>() {
         wiener_deconvolve_u(
             &data,
             &data,
-            &[T::ONE],
-            &[T::ONE],
+            &[T::ONE; 3],
+            &[T::ONE; 3],
             &bad,
             &mut out,
             &mut sd,

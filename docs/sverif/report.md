@@ -1,6 +1,6 @@
 # SVERIF 2 report: release 0.1 against docs/sverif/dod.md
 
-Base commit: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 4; open findings F7 and F8, grade B; F4 stays B with the SKIPPED statements that need a tool or a long run that is not available here).
+Historical baseline: c78b7c0e0977801ddce159e15f4d8b06a372202b. Grade of the crate: **B** (recheck 4; open findings F7 and F8, grade B; F4 stays B with the SKIPPED statements that need a tool or a long run that is not available here).
 
 Gate: `GATE GREEN` (see D7.13).
 
@@ -114,7 +114,7 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D3.14 | yes | Closed by F1 fix: test panjer_large_mean_is_not_a_silent_zero_vector passes. Earlier: no | `compound_poisson_panjer(800.0, [0, 1], out of 1300)` -> Ok(()) with sum 0 (the FFT route gives sum 1.0000000000000424). Finding F1; ignored test panjer_large_mean_is_not_a_silent_zero_vector |
 | D3.15 | yes | tests/sverif.rs compound_poisson_padded_grid_limit_is_overflow: `compound_poisson_scratch_len(1 << 31, 4)` gives `Overflow`; the exp(-8) wrap bound was not measured |
 | D3.16 | yes | tests/sverif.rs inversion_rejects_bad_x_and_nan_phi: NaN and infinite x, and a phi that returns NaN, give an error for density_at and distribution_at (the t_max and max_panels end was not run here) |
-| D3.17 | yes | The done bar now states the documented tail assumption. tests/inversion.rs::a_hard_limit_still_gives_an_error_value checks a defined law; arbitrary slower tails have no certified bound. |
+| D3.17 | SKIPPED | The module assumes power decay or faster. A hard-panel test exists for a defined law, but the original arbitrary slower-tail claim is not proved. See followups.md. |
 | D3.18 | yes | tests/sverif.rs wiener_lengths (n = 1, 2, 3, 4, 5, 8 work; n = 0, mismatch, short scratch error; odd spectra not checked) |
 | D3.19 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: n = 6, 12 (not radix two) and 16 against numpy FFT |
 | D3.20 | yes | optimal_filter_rules checks n = 1 gives a length error. The done bar now agrees with spec/optimal_filter.yaml and the function contract: n must be at least two. |
