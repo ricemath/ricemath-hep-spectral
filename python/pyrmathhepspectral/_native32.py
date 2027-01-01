@@ -4,14 +4,9 @@
 from __future__ import annotations
 
 import ctypes as c
-
-from ._native import HepSpectralError, HepSpectralOverflowError
 from pathlib import Path
 
-
-
-
-
+from ._native import HepSpectralError, HepSpectralOverflowError
 
 D = c.c_float
 Z = c.c_size_t

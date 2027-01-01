@@ -12,7 +12,6 @@ from types import TracebackType
 
 from . import _native32 as native
 from ._native import HepSpectralError
-from ._native import HepSpectralOverflowError as HepSpectralOverflowError
 
 __version__ = "0.1.0"
 Vector = Sequence[float]

@@ -2,44 +2,145 @@
 
 """Number forms selected by the public Python names."""
 
+from . import _single
 from ._dispatch import _wrap
 
 
 def _install(namespace: dict) -> None:
     """Install generated dispatch without changing public names."""
-    from . import _single
-
-    namespace['smear_scratch_len'] = _wrap(namespace['smear_scratch_len'], _single.smear_scratch_len, ['step', 'resolution'], ('step', 'resolution'))
-    namespace['smear'] = _wrap(namespace['smear'], _single.smear, ['density', 'step', 'resolution', 'std_dev'], ())
-    namespace['smear_u'] = _wrap(namespace['smear_u'], _single.smear_u, ['density', 'std_dev', 'step', 'resolution'], ())
-    namespace['smear_kernel'] = _wrap(namespace['smear_kernel'], _single.smear_kernel, ['density', 'kernel', 'std_dev'], ())
-    namespace['smear_kernel_u'] = _wrap(namespace['smear_kernel_u'], _single.smear_kernel_u, ['density', 'std_dev', 'kernel'], ())
-    namespace['langaus_pdf'] = _wrap(namespace['langaus_pdf'], _single.langaus_pdf, ['x', 'parameters', 'std_dev'], ('x',))
-    namespace['langaus_cdf'] = _wrap(namespace['langaus_cdf'], _single.langaus_cdf, ['x', 'parameters', 'std_dev'], ('x',))
-    namespace['langaus_pdf_u'] = _wrap(namespace['langaus_pdf_u'], _single.langaus_pdf_u, ['x', 'parameters', 'std_dev'], ())
-    namespace['langaus_cdf_u'] = _wrap(namespace['langaus_cdf_u'], _single.langaus_cdf_u, ['x', 'parameters', 'std_dev'], ())
-    namespace['langaus_mode'] = _wrap(namespace['langaus_mode'], _single.langaus_mode, ['parameters'], ())
-    namespace['fox_wolfram'] = _wrap(namespace['fox_wolfram'], _single.fox_wolfram, ['momenta', 'std_dev'], ())
-    namespace['fox_wolfram_u'] = _wrap(namespace['fox_wolfram_u'], _single.fox_wolfram_u, ['momenta', 'std_dev'], ())
-    namespace['jet_image_filter'] = _wrap(namespace['jet_image_filter'], _single.jet_image_filter, ['image', 'kernel', 'std_dev'], ())
-    namespace['jet_image_filter_u'] = _wrap(namespace['jet_image_filter_u'], _single.jet_image_filter_u, ['image', 'std_dev', 'kernel'], ())
-    namespace['compound_poisson'] = _wrap(namespace['compound_poisson'], _single.compound_poisson, ['mean', 'single', 'std_dev', 'std_mean'], ())
-    namespace['compound_poisson_panjer'] = _wrap(namespace['compound_poisson_panjer'], _single.compound_poisson_panjer, ['mean', 'single'], ())
-    namespace['compound_poisson_u'] = _wrap(namespace['compound_poisson_u'], _single.compound_poisson_u, ['mean', 'single', 'std_mean', 'std_single'], ())
-    namespace['wiener_deconvolve'] = _wrap(namespace['wiener_deconvolve'], _single.wiener_deconvolve, ['data', 'response', 'noise_power', 'signal_power', 'std_dev'], ())
-    namespace['wiener_deconvolve_u'] = _wrap(namespace['wiener_deconvolve_u'], _single.wiener_deconvolve_u, ['data', 'response', 'noise_power', 'signal_power', 'std_dev'], ())
-    namespace['optimal_filter'] = _wrap(namespace['optimal_filter'], _single.optimal_filter, ['pulse', 'slope', 'covariance'], ())
-    namespace['apply_filter'] = _wrap(namespace['apply_filter'], _single.apply_filter, ['samples', 'amplitude_weights', 'time_weights', 'std_dev'], ())
-    namespace['apply_filter_u'] = _wrap(namespace['apply_filter_u'], _single.apply_filter_u, ['samples', 'amplitude_weights', 'time_weights', 'std_dev'], ())
-    namespace['beam_tune'] = _wrap(namespace['beam_tune'], _single.beam_tune, ['turns', 'std_dev'], ())
-    namespace['beam_tune_u'] = _wrap(namespace['beam_tune_u'], _single.beam_tune_u, ['turns', 'std_dev'], ())
-    namespace['density_at'] = _wrap(namespace['density_at'], None, ['x', 'limits'], ())
-    namespace['distribution_at'] = _wrap(namespace['distribution_at'], None, ['x', 'limits'], ())
-    namespace['transverse_momentum'] = _wrap(namespace['transverse_momentum'], _single.transverse_momentum, ['q', 'step'], ())
-    namespace['thrust'] = _wrap(namespace['thrust'], _single.thrust, ['momenta', 'std_dev'], ())
-    namespace['sphericity'] = _wrap(namespace['sphericity'], _single.sphericity, ['momenta', 'std_dev'], ())
-    namespace['linear_tensor'] = _wrap(namespace['linear_tensor'], _single.linear_tensor, ['momenta', 'std_dev'], ())
-    namespace['thrust_u'] = _wrap(namespace['thrust_u'], _single.thrust_u, ['momenta', 'std_dev'], ())
-    namespace['sphericity_u'] = _wrap(namespace['sphericity_u'], _single.sphericity_u, ['momenta', 'std_dev'], ())
-    namespace['linear_tensor_u'] = _wrap(namespace['linear_tensor_u'], _single.linear_tensor_u, ['momenta', 'std_dev'], ())
-    namespace['event_isotropy'] = _wrap(namespace['event_isotropy'], _single.event_isotropy, ['momenta'], ())
+    namespace["smear_scratch_len"] = _wrap(
+        namespace["smear_scratch_len"], _single.smear_scratch_len,
+        ["step", "resolution"], ["step", "resolution"],
+    )
+    namespace["smear"] = _wrap(
+        namespace["smear"], _single.smear,
+        ["density", "step", "resolution", "std_dev"], [],
+    )
+    namespace["smear_u"] = _wrap(
+        namespace["smear_u"], _single.smear_u,
+        ["density", "std_dev", "step", "resolution"], [],
+    )
+    namespace["smear_kernel"] = _wrap(
+        namespace["smear_kernel"], _single.smear_kernel,
+        ["density", "kernel", "std_dev"], [],
+    )
+    namespace["smear_kernel_u"] = _wrap(
+        namespace["smear_kernel_u"], _single.smear_kernel_u,
+        ["density", "std_dev", "kernel"], [],
+    )
+    namespace["langaus_pdf"] = _wrap(
+        namespace["langaus_pdf"], _single.langaus_pdf,
+        ["x", "parameters", "std_dev"], ["x"],
+    )
+    namespace["langaus_cdf"] = _wrap(
+        namespace["langaus_cdf"], _single.langaus_cdf,
+        ["x", "parameters", "std_dev"], ["x"],
+    )
+    namespace["langaus_pdf_u"] = _wrap(
+        namespace["langaus_pdf_u"], _single.langaus_pdf_u,
+        ["x", "parameters", "std_dev"], [],
+    )
+    namespace["langaus_cdf_u"] = _wrap(
+        namespace["langaus_cdf_u"], _single.langaus_cdf_u,
+        ["x", "parameters", "std_dev"], [],
+    )
+    namespace["langaus_mode"] = _wrap(
+        namespace["langaus_mode"], _single.langaus_mode,
+        ["parameters"], [],
+    )
+    namespace["fox_wolfram"] = _wrap(
+        namespace["fox_wolfram"], _single.fox_wolfram,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["fox_wolfram_u"] = _wrap(
+        namespace["fox_wolfram_u"], _single.fox_wolfram_u,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["jet_image_filter"] = _wrap(
+        namespace["jet_image_filter"], _single.jet_image_filter,
+        ["image", "kernel", "std_dev"], [],
+    )
+    namespace["jet_image_filter_u"] = _wrap(
+        namespace["jet_image_filter_u"], _single.jet_image_filter_u,
+        ["image", "std_dev", "kernel"], [],
+    )
+    namespace["compound_poisson"] = _wrap(
+        namespace["compound_poisson"], _single.compound_poisson,
+        ["mean", "single", "std_dev", "std_mean"], [],
+    )
+    namespace["compound_poisson_panjer"] = _wrap(
+        namespace["compound_poisson_panjer"], _single.compound_poisson_panjer,
+        ["mean", "single"], [],
+    )
+    namespace["compound_poisson_u"] = _wrap(
+        namespace["compound_poisson_u"], _single.compound_poisson_u,
+        ["mean", "single", "std_mean", "std_single"], [],
+    )
+    namespace["wiener_deconvolve"] = _wrap(
+        namespace["wiener_deconvolve"], _single.wiener_deconvolve,
+        ["data", "response", "noise_power", "signal_power", "std_dev"], [],
+    )
+    namespace["wiener_deconvolve_u"] = _wrap(
+        namespace["wiener_deconvolve_u"], _single.wiener_deconvolve_u,
+        ["data", "response", "noise_power", "signal_power", "std_dev"], [],
+    )
+    namespace["optimal_filter"] = _wrap(
+        namespace["optimal_filter"], _single.optimal_filter,
+        ["pulse", "slope", "covariance"], [],
+    )
+    namespace["apply_filter"] = _wrap(
+        namespace["apply_filter"], _single.apply_filter,
+        ["samples", "amplitude_weights", "time_weights", "std_dev"], [],
+    )
+    namespace["apply_filter_u"] = _wrap(
+        namespace["apply_filter_u"], _single.apply_filter_u,
+        ["samples", "amplitude_weights", "time_weights", "std_dev"], [],
+    )
+    namespace["beam_tune"] = _wrap(
+        namespace["beam_tune"], _single.beam_tune,
+        ["turns", "std_dev"], [],
+    )
+    namespace["beam_tune_u"] = _wrap(
+        namespace["beam_tune_u"], _single.beam_tune_u,
+        ["turns", "std_dev"], [],
+    )
+    namespace["density_at"] = _wrap(
+        namespace["density_at"], None,
+        ["x", "limits"], [],
+    )
+    namespace["distribution_at"] = _wrap(
+        namespace["distribution_at"], None,
+        ["x", "limits"], [],
+    )
+    namespace["transverse_momentum"] = _wrap(
+        namespace["transverse_momentum"], _single.transverse_momentum,
+        ["q", "step"], [],
+    )
+    namespace["thrust"] = _wrap(
+        namespace["thrust"], _single.thrust,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["sphericity"] = _wrap(
+        namespace["sphericity"], _single.sphericity,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["linear_tensor"] = _wrap(
+        namespace["linear_tensor"], _single.linear_tensor,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["thrust_u"] = _wrap(
+        namespace["thrust_u"], _single.thrust_u,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["sphericity_u"] = _wrap(
+        namespace["sphericity_u"], _single.sphericity_u,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["linear_tensor_u"] = _wrap(
+        namespace["linear_tensor_u"], _single.linear_tensor_u,
+        ["momenta", "std_dev"], [],
+    )
+    namespace["event_isotropy"] = _wrap(
+        namespace["event_isotropy"], _single.event_isotropy,
+        ["momenta"], [],
+    )

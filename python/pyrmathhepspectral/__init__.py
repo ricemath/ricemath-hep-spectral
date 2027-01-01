@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from types import TracebackType
 
 from . import _native as native
+from ._forms import _install
 from ._native import HepSpectralError
 from ._native import HepSpectralOverflowError as HepSpectralOverflowError
 
@@ -864,6 +865,4 @@ def event_isotropy_work_len(particles: int) -> int:
     return int(result.value)
 
 # Install generated number dispatch.
-from ._forms import _install
-
 _install(globals())

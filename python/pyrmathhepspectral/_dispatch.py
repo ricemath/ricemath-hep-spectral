@@ -97,8 +97,12 @@ def _wrap(
     @wraps(plain)
     def dispatch(*args: Any, **kwargs: Any) -> Any:
         bound = signature.bind(*args, **kwargs)
-        leaves = [leaf for key in reals if key in bound.arguments
-                  for leaf in _leaves(bound.arguments[key])]
+        leaves = [
+            leaf
+            for key in reals
+            if key in bound.arguments
+            for leaf in _leaves(bound.arguments[key])
+        ]
         use_single = bool(leaves) and all(_is_float32(leaf) for leaf in leaves)
         for key in reals:
             if key in bound.arguments:
