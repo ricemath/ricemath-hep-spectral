@@ -1,0 +1,6 @@
+namespace ricemath_hep_spectral
+
+test "kernel zero" {
+    assert k_cos(0.0, 0.0).to_bits() == 0x3ff0000000000000u64
+    assert k_sin(0.0, 0.0, 0).to_bits() == 0u64
+}
