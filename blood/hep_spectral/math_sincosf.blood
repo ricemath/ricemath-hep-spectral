@@ -23,8 +23,8 @@ priv const SINCOSF_S2PIO2: f64 = 2.0 * SINCOSF_PI_2
 priv const SINCOSF_S3PIO2: f64 = 3.0 * SINCOSF_PI_2 
 priv const SINCOSF_S4PIO2: f64 = 4.0 * SINCOSF_PI_2 
 priv fn sincosf(x: f32) -> (f32, f32) {
-    let s: f32 = 0
-    let c: f32 = 0
+    let s: f32 = 0.0
+    let c: f32 = 0.0
     let ix: u32 = 0
     let sign: bool = 0
     ix = x.to_bits()

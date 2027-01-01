@@ -73,6 +73,7 @@ priv const LOG_LG5: f64 = 1.818357216161805012e-01
 priv const LOG_LG6: f64 = 1.531383769920937332e-01 
 priv const LOG_LG7: f64 = 1.479819860511658591e-01 
 priv fn log(x: f64) -> f64 {
+    let x = x
     let x1p54 = std.f64.from_bits(0x4350000000000000) 
     let ui = x.to_bits()
     let hx: u32 = (ui >> 32).to_u32()
@@ -99,7 +100,7 @@ priv fn log(x: f64) -> f64 {
     ui = ((hx.to_u64()) << 32) | (ui & 0xffffffff)
     x = std.f64.from_bits(ui)
     let f: f64 = x - 1.0
-    let hfsq: f64 = 0.5 * f * f
+    let hfsq: f64 = 0.0.5 * f * f
     let s: f64 = f / (2.0 + f)
     let z: f64 = s * s
     let w: f64 = z * z

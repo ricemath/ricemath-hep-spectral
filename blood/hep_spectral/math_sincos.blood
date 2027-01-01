@@ -14,8 +14,8 @@ namespace ricemath_hep_spectral
 
 // Translated from locked libm 0.2.16; floating status flags are not exposed.
 priv fn sincos(x: f64) -> (f64, f64) {
-    let s: f64 = 0
-    let c: f64 = 0
+    let s: f64 = 0.0
+    let c: f64 = 0.0
     let ix: u32 = 0
     ix = (x.to_bits() >> 32).to_u32()
     ix &= 0x7fffffff
