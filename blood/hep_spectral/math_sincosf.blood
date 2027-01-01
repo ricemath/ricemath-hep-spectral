@@ -26,7 +26,7 @@ priv fn sincosf(x: f32) -> (f32, f32) {
     let s: f32 = 0.0
     let c: f32 = 0.0
     let ix: u32 = 0
-    let sign: bool = 0
+    let sign: bool = false
     ix = x.to_bits()
     sign = (ix >> 31) != 0
     ix &= 0x7fffffff
