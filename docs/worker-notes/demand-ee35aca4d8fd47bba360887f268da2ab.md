@@ -2,3 +2,4 @@ I will continue the existing uncertainty forms and resolve the retained integrat
 I will read the project rules and inspect the focused Excel and Python checks first.
 I will preserve the task criteria and run the relevant gate steps without the whole gate.
 The Excel test reproduced the stale count (35 versus 34); I updated the count and documented the existing mode uncertainty function in the function section.
+The Python wheel check passes all 16 tests and prints PYTHON GREEN; no Python change is needed. Number-form and bibliography checks pass. The mw-test wrapper passed pytest collection flags to cargo, so I will use the project-native focused cargo commands.
