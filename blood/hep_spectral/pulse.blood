@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: MIT
+// Not ported: apply_filter_u: needs hypot, which the math task left as Not ported (no native sqrt kernel).
+// Not ported: apply_filter_u_f32: needs hypotf, which the math task left as Not ported.
+namespace ricemath_hep_spectral
+
+priv fn pulse_bad(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name, reason: reason }
+}
+
+priv fn pulse_length(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
+    if found < expected || (exact && found != expected) {
+        fail Error.Length { name: name, expected: expected, found: found }
+    }
+}
+
+priv fn pulse_finite(name: str, values: [f64]) -> () fails { Error } {
+    for v in values {
+        if !v.is_finite() { fail pulse_bad(name, "must be finite") }
+    }
+}
+
+priv fn pulse_computed(value: f64, function: str) -> f64 fails { Error } {
+    if !value.is_finite() { fail Error.Overflow { function: function } }
+    value
+}
+
+priv fn pulse_dot(a: [f64], b: [f64]) -> f64 {
+    let n = if a.len() < b.len() { a.len() } else { b.len() }
+    let s: f64 = 0.0
+    for i in 0..n { s = s + a[i] * b[i] }
+    s
+}
+
+priv fn pulse_cholesky(covariance: [f64], mut work: [f64], n: u64) -> () fails { Error } {
+    let zero: f64 = 0.0
+    for i in 0..n * n { work[i] = zero }
+    for i in 0..n {
+        for j in 0..(i + 1) {
+            if covariance[i * n + j] != covariance[j * n + i] {
+                fail pulse_bad("covariance", "must be symmetric")
+            }
+            let value = covariance[i * n + j]
+            for k in 0..j { value = value - work[i * n + k] * work[j * n + k] }
+            if i == j {
+                if !value.is_finite() || value <= zero {
+                    fail pulse_bad("covariance", "must be positive definite")
+                }
+                work[i * n + j] = value.sqrt()
+            } else {
+                work[i * n + j] = pulse_computed(value / work[j * n + j], "optimal_filter")?
+            }
+        }
+    }
+}
+
+// Solves L L^f64 x = values in place; `at` is the offset of the vector in `work`.
+priv fn pulse_solve(mut work: [f64], at: u64, n: u64) -> () fails { Error } {
+    for i in 0..n {
+        let value = work[at + i]
+        for j in 0..i { value = value - work[i * n + j] * work[at + j] }
+        work[at + i] = pulse_computed(value / work[i * n + i], "optimal_filter")?
+    }
+    for r in 0..n {
+        let i = n - 1 - r
+        let value = work[at + i]
+        for j in (i + 1)..n { value = value - work[j * n + i] * work[at + j] }
+        work[at + i] = pulse_computed(value / work[i * n + i], "optimal_filter")?
+    }
+}
+
+/// Minimum variance amplitude and time weights. Returns the two variances.
+pub fn optimal_filter(pulse: [f64], slope: [f64], covariance: [f64], mut amplitude_weights: [f64], mut time_weights: [f64], mut work: [f64]) -> (f64, f64) fails { Error } {
+    let zero: f64 = 0.0
+    let one: f64 = 1.0
+    let n = pulse.len()
+    pulse_length("pulse", n, 2, false)?
+    pulse_finite("pulse", pulse)?
+    pulse_length("slope", slope.len(), n, true)?
+    pulse_finite("slope", slope)?
+    if n > 4294967295 { fail Error.Overflow { function: "optimal_filter" } }
+    let square = n * n
+    let need = square + 2 * n
+    pulse_length("covariance", covariance.len(), square, true)?
+    pulse_finite("covariance", covariance)?
+    pulse_length("amplitude_weights", amplitude_weights.len(), n, false)?
+    pulse_length("time_weights", time_weights.len(), n, false)?
+    pulse_length("work", work.len(), need, false)?
+    pulse_cholesky(covariance, mut work, n)?
+    for i in 0..n {
+        work[square + i] = pulse[i]
+        work[square + n + i] = slope[i]
+    }
+    pulse_solve(mut work, square, n)?
+    pulse_solve(mut work, square + n, n)?
+    let u = work[square..square + n]
+    let v = work[square + n..square + 2 * n]
+    let pp = pulse_computed(pulse_dot(pulse, u), "optimal_filter")?
+    let ss = pulse_computed(pulse_dot(slope, v), "optimal_filter")?
+    let ps = pulse_computed(pulse_dot(pulse, v), "optimal_filter")?
+    if pp <= zero || ss <= zero { fail pulse_bad("slope", "templates must be independent") }
+    let np = pp.sqrt()
+    let ns = ss.sqrt()
+    let correlation = (ps / np) / ns
+    let determinant = one - correlation * correlation
+    if !determinant.is_finite() || determinant <= 2.220446049250313e-16 {
+        fail pulse_bad("slope", "templates must be independent")
+    }
+    let va = pulse_computed((one / pp) / determinant, "optimal_filter")?
+    let vb = pulse_computed((one / ss) / determinant, "optimal_filter")?
+    let cross = pulse_computed(((correlation / np) / ns) / determinant, "optimal_filter")?
+    for i in 0..n {
+        let ui = work[square + i]
+        let vi = work[square + n + i]
+        pulse_computed(va * ui - cross * vi, "optimal_filter")?
+        pulse_computed(cross * ui - vb * vi, "optimal_filter")?
+    }
+    for i in 0..n {
+        let ui = work[square + i]
+        let vi = work[square + n + i]
+        amplitude_weights[i] = va * ui - cross * vi
+        time_weights[i] = cross * ui - vb * vi
+    }
+    (va, vb)
+}
+
+priv fn pulse_check(samples: [f64], a: [f64], b: [f64]) -> () fails { Error } {
+    pulse_length("samples", samples.len(), 1, false)?
+    pulse_finite("samples", samples)?
+    pulse_length("amplitude_weights", a.len(), samples.len(), true)?
+    pulse_finite("amplitude_weights", a)?
+    pulse_length("time_weights", b.len(), samples.len(), true)?
+    pulse_finite("time_weights", b)?
+}
+
+/// Applies the weights to the samples. Returns the amplitude and the time.
+pub fn apply_filter(samples: [f64], amplitude_weights: [f64], time_weights: [f64]) -> (f64, f64) fails { Error } {
+    pulse_check(samples, amplitude_weights, time_weights)?
+    (
+        pulse_computed(pulse_dot(samples, amplitude_weights), "apply_filter")?,
+        pulse_computed(pulse_dot(samples, time_weights), "apply_filter")?,
+    )
+}
+
+priv fn pulse_bad_f32(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name, reason: reason }
+}
+
+priv fn pulse_length_f32(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
+    if found < expected || (exact && found != expected) {
+        fail Error.Length { name: name, expected: expected, found: found }
+    }
+}
+
+priv fn pulse_finite_f32(name: str, values: [f32]) -> () fails { Error } {
+    for v in values {
+        if !v.is_finite() { fail pulse_bad_f32(name, "must be finite") }
+    }
+}
+
+priv fn pulse_computed_f32(value: f32, function: str) -> f32 fails { Error } {
+    if !value.is_finite() { fail Error.Overflow { function: function } }
+    value
+}
+
+priv fn pulse_dot_f32(a: [f32], b: [f32]) -> f32 {
+    let n = if a.len() < b.len() { a.len() } else { b.len() }
+    let s: f32 = 0.0
+    for i in 0..n { s = s + a[i] * b[i] }
+    s
+}
+
+priv fn pulse_cholesky_f32(covariance: [f32], mut work: [f32], n: u64) -> () fails { Error } {
+    let zero: f32 = 0.0
+    for i in 0..n * n { work[i] = zero }
+    for i in 0..n {
+        for j in 0..(i + 1) {
+            if covariance[i * n + j] != covariance[j * n + i] {
+                fail pulse_bad_f32("covariance", "must be symmetric")
+            }
+            let value = covariance[i * n + j]
+            for k in 0..j { value = value - work[i * n + k] * work[j * n + k] }
+            if i == j {
+                if !value.is_finite() || value <= zero {
+                    fail pulse_bad_f32("covariance", "must be positive definite")
+                }
+                work[i * n + j] = value.sqrt()
+            } else {
+                work[i * n + j] = pulse_computed_f32(value / work[j * n + j], "optimal_filter")?
+            }
+        }
+    }
+}
+
+// Solves L L^f32 x = values in place; `at` is the offset of the vector in `work`.
+priv fn pulse_solve_f32(mut work: [f32], at: u64, n: u64) -> () fails { Error } {
+    for i in 0..n {
+        let value = work[at + i]
+        for j in 0..i { value = value - work[i * n + j] * work[at + j] }
+        work[at + i] = pulse_computed_f32(value / work[i * n + i], "optimal_filter")?
+    }
+    for r in 0..n {
+        let i = n - 1 - r
+        let value = work[at + i]
+        for j in (i + 1)..n { value = value - work[j * n + i] * work[at + j] }
+        work[at + i] = pulse_computed_f32(value / work[i * n + i], "optimal_filter")?
+    }
+}
+
+/// Minimum variance amplitude and time weights. Returns the two variances.
+pub fn optimal_filter_f32(pulse: [f32], slope: [f32], covariance: [f32], mut amplitude_weights: [f32], mut time_weights: [f32], mut work: [f32]) -> (f32, f32) fails { Error } {
+    let zero: f32 = 0.0
+    let one: f32 = 1.0
+    let n = pulse.len()
+    pulse_length_f32("pulse", n, 2, false)?
+    pulse_finite_f32("pulse", pulse)?
+    pulse_length_f32("slope", slope.len(), n, true)?
+    pulse_finite_f32("slope", slope)?
+    if n > 4294967295 { fail Error.Overflow { function: "optimal_filter" } }
+    let square = n * n
+    let need = square + 2 * n
+    pulse_length_f32("covariance", covariance.len(), square, true)?
+    pulse_finite_f32("covariance", covariance)?
+    pulse_length_f32("amplitude_weights", amplitude_weights.len(), n, false)?
+    pulse_length_f32("time_weights", time_weights.len(), n, false)?
+    pulse_length_f32("work", work.len(), need, false)?
+    pulse_cholesky_f32(covariance, mut work, n)?
+    for i in 0..n {
+        work[square + i] = pulse[i]
+        work[square + n + i] = slope[i]
+    }
+    pulse_solve_f32(mut work, square, n)?
+    pulse_solve_f32(mut work, square + n, n)?
+    let u = work[square..square + n]
+    let v = work[square + n..square + 2 * n]
+    let pp = pulse_computed_f32(pulse_dot_f32(pulse, u), "optimal_filter")?
+    let ss = pulse_computed_f32(pulse_dot_f32(slope, v), "optimal_filter")?
+    let ps = pulse_computed_f32(pulse_dot_f32(pulse, v), "optimal_filter")?
+    if pp <= zero || ss <= zero { fail pulse_bad_f32("slope", "templates must be independent") }
+    let np = pp.sqrt()
+    let ns = ss.sqrt()
+    let correlation = (ps / np) / ns
+    let determinant = one - correlation * correlation
+    if !determinant.is_finite() || determinant <= std.f32.from_bits(0x34000000) {
+        fail pulse_bad_f32("slope", "templates must be independent")
+    }
+    let va = pulse_computed_f32((one / pp) / determinant, "optimal_filter")?
+    let vb = pulse_computed_f32((one / ss) / determinant, "optimal_filter")?
+    let cross = pulse_computed_f32(((correlation / np) / ns) / determinant, "optimal_filter")?
+    for i in 0..n {
+        let ui = work[square + i]
+        let vi = work[square + n + i]
+        pulse_computed_f32(va * ui - cross * vi, "optimal_filter")?
+        pulse_computed_f32(cross * ui - vb * vi, "optimal_filter")?
+    }
+    for i in 0..n {
+        let ui = work[square + i]
+        let vi = work[square + n + i]
+        amplitude_weights[i] = va * ui - cross * vi
+        time_weights[i] = cross * ui - vb * vi
+    }
+    (va, vb)
+}
+
+priv fn pulse_check_f32(samples: [f32], a: [f32], b: [f32]) -> () fails { Error } {
+    pulse_length_f32("samples", samples.len(), 1, false)?
+    pulse_finite_f32("samples", samples)?
+    pulse_length_f32("amplitude_weights", a.len(), samples.len(), true)?
+    pulse_finite_f32("amplitude_weights", a)?
+    pulse_length_f32("time_weights", b.len(), samples.len(), true)?
+    pulse_finite_f32("time_weights", b)?
+}
+
+/// Applies the weights to the samples. Returns the amplitude and the time.
+pub fn apply_filter_f32(samples: [f32], amplitude_weights: [f32], time_weights: [f32]) -> (f32, f32) fails { Error } {
+    pulse_check_f32(samples, amplitude_weights, time_weights)?
+    (
+        pulse_computed_f32(pulse_dot_f32(samples, amplitude_weights), "apply_filter")?,
+        pulse_computed_f32(pulse_dot_f32(samples, time_weights), "apply_filter")?,
+    )
+}
