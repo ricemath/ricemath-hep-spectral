@@ -208,13 +208,31 @@ def self_test() -> int:
         f"{files}: wrong languages"
         for files, want in (
             (["perl/a.pm", "src/lib.rs"], None),
-            (["CHANGELOG.md"], None),
+            (["CHANGELOG.md"], set()),
+            (["AGENTS.md", "README.md", "docs/methods/smear.md"], set()),
+            (["tests/gate_scope.rs"], {"rust"}),
+            (["capi/src/lib.rs"], None),
+            (["tools/gate.d/42-php.sh"], {"php"}),
+            (["tools/gate.d/42-shared.sh"], None),
+            (["tools/language_gaps/php.txt"], {"php"}),
+            (["tools/lint/php.toml"], {"php"}),
+            (["unknown.file"], None),
+            (["php/a.php", "unknown.file"], None),
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
         )
         if kept(files) != want
     ]
+    for lang, (_, paths, stems) in LANGUAGES.items():
+        for path in (
+            paths[0] + "file",
+            f"tools/gate.d/42-{stems[0]}.sh",
+            f"tools/language_gaps/{stems[0]}.txt",
+            f"tools/lint/{stems[0]}.toml",
+        ):
+            if owner(path) != lang:
+                errors.append(f"{path}: wrong owner")
     blood = [
         (i, title) for i, (title, _) in enumerate(sections(text)) if language(title) == "blood"
     ]
