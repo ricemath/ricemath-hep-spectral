@@ -101,7 +101,13 @@ const NO_CUSTOM_FUNCTION = new Set([
   "distributionAt",
   "transverseMomentum",
   "HepSpectralError",
+  "internals",
 ]);
+/**
+ * Number forms of the wrapper. A sheet cell holds only a 64-bit float, so these forms (single
+ * precision, `bigint` and ratio inputs) have no custom function. Other names are not matched.
+ */
+const NUMBER_FORM = /^[a-z][A-Za-z0-9]*(F32|Ratio|I64)$/;
 /** Wrapper functions that the wrapper gives and that are not bound. A change of this list fails. */
 const UNBOUND: string[] = [];
 
