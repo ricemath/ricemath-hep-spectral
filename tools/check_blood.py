@@ -10,10 +10,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BLOOD = ROOT / "blood"
 TARGET = ROOT / "target/blood"
-BANNED = (
-    "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 "
-    "sinh cosh tanh cbrt hypot erf erfc"
-).split()
+BANNED = [
+    "exp",
+    "exp2",
+    "expm1",
+    "ln",
+    "log1p",
+    "log2",
+    "log10",
+    "pow",
+    "sin",
+    "cos",
+    "sin_cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "sinh",
+    "cosh",
+    "tanh",
+    "cbrt",
+    "hypot",
+    "erf",
+    "erfc",
+]
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[A-Za-z_]\w*|[^\s]')
 
 
@@ -43,14 +64,16 @@ def clean(text: str, *, strings: bool = True) -> str:
         elif text[at] == '"':
             match = TOKEN.match(text, at)
             if match is None:
-                raise ValueError("unterminated Blood string")
+                message = "unterminated Blood string"
+                raise ValueError(message)
             out.append(match[0] if strings else " ")
             at = match.end()
         else:
             out.append(text[at])
             at += 1
     if depth:
-        raise ValueError("unterminated Blood comment")
+        message = "unterminated Blood comment"
+        raise ValueError(message)
     return "".join(out)
 
 
@@ -64,26 +87,37 @@ def validate(root: Path, version: str) -> None:
     workspace = root / "workspace.blood"
     expected = 'Workspace { members: ["hep_spectral", "check"], toolchain: "0.0.25" }'
     if tokens(workspace.read_text()) != tokens(expected):
-        raise ValueError(f"{workspace}: expected the pinned Blood workspace")
+        message = f"{workspace}: expected the pinned Blood workspace"
+        raise ValueError(message)
     library = root / "hep_spectral/package.blood"
     expected = f'Package {{ name: "ricemath_hep_spectral", version: "{version}", caps: [] }}'
     if tokens(library.read_text()) != tokens(expected):
-        raise ValueError(f"{library}: expected matching version, empty caps and no dependencies")
+        message = f"{library}: expected matching version, empty caps and no dependencies"
+        raise ValueError(message)
+    validate_sources(root)
     for path in sorted(root.rglob("package.blood")):
         if re.search(r"\bffi\b", clean(path.read_text(), strings=False)):
-            raise ValueError(f"{path}: ffi is forbidden")
+            message = f"{path}: ffi is forbidden"
+            raise ValueError(message)
+
+
+def validate_sources(root: Path) -> None:
+    """Check foreign interfaces and library operations in each native source."""
     for path in sorted(root.rglob("*.blood")):
         code = clean(path.read_text(), strings=False)
         if re.search(r"\bextern\b", code):
-            raise ValueError(f"{path}: extern is forbidden")
+            message = f"{path}: extern is forbidden"
+            raise ValueError(message)
         if not path.is_relative_to(root / "hep_spectral"):
             continue
         is_test = path.stem.endswith("_tests") or "tests" in path.relative_to(root).parts
         if not is_test and re.search(r"\bstd\s*\.\s*sys\s*\.", code):
-            raise ValueError(f"{path}: non-test std.sys. access is forbidden")
+            message = f"{path}: non-test std.sys. access is forbidden"
+            raise ValueError(message)
         for name in BANNED:
             if re.search(rf"\b{name}\s*(?:<[^;{{}}]*>)?\s*\(", code):
-                raise ValueError(f"{path}: prohibited library call {name}")
+                message = f"{path}: prohibited library call {name}"
+                raise ValueError(message)
 
 
 def test_count(root: Path) -> int:
@@ -96,13 +130,16 @@ def test_count(root: Path) -> int:
 
 def check_counts(output: str, expected: int) -> None:
     """Require a fresh complete test run, with no cached execution summary."""
-    summary = f"picked={expected} executed={expected} passed={expected} failed=0 skipped=0 refused=0"
+    summary = (
+        f"picked={expected} executed={expected} passed={expected} failed=0 skipped=0 refused=0"
+    )
     matches = re.findall(
-        r"(?m)^picked=\d+ executed=\d+ passed=\d+ failed=\d+ skipped=\d+ refused=\d+$",
+        r"(?m)\bpicked=\d+ executed=\d+ passed=\d+ failed=\d+ skipped=\d+ refused=\d+$",
         output,
     )
     if expected == 0 or matches != [summary] or re.search(r"\bcached=", output):
-        raise ValueError(f"Blood: expected fresh test summary: {summary}")
+        message = f"Blood: expected fresh test summary: {summary}"
+        raise ValueError(message)
 
 
 def prepare() -> None:
@@ -118,7 +155,8 @@ def variants() -> None:
     data = (TARGET / "table.tsv").read_bytes()
     rows = data.splitlines(keepends=True)
     if len(rows) < 2:
-        raise ValueError("Blood: reference table must contain multiple rows")
+        message = "Blood: reference table must contain multiple rows"
+        raise ValueError(message)
     (TARGET / "missing.tsv").write_bytes(b"".join(rows[1:]))
     (TARGET / "duplicate.tsv").write_bytes(data + rows[0])
     bit = bytearray(data)
@@ -143,12 +181,18 @@ def self_test() -> None:
             ("hep_spectral/package.blood", "caps: []", "caps: [], test_deps: []"),
             ("check/package.blood", "entry:", "ffi: [], entry:"),
             ("check/check.blood", "namespace check", "namespace check\nextern fn bad()"),
-            ("hep_spectral/error.blood", "namespace ricemath_hep_spectral",
-             "namespace ricemath_hep_spectral\nfn bad() { std.sys.Fs.read_text(\"x\") }"),
+            (
+                "hep_spectral/error.blood",
+                "namespace ricemath_hep_spectral",
+                'namespace ricemath_hep_spectral\nfn bad() { std.sys.Fs.read_text("x") }',
+            ),
         ]
         cases += [
-            ("hep_spectral/error.blood", "namespace ricemath_hep_spectral",
-             f"namespace ricemath_hep_spectral\nfn bad() {{ std.math.{name}(1) }}")
+            (
+                "hep_spectral/error.blood",
+                "namespace ricemath_hep_spectral",
+                f"namespace ricemath_hep_spectral\nfn bad() {{ std.math.{name}(1) }}",
+            )
             for name in BANNED
         ]
         for name, old, new in cases:
@@ -159,27 +203,35 @@ def self_test() -> None:
                 validate(root, version)
             except ValueError as error:
                 if str(path) not in str(error):
-                    raise AssertionError(f"rejection must name {path}") from error
+                    message = f"rejection must name {path}"
+                    raise AssertionError(message) from error
             else:
-                raise AssertionError(f"accepted invalid boundary: {name}: {new}")
+                message = f"accepted invalid boundary: {name}: {new}"
+                raise AssertionError(message)
             finally:
                 path.write_text(original)
         path = root / "hep_spectral/error.blood"
-        path.write_text(path.read_text() + '\n// extern std.sys.Fs\n/* extern /* nested */ std.sys.Fs */\n')
+        path.write_text(
+            path.read_text() + "\n// extern std.sys.Fs\n/* extern /* nested */ std.sys.Fs */\n"
+        )
         validate(root, version)
     summary = "picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
     check_counts(summary, 2)
     for output, count in [
-        (summary, 0), (summary, 1), (summary.replace("passed=2", "passed=1"), 2),
+        (summary, 0),
+        (summary, 1),
+        (summary.replace("passed=2", "passed=1"), 2),
         (summary.replace("skipped=0", "skipped=1"), 2),
         (summary.replace("refused=0", "refused=1"), 2),
-        ("executed=0 cached=2", 2), (summary + "\n" + summary, 2),
+        ("executed=0 cached=2", 2),
+        (summary + "\n" + summary, 2),
     ]:
         try:
             check_counts(output, count)
         except ValueError:
             continue
-        raise AssertionError("accepted an invalid test summary")
+        message = "accepted an invalid test summary"
+        raise AssertionError(message)
     print("Blood boundary and test-summary self-test: ok")
 
 
@@ -197,13 +249,15 @@ def main() -> None:
         case ["--replay"]:
             count = len((TARGET / "table.tsv").read_bytes().splitlines())
             if count == 0 or sys.stdin.read().strip() != f"compared {count} lines":
-                raise ValueError("Blood: missing successful replay count")
+                message = "Blood: missing successful replay count"
+                raise ValueError(message)
         case []:
             version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
             validate(BLOOD, version)
             print("Blood native package boundaries: ok")
         case _:
-            raise ValueError("unknown Blood check argument")
+            message = "unknown Blood check argument"
+            raise ValueError(message)
 
 
 if __name__ == "__main__":
