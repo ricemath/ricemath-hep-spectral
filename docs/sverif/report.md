@@ -223,3 +223,15 @@ The test limits name their rounding budgets. No fixture value or lint exception
 was changed. The historical grade above is not a grade of these repairs.
 
 Full gate and coverage checks are deferred to merge tests by the run instructions.
+
+Focused repair checks:
+
+- `mw-test --full tests/sverif.rs tests/shared_workflows.rs tests/energy_loss.rs`
+  exits 0. SVERIF: 64 passed, no ignored tests. Its original follow-up check
+  failed before the repair register was written.
+- `mw-test --full tests/energy_loss.rs tests/inversion.rs tests/image.rs tests/waveform.rs tests/pulse.rs tests/tune.rs tests/pileup.rs tests/edge_inputs.rs`
+  exits 0.
+- The independent tail test now enforces the spec limit of 7e-14 instead of
+  1e-10. Its maximum measured relative density error is 6.88338275267597e-14.
+- `cargo clippy --offline --test sverif --test energy_loss -- -D warnings`
+  passes without an exception.

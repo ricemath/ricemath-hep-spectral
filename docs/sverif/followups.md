@@ -1,6 +1,7 @@
 # Verification repair register
 
-The earlier follow-up tasks are replaced by this evidence register.
+The earlier follow-up descriptions are kept below as historical input.
+This repair register states the current evidence and limits.
 No new grade is assigned. The next independent check assigns the grade.
 A sampled check proves only its stated inputs. It is not a proof for all floats.
 
@@ -48,3 +49,31 @@ A sampled check proves only its stated inputs. It is not a proof for all floats.
 - No upstream source is identified. No network read or source-text comparison was made.
 - Task service status cannot be checked here. This task forbids access to the REST API and live services.
 - The full gate and coverage run belong to merge checks. This run uses `mw-test --full` with explicit test files. Its `--full` option disables Python affected-file selection; it does not run the whole project suite.
+
+## Historical follow-up descriptions
+
+These descriptions are retained unchanged. Their old acceptance text is not
+a claim that the present implementation has a writer API or a publish key.
+
+KEY_TAIL: SVERIF-FIX-R4-1-ERROR-WRITE-AND-PUBLISH
+TITLE: Hepspectral SVERIF fix R4-1: Error::Write is unreachable and the root manifest lacks publish = false
+SIZE: m
+DEPENDS_ON: none
+TEXT: Findings F7 (D3.28) and F8 (D1.16), grade B. Ignored tests `error_write_is_reachable_from_a_public_call` and `root_manifest_states_publish_false` in tests/sverif.rs. Decide with the owner: return `Error::Write` from a public call, or  <<cut 289 chars by kit>>
+CRITERIA:
+1. Given src/, when it is searched, then a public call returns Error::Write or the variant is gone.
+2. Given Cargo.toml and PLAN.md:3, when they are read, then both agree on `publish = false`.
+3. Given the head, when `cargo test --offline --test sverif` runs, then both tests pass and none is ignored.
+4. Given the head, when `tools/gate.sh` runs, then its last line is GATE GREEN.
+
+KEY_TAIL: SVERIF-FIX-R4-2-SKIPPED-STATEMENTS
+TITLE: Hepspectral SVERIF fix R4-2: check the 19 SKIPPED statements that are left
+SIZE: m
+DEPENDS_ON: none
+TEXT: Finding F4 (grade B, no ignored test). 19 statements of docs/sverif/report.md stay SKIPPED: the Monte Carlo run (D2.19), the table runs (D3.25, D3.30, D3.32), the read of every doc comment (D6.2, D6.3, D6.7, D6.8), the self-reference  <<cut 380 chars by kit>>
+CRITERIA:
+1. Given the report, when the statement table is read, then fewer than 10 statements are SKIPPED and each other one is yes or no with evidence.
+2. Given a statement found no, when the report is read, then it is a finding with a grade and an ignored failing test.
+3. Given the head, when `tools/gate.sh` runs, then its last line is GATE GREEN.
+
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 619 bytes)
