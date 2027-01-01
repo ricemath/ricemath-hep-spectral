@@ -106,6 +106,12 @@ The `_u` functions give the same result as the optional `std_dev` form.
 | `beam_tune(turns, std_dev=None)` | Hann-windowed peak frequency in inverse turns |
 | `beam_tune_u(turns, std_dev)` | Tune and standard uncertainty |
 
+## Forms with uncertainty that are not in this language yet
+
+| Function | Reason |
+| --- | --- |
+| `langaus_mode_u` | Not exported. The Python form comes with its own task after the C form. |
+
 ## Uncertainties
 
 `std_dev` is one finite, nonnegative value for all samples, or one per sample.

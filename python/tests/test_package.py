@@ -140,7 +140,23 @@ class PackageTests(unittest.TestCase):
             for path in (ROOT / "src").glob("*.rs")
             for name in re.findall(r"pub fn (\w+)", path.read_text())
         }
-        assert rust_names <= set(names)
+        page = (ROOT / "python/README.md").read_text()
+        deferred = set()
+        section = page.split(
+            "## Forms with uncertainty that are not in this language yet\n", 1
+        )[1]
+        for name, reason in re.findall(
+            r"^\| `(\w+)` \| ([^|]+) \|$", section.split("\n## ", 1)[0], re.MULTILINE
+        ):
+            assert reason.strip(), name
+            assert name.endswith(("_u", "_propagate")), name
+            plain = name.removesuffix("_u").removesuffix("_propagate")
+            assert plain in names, name
+            assert name in rust_names, name
+            assert name not in names and not hasattr(hs, name), name
+            assert name not in deferred, name
+            deferred.add(name)
+        assert rust_names <= set(names) | deferred
         for name in names:
             if name.endswith("_f32"):
                 continue
@@ -179,7 +195,11 @@ class PackageTests(unittest.TestCase):
             if name == "event_isotropy":
                 flat, ring = args.split(";")
                 nums = numbers(flat)
-                got = [hs.event_isotropy(list(zip(*[iter(nums)] * 3, strict=True)), int(ring))]
+                got = [
+                    hs.event_isotropy(
+                        list(zip(*[iter(nums)] * 3, strict=True)), int(ring)
+                    )
+                ]
             else:
                 nums = numbers(args)
                 moms = list(zip(*[iter(nums)] * 3, strict=True))
@@ -201,8 +221,11 @@ class PackageTests(unittest.TestCase):
         """Given counts near size_t's limit, the work length saturates without allocation."""
         max_size = (1 << (8 * struct.calcsize("P"))) - 1
         for particles, want in (
-            (0, 0), (1, 2), (max_size // 2, max_size - 1),
-            (max_size // 2 + 1, max_size), (max_size, max_size),
+            (0, 0),
+            (1, 2),
+            (max_size // 2, max_size - 1),
+            (max_size // 2 + 1, max_size),
+            (max_size, max_size),
         ):
             assert hs.event_isotropy_work_len(particles) == want
 
@@ -283,7 +306,9 @@ class PackageTests(unittest.TestCase):
         """Given independent errors, value bits match and invalid deviations name std_dev."""
         text = os.environ.get("HEP_SPECTRAL_REFERENCE_BITS", "")
         if not text.strip():
-            self.fail("HEP_SPECTRAL_REFERENCE_BITS is empty: the reference data was not made")
+            self.fail(
+                "HEP_SPECTRAL_REFERENCE_BITS is empty: the reference data was not made"
+            )
         references = dict(line.split(":", 1) for line in text.splitlines())
         x = [1.0, 2.0, 3.0, 2.0]
         turns = [1.0, 0.0, -1.0, 0.0] * 8
