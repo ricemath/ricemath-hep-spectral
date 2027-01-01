@@ -137,20 +137,35 @@ checks = {
     "assert k_sin(x, tail, 1).to_bits() == row.3": "math_check_bits(row.0, k_sin(x, tail, 1).to_bits(), row.3)",
     "assert k_cosf(x).to_bits() == row.4": "math_check_bits(row.0, k_cosf(x).to_bits().to_u64(), row.4.to_u64())",
     "assert k_sinf(x).to_bits() == row.5": "math_check_bits(row.0, k_sinf(x).to_bits().to_u64(), row.5.to_u64())",
-    "assert got.1.to_bits() == row.2": "math_check_bits(row.0.to_u64(), got.1.to_bits(), row.2)",
+    "assert got.1.to_bits() == row.2": "math_check_bits(row.0, got.1.to_bits(), row.2)",
     "assert got.2.to_bits() == row.3": "math_check_bits(row.0, got.2.to_bits(), row.3)",
 }
 for old, new in checks.items():
     text = text.replace(old, new)
 text += """
-priv fn math_check_bits(input: u64, actual: u64, expected: u64) {
+priv fn math_check_bits(input: u64, actual: u64, expected: u64) needs { std.sys.Stdio } {
     if actual != expected {
-        provide { std.sys.Host } {
+        {
             std.sys.Stdio.eprintln("math mismatch: input bits=$input actual bits=$actual expected bits=$expected")
         }
     }
     assert actual == expected
 }
 """
-(ROOT / "blood/hep_spectral/math_tests.blood").write_text(text)
+lines = []
+in_test = False
+in_single = False
+for line in text.splitlines():
+    if line.startswith('test "'):
+        in_test = True
+        in_single = 'single reduction' in line
+        lines.extend([line, '    provide { std.sys.Host } {'])
+    elif line == '}' and in_test:
+        lines.extend(['    }', line])
+        in_test = False
+    else:
+        if in_single:
+            line = line.replace('math_check_bits(row.0,', 'math_check_bits(row.0.to_u64(),')
+        lines.append(line)
+(ROOT / "blood/hep_spectral/math_tests.blood").write_text("\n".join(lines) + "\n")
 print("Generated locked-source native Blood boundary tests")

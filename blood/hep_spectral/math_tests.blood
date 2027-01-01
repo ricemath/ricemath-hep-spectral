@@ -4,6 +4,7 @@ namespace ricemath_hep_spectral
 // Each row contains input bits and every output component. Never edit values.
 
 test "kernel source contracts and boundaries" {
+    provide { std.sys.Host } {
     // Given reduced inputs, when kernels run, then all result bits match libm.
     let rows: [(u64, u64, u64, u64, u32, u32); 23] = [
         (0x0000000000000000, 0x3ff0000000000000, 0x0000000000000000, 0x0000000000000000, 0x3f800000, 0x00000000),
@@ -39,15 +40,19 @@ test "kernel source contracts and boundaries" {
         math_check_bits(row.0, k_cosf(x).to_bits().to_u64(), row.4.to_u64())
         math_check_bits(row.0, k_sinf(x).to_bits().to_u64(), row.5.to_u64())
     }
+    }
 }
 test "cosine tail and signed zero" {
+    provide { std.sys.Host } {
     // Given a nonzero tail and signed zero, then cosine uses the full correction.
 
     assert k_cos(std.f64.from_bits(0x8000000000000000), std.f64.from_bits(0x8000000000000000)).to_bits() == 0x3ff0000000000000u64
     assert k_cos(std.f64.from_bits(0x3fe921fb54442d18), std.f64.from_bits(0xbc80000000000000)).to_bits() == 0x3fe6a09e667f3bcdu64
     assert k_cos(std.f64.from_bits(0xbfe921fb54442d18), std.f64.from_bits(0xbc80000000000000)).to_bits() == 0x3fe6a09e667f3bcdu64
+    }
 }
 test "double reduction thresholds cancellation and special values" {
+    provide { std.sys.Host } {
     // Given branch boundaries, when reduced, then quotient, head and tail match.
     let rows: [(u64, i32, u64, u64); 126] = [
         (0x3fe921fc00000000, 1, 0xbfe921faa8885a31, 0x3c8cb3b399e00000),
@@ -180,11 +185,13 @@ test "double reduction thresholds cancellation and special values" {
     for row in rows {
         let got = rem_pio2(std.f64.from_bits(row.0))
         assert got.0 == row.1
-        math_check_bits(row.0.to_u64(), got.1.to_bits(), row.2)
+        math_check_bits(row.0, got.1.to_bits(), row.2)
         math_check_bits(row.0, got.2.to_bits(), row.3)
+    }
     }
 }
 test "single reduction thresholds and special values" {
+    provide { std.sys.Host } {
     // Given float boundaries, then quotient and full double remainder match.
     let rows: [(u32, i32, u64); 24] = [
         (0x00000000, 0, 0x0000000000000000),
@@ -217,8 +224,10 @@ test "single reduction thresholds and special values" {
         assert got.0 == row.1
         math_check_bits(row.0.to_u64(), got.1.to_bits(), row.2)
     }
+    }
 }
 test "large reduction all precisions and exponent cases" {
+    provide { std.sys.Host } {
     // Given positive 24-bit chunks, then all three output slots match, including unused slots.
     let rows: [(i32, u64, u64, i32, u64, u64, u64); 132] = [
         (-3, 0, 1, 0, 0x3fe18e8ec12c0aa8, 0x4045000000000000, 0x4045000000000000),
@@ -363,6 +372,7 @@ test "large reduction all precisions and exponent cases" {
         assert y[1].to_bits() == row.5
         assert y[2].to_bits() == row.6
     }
+    }
 }
 
 // The test caller follows libm src/math/sin.rs. Its tiny-input branch preserves -0.
@@ -388,6 +398,7 @@ priv fn math_test_sine_caller(x: f64) -> f64 {
 }
 
 test "caller handles signed zero tiny inputs largest inputs and nonfinite values" {
+    provide { std.sys.Host } {
     // Given full-domain inputs, when the sine caller dispatches, then its bits match libm.
     let rows: [(u64, u64); 26] = [
         (0x0000000000000000, 0x0000000000000000),
@@ -420,11 +431,12 @@ test "caller handles signed zero tiny inputs largest inputs and nonfinite values
     for row in rows {
         math_check_bits(row.0, math_test_sine_caller(std.f64.from_bits(row.0)).to_bits(), row.1)
     }
+    }
 }
 
-priv fn math_check_bits(input: u64, actual: u64, expected: u64) {
+priv fn math_check_bits(input: u64, actual: u64, expected: u64) needs { std.sys.Stdio } {
     if actual != expected {
-        provide { std.sys.Host } {
+        {
             std.sys.Stdio.eprintln("math mismatch: input bits=$input actual bits=$actual expected bits=$expected")
         }
     }

@@ -30,7 +30,7 @@ test("Kernel sources and provenance", () => {
       const target = `${name.toUpperCase()}_${key}`;
       const match = noComments(blood).match(new RegExp(`const ${target}:[^=]+?=\\s*(\\[[\\s\\S]*?\\]|[^\\n]+)`));
       assert.ok(match, `${name}: ${key}`);
-      const normalize = (s) => s.replace(/\s/g, "").replaceAll("EPS", "REM_PIO2_EPS");
+      const normalize = (s) => s.replace(/\s/g, "").replace(/\bEPS\b/g, "REM_PIO2_EPS");
       assert.equal(normalize(match[1]), normalize(value), `${name}: ${key}`);
     }
   }
