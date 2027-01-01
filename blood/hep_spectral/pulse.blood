@@ -4,12 +4,12 @@
 namespace ricemath_hep_spectral
 
 priv fn pulse_bad(name: str, reason: str) -> Error {
-    Error.InvalidInput { name: name, reason: reason }
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
 }
 
 priv fn pulse_length(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
     if found < expected || (exact && found != expected) {
-        fail Error.Length { name: name, expected: expected, found: found }
+        fail Error.Length { name: name.clone(), expected: expected, found: found }
     }
 }
 
@@ -20,7 +20,7 @@ priv fn pulse_finite(name: str, values: [f64]) -> () fails { Error } {
 }
 
 priv fn pulse_computed(value: f64, function: str) -> f64 fails { Error } {
-    if !value.is_finite() { fail Error.Overflow { function: function } }
+    if !value.is_finite() { fail Error.Overflow { function: function.clone() } }
     value
 }
 
@@ -142,12 +142,12 @@ pub fn apply_filter(samples: [f64], amplitude_weights: [f64], time_weights: [f64
 }
 
 priv fn pulse_bad_f32(name: str, reason: str) -> Error {
-    Error.InvalidInput { name: name, reason: reason }
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
 }
 
 priv fn pulse_length_f32(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
     if found < expected || (exact && found != expected) {
-        fail Error.Length { name: name, expected: expected, found: found }
+        fail Error.Length { name: name.clone(), expected: expected, found: found }
     }
 }
 
@@ -158,7 +158,7 @@ priv fn pulse_finite_f32(name: str, values: [f32]) -> () fails { Error } {
 }
 
 priv fn pulse_computed_f32(value: f32, function: str) -> f32 fails { Error } {
-    if !value.is_finite() { fail Error.Overflow { function: function } }
+    if !value.is_finite() { fail Error.Overflow { function: function.clone() } }
     value
 }
 
