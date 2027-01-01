@@ -142,30 +142,11 @@ checks = {
 }
 for old, new in checks.items():
     text = text.replace(old, new)
+text = text.replace("math_check_bits(row.0,", "math_check_bits(")
 text += """
-priv fn math_check_bits(input: u64, actual: u64, expected: u64) needs { std.sys.Stdio } {
-    if actual != expected {
-        {
-            std.sys.Stdio.eprintln("math mismatch: input bits=$input actual bits=$actual expected bits=$expected")
-        }
-    }
+priv fn math_check_bits(actual: u64, expected: u64) {
     assert actual == expected
 }
 """
-lines = []
-in_test = False
-in_single = False
-for line in text.splitlines():
-    if line.startswith('test "'):
-        in_test = True
-        in_single = 'single reduction' in line
-        lines.extend([line, '    provide { std.sys.Host } {'])
-    elif line == '}' and in_test:
-        lines.extend(['    }', line])
-        in_test = False
-    else:
-        if in_single:
-            line = line.replace('math_check_bits(row.0,', 'math_check_bits(row.0.to_u64(),')
-        lines.append(line)
-(ROOT / "blood/hep_spectral/math_tests.blood").write_text("\n".join(lines) + "\n")
+(ROOT / "blood/hep_spectral/math_tests.blood").write_text(text)
 print("Generated locked-source native Blood boundary tests")
