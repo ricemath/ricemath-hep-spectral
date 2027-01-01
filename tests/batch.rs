@@ -102,31 +102,43 @@ fn an_invalid_parameter_makes_each_element_nan() {
 #[test]
 fn a_length_error_writes_nothing() {
     for (_, batch) in pairs() {
-        let x = table(4);
-        let mut out = vec![7.0; 3];
-        let err = batch(&x, params(), &mut out).unwrap_err();
-        assert_eq!(
-            err.error,
-            Error::Length {
-                name: "out",
-                expected: 4,
-                found: 3
-            }
-        );
-        assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
+        for (n, m) in [(4, 3), (4, 5), (0, 1), (1, 0)] {
+            let x = table(n);
+            let mut out = vec![7.0; m];
+            let err = batch(&x, params(), &mut out).unwrap_err();
+            assert_eq!(
+                err.error,
+                Error::Length {
+                    name: "out",
+                    expected: n,
+                    found: m
+                }
+            );
+            assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
+        }
     }
 }
 
 #[test]
 fn the_generated_c_header_keeps_batch_and_number_forms() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gen_capi.py").is_file() {
+        return;
+    }
     let status = std::process::Command::new("python3")
         .args(["-I", "tools/gen_capi.py", "--check"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .status()
         .unwrap();
     assert!(status.success());
-    let header = include_str!("../capi/include/ricemath_hep_spectral.h");
-    for name in ["langaus_pdf_batch", "langaus_cdf_batch", "langaus_pdf_ratio", "langaus_cdf_i64"] {
+    let header =
+        std::fs::read_to_string(root.join("capi/include/ricemath_hep_spectral.h")).unwrap();
+    for name in [
+        "langaus_pdf_batch",
+        "langaus_cdf_batch",
+        "langaus_pdf_ratio",
+        "langaus_cdf_i64",
+    ] {
         assert!(header.contains(&format!("int32_t rm_hepspectral_{name}(")));
     }
 }

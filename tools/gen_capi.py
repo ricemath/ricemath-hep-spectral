@@ -72,9 +72,7 @@ def header(exports: str) -> str:
         message = "Missing precision macro"
         raise ValueError(message)
     concrete = _expand(exports, template)
-    declarations = exports.split("/// C arguments for a batch call:", maxsplit=1)
-    if len(declarations) == 2:
-        concrete.append(declarations[1].split("macro_rules! batch_export", maxsplit=1)[0])
+    concrete.extend(re.findall(r"pub struct \w+Batch\d+ \{.*?\n\}", exports, re.DOTALL))
     batch = re.search(
         r"macro_rules! batch_export \{\s*\(\$name:ident, \$rust:ident\) => \{(.*?)\n    \};\n\}",
         exports,

@@ -76,6 +76,13 @@ if mode == "plain":
     assert hs.smear([1.0], 1.0, 0.0) == [1.0]
     value = hs.density_at(lambda t: complex(math.exp(-t)), 0.0)[0]
     assert abs(value - 1 / math.pi) < 1e-6, value
+elif mode == "batch":
+    import unittest
+    sys.path.insert(0, sys.argv[4] + "/python/tests")
+    import test_package
+    suite = unittest.TestSuite(test_package.PackageTests(name) for name in (
+        "test_batch_bits_and_buffers", "test_batch_invalid_inputs"))
+    assert unittest.TextTestRunner().run(suite).wasSuccessful()
 else:
     def broken(_):
         raise LookupError("callback failure")
@@ -130,6 +137,7 @@ fn wheel_scenario(mode: &str) {
         .arg(wheels.join(wheel_name.trim()))
         .arg(&unpacked)
         .arg(mode)
+        .arg(ROOT)
         .current_dir(&unpacked)
         .output()
         .unwrap();
@@ -196,4 +204,10 @@ fn build_output_is_untracked_and_backend_has_no_posix_spawn() {
         panic!("MISSING TOOL: git");
     };
     assert!(listed.stdout.is_empty(), "build output is tracked");
+}
+
+#[test]
+fn unpacked_wheel_batch_calls_preserve_bits_and_accept_buffers() {
+    // Given the installed wheel, batches accept double buffers and match scalar calls.
+    wheel_scenario("batch");
 }
