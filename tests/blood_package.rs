@@ -29,12 +29,14 @@ fn declarations_match_the_spec() {
     if !repository_available() {
         return;
     }
+    // Given the declarations, when read, then all required fields agree.
     let ws = read("blood/workspace.blood");
     assert!(ws.contains(r#"members: ["hep_spectral", "check"]"#));
     assert!(ws.contains(r#"toolchain: "0.0.25""#));
     let lib = read("blood/hep_spectral/package.blood");
     assert!(lib.contains(r#"name: "ricemath_hep_spectral""#));
     assert!(lib.contains(r#"version: "0.1.0""#));
+    assert!(read("Cargo.toml").contains(r#"version = "0.1.0""#));
     assert!(lib.contains("caps: []"));
     assert!(!lib.contains("deps") && !lib.contains("ffi"));
     let chk = read("blood/check/package.blood");
@@ -49,10 +51,21 @@ fn sources_keep_the_boundaries() {
     if !repository_available() {
         return;
     }
+    // Given native source, when inspected, then it keeps the package boundaries.
     for f in ["error.blood", "error_tests.blood"] {
         let s = read(&format!("blood/hep_spectral/{f}"));
         assert!(s.starts_with("namespace ricemath_hep_spectral"));
         assert!(!s.contains("extern") && !s.contains("std.sys.") && !s.contains("ffi"));
+        for name in [
+            "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos", "sin_cos",
+            "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "cbrt", "hypot", "erf",
+            "erfc",
+        ] {
+            assert!(
+                !s.contains(&format!("{name}(")),
+                "{f}: prohibited call {name}"
+            );
+        }
     }
     let ig = read(".gitignore");
     assert!(ig.contains("blood/.blood/") && ig.contains("blood/*/.blood/"));
@@ -63,6 +76,23 @@ fn bug_report_has_no_user_page_mark() {
     if !repository_available() {
         return;
     }
+    // Given the report, when read, then its purpose and reproduction checklist exist.
     let s = read("blood/COMPILER-BUGS.md");
     assert!(s.starts_with("# ") && !s.contains("<!-- user-page -->"));
+    assert!(s.contains("This file records compiler faults found by this port.\n"));
+    assert!(s.contains("It gives Blood developers the steps to repeat each fault.\n"));
+    for part in [
+        "Smallest complete reproducer in a code block",
+        "`package.blood`",
+        "Exact commands",
+        "`blood --version`",
+        "Operating system and version",
+        "processor architecture",
+        "Expected output",
+        "Full actual messages",
+        "Workaround",
+        "sizes tried",
+    ] {
+        assert!(s.contains(part), "missing report part: {part}");
+    }
 }
