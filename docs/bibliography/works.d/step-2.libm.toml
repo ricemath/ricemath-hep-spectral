@@ -1,7 +1,0 @@
-[libm]
-kind = "software"
-authors = ["The Rust Project Contributors"]
-title = "libm 0.2.16"
-year = 2026
-url = "https://github.com/rust-lang/libm"
-checked = "Cargo.lock and offline Cargo metadata; MIT licence and source notices"

@@ -79,8 +79,8 @@ fn math_rows(out: &mut impl Write) -> io::Result<()> {
     let mut state = 1u64;
     for _ in 0..2048 {
         state = state
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         inputs.push(state);
     }
     inputs.sort_unstable();
@@ -119,7 +119,7 @@ fn single_rows(out: &mut impl Write) -> io::Result<()> {
     ];
     // Every single-precision threshold, including the adjacent representable values.
     for high in [
-        0x31000000u32,
+        0x3100_0000_u32,
         0x3180_0000,
         0x3300_0000,
         0x3900_0000,
@@ -146,7 +146,7 @@ fn single_rows(out: &mut impl Write) -> io::Result<()> {
     }
     let mut state = 1u32;
     for _ in 0..2048 {
-        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         singles.push(state);
     }
     let positive = singles.clone();

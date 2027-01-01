@@ -36,7 +36,7 @@ work = ROOT / "target/blood-math-reference"
     '[package]\nname = "blood-math-reference"\nversion = "0.0.0"\nedition = "2021"\n'
     "[workspace]\n[dependencies]\nlibm = { path = " + json.dumps(str(source)) + " }\n"
 )
-rust = (ROOT / "blood/math_reference.rs.in").read_text()
+rust = (ROOT / "examples/blood_reference.rs.in").read_text()
 modules = []
 for name in NAMES:
     path = json.dumps(str(source / "src/math" / (name + ".rs")))
@@ -44,7 +44,6 @@ for name in NAMES:
         [f"#[path = {path}] mod source_{name};", f"use source_{name}::{name};"]
     )
 rust = rust.replace("// SOURCE_MODULES", "\n".join(modules))
-rust += (ROOT / "blood/elementary_reference.rs.in").read_text()
 rust = rust.replace("fn main() {", "fn main() {\n    elementary_tests();")
 
 if "--table" in sys.argv:

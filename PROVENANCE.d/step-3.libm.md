@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/{k_cos,k_cosf,k_sin,k_sinf,rem_pio2,rem_pio2f,rem_pio2_large,sin,atan,atanf,atan2,atan2f,cos,cosf,exp,expf,hypot,hypotf,log,logf,sincos,sincosf}.rs` and `src/math/generic/{scalbn,floor}.rs` | MIT; retained Sun Microsystems permission notices | Private native Blood math translations and locked-source Rust reference rows. |
