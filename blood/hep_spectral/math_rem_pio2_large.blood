@@ -1,5 +1,5 @@
 // origin: FreeBSD /usr/src/lib/msun/src/k_rem_pio2.c
-// 
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
 // *
@@ -8,7 +8,7 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-// 
+//
 
 
 // initial value for jk
