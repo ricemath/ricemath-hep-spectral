@@ -1,0 +1,1 @@
+- Generate Python type hints for the f64 batch calls. Keep batch buffers outside scalar number dispatch.
