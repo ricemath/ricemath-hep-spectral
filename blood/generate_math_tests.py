@@ -46,16 +46,16 @@ fn main() {
         0xbe40000000000000,0xbe50000000000000,0xbfe0000000000000,
         0xbfe921fb54442d17,0xbfe921fb54442d18,0xbfe921fb54442d19];
     for bits in values {
-        let x = f64::from_bits(bits); let y = f64::from_bits(0x3c80000000000000);
+        let x = f64::from_bits(bits); let y = if bits & 0x7fffffffffffffff >= 0x3fe0000000000000 { f64::from_bits(0x3c80000000000000) } else { 0.0 };
         println!("        (0x{bits:016x}, 0x{:016x}, 0x{:016x}, 0x{:016x}, 0x{:08x}, 0x{:08x}),",
             k_cos(x,0.0).to_bits(), k_sin(x,0.0,0).to_bits(), k_sin(x,y,1).to_bits(),
             k_cosf(x).to_bits(),k_sinf(x).to_bits());
     }
-    println!("    ]\n    for row in rows {{\n        let x = std.f64.from_bits(row.0)\n        assert k_cos(x, 0.0).to_bits() == row.1\n        assert k_sin(x, 0.0, 0).to_bits() == row.2\n        assert k_sin(x, std.f64.from_bits(0x3c80000000000000), 1).to_bits() == row.3\n        assert k_cosf(x).to_bits() == row.4\n        assert k_sinf(x).to_bits() == row.5\n    }}\n}}");
+    println!("    ]\n    for row in rows {{\n        let x = std.f64.from_bits(row.0)\n        let tail = if (row.0 & 0x7fffffffffffffff) >= 0x3fe0000000000000 {{ std.f64.from_bits(0x3c80000000000000) }} else {{ 0.0 }}\n        assert k_cos(x, 0.0).to_bits() == row.1\n        assert k_sin(x, 0.0, 0).to_bits() == row.2\n        assert k_sin(x, tail, 1).to_bits() == row.3\n        assert k_cosf(x).to_bits() == row.4\n        assert k_sinf(x).to_bits() == row.5\n    }}\n}}");
     println!("test \"cosine tail and signed zero\" {{\n    // Given a nonzero tail and signed zero, then cosine uses the full correction.\n");
     for bits in [0x8000000000000000,0x3fe921fb54442d18,0xbfe921fb54442d18] {
-        let x = f64::from_bits(bits); let y=f64::from_bits(0xbc80000000000000);
-        println!("    assert k_cos(std.f64.from_bits(0x{bits:016x}), std.f64.from_bits(0xbc80000000000000)).to_bits() == 0x{:016x}u64",k_cos(x,y).to_bits());
+        let x = f64::from_bits(bits); let y=if bits == 0x8000000000000000 { -0.0 } else { f64::from_bits(0xbc80000000000000) };
+        println!("    assert k_cos(std.f64.from_bits(0x{bits:016x}), std.f64.from_bits(0x{:016x})).to_bits() == 0x{:016x}u64",y.to_bits(),k_cos(x,y).to_bits());
     }
     println!("}}");
     let mut inputs = vec![0x3fe921fc00000000,0x7fefffffffffffff,0x7ff0000000000000,
