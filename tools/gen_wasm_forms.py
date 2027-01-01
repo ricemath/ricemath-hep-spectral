@@ -229,8 +229,12 @@ def dts_text(known: dict[str, list[tuple[str, str]]], types: list[str]) -> str:
                 kind
             ]
             params.append(f"{field}: {kind_ts}")
-        body.append(f"export function {js_name}Ratio({', '.join(params)}): number;")
-        body.append(f"export const {js_name}I64: typeof {js_name}Ratio;")
+        body.extend(
+            (
+                f"export function {js_name}Ratio({', '.join(params)}): number;",
+                f"export const {js_name}I64: typeof {js_name}Ratio;",
+            )
+        )
     text = "\n".join(body)
     used = sorted(t for t in types if re.search(rf"\b{t}\b", text))
     head = [
