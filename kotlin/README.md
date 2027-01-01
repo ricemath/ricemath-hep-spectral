@@ -107,6 +107,10 @@ Each function has a `Double` form and a `Float` form. The `Float` form has the s
 
 ## Release notes
 
+`langausPdfBatch` and `langausCdfBatch` need array output buffers at the C boundary.
+The other languages get the batch calls with a later task.
+Use `langausPdf` and `langausCdf` for each row until then.
+
 - 0.1.0: first version. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
 
 ---

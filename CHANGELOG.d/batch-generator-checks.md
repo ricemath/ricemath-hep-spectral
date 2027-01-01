@@ -1,1 +1,2 @@
 - Defer MATLAB batch exports that need an array output, and refresh the PHP C declarations.
+- Record the deferred batch calls in the PHP, Kotlin and Swift coverage lists and pages.
