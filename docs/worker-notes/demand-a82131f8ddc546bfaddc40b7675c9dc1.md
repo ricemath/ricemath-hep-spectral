@@ -9,3 +9,4 @@ Native source boundaries pass. Started full offline Rust workspace tests and the
 Corrected generator hook so all twelve new tests are present; running the 32-test native suite. Focused source/list/generator checks are in progress.
 All generator, page, coverage, source-list, provenance, exact-number, notice and lint checks pass. Added elementary constant comparisons; next fresh Blood gate and notice-copy tests.
 Fresh Blood run includes all 32 tests. Strengthened source constant check; fixed its multiline-array parser. No compiler fault found.
+Fresh isolated Blood gate: 32/32 executed and passed, zero lint findings, replay and all corruptions pass. Rust workspace: 742 passed, 1 ignored. Compact generated rows to keep the shared line budget.

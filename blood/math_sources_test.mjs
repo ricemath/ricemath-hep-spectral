@@ -68,7 +68,9 @@ test("Elementary function sources and provenance", () => {
     if (source.startsWith("// Not ported:")) continue;
     const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const normalize = (s) => s.replace(/\s/g, "").replace(/;$/, "")
-      .replaceAll("FRAC_PI_2", "std.f64.from_bits(0x3ff921fb54442d18)");
+      .replaceAll("FRAC_PI_2", "std.f64.from_bits(0x3ff921fb54442d18)")
+      .replaceAll(`${name.toUpperCase()}_`, "")
+      .replace(/\b([0-9]+)\.(?![A-Za-z_0-9])/g, "$1.0");
     for (const [, key, value] of strip(rust).matchAll(/const ([A-Z][A-Z0-9_]*):[^=]+?=\s*([^;]+);/g)) {
       const target = `${name.toUpperCase()}_${key}`;
       const actual = strip(source).match(new RegExp(`const ${target}:[^=]+?=\\s*(\\[[\\s\\S]*?\\]|[^\\n]+)`));

@@ -36,19 +36,19 @@ fn elementary_tests() {
     let plus=fs.clone(); fs.extend(plus.iter().map(|b| b | (1<<31)));
     for (name, fun) in [("atan",libm::atan as fn(f64)->f64),("cos",libm::cos),("exp",libm::exp),("log",libm::log)] {
         println!("test \"{name} exact special values thresholds and full domain\" {{\n    // Given boundary inputs, when the private port runs, then all bits match locked libm.\n    let rows: [(u64, u64); {}] = [",ds.len());
-        for (i,b) in ds.iter().enumerate() { print!("(0x{b:016x},0x{:016x}),",fun(f64::from_bits(*b)).to_bits()); if i%8==7 { println!(); } }
+        for (i,b) in ds.iter().enumerate() { print!("(0x{b:016x},0x{:016x}),",fun(f64::from_bits(*b)).to_bits()); if i%32==31 { println!(); } }
         println!("\n    ]\n    for row in rows {{ assert math_{name}(std.f64.from_bits(row.0)).to_bits() == row.1 }}\n}}");
     }
     for (name, fun) in [("atanf",libm::atanf as fn(f32)->f32),("cosf",libm::cosf),("expf",libm::expf),("logf",libm::logf)] {
         println!("test \"{name} exact special values thresholds and full domain\" {{\n    // Given boundary inputs, when the private port runs, then all bits match locked libm.\n    let rows: [(u32, u32); {}] = [",fs.len());
-        for (i,b) in fs.iter().enumerate() { print!("(0x{b:08x},0x{:08x}),",fun(f32::from_bits(*b)).to_bits()); if i%8==7 { println!(); } }
+        for (i,b) in fs.iter().enumerate() { print!("(0x{b:08x},0x{:08x}),",fun(f32::from_bits(*b)).to_bits()); if i%32==31 { println!(); } }
         println!("\n    ]\n    for row in rows {{ assert math_{name}(std.f32.from_bits(row.0)).to_bits() == row.1 }}\n}}");
     }
     println!("test \"sincos exact both components and reduction\" {{\n    // Given full-domain inputs, when reduced, then both sine and cosine bits match.\n    let rows: [(u64,u64,u64); {}] = [",ds.len());
-    for (i,b) in ds.iter().enumerate() { let (s,c)=libm::sincos(f64::from_bits(*b)); print!("(0x{b:016x},0x{:016x},0x{:016x}),",s.to_bits(),c.to_bits()); if i%8==7 { println!(); } }
+    for (i,b) in ds.iter().enumerate() { let (s,c)=libm::sincos(f64::from_bits(*b)); print!("(0x{b:016x},0x{:016x},0x{:016x}),",s.to_bits(),c.to_bits()); if i%32==31 { println!(); } }
     println!("\n    ]\n    for row in rows {{\n        let got = math_sincos(std.f64.from_bits(row.0))\n        assert got.0.to_bits() == row.1\n        assert got.1.to_bits() == row.2\n    }}\n}}");
     println!("test \"sincosf exact both components and reduction\" {{\n    // Given full-domain inputs, when reduced, then both sine and cosine bits match.\n    let rows: [(u32,u32,u32); {}] = [",fs.len());
-    for (i,b) in fs.iter().enumerate() { let (s,c)=libm::sincosf(f32::from_bits(*b)); print!("(0x{b:08x},0x{:08x},0x{:08x}),",s.to_bits(),c.to_bits()); if i%8==7 { println!(); } }
+    for (i,b) in fs.iter().enumerate() { let (s,c)=libm::sincosf(f32::from_bits(*b)); print!("(0x{b:08x},0x{:08x},0x{:08x}),",s.to_bits(),c.to_bits()); if i%32==31 { println!(); } }
     println!("\n    ]\n    for row in rows {{\n        let got = math_sincosf(std.f32.from_bits(row.0))\n        assert got.0.to_bits() == row.1\n        assert got.1.to_bits() == row.2\n    }}\n}}");
     // Signed cross products cover zeros, quadrants, infinity/NaN precedence,
     // and the exponent-gap branches (64 for f64 and 26 for f32).
@@ -64,9 +64,9 @@ fn elementary_tests() {
         fp.extend([(a,b),(b,a)]);
     } } } }
     println!("test \"atan2 signed pairs quadrants and exponent gaps\" {{\n    // Given signed input pairs, then atan2 preserves every output bit.\n    let rows: [(u64,u64,u64); {}] = [",dp.len());
-    for (i,(y,x)) in dp.iter().enumerate() { print!("(0x{y:016x},0x{x:016x},0x{:016x}),",libm::atan2(f64::from_bits(*y),f64::from_bits(*x)).to_bits()); if i%8==7 { println!(); } }
+    for (i,(y,x)) in dp.iter().enumerate() { print!("(0x{y:016x},0x{x:016x},0x{:016x}),",libm::atan2(f64::from_bits(*y),f64::from_bits(*x)).to_bits()); if i%32==31 { println!(); } }
     println!("\n    ]\n    for row in rows {{ assert math_atan2(std.f64.from_bits(row.0),std.f64.from_bits(row.1)).to_bits() == row.2 }}\n}}");
     println!("test \"atan2f signed pairs quadrants and exponent gaps\" {{\n    // Given signed input pairs, then atan2f preserves every output bit.\n    let rows: [(u32,u32,u32); {}] = [",fp.len());
-    for (i,(y,x)) in fp.iter().enumerate() { print!("(0x{y:08x},0x{x:08x},0x{:08x}),",libm::atan2f(f32::from_bits(*y),f32::from_bits(*x)).to_bits()); if i%8==7 { println!(); } }
+    for (i,(y,x)) in fp.iter().enumerate() { print!("(0x{y:08x},0x{x:08x},0x{:08x}),",libm::atan2f(f32::from_bits(*y),f32::from_bits(*x)).to_bits()); if i%32==31 { println!(); } }
     println!("\n    ]\n    for row in rows {{ assert math_atan2f(std.f32.from_bits(row.0),std.f32.from_bits(row.1)).to_bits() == row.2 }}\n}}");
 }
