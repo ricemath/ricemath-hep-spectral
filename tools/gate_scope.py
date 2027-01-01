@@ -51,7 +51,8 @@ NEEDS = {
 }
 # Slow steps that a change of languages only does not need.
 CORE = re.compile(
-    r"(cargo (fmt|test|clippy|doc)|minimum Rust version|package test|SIMD|no_std|ARM64|Microcontroller|(crate|crates\.io) package)\b"
+    r"(cargo (fmt|test|clippy|doc)|minimum Rust version|package test|SIMD|no_std|ARM64|"
+    r"Microcontroller|(crate|crates\.io) package)\b"
 )
 # Steps that need the packages of all languages together.
 TOGETHER = re.compile(r"\b(every|each|all) (language )?bindings?\b")
@@ -72,7 +73,10 @@ def owner(name: str) -> str | None:
         return "rust"
     if name == "docs/c-api.md":
         return None
-    for lang, (_, folders, stems) in LANGUAGES.items():
+    # Match excel-xll before excel, including names of gate and lint files.
+    ordered = sorted(LANGUAGES, key=lambda lang: max(map(len, LANGUAGES[lang][2])), reverse=True)
+    for lang in ordered:
+        _, folders, stems = LANGUAGES[lang]
         if name.startswith(folders):
             return lang
         for stem in stems:
@@ -83,7 +87,7 @@ def owner(name: str) -> str | None:
             )
             if re.fullmatch(own, name) or re.fullmatch(tooling, name):
                 return lang
-    if name.startswith("docs/") and Path(name).suffix in {".md", ".txt"}:
+    if name.startswith("docs/"):
         return ""
     return None
 
@@ -199,7 +203,13 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         for path in sorted((ROOT / "tools/gate.d").glob("[0-9][0-9]-*.sh"))
         if owner(path.relative_to(ROOT).as_posix()) not in {None, "", *langs}
     )
-    short = short.replace('    (. "./$part")', skips + '    (. "./$part")')
+    lint = "sh tools/lint.sh " + " ".join(sorted(langs - {"rust"})) if langs - {"rust"} else ":"
+    dispatch = (
+        '    if [ "$part" = tools/gate.d/50-lint.sh ]; then\n'
+        f"        {lint}\n"
+        '    else\n        (. "./$part")\n    fi'
+    )
+    short = short.replace('    (. "./$part")', skips + dispatch)
     return short.replace("GATE GREEN", "GATE GREEN (SCOPED)"), [
         parts[i][0] for i in sorted(out) if parts[i][0]
     ]
