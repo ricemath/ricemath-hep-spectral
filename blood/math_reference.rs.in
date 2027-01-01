@@ -95,6 +95,6 @@ priv fn math_test_sine_caller(x: f64) -> f64 {
         let bits=bits|sign;
         println!("        (0x{bits:016x}, 0x{:016x}),",libm::sin(f64::from_bits(bits)).to_bits());
     }}
-    println!("    ]\n    for row in rows {{\n        math_check_bits(row.0, math_test_sine_caller(std.f64.from_bits(row.0)).to_bits(), row.1)\n    }}\n}}");
+    println!("    ]\n    for row in rows {{\n        assert math_test_sine_caller(std.f64.from_bits(row.0)).to_bits() == row.1\n    }}\n}}");
 
 }

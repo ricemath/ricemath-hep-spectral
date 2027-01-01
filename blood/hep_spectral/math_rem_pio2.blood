@@ -156,37 +156,34 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
 }
 
 
-    priv fn rem_pio2_medium(x: f64, ix: u32) -> (i32, f64, f64) {
-        // rint(x/(pi/2)), Assume round-to-nearest.
-        let tmp = x * REM_PIO2_INV_PIO2 + REM_PIO2_TO_INT
-        // force rounding of tmp to it's storage format on x87 to avoid
-        // excess precision issues.
-    
-        let f_n = tmp - REM_PIO2_TO_INT
-        let n = f_n.to_i32()
-        let r = x - f_n * REM_PIO2_PIO2_1
-        let w = f_n * REM_PIO2_PIO2_1T // 1st round, good to 85 bits
-        let y0 = r - w
-        let ui = y0.to_bits()
-        let ey = (ui >> 52).to_i32() & 0x7ff
-        let ex = (ix >> 20).to_i32()
-        if ex - ey > 16 {
-            // 2nd round, good to 118 bits
+priv fn rem_pio2_medium(x: f64, ix: u32) -> (i32, f64, f64) {
+    // rint(x/(pi/2)), Assume round-to-nearest.
+    let tmp = x * REM_PIO2_INV_PIO2 + REM_PIO2_TO_INT
+    let f_n = tmp - REM_PIO2_TO_INT
+    let n = f_n.to_i32()
+    let r = x - f_n * REM_PIO2_PIO2_1
+    let w = f_n * REM_PIO2_PIO2_1T // 1st round, good to 85 bits
+    let y0 = r - w
+    let ui = y0.to_bits()
+    let ey = (ui >> 52).to_i32() & 0x7ff
+    let ex = (ix >> 20).to_i32()
+    if ex - ey > 16 {
+        // 2nd round, good to 118 bits
+        let t = r
+        w = f_n * REM_PIO2_PIO2_2
+        r = t - w
+        w = f_n * REM_PIO2_PIO2_2T - ((t - r) - w)
+        y0 = r - w
+        let ey = (y0.to_bits() >> 52).to_i32() & 0x7ff
+        if ex - ey > 49 {
+            // 3rd round, good to 151 bits, covers all cases
             let t = r
-            w = f_n * REM_PIO2_PIO2_2
+            w = f_n * REM_PIO2_PIO2_3
             r = t - w
-            w = f_n * REM_PIO2_PIO2_2T - ((t - r) - w)
+            w = f_n * REM_PIO2_PIO2_3T - ((t - r) - w)
             y0 = r - w
-            let ey = (y0.to_bits() >> 52).to_i32() & 0x7ff
-            if ex - ey > 49 {
-                // 3rd round, good to 151 bits, covers all cases
-                let t = r
-                w = f_n * REM_PIO2_PIO2_3
-                r = t - w
-                w = f_n * REM_PIO2_PIO2_3T - ((t - r) - w)
-                y0 = r - w
-            }
         }
-        let y1 = (r - y0) - w
-        (n, y0, y1)
     }
+    let y1 = (r - y0) - w
+    (n, y0, y1)
+}

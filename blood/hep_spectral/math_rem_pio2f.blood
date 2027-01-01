@@ -43,9 +43,6 @@ priv fn rem_pio2f(x: f32) -> (i32, f64) {
         // |x| ~< 2^28*(pi/2), medium size
         // Use a specialized rint() to get fn.  Assume round-to-nearest.
         let tmp = x64 * REM_PIO2F_INV_PIO2 + REM_PIO2F_TOINT
-        // force rounding of tmp to it's storage format on x87 to avoid
-        // excess precision issues.
-    
         let f_n = tmp - REM_PIO2F_TOINT
         return (f_n.to_i32(), x64 - f_n * REM_PIO2F_PIO2_1 - f_n * REM_PIO2F_PIO2_1T)
     }
