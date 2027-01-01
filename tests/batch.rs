@@ -30,6 +30,24 @@ fn table(n: usize) -> Vec<f64> {
 type Plain = fn(f64, Langaus<f64>) -> Result<f64, Error>;
 type Batch = fn(&[f64], Langaus<f64>, &mut [f64]) -> Result<(), ricemath_hep_spectral::BatchError>;
 
+#[test]
+fn matlab_defers_batch_outputs_instead_of_allocating_one_scalar() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/matlab/gen_mex.py").is_file() {
+        return;
+    }
+    let output = std::process::Command::new("python3")
+        .args(["-I", "tools/matlab/gen_mex.py", "--list-skipped"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let skipped = String::from_utf8(output.stdout).unwrap();
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
+        assert!(skipped.lines().any(|line| line == name));
+    }
+}
+
 #[cfg(test)]
 fn pairs() -> [(Plain, Batch); 2] {
     [
