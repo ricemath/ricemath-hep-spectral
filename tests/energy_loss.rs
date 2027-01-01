@@ -255,7 +255,9 @@ fn tail_accuracy_through_one_thousand() {
             let pdf = langaus_pdf(x, p).unwrap();
             let error = (pdf / refined.0 - 1.0).abs();
             maximum = maximum.max(error);
-            assert!(error < 1e-10, "{x} {sigma}: {pdf} {} {error}", refined.0);
+            // Enforce the measured density limit stated in spec/langaus.yaml.
+            // This separate contour check must not accept a wider f64 budget.
+            assert!(error < 7e-14, "{x} {sigma}: {pdf} {} {error}", refined.0);
             assert!((langaus_cdf(x, p).unwrap() - refined.1).abs() < 2e-13);
             let narrow = Langaus {
                 location: 0.0_f32,

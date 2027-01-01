@@ -1,0 +1,1 @@
+- SVERIF: itemize all skipped verification statements and their limits. Correct stale failure statements. Add active checks for repair evidence, contour continuity, unchanged error outputs in both precisions, and Wiener variance against a separate DFT. Enforce the spec density limit of 7e-14 in the independent tail test. No numerical result change.
