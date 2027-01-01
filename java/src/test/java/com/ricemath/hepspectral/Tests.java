@@ -317,6 +317,7 @@ public final class Tests {
             }
             check(failure.get() == null, "thread failure: " + failure.get());
         });
+        test("batch calls preserve bits and valid rows", Tests::batch);
         test("every function of the header has a Java method", Tests::coverage);
         System.out.println("TESTS PASSED " + checks);
     }
@@ -423,25 +424,69 @@ public final class Tests {
         }
     }
 
+    private static void batch() throws Exception {
+        double[] parameters = {0.5, 1.25, 0.5};
+        for (boolean cdf : new boolean[] {false, true}) {
+            for (int n : new int[] {0, 1, 63, 64, 65, 200}) {
+                for (double bad : new double[] {0, Double.NaN, Double.POSITIVE_INFINITY,
+                        Double.NEGATIVE_INFINITY}) {
+                    double[] x = new double[n];
+                    double[] out = new double[n];
+                    for (int i = 0; i < n; i++) {
+                        x[i] = -3.0 + 0.173 * i;
+                    }
+                    if (bad != 0 && n != 0) {
+                        x[n / 2] = bad;
+                    }
+                    Body call = () -> {
+                        if (cdf) {
+                            HepSpectral.langausCdfBatch(x, parameters, out);
+                        } else {
+                            HepSpectral.langausPdfBatch(x, parameters, out);
+                        }
+                    };
+                    if (bad != 0 && n != 0) {
+                        check(rejected(call).name().equals("x"), "batch invalid row");
+                    } else {
+                        call.run();
+                    }
+                    for (int i = 0; i < n; i++) {
+                        if (!Double.isFinite(x[i])) {
+                            check(Double.isNaN(out[i]), "batch invalid row is NaN");
+                        } else {
+                            double expected = cdf ? HepSpectral.langausCdf(x[i], parameters)
+                                    : HepSpectral.langausPdf(x[i], parameters);
+                            check(Double.doubleToRawLongBits(out[i]) == Double.doubleToRawLongBits(expected),
+                                    "batch scalar bits");
+                        }
+                    }
+                }
+            }
+            for (int length : new int[] {0, 2}) {
+                double[] out = new double[length];
+                Arrays.fill(out, 7.0);
+                check(rejected(() -> {
+                    if (cdf) {
+                        HepSpectral.langausCdfBatch(new double[] {0}, parameters, out);
+                    } else {
+                        HepSpectral.langausPdfBatch(new double[] {0}, parameters, out);
+                    }
+                }).kind() == HepSpectralException.Kind.LENGTH, "batch output length");
+                check(Arrays.stream(out).allMatch(v -> v == 7.0), "length error writes nothing");
+            }
+        }
+    }
+
     private static void coverage() throws IOException {
         String header = Files.readString(Path.of("capi/include/ricemath_hep_spectral.h"));
         String readme = Files.readString(Path.of("java/README.md"));
-        String coverage = Files.readString(Path.of("docs/language-coverage.md"));
         Matcher m = Pattern.compile("int32_t rm_hepspectral_(\\w+)\\(").matcher(header);
         Set<String> missing = new TreeSet<>();
         int found = 0;
-        int batches = 0;
         while (m.find()) {
             String symbol = m.group(1);
             // The forms of this language come with its own task.
             if (symbol.endsWith("_ratio") || symbol.endsWith("_i64")) {
-                continue;
-            }
-            // These two exports serve C and Python tables; Java uses its scalar methods.
-            if (Set.of("langaus_pdf_batch", "langaus_cdf_batch").contains(symbol)) {
-                check(coverage.contains("| java | *_batch |"), "no Java batch exclusion");
-                check(readme.contains("`" + camel(symbol) + "`"), "no batch reason for " + symbol);
-                batches++;
                 continue;
             }
             found++;
@@ -459,8 +504,7 @@ public final class Tests {
             }
             check(reason, "java/README.md does not name " + name);
         }
-        check(found == 74, "functions in the header: " + found);
-        check(batches == 2, "batch exports in the header: " + batches);
+        check(found == 76, "functions in the header: " + found);
         check(missing.isEmpty(), "no Java method for " + missing);
     }
 }
