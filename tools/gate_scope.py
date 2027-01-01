@@ -20,6 +20,7 @@ GATE = ROOT / "tools/gate.sh"
 WHOLE = 3
 # Language: the start of its step titles, its folders, and the names of its pages and tools.
 LANGUAGES = {
+    "blood": (r"Blood", ("blood/",), ("blood",)),
     "wasm": (r"WebAssembly|wasm", ("wasm/",), ("wasm",)),
     "excel": (r"Excel(?! XLL)", ("excel/",), ("excel",)),
     "xll": (r"XLL|Excel XLL", ("excel-xll/", "xll/"), ("excel-xll", "excel_xll", "xll")),
@@ -214,6 +215,23 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    blood = [
+        (i, title) for i, (title, _) in enumerate(sections(text)) if language(title) == "blood"
+    ]
+    if len(blood) != 1:
+        errors.append("blood: expected one Blood step")
+    else:
+        at = blood[0][0]
+        parts = sections(text)
+        if any(language(title) not in {None, "blood"} for title, _ in parts[at + 1 :]):
+            errors.append("blood: a language step follows the Blood step")
+        if any(title.startswith(("user pages:", "Basic rules")) for title, _ in parts[:at]):
+            errors.append("blood: final page or repository checks precede the Blood step")
+    errors.extend(
+        f"{path}: wrong language"
+        for path in ("blood/workspace.blood", "docs/blood.md")
+        if owner(path) != "blood"
+    )
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
         if not valid(short):

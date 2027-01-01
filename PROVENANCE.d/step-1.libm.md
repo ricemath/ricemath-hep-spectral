@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/{k_cos,k_cosf,k_sin,k_sinf,rem_pio2,rem_pio2f,rem_pio2_large,sin}.rs` and `src/math/generic/{scalbn,floor}.rs` | MIT; retained Sun Microsystems permission notices | Private Blood kernels and argument reduction. Source located with offline Cargo metadata and pinned by Cargo.lock. |
