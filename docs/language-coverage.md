@@ -22,6 +22,7 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | ada | langaus_cdf_f32 | the name is `Energy_Loss.Cdf` (generic over the real type) |
 | ada | langaus_cdf_u_f32 | the name is `Energy_Loss.Cdf_U` (generic over the real type) |
 | ada | langaus_pdf_u_f32 | the name is `Energy_Loss.Pdf_U` (generic over the real type) |
+<<<<<<< HEAD
 | ada | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | cobol | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | csharp | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
@@ -34,5 +35,33 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | perl | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | r | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | wasm | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+=======
+| wasm | *_ratio | The forms of this language come with its own task. |
+| wasm | *_i64 | The forms of this language come with its own task. |
+| python | *_ratio | The forms of this language come with its own task. |
+| python | *_i64 | The forms of this language come with its own task. |
+| go | *_ratio | The forms of this language come with its own task. |
+| go | *_i64 | The forms of this language come with its own task. |
+| ada | *_ratio | The forms of this language come with its own task. |
+| ada | *_i64 | The forms of this language come with its own task. |
+| r | *_ratio | The forms of this language come with its own task. |
+| r | *_i64 | The forms of this language come with its own task. |
+| java | *_ratio | The forms of this language come with its own task. |
+| java | *_i64 | The forms of this language come with its own task. |
+| csharp | *_ratio | The forms of this language come with its own task. |
+| csharp | *_i64 | The forms of this language come with its own task. |
+| fortran | *_ratio | The forms of this language come with its own task. |
+| fortran | *_i64 | The forms of this language come with its own task. |
+| cobol | *_ratio | The forms of this language come with its own task. |
+| cobol | *_i64 | The forms of this language come with its own task. |
+| perl | *_ratio | The forms of this language come with its own task. |
+| perl | *_i64 | The forms of this language come with its own task. |
+| matlab | *_ratio | The forms of this language come with its own task. |
+| matlab | *_i64 | The forms of this language come with its own task. |
+| excel | *_ratio | The forms of this language come with its own task. |
+| excel | *_i64 | The forms of this language come with its own task. |
+| excel-xll | *_ratio | The forms of this language come with its own task. |
+| excel-xll | *_i64 | The forms of this language come with its own task. |
+>>>>>>> 39b96c052a0423606e9f79bad6fa1346cff8c2e9
 
 Rules of the names: the prefix `rm_hepspectral_` is removed; case and `_` do not count. A function that can have the ending `_u` (with an uncertainty), `_propagate` or `_f32` can have a short form of it. The functions `*_scratch_len` and `*_work_len` are not called by a user and need no entry.

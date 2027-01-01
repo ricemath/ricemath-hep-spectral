@@ -387,6 +387,12 @@ internal static class Program
         var shared = new HashSet<string> { "SmearKernelScratchLen", "CompoundPoissonScratchLen", "EventIsotropyWorkLen" };
         foreach (string n in names)
         {
+            // The forms of this language come with its own task.
+            if (n.EndsWith("_ratio", StringComparison.Ordinal) || n.EndsWith("_i64", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             bool f32 = n.EndsWith("_f32", StringComparison.Ordinal);
             string method = Pascal(f32 ? n[..^4] : n);
             MethodInfo[] found = methods.Where(m => m.Name == method).ToArray();

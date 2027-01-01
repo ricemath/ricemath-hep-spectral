@@ -561,6 +561,42 @@ typedef struct Iso32 {
     size_t work_len;
     float * out;
 } Iso32;
+typedef struct rm_ratio {
+    int64_t num;
+    int64_t den;
+} rm_ratio;
+typedef struct LangausPdfRatio {
+    rm_ratio x;
+    Langaus64 parameters;
+    double *result;
+} LangausPdfRatio;
+typedef struct LangausPdfI64 {
+    int64_t x;
+    Langaus64 parameters;
+    double *result;
+} LangausPdfI64;
+typedef struct LangausCdfRatio {
+    rm_ratio x;
+    Langaus64 parameters;
+    double *result;
+} LangausCdfRatio;
+typedef struct LangausCdfI64 {
+    int64_t x;
+    Langaus64 parameters;
+    double *result;
+} LangausCdfI64;
+typedef struct SmearScratchLenRatio {
+    size_t n;
+    rm_ratio step;
+    rm_ratio resolution;
+    size_t *result;
+} SmearScratchLenRatio;
+typedef struct SmearScratchLenI64 {
+    size_t n;
+    int64_t step;
+    int64_t resolution;
+    size_t *result;
+} SmearScratchLenI64;
 int32_t rm_hepspectral_langaus_pdf(LangausPdf64 args, Detail *detail);
 int32_t rm_hepspectral_langaus_cdf(LangausCdf64 args, Detail *detail);
 int32_t rm_hepspectral_langaus_pdf_u(LangausPdfU64 args, Detail *detail);
@@ -635,8 +671,17 @@ int32_t rm_hepspectral_linear_tensor_f32(LinearTensorArgs32 args, Detail *detail
 int32_t rm_hepspectral_linear_tensor_u_f32(LinearTensorUArgs32 args, Detail *detail);
 int32_t rm_hepspectral_event_isotropy_work_len_f32(IsoLen32 args, Detail *detail);
 int32_t rm_hepspectral_event_isotropy_f32(Iso32 args, Detail *detail);
+<<<<<<< HEAD
 int32_t rm_hepspectral_langaus_pdf_batch(LangausBatch64 args, Detail *detail);
 int32_t rm_hepspectral_langaus_cdf_batch(LangausBatch64 args, Detail *detail);
+=======
+int32_t rm_hepspectral_langaus_pdf_ratio(LangausPdfRatio args, Detail *detail);
+int32_t rm_hepspectral_langaus_pdf_i64(LangausPdfI64 args, Detail *detail);
+int32_t rm_hepspectral_langaus_cdf_ratio(LangausCdfRatio args, Detail *detail);
+int32_t rm_hepspectral_langaus_cdf_i64(LangausCdfI64 args, Detail *detail);
+int32_t rm_hepspectral_smear_scratch_len_ratio(SmearScratchLenRatio args, Detail *detail);
+int32_t rm_hepspectral_smear_scratch_len_i64(SmearScratchLenI64 args, Detail *detail);
+>>>>>>> 39b96c052a0423606e9f79bad6fa1346cff8c2e9
 #ifdef __cplusplus
 }
 #endif

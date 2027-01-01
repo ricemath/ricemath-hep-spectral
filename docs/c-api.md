@@ -111,6 +111,53 @@ has the square of those units. The amplitude variance has squared amplitude unit
 For image filters, rows have zero padding and columns wrap. For smearing, weights
 outside the grid are lost. The input grid step and resolution use the same unit.
 
+## Number types
+
+Each function has the form `NAME_f32`: it takes and gives `float`. A function with a real number as input also has `NAME_ratio` and `NAME_i64`.
+
+`NAME_ratio` takes the struct `rm_ratio { int64_t num; int64_t den; }` for each real number. `NAME_i64` takes an `int64_t`. Use `_i64` when a whole number can be large: C changes an `int64_t` to `double` with no message, also above 2^53, and the value changes. The `_i64` form gives an error for such a value. An `int32_t` goes into `_i64` with no loss.
+
+Each form rounds a ratio one time to `double`. A ratio with the denominator 0 is an error. A result is what the plain function gives: it is `double` or `size_t`, not an `rm_ratio`. The `Langaus` fields keep `double`.
+
+```c
+#include "ricemath_hep_spectral.h"
+#include <stdio.h>
+
+int main(void)
+{
+    size_t out = 0;
+    Detail detail = {0};
+    SmearScratchLen32 f = {4, 1.0f, 0.0f, &out};
+    SmearScratchLenRatio r = {4, {3, 3}, {0, 5}, &out};
+    SmearScratchLenI64 i = {4, 9007199254740993LL, 0, &out};
+    int32_t status = rm_hepspectral_smear_scratch_len_f32(f, &detail);
+    printf("f32: status %d, length %zu\n", (int)status, out);
+    status = rm_hepspectral_smear_scratch_len_ratio(r, &detail);
+    printf("ratio: status %d, length %zu\n", (int)status, out);
+    i.step = 9007199254740992LL;
+    status = rm_hepspectral_smear_scratch_len_i64(i, &detail);
+    printf("i64: status %d, length %zu\n", (int)status, out);
+    i.step = 9007199254740993LL;
+    status = rm_hepspectral_smear_scratch_len_i64(i, &detail);
+    printf("i64 above 2^53: status %d\n", (int)status);
+    return 0;
+}
+```
+
+```text
+f32: status 0, length 16
+ratio: status 0, length 16
+i64: status 0, length 16
+i64 above 2^53: status 1
+```
+
+These functions have no such form, because the form needs a copy of a list and the library does not allocate:
+
+- `apply_filter`: no `_ratio`
+- `apply_filter`: no `_i64`
+
+The functions that the list `docs/number-forms.tsv` marks with `-` have no form in any language.
+
 ## Uncertainties
 
 The errors of distinct samples are independent. `std_dev` contains one finite,
