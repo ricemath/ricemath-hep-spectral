@@ -99,25 +99,19 @@ def _wrap(
     @wraps(plain)
     def dispatch(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
-        leaves = [
-            leaf
-            for key in reals
-            if key in bound.arguments
-            for leaf in _leaves(bound.arguments[key])
-        ]
+        inputs = {key: value for key, value in bound.arguments.items() if key in reals}
+        leaves = [leaf for value in inputs.values() for leaf in _leaves(value)]
         use_single = bool(leaves) and all(_is_float32(leaf) for leaf in leaves)
-        for key in reals:
-            if key in bound.arguments:
-                _checked(bound.arguments[key], single=use_single)
+        converted = {
+            key: _checked(value, single=use_single) for key, value in inputs.items()
+        }
         primary = [bound.arguments[key] for key in ratio_reals if key in bound.arguments]
         use_ratio = primary and all(isinstance(v, (int, Fraction)) for v in primary)
         if use_single and single is None:
             raise native.HepSpectralError(1, "number", "this binding has no f32 form")
         if use_ratio and bound.arguments.get("std_dev") is None:
             return _ratio_call(plain.__name__, bound.arguments, ratio_reals)
-        for key in reals:
-            if key in bound.arguments:
-                bound.arguments[key] = _checked(bound.arguments[key], single=use_single)
+        bound.arguments.update(converted)
         target = single if use_single and single is not None else plain
         return target(*bound.args, **bound.kwargs)
 
