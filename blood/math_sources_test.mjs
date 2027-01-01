@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
+const elementary = ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "hypot", "hypotf", "log", "logf", "sincos", "sincosf"];
 const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"];
 const read = (path) => readFileSync(path, "utf8");
 const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--offline", "--format-version", "1"], { encoding: "utf8" }));
@@ -48,6 +49,32 @@ test("Kernel omissions", () => {
       assert.doesNotMatch(source, new RegExp(`fn ${name}\\(`));
     } else {
       assert.match(source, new RegExp(`priv fn ${name}\\(`));
+    }
+  }
+});
+
+// Given locked elementary sources, when inspected, then ports retain notices and provenance.
+test("Elementary function sources and provenance", () => {
+  const provenance = read("PROVENANCE.d/step-2.libm.md");
+  for (const name of elementary) {
+    const source = read(`blood/hep_spectral/math_${name}.blood`);
+    assert.ok(provenance.includes(name), name);
+    assert.doesNotMatch(source, /\bpub\b|\bextern\b/);
+    const rust = read(join(dirname(libm.manifest_path), "src/math", `${name}.rs`));
+    for (const notice of rust.matchAll(/Copyright[^\n]+|Permission to use, copy, modify, and distribute this|is preserved\./g)) {
+      assert.ok(source.includes(notice[0]), `${name}: notice`);
+    }
+    if (!source.startsWith("// Not ported:")) assert.match(source, new RegExp(`priv fn ${name}\\(`));
+  }
+});
+
+// Given unavailable dependencies, when inspected, then omitted functions have no implementation.
+test("Unavailable math dependencies", () => {
+  for (const name of elementary) {
+    const source = read(`blood/hep_spectral/math_${name}.blood`);
+    if (source.startsWith("// Not ported:")) {
+      assert.match(source, new RegExp(`^// Not ported: ${name}: .+`));
+      assert.doesNotMatch(source, new RegExp(`fn ${name}\\(`));
     }
   }
 });
