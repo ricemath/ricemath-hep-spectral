@@ -58,9 +58,11 @@ def _products() -> dict[str, str]:
         (
             "from collections.abc import Callable, Sequence\n"
             "from fractions import Fraction\n"
-            "from typing import Protocol, TypeAlias\n"
+            "from typing import Protocol, TypeAlias\n\n"
             "from ._native import (\n"
             "    HepSpectralError as HepSpectralError,\n"
+        ")\n"
+        "from ._native import (\n"
             "    HepSpectralOverflowError as HepSpectralOverflowError,\n"
             ")\n"
             "\n"
@@ -148,6 +150,7 @@ def _products() -> dict[str, str]:
             ),
         )
         .replace("c.c_double", "c.c_float")
+        .replace("HepSpectralOverflowError\n\n\n\n", "HepSpectralOverflowError\n\n")
     )
     exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {

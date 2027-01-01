@@ -50,3 +50,7 @@ Rules of the names: the prefix `rm_hepspectral_` is removed; case and `_` do not
 
 | python | density_at_f32 | The ctypes callback adapter carries f64 pairs only. The table has no f32 form. |
 | python | distribution_at_f32 | The ctypes callback adapter carries f64 pairs only. The table has no f32 form. |
+
+| python | compound_poisson_scratch_len_f32 | This count-only function has no real input and uses the plain name. |
+| python | smear_kernel_scratch_len_f32 | This count-only function has no real input and uses the plain name. |
+| python | event_isotropy_work_len_f32 | This count-only function has no real input and uses the plain name. |
