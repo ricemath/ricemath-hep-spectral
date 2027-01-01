@@ -2,3 +2,4 @@ Implement the fourteen private Blood elementary math ports from locked libm sour
 Inspect existing kernels, source licences and Blood tests first.
 Preserve exact bits and record any compiler limitation or necessary omission.
 Run focused Blood, Rust and source/list checks; do not run the whole gate.
+Source checks fail first as expected. Wrote elementary translations and explicit hypot omissions; next compile and repair syntax.

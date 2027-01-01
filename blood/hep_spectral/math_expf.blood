@@ -1,0 +1,70 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_expf.c
+// 
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+// 
+// 
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// 
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+
+namespace ricemath_hep_spectral
+
+// Translated from locked libm 0.2.16; floating status flags are not exposed.
+priv const EXPF_HALF: [f32 2] = [0.5, -0.5]
+priv const EXPF_LN2_HI: f32 = 6.9314575195e-01 
+priv const EXPF_LN2_LO: f32 = 1.4286067653e-06 
+priv const EXPF_INV_LN2: f32 = 1.4426950216e+00 
+priv const EXPF_P1: f32 = 1.6666625440e-1 
+priv const EXPF_P2: f32 = -2.7667332906e-3 
+priv fn expf(x: f32) -> f32 {
+    let x1p127 = std.f32.from_bits(0x7f000000) 
+    let x1p_126 = std.f32.from_bits(0x800000) 
+    let hx = x.to_bits()
+    let sign = (hx >> 31).to_i32() 
+    let signb: bool = sign != 0
+    hx &= 0x7fffffff 
+    if hx >= 0x42aeac50 {
+        if hx > 0x7f800000 {
+            return x
+        }
+        if (hx >= 0x42b17218) && (!signb) {
+            x *= x1p127
+            return x
+        }
+        if signb {
+            if hx >= 0x42cff1b5 {
+                return 0.0
+            }
+        }
+    }
+    let k: i32 = 0
+    let hi: f32 = 0
+    let lo: f32 = 0
+    if hx > 0x3eb17218 {
+        if hx > 0x3f851592 {
+            k = (EXPF_INV_LN2 * x + EXPF_HALF[sign.to_u64()]).to_i32()
+        } else {
+            k = 1 - sign - sign
+        }
+        let kf = k.to_f32()
+        hi = x - kf * EXPF_LN2_HI 
+        lo = kf * EXPF_LN2_LO
+        x = hi - lo
+    } else if hx > 0x39000000 {
+        k = 0
+        hi = x
+        lo = 0.0
+    } else {
+        return 1.0 + x
+    }
+    let xx = x * x
+    let c = x - xx * (EXPF_P1 + xx * EXPF_P2)
+    let y = 1.0 + (x * c / (2.0 - c) - lo + hi)
+    if k == 0 { y } else { math_elementary_scalbnf(y, k) }
+}

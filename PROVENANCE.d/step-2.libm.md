@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/{atan,atanf,atan2,atan2f,cos,cosf,exp,expf,hypot,hypotf,log,logf,sincos,sincosf}.rs` and `src/math/generic/scalbn.rs` | MIT; retained source permission notices | Private Blood elementary functions. Locked offline sources; hypot and hypotf need unavailable sqrt ports. |
