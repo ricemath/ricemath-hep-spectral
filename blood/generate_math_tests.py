@@ -91,11 +91,66 @@ fn main() {
         println!("        ({e0}, {prec}, {len}, {n}, 0x{:016x}, 0x{:016x}, 0x{:016x}),",y[0].to_bits(),y[1].to_bits(),y[2].to_bits());
     }}}
     println!("    ]\n    let x: [f64; 3] = [16777215.0, 1048575.0, 0.0]\n    for row in rows {{\n        let y: [f64; 3] = [42.0; 3]\n        let n = rem_pio2_large(x[0..row.2], mut y, row.0, row.1)\n        assert n == row.3\n        assert y[0].to_bits() == row.4\n        assert y[1].to_bits() == row.5\n        assert y[2].to_bits() == row.6\n    }}\n}}");
+    println!("{}", r#"
+// The test caller follows libm src/math/sin.rs. Its tiny-input branch preserves -0.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+priv fn math_test_sine_caller(x: f64) -> f64 {
+    let ix = (x.to_bits() >> 32).to_u32() & 0x7fffffff
+    if ix <= 0x3fe921fb {
+        if ix < 0x3e500000 { return x }
+        return k_sin(x, 0.0, 0)
+    }
+    if ix >= 0x7ff00000 { return x - x }
+    let reduced = rem_pio2(x)
+    match reduced.0 & 3 {
+        0 => k_sin(reduced.1, reduced.2, 1),
+        1 => k_cos(reduced.1, reduced.2),
+        2 => -k_sin(reduced.1, reduced.2, 1),
+        _ => -k_cos(reduced.1, reduced.2),
+    }
+}
+"#);
+    let inputs=[0u64,1,0x000fffffffffffff,0x0010000000000000,0x3e4fffffffffffff,
+        0x3e50000000000000,0x3e50000000000001,0x3fe921fbffffffff,0x3fe921fc00000000,
+        0x7fefffffffffffff,0x7ff0000000000000,0x7ff8000000000123,0x7ff0000000000123];
+    println!("test \"caller handles signed zero tiny inputs largest inputs and nonfinite values\" {{\n    // Given full-domain inputs, when the sine caller dispatches, then its bits match libm.\n    let rows: [(u64, u64); 26] = [");
+    for sign in [0u64,1<<63] { for bits in inputs {
+        let bits=bits|sign;
+        println!("        (0x{bits:016x}, 0x{:016x}),",libm::sin(f64::from_bits(bits)).to_bits());
+    }}
+    println!("    ]\n    for row in rows {{\n        math_check_bits(row.0, math_test_sine_caller(std.f64.from_bits(row.0)).to_bits(), row.1)\n    }}\n}}");
+
 }
 '''
 (work / "src/main.rs").write_text(rust)
 output = subprocess.check_output(
     ["cargo", "run", "--offline", "--quiet", "--manifest-path", str(work / "Cargo.toml")], cwd=ROOT,
 )
-(ROOT / "blood/hep_spectral/math_tests.blood").write_bytes(output)
+text = output.decode()
+checks = {
+    "assert k_cos(x, 0.0).to_bits() == row.1": "math_check_bits(row.0, k_cos(x, 0.0).to_bits(), row.1)",
+    "assert k_sin(x, 0.0, 0).to_bits() == row.2": "math_check_bits(row.0, k_sin(x, 0.0, 0).to_bits(), row.2)",
+    "assert k_sin(x, tail, 1).to_bits() == row.3": "math_check_bits(row.0, k_sin(x, tail, 1).to_bits(), row.3)",
+    "assert k_cosf(x).to_bits() == row.4": "math_check_bits(row.0, k_cosf(x).to_bits().to_u64(), row.4.to_u64())",
+    "assert k_sinf(x).to_bits() == row.5": "math_check_bits(row.0, k_sinf(x).to_bits().to_u64(), row.5.to_u64())",
+    "assert got.1.to_bits() == row.2": "math_check_bits(row.0.to_u64(), got.1.to_bits(), row.2)",
+    "assert got.2.to_bits() == row.3": "math_check_bits(row.0, got.2.to_bits(), row.3)",
+}
+for old, new in checks.items():
+    text = text.replace(old, new)
+text += """
+priv fn math_check_bits(input: u64, actual: u64, expected: u64) {
+    if actual != expected {
+        provide { std.sys.Host } {
+            std.sys.Stdio.eprintln("math mismatch: input bits=$input actual bits=$actual expected bits=$expected")
+        }
+    }
+    assert actual == expected
+}
+"""
+(ROOT / "blood/hep_spectral/math_tests.blood").write_text(text)
 print("Generated locked-source native Blood boundary tests")
