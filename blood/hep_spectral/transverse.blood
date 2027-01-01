@@ -1,0 +1,4 @@
+// Not ported: transverse_momentum: returns Inverted of module inversion (task HEPSPECTRAL-BLOOD-4-MODULES-FROM-WAVEFORM), and that module needs hypot, which the math task left as Not ported.
+// Not ported: transverse_momentum_f32: same reason (Inverted, and hypotf is Not ported).
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
