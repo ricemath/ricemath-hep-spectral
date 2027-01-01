@@ -128,6 +128,12 @@ fn single_rows(out: &mut impl Write) -> io::Result<()> {
     // Every single-precision threshold, including the adjacent representable values.
     for high in [
         0x3100_0000_u32,
+        0x4016_cbe3,
+        0x42cf_f1b5,
+        0x3eb1_7218,
+        0x3f85_1592,
+        0x3f35_04f3,
+        0x0010_0000,
         0x3180_0000,
         0x3300_0000,
         0x3900_0000,
