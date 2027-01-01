@@ -84,11 +84,18 @@ run_test('every function of the header has a call or a reason', static function 
 
 run_test('a function with no call and no reason is found and named', static function () use ($header, $source): void {
     $extra = $header . "int32_t rm_hepspectral_fake_bulk_sum(Fake args, Detail *detail);\n"
-        . "int32_t rm_hepspectral_fake_batch_sum_f32(Fake args, Detail *detail);\n";
-    $missing = missing_functions($extra, $source, []);
+        . "int32_t rm_hepspectral_fake_batch_sum_f32(Fake args, Detail *detail);\n"
+        . "int32_t rm_hepspectral_fake_bulk_sum_ratio(Fake args, Detail *detail);\n";
+    $excluded = excluded_functions();
+    $missing = missing_functions($extra, $source, $excluded);
     check(in_array('fake_bulk_sum', $missing, true), 'the fake bulk function was not found');
     check(in_array('fake_batch_sum_f32', $missing, true), 'the fake batch function was not found');
-    $listed = missing_functions($extra, $source, ['fake_bulk_sum' => 'test', 'fake_batch_sum' => 'test']);
+    check(in_array('fake_bulk_sum_ratio', $missing, true), 'the unlisted ratio form was not found');
+    $listed = missing_functions($extra, $source, $excluded + [
+        'fake_bulk_sum' => 'test',
+        'fake_batch_sum' => 'test',
+        'fake_bulk_sum_ratio' => 'test',
+    ]);
     check($listed === [], 'a listed function is still reported: ' . implode(',', $listed));
 });
 
