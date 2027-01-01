@@ -1986,3 +1986,49 @@ shapes!(
     Iso32,
     rm_hepspectral_event_isotropy_f32
 );
+
+/// C arguments for a batch call: one input range, shared parameters, and a result range of the same length.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct LangausBatch64 {
+    /// The `x` values. See the C API reference.
+    pub x: Input64,
+    /// The `parameters` field. See the C API reference.
+    pub parameters: Langaus64,
+    /// The `result` range: `x.len` values. An invalid element gets NaN.
+    pub result: *mut f64,
+}
+
+// One body serves both batch calls. A bad element is NaN in the result and gives the error kind.
+macro_rules! batch_export {
+    ($name:ident, $rust:ident) => {
+        c_export! { $name, LangausBatch64, args, detail, [
+                Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+                Region::new(args.x.data, args.x.len, false, "x"),
+                Region::new(args.result, args.x.len, true, "result"),
+            ], {
+            // SAFETY: The checked input range is live, aligned, and initialized.
+            let x = unsafe { input(args.x.data, args.x.len) };
+            let out = if x.is_empty() {
+                &mut []
+            } else {
+                // SAFETY: The checked result range is live, aligned, writable, and disjoint.
+                unsafe { core::slice::from_raw_parts_mut(args.result, x.len()) }
+            };
+            rust::$rust(
+                x,
+                rust::Langaus {
+                    location: args.parameters.location,
+                    width: args.parameters.width,
+                    sigma: args.parameters.sigma,
+                },
+                out,
+            )
+            .map_err(|e| Fault::from(e.error))
+            }
+        }
+    };
+}
+
+batch_export!(rm_hepspectral_langaus_pdf_batch, langaus_pdf_batch);
+batch_export!(rm_hepspectral_langaus_cdf_batch, langaus_cdf_batch);

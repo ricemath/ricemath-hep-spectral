@@ -51,6 +51,11 @@ typedef struct Inverted64 {
 } Inverted64;
 typedef Pair64 (*Phi64)(double, void *);
 typedef double (*Integrand64)(double, void *);
+typedef struct LangausBatch64 {
+    Input64 x;
+    Langaus64 parameters;
+    double * result;
+} LangausBatch64;
 typedef struct LangausPdf64 {
     double x;
     Langaus64 parameters;
@@ -630,6 +635,8 @@ int32_t rm_hepspectral_linear_tensor_f32(LinearTensorArgs32 args, Detail *detail
 int32_t rm_hepspectral_linear_tensor_u_f32(LinearTensorUArgs32 args, Detail *detail);
 int32_t rm_hepspectral_event_isotropy_work_len_f32(IsoLen32 args, Detail *detail);
 int32_t rm_hepspectral_event_isotropy_f32(Iso32 args, Detail *detail);
+int32_t rm_hepspectral_langaus_pdf_batch(LangausBatch64 args, Detail *detail);
+int32_t rm_hepspectral_langaus_cdf_batch(LangausBatch64 args, Detail *detail);
 #ifdef __cplusplus
 }
 #endif
