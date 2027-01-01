@@ -258,14 +258,19 @@ private fun headerNames(): List<Pair<String, Boolean>> {
 
 private val SAME_SIGNATURE = setOf("smearKernelScratchLen", "compoundPoissonScratchLen", "eventIsotropyWorkLen")
 
-private fun coverage() {
-    val src = File("kotlin/src/main/kotlin/com/ricemath/hepspectral/kotlin").walk().filter { it.extension == "kt" }
-        .joinToString("\n") { it.readText() }
-    val notIn = File("kotlin/not-in-this-package.tsv").readLines().filter { it.isNotBlank() }.associate {
+/** Read the deferred names with the reason required for each omission. */
+private fun notInThisPackage(): Map<String, String> {
+    return File("kotlin/not-in-this-package.tsv").readLines().filter { it.isNotBlank() }.associate {
         val c = it.split("\t")
         check(c.size == 2 && c[1].isNotBlank(), "bad line in not-in-this-package.tsv: $it")
         c[0] to c[1]
     }
+}
+
+private fun coverage() {
+    val src = File("kotlin/src/main/kotlin/com/ricemath/hepspectral/kotlin").walk().filter { it.extension == "kt" }
+        .joinToString("\n") { it.readText() }
+    val notIn = notInThisPackage()
     val missing = sortedSetOf<String>()
     for ((name, f32) in headerNames()) {
         if (name in notIn) continue
@@ -279,16 +284,31 @@ private fun coverage() {
     println("coverage ok: ${headerNames().size} header functions checked, ${notIn.size} listed as not in this package")
 }
 
+/** Bound names need page entries; deferred forms need entries in the omission list. */
+private fun missingPageNames(names: Set<String>, text: String, notIn: Set<String>): Set<String> =
+    names.filter { it !in notIn && !text.contains("`$it`") }.toSortedSet()
+
 private fun page() {
     val text = File("kotlin/README.md").readText()
     check(!text.contains("<!-- package: in preparation -->"), "the page says: in preparation")
     check(text.contains("\n## Release notes"), "no release notes")
-    val missing = headerNames().map { it.first }.toSortedSet().filter { !text.contains("`$it`") }
+    val names = headerNames().map { it.first }.toSortedSet()
+    val notIn = notInThisPackage()
+    check(notIn.keys.all { it in names }, "not-in-this-package.tsv has a name absent from the C header")
+    val missing = missingPageNames(names, text, notIn.keys)
     check(missing.isEmpty(), "the page does not name: $missing")
     val staleRegistryText = Regex("(?i)\\bnot\\s+(?:yet\\s+)?(?:on|in)\\s+(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\\.io)\\b")
     check(!staleRegistryText.containsMatchIn(text), "registry availability text appears in kotlin/README.md")
     val example = "The package is not on NuGet yet"
     check(staleRegistryText.containsMatchIn(example), "the registry wording check missed its regression example")
+    // An omission must not hide an undocumented function that the package binds.
+    val sample = setOf("bound", "deferredRatio")
+    check(missingPageNames(sample, "", setOf("deferredRatio")) == setOf("bound"),
+        "the page check hid a bound function")
+    check(missingPageNames(sample, "`bound`", setOf("deferredRatio")).isEmpty(),
+        "the page check rejected a documented function or a deferred form")
+    check(missingPageNames(sample, "`bound`", emptySet()) == setOf("deferredRatio"),
+        "an unlisted omission passed the page check")
     println("page ok")
 }
 
