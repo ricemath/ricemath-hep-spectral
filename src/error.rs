@@ -27,7 +27,9 @@ pub enum Error {
         /// The name of the function.
         function: &'static str,
     },
-    /// The writer that the caller gave reported an error.
+    /// The writer that the caller gave reported an error. No function of this crate takes a
+    /// writer, so none returns this value today. The variant is kept because the C header and
+    /// the Go module name its status code (reserved for a later writer API).
     Write,
 }
 

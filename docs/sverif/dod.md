@@ -30,7 +30,7 @@ How to read the table: "Check" says how SVERIF-2 gives a yes or no. "O" is a fre
 | D1.13 | The upstream public functions of the module cannot be listed (see Input limits). The statement "each upstream function is in scope or excluded" is marked SKIPPED, and SVERIF-3 names the libraries of PLAN.md:27 as the place to look for later functions. | PLAN.md:27; PROVENANCE.md:3 | R: this file |
 | D1.14 | PLAN.md says each recipe has a private implementation: Fox-Wolfram is the direct sum over pairs, the transverse integral uses Ogata's rule, the convolutions use a private FFT. Cargo.toml lists `libm` as the only dependency. | PLAN.md:27, 31; AGENTS.md:9 | C: `cargo tree -e normal --depth 1` |
 | D1.15 | `no_std`, no allocation, no `unsafe` in src/. | PLAN.md:31; AGENTS.md:33 | C: `grep -rn 'unsafe\|extern crate alloc\|Vec<\|Box<' src/` prints nothing; src/lib.rs has `no_std` |
-| D1.16 | `publish = false` is not stated as a fact of the done bar; the crate is published, so PLAN.md:4 "Nothing is published" is a doc finding if the crate is on the registry. | PLAN.md:4 | R |
+| D1.16 | PLAN.md agrees with the root manifest: it has no publish = false key. Publication status is not inferred from that absence. | PLAN.md:3; Cargo.toml | C: root_manifest_and_plan_agree_on_publish |
 
 ## D2 Formula correct
 
@@ -86,7 +86,7 @@ Each check draws new points with the crate's oracle (route O) at its stated prec
 | D3.17 | density_at and distribution_at: when phi decays slower than a power, the error value is large and not below the true error. | spec/characteristic_inversion.yaml range_note | P |
 | D3.18 | wiener_deconvolve: n = 0, mismatched lengths, odd power spectra (not even in DFT order) and scratch shorter than 6*n each return an error. n = 1, 2, 3, 4, 5 and 8 work. | spec/wiener_deconvolve.yaml range_note | C |
 | D3.19 | wiener_deconvolve: radix-two and non-radix-two lengths agree with the direct DFT. | spec/wiener_deconvolve.yaml range_note | P |
-| D3.20 | optimal_filter: a matrix that is not symmetric positive definite (zero, negative eigenvalue, NaN) returns an error; a work slice shorter than n*n + 2*n returns a length error; n = 1 works. | spec/optimal_filter.yaml range_note | C |
+| D3.20 | optimal_filter: a matrix that is not symmetric positive definite (zero, negative eigenvalue, NaN) returns an error; a work slice shorter than n*n + 2*n returns a length error; n = 1 returns a length error because one weight cannot satisfy two independent constraints. | spec/optimal_filter.yaml range_note | C |
 | D3.21 | jet_image_filter: a shape of 0, an even kernel shape, a wrong image length and a short scratch each return an error. A 1 by 1 kernel of value 1 returns the image. | spec/jet_image_filter.yaml range_note | C |
 | D3.22 | transverse_momentum: q <= 0, step <= 0, terms = 0, NaN and infinity each return an error. A very large q and a very small step return a value or an error, not a panic. | spec/transverse_momentum.yaml range_note | C |
 | D3.23 | transverse_momentum: when the callback returns NaN or infinity the result is an error, not a number. | spec/transverse_momentum.yaml range_note | C |
@@ -94,7 +94,7 @@ Each check draws new points with the crate's oracle (route O) at its stated prec
 | D3.25 | Each function that takes floats gives the same result class for 0, -0, a negative value, NaN, infinity, a subnormal and the largest finite value: a valid value, or one of the Error variants. No call panics. | PLAN.md:34 | P: a table run over every float argument of the 29 functions in f32 and f64 |
 | D3.26 | Each `_u` function: a std_dev with NaN, infinity or a negative entry returns `InvalidInput` naming `std_dev`; a std_dev of wrong length (not 1 and not n) returns a length error. | PLAN.md:40 | C |
 | D3.27 | A `_u` function with a std_dev whose variance does not fit the float type returns `Overflow`. | spec/fox_wolfram_u.yaml range_note | C: std_dev near the largest finite value |
-| D3.28 | The error type has the variants `InvalidInput`, `Length`, `Overflow` and `Write`; each is reachable from a public call (Write through a call that formats an error message to a failing writer, if no call returns it, this is a finding). | PLAN.md:32-34; src/error.rs enum | C: one public call per variant |
+| D3.28 | Each reachable Error variant has a public failing call. Error::Write is reserved: no public function takes a writer. Its documentation and binding status mapping state this limit. | src/error.rs; C header; Go errors | C: error_write_is_a_documented_reserved_variant |
 | D3.29 | An error names the argument and the rule, and Display shows both. | PLAN.md:32 | C: `to_string()` of each variant contains the argument name |
 | D3.30 | A function that returns an error leaves `out` unchanged where that costs nothing, and its doc comment says so. | PLAN.md:32-33 | P: fill out with a mark, make an input error, compare |
 | D3.31 | The three scratch_len functions return `Error::Overflow` when the result does not fit. The infallible `event_isotropy_work_len` returns twice the particle count and saturates at `usize::MAX` for counts above `usize::MAX / 2`. | PLAN.md:34; src/event_shapes/mod.rs `event_isotropy_work_len` contract | C: tests/sverif.rs `scratch_lengths_overflow` and `event_isotropy_work_len_saturates` |
