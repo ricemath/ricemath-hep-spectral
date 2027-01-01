@@ -2,8 +2,8 @@
 
 """Number forms selected by the public Python names."""
 
-from ._single import _bindings
 from ._dispatch import _wrap
+from ._single import _bindings
 
 
 def _install(namespace: dict) -> None:

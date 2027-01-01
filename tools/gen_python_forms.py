@@ -50,8 +50,8 @@ def _products() -> dict[str, str]:
         "\n"
         '"""Number forms selected by the public Python names."""\n'
         "\n"
-        "from ._single import _bindings\n"
         "from ._dispatch import _wrap\n"
+        "from ._single import _bindings\n"
         "\n"
         "\n"
         "def _install(namespace: dict) -> None:\n"
