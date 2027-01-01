@@ -7,7 +7,9 @@
 
 mod abi;
 mod exports;
+mod forms;
 pub use abi::{
     alloc, dealloc, error_kind, error_name_len, error_name_ptr, error_reason_len, error_reason_ptr,
 };
 pub use exports::*;
+pub use forms::*;

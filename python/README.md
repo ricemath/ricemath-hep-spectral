@@ -2,7 +2,7 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-hep-spectral/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-hep-spectral/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-hep-spectral/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-hep-spectral/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-hep-spectral/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-hep-spectral/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-hep-spectral/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-hep-spectral/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-hep-spectral/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-hep-spectral/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-hep-spectral/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-hep-spectral/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-hep-spectral/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-hep-spectral/blob/main/vb/README.md)
 
-This package calls the f64 C library with ctypes. It has no Python dependencies.
+This package calls the C library with ctypes. It has no Python dependencies.
 Python 3.10 or later is required. The wheel contains the native library and both
 licences.
 
@@ -105,6 +105,54 @@ The `_u` functions give the same result as the optional `std_dev` form.
 | `jet_image_filter_u(image, std_dev, shape, kernel, kernel_shape)` | Image and standard uncertainties |
 | `beam_tune(turns, std_dev=None)` | Hann-windowed peak frequency in inverse turns |
 | `beam_tune_u(turns, std_dev)` | Tune and standard uncertainty |
+
+## Number types
+
+Use the same function name for each number type. With Python `float` inputs,
+the function keeps its f64 result bits. An `int` or `fractions.Fraction` selects
+the ratio form where the C binding has one. A Python `float` beside an exact
+scalar selects f64. Each integer must fit f64 without a change in value.
+For example, `2**53 + 1` raises `HepSpectralError`. Real inputs refuse `bool`.
+A zero denominator is refused when Python builds the `Fraction`.
+A ratio numerator and denominator must each fit a signed 64-bit integer.
+
+```python
+>>> from fractions import Fraction
+>>> from pyrmathhepspectral import smear_scratch_len
+>>> smear_scratch_len(4, 1.0, 0.0)
+16
+>>> smear_scratch_len(4, 1, 0)
+16
+>>> smear_scratch_len(4, Fraction(1, 2), Fraction(0))
+16
+
+```
+
+With `numpy.float32` in all real input positions, including list and structure
+fields, the function uses the f32 C entry point. Counts and shapes stay integers.
+Results are Python floats and lists. The package does not import NumPy.
+Mixed f32 and Python float inputs use f64. Invalid and overflowing f32 inputs
+raise an input or overflow error.
+
+```python
+>>> import numpy as np
+>>> smear_scratch_len(4, np.float32(1), np.float32(0))
+16
+
+```
+
+The table has no exact-valued result for this package. Its ratio calculations
+round once to f64 and return floats or workspace counts. Future exact-valued
+forms must return `Fraction`, without a float conversion.
+
+The ratio and integer forms of `apply_filter` are absent. The C binding cannot
+carry converted ratio lists without a new library work buffer. The wrapper
+checks integers and uses its existing f64 lists. No library allocation is added.
+All other array and structure inputs keep the forms carried by the C binding.
+The number-form table marks their ratio and integer forms as absent.
+`density_at` and `distribution_at` have no f32 form in the table. Their ctypes
+callback adapter carries f64 pairs only. Count-only workspace functions use
+one integer signature; there is no real argument to select an f32 form.
 
 ## Uncertainties
 
