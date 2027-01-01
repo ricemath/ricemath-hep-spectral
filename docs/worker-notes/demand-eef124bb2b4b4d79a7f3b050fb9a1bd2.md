@@ -5,3 +5,4 @@ The full gate is reserved for the factory, as required by this task.
 The review failures occur in the unpacked Rust crate, which does not contain blood/. I will use the existing repository-test requirement flag and make missing-file reads fail clearly.
 The checkout tests passed before the fix. The test now distinguishes a Cargo archive from an incomplete checkout and reports unreadable files. Native Blood tests are running from a clean target copy.
 Focused Cargo tests pass with repository checks required. The mw-test wrapper uses an unsupported Cargo option; I use Cargo directly. User-page checks pass; basics reports an unrelated existing bibliography link.
+All six native Blood error tests pass in 1–2 ms each. After the prescribed bibliography generation, basics and lint standard v1 pass. Archive regression and missing-source guard checks are running.
