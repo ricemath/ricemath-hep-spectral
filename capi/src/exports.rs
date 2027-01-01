@@ -3,6 +3,7 @@ use crate::boundary::{Detail, Fault, Region, commit, finish, input, stage, valid
 use ricemath_hep_spectral as rust;
 
 // Keep the checks, panic barrier, status mapping, and documentation in one place.
+// Empty batch arguments succeed; other zeroed argument records give an error.
 macro_rules! c_export {
     ($name:ident, $Args:ident, $args:ident, $detail:ident,
      [$($region:expr),* $(,)?], $body:block) => {
@@ -30,7 +31,7 @@ use ricemath_hep_spectral_capi::{", stringify!($name), ", ",
 let args: ",
             stringify!($Args), " = unsafe { core::mem::zeroed() };
 ",
-            "// SAFETY: The boundary rejects null pointers before use.
+            "// SAFETY: The boundary rejects nonempty null ranges before use.
 ", $assertion, "(unsafe { ",
             stringify!($name), "(args, core::ptr::null_mut()) }, 0);
 ```")]
