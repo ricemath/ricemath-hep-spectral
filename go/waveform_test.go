@@ -178,6 +178,27 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"wiener_deconvolve_u": WienerDeconvolveU[float64], "transverse_momentum": TransverseMomentum[float64],
 		"beam_tune": BeamTune[float64], "beam_tune_u": BeamTuneU[float64],
 	}
+	checkUncertaintyDeferrals(t, names, ports)
+	want, got := make([]string, 0, len(names)), make([]string, 0, len(ports))
+	for n := range names {
+		want = append(want, n)
+	}
+	for n, f := range ports {
+		got = append(got, n)
+		if reflect.TypeOf(f).Kind() != reflect.Func {
+			t.Errorf("%s is not a function", n)
+		}
+	}
+	sort.Strings(want)
+	sort.Strings(got)
+	if len(got) != 29 || !reflect.DeepEqual(want, got) {
+		t.Errorf("Rust functions %v\nGo ports %v", want, got)
+	}
+}
+
+// checkUncertaintyDeferrals permits only documented uncertainty forms with a plain Go port.
+func checkUncertaintyDeferrals(t *testing.T, names map[string]bool, ports map[string]any) {
+	t.Helper()
 	page, err := os.ReadFile("README.md")
 	if err != nil {
 		t.Fatal(err)
@@ -198,20 +219,5 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	for name := range deferred {
 		delete(names, name)
-	}
-	want, got := make([]string, 0, len(names)), make([]string, 0, len(ports))
-	for n := range names {
-		want = append(want, n)
-	}
-	for n, f := range ports {
-		got = append(got, n)
-		if reflect.TypeOf(f).Kind() != reflect.Func {
-			t.Errorf("%s is not a function", n)
-		}
-	}
-	sort.Strings(want)
-	sort.Strings(got)
-	if len(got) != 29 || !reflect.DeepEqual(want, got) {
-		t.Errorf("Rust functions %v\nGo ports %v", want, got)
 	}
 }

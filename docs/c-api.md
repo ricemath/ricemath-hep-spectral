@@ -218,15 +218,15 @@ Output:
 2.0 0.5
 ```
 
-## Release notes
-
-- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
-
 ## Forms with uncertainty that are not in this language yet
 
 | Function | Reason |
 | --- | --- |
 | `langaus_mode_u` | Not exported. The C form comes with its own task. |
+
+## Release notes
+
+- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
 
 ## Technical notes
 
