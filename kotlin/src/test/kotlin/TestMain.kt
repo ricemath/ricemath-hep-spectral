@@ -285,9 +285,10 @@ private fun page() {
     check(text.contains("\n## Release notes"), "no release notes")
     val missing = headerNames().map { it.first }.toSortedSet().filter { !text.contains("`$it`") }
     check(missing.isEmpty(), "the page does not name: $missing")
-    for (w in listOf("Maven Central", "Packagist", "NuGet")) {
-        if (text.contains(w)) check(text.lines().filter { it.contains(w) }.all { it.contains("not on") }, "the page names $w")
-    }
+    val staleRegistryText = Regex("(?i)\\bnot\\s+(?:yet\\s+)?(?:on|in)\\s+(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\\.io)\\b")
+    check(!staleRegistryText.containsMatchIn(text), "registry availability text appears in kotlin/README.md")
+    val example = "The package is not on NuGet yet"
+    check(staleRegistryText.containsMatchIn(example), "the registry wording check missed its regression example")
     println("page ok")
 }
 

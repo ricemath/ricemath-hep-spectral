@@ -11,7 +11,7 @@ This page is for VB.NET with .NET 10 or newer. VBA in Office is not covered: see
 
 ## Install
 
-You need .NET 10 or newer and a Rust toolchain. The package is not on a package index. These steps work from the source:
+You need .NET 10 or newer and a Rust toolchain. If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. In your project file, add a project reference to the C# assembly:
