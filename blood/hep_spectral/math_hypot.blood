@@ -1,0 +1,3 @@
+// Not ported: hypot: the required sqrt kernel has no native Blood port.
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral

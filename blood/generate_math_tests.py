@@ -43,6 +43,8 @@ for name in NAMES:
         [f"#[path = {path}] mod source_{name};", f"use source_{name}::{name};"]
     )
 rust = rust.replace("// SOURCE_MODULES", "\n".join(modules))
+rust += (ROOT / "blood/elementary_reference.rs.in").read_text()
+rust = rust.replace("fn main() {", "fn main() {\n    elementary_tests();")
 
 (work / "src/main.rs").write_text(rust)
 output = subprocess.check_output(
