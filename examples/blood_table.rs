@@ -83,6 +83,14 @@ fn math_rows(out: &mut impl Write) -> io::Result<()> {
             .wrapping_add(1_442_695_040_888_963_407);
         inputs.push(state);
     }
+    for value in [
+        709.782_712_893_384_f64,
+        708.396_418_532_264_1,
+        745.133_219_101_941_1,
+    ] {
+        let bits = value.to_bits();
+        inputs.extend([bits - 1, bits, bits + 1]);
+    }
     inputs.sort_unstable();
     inputs.dedup();
     let positive = inputs.clone();

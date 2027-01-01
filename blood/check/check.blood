@@ -87,6 +87,7 @@ pub fn main() -> u8 {
                     return mismatch()
                 }
             }
+            if !math_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -177,4 +178,13 @@ priv fn private_math_row(fields: [str]) -> bool {
         },
         _ => false,
     }
+}
+
+priv fn math_complete(table: str) -> bool {
+    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 2000 { return false }
+    }
+    true
 }

@@ -102,7 +102,13 @@ priv fn math_test_sine_caller(x: f64) -> f64 {
 // The helper contracts require reduced finite arguments and positive 24-bit chunks.
 fn private_table() {
     for index in 0..2048u64 {
-        let x = (index as f64 - 1024.0) / 2048.0;
+        let boundary = [0u64,0x8000000000000000,1,0x8000000000000001,
+            0x000fffffffffffff,0x0010000000000000,0x3e3fffffffffffff,
+            0x3e40000000000000,0x3e40000000000001,0x3e4fffffffffffff,
+            0x3e50000000000000,0x3e50000000000001,0x3fe921fb54442d17,
+            0x3fe921fb54442d18,0xbfe921fb54442d18];
+        let x = if (index as usize) < boundary.len() { f64::from_bits(boundary[index as usize]) }
+            else { (index as f64 - 1024.0) / 2048.0 };
         let y = if index % 2 == 0 { 0.0 } else { f64::from_bits(0x3c80000000000000) };
         for (name, value, iy) in [("k_cos", k_cos(x,y).to_bits(),0),
             ("k_cosf",u64::from(k_cosf(x).to_bits()),0),
@@ -110,7 +116,11 @@ fn private_table() {
             ("k_sinf",u64::from(k_sinf(x).to_bits()),0)] {
             println!("{name}\t{}\t{}\t{iy}\t{value}\t0\t0\t0",x.to_bits(),y.to_bits());
         }
-        let bits = index.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let special = [0u64,0x8000000000000000,1,0x000fffffffffffff,
+            0x0010000000000000,0x7fefffffffffffff,0x7ff0000000000000,
+            0xfff0000000000000,0x7ff8000000000123,0x7ff0000000000123];
+        let bits = if (index as usize) < special.len() { special[index as usize] }
+            else { index.wrapping_mul(6364136223846793005).wrapping_add(1) };
         let (n,a,b) = rem_pio2(f64::from_bits(bits));
         println!("rem_pio2\t{bits}\t0\t0\t{}\t{}\t0\t{n}",a.to_bits(),b.to_bits());
         let bits = bits as u32;
