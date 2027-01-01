@@ -282,17 +282,21 @@ def rust_function(name: str, result: str, fields: list[tuple[str, str]]) -> list
     """Return the lines of one `_ratio` export."""
     args = []
     ratios = [f for f, k in fields if k == "ratio"]
+    tag = dict(
+        zip(ratios, "ab", strict=False)
+    )  # short names keep each line under 100 characters
     for field, kind in fields:
         if kind == "ratio":
-            args += [f"{field}_num: i64", f"{field}_den: i64", f"{field}_whole: i32"]
+            t = tag[field]
+            args += [f"{t}_num: i64", f"{t}_den: i64", f"{t}_whole: i32"]
         elif kind == "count":
             args.append(f"{field}: usize")
         else:
             args += ["location: f64", "width: f64", "sigma: f64"]
     value = (
-        "value"
+        "result?"
         if result == "f64"
-        else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
+        else "f64::from(u32::try_from(result?).unwrap_or(u32::MAX))"
     )
     calls = []  # one call for each way to mark the ratio inputs as integers
     for mask in itertools.product((True, False), repeat=len(ratios)):
@@ -300,22 +304,21 @@ def rust_function(name: str, result: str, fields: list[tuple[str, str]]) -> list
         call = []
         for field, kind in fields:
             if kind == "ratio":
-                call.append(
-                    f"{field}_num" if whole[field] else f"({field}_num, {field}_den)"
-                )
+                t = tag[field]
+                call.append(f"{t}_num" if whole[field] else f"({t}_num, {t}_den)")
             elif kind == "count":
                 call.append(field)
             else:
                 call.append("langaus(location, width, sigma)")
         calls.append((mask, call))
     if len(ratios) == 1:  # a match on one bool is a clippy finding
-        body = [f"        let result = if {ratios[0]}_whole != 0 {{"]
+        body = [f"        let result = if {tag[ratios[0]]}_whole != 0 {{"]
         body += wrapped("            ", f"rs::{name}_ratio", calls[0][1], "")
         body += ["        } else {"]
         body += wrapped("            ", f"rs::{name}_ratio", calls[1][1], "")
         body += ["        };"]
     else:
-        selector = ", ".join(f"{f}_whole != 0" for f in ratios)
+        selector = ", ".join(f"{tag[f]}_whole != 0" for f in ratios)
         body = [f"        let result = match ({selector}) {{"]
         for mask, call in calls:
             pattern = ", ".join("true" if m else "false" for m in mask)
@@ -334,8 +337,8 @@ def rust_function(name: str, result: str, fields: list[tuple[str, str]]) -> list
         *signature,
         "    run(|| {",
         *body,
-        "        let value = result?;",
-        f'        output(out, 1, "result")?.copy_from_slice(&[{value}]);',
+        f"        let value = {value};",
+        '        output(out, 1, "result")?.copy_from_slice(&[value]);',
         "        Ok(())",
         "    })",
         "}",
