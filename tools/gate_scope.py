@@ -65,14 +65,8 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
-def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file and None for each other file."""
-    if name.startswith(NEUTRAL):
-        return ""
-    if name.startswith("tests/"):
-        return "rust"
-    if name == "docs/c-api.md":
-        return None
+def _tool_owner(name: str) -> str | None:
+    """Return the language that owns a file by folder or by stem, or None."""
     # Match excel-xll before excel, including names of gate and lint files.
     ordered = sorted(LANGUAGES, key=lambda lang: max(map(len, LANGUAGES[lang][2])), reverse=True)
     for lang in ordered:
@@ -87,9 +81,21 @@ def owner(name: str) -> str | None:
             )
             if re.fullmatch(own, name) or re.fullmatch(tooling, name):
                 return lang
-    if name.startswith("docs/"):
-        return ""
     return None
+
+
+def owner(name: str) -> str | None:
+    """Return the language of a changed file, "" for a neutral file and None for each other file."""
+    if name.startswith(NEUTRAL):
+        return ""
+    if name.startswith("tests/"):
+        return "rust"
+    if name == "docs/c-api.md":
+        return None
+    found = _tool_owner(name)
+    if found is None and name.startswith("docs/"):
+        return ""
+    return found
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -238,6 +244,20 @@ def valid(text: str) -> bool:
     return asyncio.run(_run("bash", "-n", text=text))[0] == 0
 
 
+def _shorter_errors(text: str) -> list[str]:
+    """Check the shorter gate of each language."""
+    errors: list[str] = []
+    for lang in LANGUAGES:
+        short, left_out = shorten(text, {lang})
+        if not valid(short):
+            errors.append(f"{lang}: the shell cannot read the shorter gate")
+        if any(language(title) == lang for title in left_out):
+            errors.append(f"{lang}: its own step is left out")
+        if "GATE GREEN (SCOPED)" not in short:
+            errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
+    return errors
+
+
 def self_test() -> int:
     """Check the rules for each language on the gate of this library."""
     text = GATE.read_text()
@@ -268,8 +288,7 @@ def self_test() -> int:
             f"tools/language_gaps/{stems[0]}.txt",
             f"tools/lint/{stems[0]}.toml",
         ):
-            if owner(path) != lang:
-                errors.append(f"{path}: wrong owner")
+            errors.extend(f"{path}: wrong owner" for _ in [0] if owner(path) != lang)
     blood = [
         (i, title) for i, (title, _) in enumerate(sections(text)) if language(title) == "blood"
     ]
@@ -287,14 +306,7 @@ def self_test() -> int:
         for path in ("blood/workspace.blood", "docs/blood.md")
         if owner(path) != "blood"
     )
-    for lang in LANGUAGES:
-        short, left_out = shorten(text, {lang})
-        if not valid(short):
-            errors.append(f"{lang}: the shell cannot read the shorter gate")
-        if any(language(title) == lang for title in left_out):
-            errors.append(f"{lang}: its own step is left out")
-        if "GATE GREEN (SCOPED)" not in short:
-            errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
+    errors.extend(_shorter_errors(text))
     print("\n".join(errors) or "gate_scope self-test: ok")
     return 1 if errors else 0
 
