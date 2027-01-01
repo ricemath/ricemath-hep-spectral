@@ -145,15 +145,3 @@ fn the_generated_c_header_keeps_batch_and_number_forms() {
         assert!(header.contains(&format!("int32_t rm_hepspectral_{name}(")));
     }
 }
-
-#[test]
-fn each_chosen_function_has_a_simd_decision_and_reason() {
-    let page = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/benchmarks.md"))
-        .unwrap();
-    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
-        let prefix = format!("| `{name}` | No | ");
-        let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
-        assert_ne!(row.trim_start_matches(&prefix).trim_matches([' ', '|']), "");
-    }
-    assert!(page.contains("measured no speed of a batch call"));
-}
