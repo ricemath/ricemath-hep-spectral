@@ -1,4 +1,77 @@
 namespace check
 
-pub fn main() {
+// The error-only port has no numerical function cases. Each row starts with
+// a Rust variant name, has its input fields, and ends with its Display text.
+priv fn message(e: ricemath_hep_spectral.Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "${name}: ${reason}",
+        .Length { name, expected, found } => "${name}: length ${found}, expected ${expected}",
+        .Overflow { function } => "${function}: the value does not fit",
+        .Write => "the writer reported an error",
+    }
+}
+
+priv fn replay(table: str) -> Option<u64> {
+    let seen = Set.new<str>()
+    let count: u64 = 0
+    for line in table.lines() {
+        let fields = line.split("\t")
+        if fields.is_empty() { return .None }
+        let kind = fields[0]
+        if !seen.insert(kind.clone()) { return .None }
+        let error: ricemath_hep_spectral.Error = match kind {
+            "InvalidInput" => {
+                if fields.len() != 4 { return .None }
+                .InvalidInput { name: fields[1].clone(), reason: fields[2].clone() }
+            },
+            "Length" => {
+                if fields.len() != 5 { return .None }
+                let expected = std.num.parse_u64(fields[2]) catch {
+                    std.Malformed => return .None,
+                    std.Overflow => return .None,
+                }
+                let found = std.num.parse_u64(fields[3]) catch {
+                    std.Malformed => return .None,
+                    std.Overflow => return .None,
+                }
+                .Length { name: fields[1].clone(), expected, found }
+            },
+            "Overflow" => {
+                if fields.len() != 3 { return .None }
+                .Overflow { function: fields[1].clone() }
+            },
+            "Write" => {
+                if fields.len() != 2 { return .None }
+                .Write
+            },
+            _ => return .None,
+        }
+        if message(error) != fields[fields.len() - 1] { return .None }
+        count += 1
+    }
+    // Coverage is independent of the table's count and order.
+    for kind in ["InvalidInput", "Length", "Overflow", "Write"] {
+        if !seen.contains(kind) { return .None }
+    }
+    .Some(count)
+}
+
+/// Replay a Rust text table with the native error type.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 1 {
+            let table = std.sys.Fs.read_text(args[0]) catch {
+                std.sys.IoError { .. } => "",
+                std.Malformed => "",
+            }
+            if replay(table) is .Some(count) {
+                let output = "compared $count lines\n"
+                let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
+                if written.is_ok() { return 0 }
+            }
+        }
+        std.sys.Stdio.eprintln("ERROR: the Blood functions and the table differ or are incomplete")
+        1
+    }
 }
