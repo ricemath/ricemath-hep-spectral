@@ -380,7 +380,7 @@ fn standard_mode(s: f64) -> Result<f64, Error> {
             hi = mid;
         }
     }
-    Ok((lo + hi) * 0.5)
+    Ok(f64::midpoint(lo, hi))
 }
 
 /// Gives the most probable energy loss: the position of the peak of the curve. Use it when you need
