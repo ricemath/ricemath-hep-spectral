@@ -1,4 +1,6 @@
-"""Write the number forms of the JavaScript package: wasm/js/forms.js, forms.d.ts, wasm/src/forms.rs.
+"""Write the number forms of the JavaScript package.
+
+It writes wasm/js/forms.js, wasm/js/forms.d.ts and wasm/src/forms.rs.
 
 usage, always with `python3 -I tools/gen_wasm_forms.py`: no argument writes, `--check` compares.
 It reads docs/number-forms.tsv: a function with `-` in a column has no such form here.
@@ -64,11 +66,11 @@ def rows() -> list[dict[str, str]]:
 
 
 def signatures() -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
-    """Return the overloads (parameters, result) of each function of index.d.ts, and its type names."""
+    """Return the overloads (parameters, result) of each function of index.d.ts, and type names."""
     text = (ROOT / "wasm/js/index.d.ts").read_text(encoding="utf-8")
     found: dict[str, list[tuple[str, str]]] = {}
-    for statement in text.split(";\n"):
-        statement = statement.strip()
+    for piece in text.split(";\n"):
+        statement = piece.strip()
         match = re.search(r"^export function (\w+)\(", statement, re.MULTILINE)
         if match is None or "): " not in statement:
             continue
@@ -101,7 +103,9 @@ function toSingle(v) {
   if (typeof v === "function") {
     return (/** @type {unknown[]} */ ...a) => toSingle(v(...a.map(toSingle)));
   }
-  if (ArrayBuffer.isView(v)) return Float32Array.from(/** @type {ArrayLike<number>} */ (/** @type {unknown} */ (v)));
+  if (ArrayBuffer.isView(v)) {
+    return Float32Array.from(/** @type {ArrayLike<number>} */ (/** @type {unknown} */ (v)));
+  }
   if (Array.isArray(v)) return v.map(toSingle);
   if (v !== null && typeof v === "object") {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toSingle(x)]));
@@ -129,7 +133,8 @@ function single(fn, args, counts, round) {
  */
 function ratio(name, v) {
   const whole = typeof v === "bigint";
-  const parts = whole ? [v, 1n] : v !== null && typeof v === "object" ? [/** @type {any} */ (v).num, /** @type {any} */ (v).den] : [];
+  const pair = /** @type {any} */ (v);
+  const parts = whole ? [v, 1n] : v !== null && typeof v === "object" ? [pair.num, pair.den] : [];
   if (parts.length !== 2 || parts.some((p) => typeof p !== "bigint")) {
     throw new HepSpectralError(1, name, "must be a bigint or { num, den } with bigint parts");
   }
