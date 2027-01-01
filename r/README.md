@@ -4,7 +4,7 @@
 
 hepspectral turns the measured signals of a particle-physics experiment into the numbers that a physicist wants. It smears curves like a detector, models energy loss and pileup, inverts characteristic functions, cleans waveforms, and reads pulses, jet images, event shapes and beam frequencies. Each result can come with its standard uncertainty.
 
-The R package calls the f64 C library of this project. It has no R package dependencies. It is not on CRAN.
+The R package calls the f64 C library of this project. It has no R package dependencies. Build it from the source of this repository.
 
 ## Install
 
