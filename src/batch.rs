@@ -70,7 +70,8 @@ fn run(
 ///
 /// # References
 ///
-/// - Same method as `langaus_pdf`.
+/// - Method: `docs/methods/batch.md#langaus_pdf_batch`
+/// - No outside source is cited.
 pub fn langaus_pdf_batch(
     x: &[f64],
     parameters: Langaus<f64>,
@@ -103,7 +104,8 @@ pub fn langaus_pdf_batch(
 ///
 /// # References
 ///
-/// - Same method as `langaus_cdf`.
+/// - Method: `docs/methods/batch.md#langaus_cdf_batch`
+/// - No outside source is cited.
 pub fn langaus_cdf_batch(
     x: &[f64],
     parameters: Langaus<f64>,
