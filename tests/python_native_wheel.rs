@@ -81,7 +81,7 @@ elif mode == "batch":
     sys.path.insert(0, sys.argv[4] + "/python/tests")
     import test_package
     suite = unittest.TestSuite(test_package.PackageTests(name) for name in (
-        "test_batch_bits_and_buffers", "test_batch_invalid_inputs"))
+        "test_coverage", "test_batch_bits_and_buffers", "test_batch_invalid_inputs"))
     assert unittest.TextTestRunner().run(suite).wasSuccessful()
 else:
     def broken(_):

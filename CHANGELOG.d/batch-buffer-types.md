@@ -1,0 +1,1 @@
+- Include ctypes double arrays in Python batch input types. Check public type hints in the installed wheel batch test.
