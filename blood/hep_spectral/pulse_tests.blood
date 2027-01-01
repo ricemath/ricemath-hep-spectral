@@ -22,7 +22,8 @@ test "optimal_filter normal case: identity covariance, orthogonal templates" {
     let a: [f64; 2] = [9.0; 2]
     let b: [f64; 2] = [9.0; 2]
     let w: [f64; 8] = [0.0; 8]
-    let r = optimal_filter([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut b, mut w) catch { e => return }
+    let r = optimal_filter([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut b, mut w) catch { e => { assert error_message(e) == "no error"
+        return } }
     assert r.0 == 1.0 && r.1 == 1.0
     assert a[0] == 1.0 && a[1] == 0.0 && b[0] == 0.0 && b[1] == -1.0
 }
@@ -48,7 +49,8 @@ test "optimal_filter error cases keep Rust order and reasons" {
 }
 
 test "apply_filter normal case" {
-    let r = apply_filter([1.0, 2.0], [0.5, 0.25], [1.0, -1.0]) catch { e => return }
+    let r = apply_filter([1.0, 2.0], [0.5, 0.25], [1.0, -1.0]) catch { e => { assert error_message(e) == "no error"
+        return } }
     assert r.0 == 1.0 && r.1 == -1.0
 }
 
@@ -84,7 +86,8 @@ test "optimal_filter_f32 normal case: identity covariance, orthogonal templates"
     let a: [f32; 2] = [9.0; 2]
     let b: [f32; 2] = [9.0; 2]
     let w: [f32; 8] = [0.0; 8]
-    let r = optimal_filter_f32([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut b, mut w) catch { e => return }
+    let r = optimal_filter_f32([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut b, mut w) catch { e => { assert error_message(e) == "no error"
+        return } }
     assert r.0 == 1.0 && r.1 == 1.0
     assert a[0] == 1.0 && a[1] == 0.0 && b[0] == 0.0 && b[1] == -1.0
 }
@@ -110,7 +113,8 @@ test "optimal_filter_f32 error cases keep Rust order and reasons" {
 }
 
 test "apply_filter_f32 normal case" {
-    let r = apply_filter_f32([1.0, 2.0], [0.5, 0.25], [1.0, -1.0]) catch { e => return }
+    let r = apply_filter_f32([1.0, 2.0], [0.5, 0.25], [1.0, -1.0]) catch { e => { assert error_message(e) == "no error"
+        return } }
     assert r.0 == 1.0 && r.1 == -1.0
 }
 
