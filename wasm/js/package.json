@@ -11,7 +11,7 @@
     ".": { "types": "./index.d.ts", "default": "./index.js" },
     "./hep_spectral.wasm": "./hep_spectral.wasm"
   },
-  "files": ["index.js", "index.d.ts", "hep_spectral.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": ["index.js", "index.d.ts", "forms.js", "forms.d.ts", "hep_spectral.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "sideEffects": false,
   "repository": "https://github.com/ricemath/ricemath-hep-spectral"
 }
