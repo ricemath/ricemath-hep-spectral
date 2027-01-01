@@ -227,9 +227,11 @@ def self_test() -> int:
             errors.append("blood: a language step follows the Blood step")
         if any(title.startswith(("user pages:", "Basic rules")) for title, _ in parts[:at]):
             errors.append("blood: final page or repository checks precede the Blood step")
-    for path in ("blood/workspace.blood", "docs/blood.md"):
-        if owner(path) != "blood":
-            errors.append(f"{path}: wrong language")
+    errors.extend(
+        f"{path}: wrong language"
+        for path in ("blood/workspace.blood", "docs/blood.md")
+        if owner(path) != "blood"
+    )
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
         if not valid(short):
