@@ -306,6 +306,8 @@ A charged particle that crosses a thin layer loses a random amount of energy. Th
 
 **Sources:** Same method as `langaus_mode`.
 
+**Precision:** The value has the same bits as `langaus_mode`. The uncertainty uses slopes computed in `f64`, then rounds once to the caller's number type. It is a local first-order estimate for small input errors.
+
 **More detail:** The three parameter errors are independent. Zero errors give zero uncertainty.
 
 **How it fits:** For the density use [langaus_pdf_u](#langaus_pdf_u).

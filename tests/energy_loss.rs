@@ -411,7 +411,7 @@ fn mode_u_has_the_plain_value_and_the_slopes_of_the_mode() {
     let dw = (at(1.0, 0.5 + d, 0.3) - at(1.0, 0.5 - d, 0.3)) / (2.0 * d);
     let ds = (at(1.0, 0.5, 0.3 + d) - at(1.0, 0.5, 0.3 - d)) / (2.0 * d);
     let want = (0.02_f64.powi(2) + (dw * 0.01).powi(2) + (ds * 0.015).powi(2)).sqrt();
-    assert!((u - want).abs() <= 1e-4 * want, "{u} {want}");
+    assert!((u - want).abs() <= 1e-6 * want, "{u} {want}");
     let zero = Langaus {
         location: 0.0,
         width: 0.0,
