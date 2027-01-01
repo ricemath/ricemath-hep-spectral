@@ -14,6 +14,7 @@ export function langausCdfF32(x: number, parameters: Langaus): Single<number>;
 export function langausCdfF32(x: number, parameters: Langaus, stdDev: Langaus): Single<WithStdDev<number>>;
 export function langausCdfUF32(x: number, parameters: Langaus, stdDev: Langaus): Single<WithStdDev<number>>;
 export function langausModeF32(parameters: Langaus): Single<number>;
+export function langausModeUF32(parameters: Langaus, stdDev: Langaus): Single<WithStdDev<number>>;
 export function thrustF32(momenta: Momenta): Single<ThrustResult>;
 export function thrustF32(momenta: Momenta, stdDev: Momenta): Single<WithStdDev<ThrustResult, number>>;
 export function thrustUF32(momenta: Momenta, stdDev: Momenta): Single<WithStdDev<ThrustResult, number>>;
