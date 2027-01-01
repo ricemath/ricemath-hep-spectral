@@ -1,25 +1,25 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 energy_loss	langaus_pdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	ratio: Langaus fields keep f64
 energy_loss	langaus_cdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	ratio: Langaus fields keep f64
-energy_loss	langaus_mode	yes	native	-	-	-			ratio and integer: the generator does not convert Langaus fields; uncertain: to do
+energy_loss	langaus_mode	yes	native	yes	-	-			ratio and integer: the generator does not convert Langaus fields
 event_shapes/mod	thrust	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays
 event_shapes/mod	sphericity	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays
 event_shapes/mod	linear_tensor	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays
 event_shapes/mod	event_isotropy_work_len	-	-	-	-	-			no real number
-event_shapes/mod	event_isotropy	yes	native	-	-	-			ratio and integer: the generator does not convert nested momentum arrays; uncertain: to do
+event_shapes/mod	event_isotropy	yes	native	-	-	-			ratio and integer: the generator does not convert nested momentum arrays; uncertain: list input, use Monte Carlo of the caller
 fox_wolfram	fox_wolfram	yes	native	yes	-	-			ratio and integer: the generator does not convert nested momentum arrays
 image	jet_image_filter	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], [2, 2], &[1.0], [1, 1], &mut [0.0; 4], &mut [0.0; 2]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
 inversion	density_at	yes	-	-	-	-		|t: f64| ((-0.5 * t * t).exp(), 0.0), 0.0, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }	f32 and ratio: generated signatures cannot carry the callback generic bound; uncertain: no callback uncertainty contract
 inversion	distribution_at	yes	-	-	-	-		|t: f64| ((-0.5 * t * t).exp(), 0.0), 0.0, &InversionLimits { tolerance: 1e-10, t_max: 40.0, max_panels: 10000 }	f32 and ratio: generated signatures cannot carry the callback generic bound; uncertain: no callback uncertainty contract
 pileup	compound_poisson_scratch_len	-	-	-	-	-			no real number
 pileup	compound_poisson	yes	native	yes	-	-		1.0, &[0.0, 1.0], &mut [0.0; 4], &mut [0.0; 32]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
-pileup	compound_poisson_panjer	yes	native	-	-	-		1.0, &[0.0, 1.0], &mut [0.0; 4]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings; uncertain: to do
-pulse	optimal_filter	yes	native	-	-	-		&[1.0, 0.0], &[0.0, 1.0], &[1.0, 0.0, 0.0, 1.0], &mut [0.0; 2], &mut [0.0; 2], &mut [0.0; 8]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings; uncertain: to do
+pileup	compound_poisson_panjer	yes	native	-	-	-		1.0, &[0.0, 1.0], &mut [0.0; 4]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings; uncertain: the form is compound_poisson_u
+pulse	optimal_filter	yes	native	-	-	-		&[1.0, 0.0], &[0.0, 1.0], &[1.0, 0.0, 0.0, 1.0], &mut [0.0; 2], &mut [0.0; 2], &mut [0.0; 8]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings; uncertain: a matrix where one number for each element without the correlations is misleading (the covariance is a matrix)
 pulse	apply_filter	yes	native	yes	rounded	yes		&[2.0_f64, -0.5], &[1.0, 0.0], &[0.0, -1.0]	ratio: round each input once to f64
 smear	smear_scratch_len	yes	native	-	rounded	yes		4, 1.0, 0.0	uncertain: the result is not a real number
 smear	smear_kernel_scratch_len	-	-	-	-	-			no real number
 smear	smear	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], 1.0, 0.0, &mut [0.0; 4], &mut [0.0; 32]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
 smear	smear_kernel	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], &[1.0], &mut [0.0; 4], &mut [0.0; 32]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
-transverse	transverse_momentum	yes	native	-	-	-		|b: f64| libm::exp(-b*b/2.0), 1.0, 0.001, 4096	ratio and integer: generated code imports Fn from the module and does not compile; uncertain: to do
+transverse	transverse_momentum	yes	native	-	-	-		|b: f64| libm::exp(-b*b/2.0), 1.0, 0.001, 4096	ratio and integer: generated code imports Fn from the module and does not compile; uncertain: the input is a function
 tune	beam_tune	yes	native	yes	-	-		&[1.0, 0.0, -1.0, 0.0, 1.0, 0.0, -1.0, 0.0], &mut [0.0; 8]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings
 waveform	wiener_deconvolve	yes	native	yes	-	-		&[1.0, 2.0], &[1.0, 0.0], &[0.0, 0.0], &[1.0, 1.0], &mut [0.0; 2], &mut [0.0; 12]	ratio and integer: generated tests have unused f32 buffers and fail with -D warnings

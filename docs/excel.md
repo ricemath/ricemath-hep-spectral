@@ -38,6 +38,7 @@ Each function has an Excel name, its arguments and the Rust function that does t
 | `HEPSPECTRAL.LANGAUS_PDF_U` | x, parameters, std_dev | `langaus_pdf` with a standard uncertainty (`std_dev`) |
 | `HEPSPECTRAL.LANGAUS_CDF_U` | x, parameters, std_dev | `langaus_cdf` with a standard uncertainty (`std_dev`) |
 | `HEPSPECTRAL.LANGAUS_MODE` | parameters | `langaus_mode` |
+| `HEPSPECTRAL.LANGAUS_MODE_U` | parameters, std_dev | `langaus_mode_u` with a standard uncertainty |
 | `HEPSPECTRAL.FOX_WOLFRAM` | momenta | `fox_wolfram` |
 | `HEPSPECTRAL.FOX_WOLFRAM_U` | momenta, std_dev | `fox_wolfram` with a standard uncertainty (`std_dev`) |
 | `HEPSPECTRAL.THRUST` | momenta | `thrust` |
@@ -151,6 +152,23 @@ Each function has an Excel name, its arguments and the Rust function that does t
 | `parameters` | range | One row: location (finite), width (finite, above 0), sigma (finite, 0 or more), in the unit of x. |
 
 **Result:** One number. The rule is in the doc comment of the Rust function: `langaus_mode`.
+
+**Errors:** `#NUM!` when an input breaks a limit. `#VALUE!` when a range has the wrong shape. The hover text names the argument.
+
+### `HEPSPECTRAL.LANGAUS_MODE_U`
+
+**In plain words:** Mode of the Landau density convolved with a Gauss resolution, with its standard uncertainty.
+
+**Call:** `=HEPSPECTRAL.LANGAUS_MODE_U(parameters, std_dev)`
+
+**Inputs:**
+
+| Name | Type | Unit and limits |
+| --- | --- | --- |
+| `parameters` | range | One row: location (finite), width (finite, above 0), sigma (finite, 0 or more), in the unit of the mode. |
+| `std_dev` | range | One row: standard uncertainty of location, width, sigma. Each value is finite, 0 or more, in the unit of the mode. |
+
+**Result:** One row with the mode and its standard uncertainty. The value has the same bits as `langaus_mode`. Independent parameter errors use first-order propagation. The rule is in the doc comment of `langaus_mode_u`.
 
 **Errors:** `#NUM!` when an input breaks a limit. `#VALUE!` when a range has the wrong shape. The hover text names the argument.
 

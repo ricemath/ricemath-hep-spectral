@@ -52,6 +52,7 @@ export function langausCdf(x: number, parameters: Langaus): number;
 export function langausCdf(x: number, parameters: Langaus, stdDev: Langaus): WithStdDev<number>;
 export function langausCdfU(x: number, parameters: Langaus, stdDev: Langaus): WithStdDev<number>;
 export function langausMode(parameters: Langaus): number;
+export function langausModeU(parameters: Langaus, stdDev: Langaus): WithStdDev<number>;
 
 export function foxWolfram(momenta: Momenta, count?: number): Float64Array;
 export function foxWolframU(momenta: Momenta, stdDev: Momenta, count?: number): WithStdDev<Float64Array>;

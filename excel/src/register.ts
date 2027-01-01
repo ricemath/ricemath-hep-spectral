@@ -22,6 +22,7 @@ export const FUNCTION_MAP: Readonly<Record<string, (...args: never[]) => unknown
   LANGAUS_PDF_U: fn.langausPdfU,
   LANGAUS_CDF_U: fn.langausCdfU,
   LANGAUS_MODE: fn.langausMode,
+  LANGAUS_MODE_U: fn.langausModeU,
   FOX_WOLFRAM: fn.foxWolfram,
   FOX_WOLFRAM_U: fn.foxWolframU,
   THRUST: fn.thrust,

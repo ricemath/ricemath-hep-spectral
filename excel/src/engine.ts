@@ -8,6 +8,7 @@ export type Engine = Pick<
   | "langausPdfU"
   | "langausCdfU"
   | "langausMode"
+  | "langausModeU"
   | "foxWolfram"
   | "foxWolframU"
   | "thrust"
