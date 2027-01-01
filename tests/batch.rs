@@ -145,3 +145,26 @@ fn the_generated_c_header_keeps_batch_and_number_forms() {
         assert!(header.contains(&format!("int32_t rm_hepspectral_{name}(")));
     }
 }
+
+#[test]
+fn the_generated_python_types_keep_batches_without_number_dispatch() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gen_python_forms.py").is_file() {
+        return;
+    }
+    let status = std::process::Command::new("python3")
+        .args(["-I", "tools/gen_python_forms.py", "--check"])
+        .current_dir(root)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let stub = std::fs::read_to_string(root.join("python/pyrmathhepspectral/__init__.pyi"))
+        .unwrap();
+    let forms = std::fs::read_to_string(root.join("python/pyrmathhepspectral/_forms.py"))
+        .unwrap();
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
+        assert!(stub.contains(&format!("def {name}(")));
+        assert!(!forms.contains(name));
+    }
+    assert!(stub.contains("Vector | memoryview | c.Array[c.c_double]"));
+}
