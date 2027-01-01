@@ -1,0 +1,4 @@
+namespace check
+
+pub fn main() {
+}
