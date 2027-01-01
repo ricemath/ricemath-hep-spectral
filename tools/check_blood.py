@@ -148,6 +148,13 @@ def prepare() -> None:
         shutil.rmtree(TARGET)
     TARGET.mkdir(parents=True)
     shutil.copytree(BLOOD, TARGET / "work", ignore=shutil.ignore_patterns(".blood"))
+    # Replay exact private source copies in the check package, without API exports.
+    for path in sorted((BLOOD / "hep_spectral").glob("math_*.blood")):
+        if path.stem.endswith("_tests"):
+            continue
+        (TARGET / "work/check" / path.name).write_text(
+            path.read_text().replace("namespace ricemath_hep_spectral", "namespace check", 1)
+        )
 
 
 def variants() -> None:
