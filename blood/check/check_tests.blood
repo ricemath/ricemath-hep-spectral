@@ -1,0 +1,16 @@
+namespace check
+
+test "complete Rust error table replays all variants" {
+    // Given four Rust rows, when replayed, then each native error agrees.
+    let table = "InvalidInput\tx\tmust be finite\tx: must be finite\nLength\tout\t4\t3\tout: length 3, expected 4\nOverflow\tf\tf: the value does not fit\nWrite\tthe writer reported an error\n"
+    assert replay(table) == .Some(4)
+}
+
+test "incomplete duplicate unknown and changed tables fail" {
+    // Given malformed rows, when replayed, then coverage and text checks fail.
+    assert replay("") == .None
+    assert replay("Write\tthe writer reported an error\n") == .None
+    assert replay("Write\tthe writer reported an error\nWrite\tthe writer reported an error\n") == .None
+    assert replay("Unknown\tthe writer reported an error\n") == .None
+    assert replay("Write\tthe writer reported an erroq\n") == .None
+}
