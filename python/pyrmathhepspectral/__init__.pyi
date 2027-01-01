@@ -2,8 +2,11 @@
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 from typing import Protocol, TypeAlias
+
 from ._native import (
     HepSpectralError as HepSpectralError,
+)
+from ._native import (
     HepSpectralOverflowError as HepSpectralOverflowError,
 )
 
