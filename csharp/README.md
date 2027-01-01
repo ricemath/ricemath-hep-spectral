@@ -99,7 +99,8 @@ and returns the standard uncertainty of each result.
 Result types are `readonly record struct` values: `Pair<T>`, `Quad<T>`, `Complex<T>`, `Inverted<T>` (value and
 absolute error estimate), `Langaus<T>`, `Limits<T>` and `Uncertain<T>` (array and standard uncertainties). Event shapes use `ThrustResult<T>`, `SphericityResult<T>`, `LinearTensorResult<T>` and `WithUncertainty<TValue, TStd>`.
 
-Each function of the C header has a method or an exclusion below. Two C functions are not public methods of their own:
+Each function of the C header has a method or an exclusion below.
+Two C functions are not public methods of their own:
 `SmearKernelScratchLen` and `CompoundPoissonScratchLen` only tell the C call how much work space to
 reserve; the library does this for you, so you never call them. (They exist as public methods for the
 size they return.)
@@ -121,7 +122,6 @@ size they return.)
 - `Sphericity(momenta)`: the sphericity, the aplanarity and the three eigenvalues of the momentum tensor (no unit). Returns a `SphericityResult`. `SphericityU` adds the uncertainty of both values as a `Pair`.
 - `LinearTensor(momenta)`: the C and D parameters and the three eigenvalues of the linear momentum tensor (no unit). Returns a `LinearTensorResult`. `LinearTensorU` adds the uncertainty of C and D as a `Pair`.
 - `EventIsotropy(momenta, ringPoints)`: the distance, in radians, between the transverse momentum of an event and an even ring of `ringPoints` points (1 to 65536). `EventIsotropyWorkLen` is the size of the work space of the C call; the library does this for you.
-
 
 LangausPdfBatch cannot be called through this wrapper. Use `LangausPdf` for each row.
 LangausCdfBatch cannot be called through this wrapper. Use `LangausCdf` for each row.
