@@ -98,6 +98,8 @@ class NumberForms(unittest.TestCase):
     def test_table_coverage(self) -> None:
         """Given each table form, when called, then Python supplies it or documents its limit."""
         numpy = importlib.import_module("numpy")
+        stub = Path(hs.__file__).with_suffix(".pyi").read_text()
+        assert "Real: TypeAlias = float | int | Fraction | _Float32" in stub
         examples = _examples()
         page = (ROOT / "python/README.md").read_text()
         with (ROOT / "docs/number-forms.tsv").open() as table:
