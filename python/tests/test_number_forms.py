@@ -7,6 +7,7 @@ import math
 import re
 import sys
 import unittest
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 from unittest.mock import patch
@@ -20,7 +21,7 @@ from test_package import Rejection
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _convert(value: object, kind: object) -> object:
+def _convert(value: object, kind: Callable[[float], object]) -> object:
     """Convert only real leaves; shape and count arguments stay integers."""
     if isinstance(value, float):
         return kind(value)
@@ -60,14 +61,17 @@ def _examples() -> dict[str, tuple]:
 def _close(actual: object, expected: object) -> None:
     """Compare nested results with a bound in units of binary32 precision."""
     if isinstance(actual, list):
+        assert isinstance(expected, list)
         assert len(actual) == len(expected)
         for left, right in zip(actual, expected, strict=True):
             _close(left, right)
     else:
+        assert isinstance(actual, (float, int))
+        assert isinstance(expected, (float, int))
         assert math.isclose(actual, expected, rel_tol=1024 * 2**-23, abs_tol=1024 * 2**-23)
 
 
-class NumberForms(unittest.TestCase):
+class TestNumberForms(unittest.TestCase):
     """Real arguments select the matching native number form."""
 
     def test_rounded_integer_rejection(self) -> None:
@@ -136,7 +140,7 @@ class NumberForms(unittest.TestCase):
             if row["uncertain"] == "yes":
                 self._uncertainty(name, args, numpy.float32)
 
-    def _form_args(self, name: str, args: tuple, form: str, kind: object) -> tuple:
+    def _form_args(self, name: str, args: tuple, form: str, kind: Callable[[float], object]) -> tuple:
         """Keep structure fields at f64 for scalar ratio exports."""
         converted = tuple(_convert(arg, kind) for arg in args)
         if form == "integer":
@@ -146,7 +150,7 @@ class NumberForms(unittest.TestCase):
                 return args[0], int(args[1]), int(args[2])
         return converted
 
-    def _uncertainty(self, name: str, args: tuple, float32: object) -> None:
+    def _uncertainty(self, name: str, args: tuple, float32: Callable[[float], object]) -> None:
         """Compare each supported uncertainty call at both native precisions."""
         function = getattr(hs, name)
         source = args[1] if name.startswith(("langaus_", "compound_poisson")) else args[0]

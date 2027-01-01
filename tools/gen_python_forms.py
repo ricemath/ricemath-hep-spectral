@@ -9,7 +9,6 @@ from __future__ import annotations
 import ast
 import csv
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -53,6 +52,7 @@ def _products() -> dict[str, str]:
         "\n"
         "def _install(namespace: dict) -> None:\n"
         '    """Install generated dispatch without changing public names."""\n'
+        "    single = _single._bindings(namespace)\n"
     )
     stubs = [
         HEADER,
@@ -101,7 +101,7 @@ def _products() -> dict[str, str]:
             supported[name]["ratio"] = name + "_ratio"
             supported[name]["integer"] = name + "_i64"
         if args:
-            single = f"_single.{name}" if f32 else "None"
+            single = f"single[{json.dumps(name)}]" if f32 else "None"
             key = json.dumps(name)
             exports += (
                 f"    namespace[{key}] = _wrap(\n"
@@ -113,50 +113,60 @@ def _products() -> dict[str, str]:
             if arg.arg not in COUNTS and arg.annotation and ast.unparse(arg.annotation) == "float":
                 signature = signature.replace(arg.arg + ": float", arg.arg + ": Real")
         stub_node = ast.parse(f"def {name}({signature}): pass").body[0]
+        assert isinstance(stub_node, ast.FunctionDef)
         stub_node.args.defaults = [ast.Constant(value=Ellipsis) for _ in stub_node.args.defaults]
         # AST keeps nested callback and list annotations together.
         params = [f"    {arg.arg}: {ast.unparse(arg.annotation)}" for arg in stub_node.args.args]
         for index in range(len(stub_node.args.defaults)):
             params[len(params) - index - 1] += " = ..."
+        assert node.returns is not None
         stubs.append(
             f"\ndef {name}(\n" + ",\n".join(params) + f",\n) -> {ast.unparse(node.returns)}: ...\n"
         )
-    plain_single = plain.replace("from ._forms import _install\n", "").replace(
-        "from ._native import HepSpectralOverflowError as HepSpectralOverflowError\n", ""
-    )
-    single_text = (
-        plain_single.replace("from . import _native as native", "from . import _native32 as native")
-        .replace("c.c_double", "c.c_float")
-        .replace(
-            "        name,\n        [(key, kind)", '        name + "_f32",\n        [(key, kind)'
-        )
+    single_text = HEADER + (
+        '\n"""Use the plain binding code with the binary32 ABI namespace."""\n'
+        "\nfrom types import FunctionType\n"
+        "from typing import Any\n"
+        "\nfrom . import _native32\n"
+        "\n\ndef _bindings(namespace: dict[str, Any]) -> dict[str, Any]:\n"
+        '    """Share function code while keeping each precision in its own namespace."""\n'
+        '    context = namespace | {"native": _native32, "_SUFFIX": "_f32"}\n'
+        "    for name, value in namespace.items():\n"
+        "        if isinstance(value, FunctionType) and value.__globals__ is namespace:\n"
+        "            function = FunctionType(\n"
+        "                value.__code__, context, name, value.__defaults__, value.__closure__\n"
+        "            )\n"
+        "            function.__kwdefaults__ = value.__kwdefaults__\n"
+        "            function.__annotations__ = value.__annotations__\n"
+        "            context[name] = function\n"
+        "    return context\n"
     )
     native = (PACKAGE / "_native.py").read_text()
     tree = ast.parse(native)
     lines = native.splitlines(keepends=True)
+    shared = {"HepSpectralError", "HepSpectralOverflowError", "Detail", "count", "library", "call"}
     for node in reversed(tree.body):
-        if isinstance(node, ast.ClassDef) and node.name in {
-            "HepSpectralError",
-            "HepSpectralOverflowError",
-        }:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in shared:
             lines[node.lineno - 1 : node.end_lineno] = []
-    native = (
-        "".join(lines)
-        .replace(
-            "from pathlib import Path",
-            (
-                "from pathlib import Path\n"
-                "\n"
-                "from ._native import HepSpectralError, HepSpectralOverflowError"
-            ),
-        )
-        .replace("c.c_double", "c.c_float")
+        elif isinstance(node, ast.ImportFrom) and node.module == "pathlib":
+            lines[node.lineno - 1 : node.end_lineno] = []
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(target, ast.Name) and target.id in {"_LIBRARIES", "_SIZE_LIMIT"}
+                   for target in targets):
+                lines[node.lineno - 1 : node.end_lineno] = []
+    native = "".join(lines).replace("c.c_double", "c.c_float")
+    native = native.replace(
+        "import ctypes as c\n",
+        "import ctypes as c\n\nfrom ._native import (\n"
+        + "".join(f"    {name} as {name},\n" for name in sorted(shared))
+        + ")\n",
     )
-    native = re.sub(r"(HepSpectralOverflowError)\n{3,}", r"\1\n\n", native)
+    native = "\n\n".join(part for part in native.split("\n\n") if part.strip()) + "\n"
     exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {
         "_forms.py": exports,
-        "_single.py": HEADER + single_text,
+        "_single.py": single_text,
         "_native32.py": HEADER + native,
         "__init__.pyi": "".join(stubs),
     }
