@@ -132,6 +132,11 @@ def _products() -> dict[str, str]:
         params = []
         for arg in stub_node.args.args:
             assert arg.annotation is not None
+            # Runtime forward references are expressions in a stub.
+            if isinstance(arg.annotation, ast.Constant) and isinstance(
+                arg.annotation.value, str
+            ):
+                arg.annotation = ast.parse(arg.annotation.value, mode="eval").body
             params.append(f"    {arg.arg}: {ast.unparse(arg.annotation)}")
         for index in range(len(stub_node.args.defaults)):
             params[len(params) - index - 1] += " = ..."

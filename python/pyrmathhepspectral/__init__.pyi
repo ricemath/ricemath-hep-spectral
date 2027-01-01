@@ -80,12 +80,12 @@ def langaus_cdf(
 ) -> ScalarResult: ...
 
 def langaus_pdf_batch(
-    x: 'Vector | memoryview | c.Array[c.c_double]',
+    x: Vector | memoryview | c.Array[c.c_double],
     parameters: Vector,
 ) -> list[float]: ...
 
 def langaus_cdf_batch(
-    x: 'Vector | memoryview | c.Array[c.c_double]',
+    x: Vector | memoryview | c.Array[c.c_double],
     parameters: Vector,
 ) -> list[float]: ...
 
