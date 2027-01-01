@@ -1,6 +1,7 @@
 # Blood compiler faults found by this port
 
-This file records compiler faults that this port found. It is for the Blood developers.
+This file records compiler faults found by this port.
+It gives Blood developers the steps to repeat each fault.
 
 ## Parts of a fault section
 
