@@ -17,10 +17,10 @@
 namespace ricemath_hep_spectral
 
 // Translated from locked libm 0.2.16; floating status flags are not exposed.
-priv const COSF_C1_PIO2: f64 = 1.0 * 1.57079632679489661923132169163975144
-priv const COSF_C2_PIO2: f64 = 2.0 * 1.57079632679489661923132169163975144
-priv const COSF_C3_PIO2: f64 = 3.0 * 1.57079632679489661923132169163975144
-priv const COSF_C4_PIO2: f64 = 4.0 * 1.57079632679489661923132169163975144
+priv const COSF_C1_PIO2: f64 = 1.0 * std.f64.from_bits(0x3ff921fb54442d18)
+priv const COSF_C2_PIO2: f64 = 2.0 * std.f64.from_bits(0x3ff921fb54442d18)
+priv const COSF_C3_PIO2: f64 = 3.0 * std.f64.from_bits(0x3ff921fb54442d18)
+priv const COSF_C4_PIO2: f64 = 4.0 * std.f64.from_bits(0x3ff921fb54442d18)
 priv fn math_cosf(x: f32) -> f32 {
     let x64 = x.to_f64()
     // Floating status flags are not exposed.

@@ -65,6 +65,16 @@ test("Elementary function sources and provenance", () => {
       assert.ok(source.includes(notice[0]), `${name}: notice`);
     }
     if (!source.startsWith("// Not ported:")) assert.match(source, new RegExp(`priv fn math_${name}\\(`));
+    if (source.startsWith("// Not ported:")) continue;
+    const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const normalize = (s) => s.replace(/\s/g, "").replace(/;$/, "")
+      .replaceAll("FRAC_PI_2", "std.f64.from_bits(0x3ff921fb54442d18)");
+    for (const [, key, value] of strip(rust).matchAll(/const ([A-Z][A-Z0-9_]*):[^=]+?=\s*([^;]+);/g)) {
+      const target = `${name.toUpperCase()}_${key}`;
+      const actual = strip(source).match(new RegExp(`const ${target}:[^=]+?=\\s*(\\[[\\s\\S]*?\\]|[^\\n]+)`));
+      assert.ok(actual, `${name}: ${key}`);
+      assert.equal(normalize(actual[1]), normalize(value), `${name}: ${key}`);
+    }
   }
 });
 
