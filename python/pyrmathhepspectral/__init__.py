@@ -862,3 +862,8 @@ def event_isotropy_work_len(particles: int) -> int:
          ("result", c.POINTER(native.Z), c.pointer(result))],
     )
     return int(result.value)
+
+# Install generated number dispatch.
+from ._forms import _install
+
+_install(globals())
