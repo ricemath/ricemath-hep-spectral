@@ -4,3 +4,4 @@ Check the Python batch exports and fix the reported type errors.
 Run focused batch, binding, documentation and lint checks. The factory runs the full gate.
 The coverage page has no conflict markers and retains batch and number-form exclusions. The Python generator fails on the new batch names before it can emit their type hints.
 Added a generator regression test and regenerated the Python stub from source. Batch calls now keep their f64 buffer signatures without scalar dispatch. The first test wrapper command used the wrong syntax; reran it with the test path.
+Rust batch tests (7), C batch tests (1), language checks (3) and installed Python wheel tests (18) pass. Package mypy, generator checks and lint pass. Pyright no longer reports either batch export; eight separate test typing errors remain. The test wrapper injects pytest options into Cargo, so focused Cargo tests ran directly.
