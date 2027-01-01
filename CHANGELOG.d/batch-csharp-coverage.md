@@ -1,0 +1,1 @@
+- Document the C# batch exclusions so the C header coverage replay accepts the batch exports.

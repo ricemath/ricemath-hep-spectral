@@ -108,12 +108,6 @@ size they return.)
 - `SmearKernel(density, kernel)`: blurs a curve with a kernel that you give. `SmearKernelU` adds uncertainties.
 - `LangausPdf(x, parameters)`, `LangausCdf(x, parameters)`: density and cumulative probability of the Landau-Gauss shape. `parameters` are location, width and sigma, in the unit of `x`. `LangausPdfU` and `LangausCdfU` take the standard uncertainty of the parameters and return a `Pair`.
 - `LangausMode(parameters)`: the most probable value.
-
-LangausPdfBatch cannot be called through this wrapper. Use `LangausPdf` for each row.
-LangausCdfBatch cannot be called through this wrapper. Use `LangausCdf` for each row.
-The C and Python batch calls reduce the cost of calls across the language boundary for a table.
-See [the batch choice and SIMD decisions](../docs/benchmarks.md#batch-calls-and-simd).
-
 - `FoxWolfram(momenta, moments)`: the Fox-Wolfram moments of an event. `FoxWolframU` adds uncertainties.
 - `JetImageFilter(image, shape, kernel, kernelShape)`: filters a jet image of `(Rows, Columns)` values. `JetImageFilterU` adds uncertainties.
 - `DensityAt(phi, x, limits)`, `DistributionAt(phi, x, limits)`: probability density and cumulative probability at `x`, from the characteristic function `phi` (a delegate that returns `Complex<double>`). `limits` hold the tolerance, the largest argument and the largest number of panels. Returns the value and an error estimate.
@@ -127,6 +121,12 @@ See [the batch choice and SIMD decisions](../docs/benchmarks.md#batch-calls-and-
 - `Sphericity(momenta)`: the sphericity, the aplanarity and the three eigenvalues of the momentum tensor (no unit). Returns a `SphericityResult`. `SphericityU` adds the uncertainty of both values as a `Pair`.
 - `LinearTensor(momenta)`: the C and D parameters and the three eigenvalues of the linear momentum tensor (no unit). Returns a `LinearTensorResult`. `LinearTensorU` adds the uncertainty of C and D as a `Pair`.
 - `EventIsotropy(momenta, ringPoints)`: the distance, in radians, between the transverse momentum of an event and an even ring of `ringPoints` points (1 to 65536). `EventIsotropyWorkLen` is the size of the work space of the C call; the library does this for you.
+
+
+LangausPdfBatch cannot be called through this wrapper. Use `LangausPdf` for each row.
+LangausCdfBatch cannot be called through this wrapper. Use `LangausCdf` for each row.
+The C and Python batch calls reduce the cost of calls across the language boundary for a table.
+See [the batch choice and SIMD decisions](../docs/benchmarks.md#batch-calls-and-simd).
 
 An empty event, a `momenta` length that is not a multiple of three, a non-finite value, or more than 24 particles for the thrust throws a `HepSpectralException`.
 
