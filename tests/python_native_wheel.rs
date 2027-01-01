@@ -102,6 +102,10 @@ fn wheel_scenario(mode: &str) {
     let library = build_library();
     let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("wheel-{mode}"));
     let _ = fs::remove_dir_all(&work);
+    for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
+        fs::create_dir_all(&work).unwrap();
+        fs::copy(Path::new(ROOT).join(name), work.join(name)).unwrap();
+    }
     let copy = work.join("python");
     copy_dir(&Path::new(ROOT).join("python"), &copy);
     fs::create_dir_all(copy.join("pyrmathhepspectral/_lib")).unwrap();
