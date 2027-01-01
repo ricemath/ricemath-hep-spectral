@@ -2,7 +2,7 @@
 
 The earlier follow-up descriptions are kept below as historical input.
 This repair register states the current evidence and limits.
-No new grade is assigned. The next independent check assigns the grade.
+Recheck 5 (2027-01-01) re-ran the closed findings; F1 to F3 and F5 to F8 hold. Grade: B, from F4.
 A sampled check proves only its stated inputs. It is not a proof for all floats.
 
 ## Findings
