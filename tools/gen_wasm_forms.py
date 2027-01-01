@@ -243,6 +243,7 @@ def rust_text() -> str:
                 args += ["location: f64", "width: f64", "sigma: f64"]
         value = "value" if result == "f64" else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
         selector = ", ".join(f"{f}_whole != 0" for f in ratios)
+        selector = selector if len(ratios) == 1 else f"({selector})"
         arms = []
         for mask in itertools.product((True, False), repeat=len(ratios)):
             whole = dict(zip(ratios, mask, strict=True))
@@ -264,7 +265,7 @@ def rust_text() -> str:
             "#[unsafe(no_mangle)]",
             f"pub extern \"C\" fn {name}_ratio({', '.join(args)}, out: *mut f64) -> i32 {{",
             "    run(|| {",
-            f"        let value = match ({selector}) {{",
+            f"        let value = match {selector} {{",
             *arms,
             "        }?;",
             f'        output(out, 1, "result")?.copy_from_slice(&[{value}]);',

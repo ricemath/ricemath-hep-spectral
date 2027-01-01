@@ -9,9 +9,9 @@ use ricemath_hep_spectral as rs;
 #[unsafe(no_mangle)]
 pub extern "C" fn langaus_pdf_ratio(x_num: i64, x_den: i64, x_whole: i32, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
     run(|| {
-        let value = match (x_whole != 0) {
-            (true) => rs::langaus_pdf_ratio(x_num, rs::Langaus { location, width, sigma }),
-            (false) => rs::langaus_pdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
+        let value = match x_whole != 0 {
+            true => rs::langaus_pdf_ratio(x_num, rs::Langaus { location, width, sigma }),
+            false => rs::langaus_pdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
         }?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
         Ok(())
@@ -24,9 +24,9 @@ pub extern "C" fn langaus_pdf_ratio(x_num: i64, x_den: i64, x_whole: i32, locati
 #[unsafe(no_mangle)]
 pub extern "C" fn langaus_cdf_ratio(x_num: i64, x_den: i64, x_whole: i32, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
     run(|| {
-        let value = match (x_whole != 0) {
-            (true) => rs::langaus_cdf_ratio(x_num, rs::Langaus { location, width, sigma }),
-            (false) => rs::langaus_cdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
+        let value = match x_whole != 0 {
+            true => rs::langaus_cdf_ratio(x_num, rs::Langaus { location, width, sigma }),
+            false => rs::langaus_cdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
         }?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
         Ok(())

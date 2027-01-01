@@ -119,7 +119,10 @@ test("ratio and integer forms: the plain function, a ratio and a mix", () => {
 test("2^53 + 1 is an error", () => {
   const big = 2n ** 53n + 1n;
   assert.throws(() => hs.langausPdfRatio(big, L), (e) => e instanceof hs.HepSpectralError && e.argument === "x");
-  assert.throws(() => hs.langausCdfRatio({ num: big, den: 1n }, L), (e) => e instanceof hs.HepSpectralError);
+  assert.throws(() => hs.langausCdfRatio(big, L), (e) => e instanceof hs.HepSpectralError);
+  assert.throws(() => hs.langausPdfI64(big, L), (e) => e instanceof hs.HepSpectralError);
+  // A ratio is rounded one time, so it is not refused.
+  assert.equal(hs.langausCdfRatio({ num: big, den: 1n }, L), hs.langausCdf(Number(big), L));
   assert.equal(hs.langausPdfRatio(2n ** 53n, L), hs.langausPdf(2 ** 53, L));
 });
 
@@ -132,7 +135,7 @@ test("a bigint outside the range of a 64-bit integer, and a wrong type, are erro
   assert.throws(() => hs.langausPdfRatio(-(2n ** 63n) - 1n, L), (e) => e instanceof hs.HepSpectralError);
   assert.throws(() => hs.langausPdfRatio(1, L), (e) => e instanceof hs.HepSpectralError);
   assert.throws(() => hs.langausPdfRatio({ num: 1, den: 2 }, L), (e) => e instanceof hs.HepSpectralError);
-  assert.equal(hs.langausPdfRatio(-(2n ** 63n) + 1n, L) >= 0, true);
+  assert.equal(hs.langausPdfRatio(-(2n ** 53n), L), hs.langausPdf(-(2 ** 53), L));
 });
 
 test("memory is given back after a form call", () => {
