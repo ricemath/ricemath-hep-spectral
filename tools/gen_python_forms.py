@@ -42,14 +42,44 @@ def _products() -> dict[str, str]:
     plain = (PACKAGE / "__init__.py").read_text().split(MARK)[0]
     with (ROOT / "docs/number-forms.tsv").open() as source:
         rows = {row["function"]: row for row in csv.DictReader(source, delimiter="\t")}
-    exports = (
-        HEADER
-        + '\n"""Number forms selected by the public Python names."""\n\nfrom . import _single\nfrom ._dispatch import _wrap\n\n\ndef _install(namespace: dict) -> None:\n    """Install generated dispatch without changing public names."""\n'
+    exports = HEADER + (
+        "\n"
+        '"""Number forms selected by the public Python names."""\n'
+        "\n"
+        "from . import _single\n"
+        "from ._dispatch import _wrap\n"
+        "\n"
+        "\n"
+        "def _install(namespace: dict) -> None:\n"
+        '    """Install generated dispatch without changing public names."""\n'
     )
     stubs = [
         HEADER,
-        "from collections.abc import Callable, Sequence\nfrom fractions import Fraction\nfrom typing import Protocol, TypeAlias\nfrom ._native import (\n    HepSpectralError as HepSpectralError,\n    HepSpectralOverflowError as HepSpectralOverflowError,\n)\n\nclass _Float32(Protocol):\n    def __float__(self) -> float: ...\n    @property\n    def dtype(self) -> object: ...\n\nReal: TypeAlias = float | int | Fraction | _Float32\nVector: TypeAlias = Sequence[Real]\nTriples: TypeAlias = Sequence[Sequence[Real]]\nDeviation: TypeAlias = Real | Vector\nTripleDeviation: TypeAlias = Real | Triples\nVectorResult: TypeAlias = list[float] | list[list[float]]\nScalarResult: TypeAlias = float | list[float]\n__version__: str\n",
+        (
+            "from collections.abc import Callable, Sequence\n"
+            "from fractions import Fraction\n"
+            "from typing import Protocol, TypeAlias\n"
+            "from ._native import (\n"
+            "    HepSpectralError as HepSpectralError,\n"
+            "    HepSpectralOverflowError as HepSpectralOverflowError,\n"
+            ")\n"
+            "\n"
+            "class _Float32(Protocol):\n"
+            "    def __float__(self) -> float: ...\n"
+            "    @property\n"
+            "    def dtype(self) -> object: ...\n"
+            "\n"
+            "Real: TypeAlias = float | int | Fraction | _Float32\n"
+            "Vector: TypeAlias = Sequence[Real]\n"
+            "Triples: TypeAlias = Sequence[Sequence[Real]]\n"
+            "Deviation: TypeAlias = Real | Vector\n"
+            "TripleDeviation: TypeAlias = Real | Triples\n"
+            "VectorResult: TypeAlias = list[float] | list[list[float]]\n"
+            "ScalarResult: TypeAlias = float | list[float]\n"
+            "__version__: str\n"
+        ),
     ]
+    supported = {}
     for node in _functions(plain):
         name = node.name
         base = name.removesuffix("_u")
@@ -61,6 +91,12 @@ def _products() -> dict[str, str]:
         ]
         f32 = row["f32"] != "-"
         ratio = RATIO.get(name, ()) if row["ratio"] != "-" else ()
+        supported[name] = {}
+        if f32 and args:
+            supported[name]["f32"] = name + "_f32"
+        if ratio:
+            supported[name]["ratio"] = name + "_ratio"
+            supported[name]["integer"] = name + "_i64"
         if args:
             single = f"_single.{name}" if f32 else "None"
             key = json.dumps(name)
@@ -75,11 +111,8 @@ def _products() -> dict[str, str]:
                 signature = signature.replace(arg.arg + ": float", arg.arg + ": Real")
         stub_node = ast.parse(f"def {name}({signature}): pass").body[0]
         stub_node.args.defaults = [ast.Constant(value=Ellipsis) for _ in stub_node.args.defaults]
-        parts = ast.unparse(stub_node.args)
         # AST keeps nested callback and list annotations together.
-        params = []
-        for arg in stub_node.args.args:
-            params.append(f"    {arg.arg}: {ast.unparse(arg.annotation)}")
+        params = [f"    {arg.arg}: {ast.unparse(arg.annotation)}" for arg in stub_node.args.args]
         for index in range(len(stub_node.args.defaults)):
             params[len(params) - index - 1] += " = ..."
         stubs.append(
@@ -108,10 +141,15 @@ def _products() -> dict[str, str]:
         "".join(lines)
         .replace(
             "from pathlib import Path",
-            "from pathlib import Path\n\nfrom ._native import HepSpectralError, HepSpectralOverflowError",
+            (
+                "from pathlib import Path\n"
+                "\n"
+                "from ._native import HepSpectralError, HepSpectralOverflowError"
+            ),
         )
         .replace("c.c_double", "c.c_float")
     )
+    exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {
         "_forms.py": exports,
         "_single.py": HEADER + single_text,

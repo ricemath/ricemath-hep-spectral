@@ -6,10 +6,12 @@ import ctypes as c
 import inspect
 import math
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
 from fractions import Fraction
 from functools import wraps
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping, Sequence
 
 from . import _native as native
 
@@ -26,22 +28,22 @@ def _is_float32(value: object) -> bool:
     return numpy is not None and type(value) is getattr(numpy, "float32", None)
 
 
-def _leaves(value: Any) -> Iterator[Any]:
+def _leaves(value: object) -> Iterator[Any]:
     """Visit real leaves of nested input sequences without changing their shape."""
     if isinstance(value, (int, float, Fraction)) or _is_float32(value):
         yield value
     elif not callable(value) and value is not None:
-        for item in value:
+        for item in cast("Sequence[object]", value):
             yield from _leaves(item)
 
 
-def _checked(value: Any, *, single: bool = False) -> Any:
+def _checked(value: object, *, single: bool = False) -> object:
     """Reject bool and inexact integer conversion before an ABI conversion."""
     if isinstance(value, bool):
         raise native.HepSpectralError(1, "number", "bool is not a real argument")
     if isinstance(value, (int, Fraction, float)) or _is_float32(value):
         try:
-            result = float(value)
+            result = float(cast("Any", value))
         except OverflowError as error:
             raise native.HepSpectralOverflowError(3, "number", "does not fit f64") from error
         if isinstance(value, int) and (not math.isfinite(result) or int(result) != value):
@@ -51,7 +53,7 @@ def _checked(value: Any, *, single: bool = False) -> Any:
         return result
     if callable(value) or value is None:
         return value
-    return [_checked(item, single=single) for item in value]
+    return [_checked(item, single=single) for item in cast("Sequence[object]", value)]
 
 
 def _ratio(value: int | Fraction) -> _Ratio:
@@ -76,7 +78,7 @@ def _ratio_call(name: str, values: Mapping[str, Any], real: Sequence[str]) -> fl
             if len(value) != 3:
                 raise native.HepSpectralError(2, key, "needs location, width and sigma")
             fields.append((key, native.Langaus))
-            arguments.append(native.Langaus(*_checked(value)))
+            arguments.append(native.Langaus(*cast("Sequence[float]", _checked(value))))
         elif key == "n":
             fields.append((key, native.Z))
             arguments.append(native.count(key, value))
@@ -95,7 +97,7 @@ def _wrap(
     signature = inspect.signature(plain)
 
     @wraps(plain)
-    def dispatch(*args: Any, **kwargs: Any) -> Any:
+    def dispatch(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         leaves = [
             leaf
@@ -116,6 +118,7 @@ def _wrap(
         for key in reals:
             if key in bound.arguments:
                 bound.arguments[key] = _checked(bound.arguments[key], single=use_single)
-        return (single if use_single else plain)(*bound.args, **bound.kwargs)
+        target = single if use_single and single is not None else plain
+        return target(*bound.args, **bound.kwargs)
 
     return dispatch

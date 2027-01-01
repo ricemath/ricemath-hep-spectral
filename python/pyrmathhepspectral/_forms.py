@@ -144,3 +144,114 @@ def _install(namespace: dict) -> None:
         namespace["event_isotropy"], _single.event_isotropy,
         ["momenta"], [],
     )
+
+
+_SUPPORTED = {
+    "smear_scratch_len": {
+        "f32": "smear_scratch_len_f32",
+        "ratio": "smear_scratch_len_ratio",
+        "integer": "smear_scratch_len_i64"
+    },
+    "smear_kernel_scratch_len": {},
+    "compound_poisson_scratch_len": {},
+    "smear": {
+        "f32": "smear_f32"
+    },
+    "smear_u": {
+        "f32": "smear_u_f32"
+    },
+    "smear_kernel": {
+        "f32": "smear_kernel_f32"
+    },
+    "smear_kernel_u": {
+        "f32": "smear_kernel_u_f32"
+    },
+    "langaus_pdf": {
+        "f32": "langaus_pdf_f32",
+        "ratio": "langaus_pdf_ratio",
+        "integer": "langaus_pdf_i64"
+    },
+    "langaus_cdf": {
+        "f32": "langaus_cdf_f32",
+        "ratio": "langaus_cdf_ratio",
+        "integer": "langaus_cdf_i64"
+    },
+    "langaus_pdf_u": {
+        "f32": "langaus_pdf_u_f32"
+    },
+    "langaus_cdf_u": {
+        "f32": "langaus_cdf_u_f32"
+    },
+    "langaus_mode": {
+        "f32": "langaus_mode_f32"
+    },
+    "fox_wolfram": {
+        "f32": "fox_wolfram_f32"
+    },
+    "fox_wolfram_u": {
+        "f32": "fox_wolfram_u_f32"
+    },
+    "jet_image_filter": {
+        "f32": "jet_image_filter_f32"
+    },
+    "jet_image_filter_u": {
+        "f32": "jet_image_filter_u_f32"
+    },
+    "compound_poisson": {
+        "f32": "compound_poisson_f32"
+    },
+    "compound_poisson_panjer": {
+        "f32": "compound_poisson_panjer_f32"
+    },
+    "compound_poisson_u": {
+        "f32": "compound_poisson_u_f32"
+    },
+    "wiener_deconvolve": {
+        "f32": "wiener_deconvolve_f32"
+    },
+    "wiener_deconvolve_u": {
+        "f32": "wiener_deconvolve_u_f32"
+    },
+    "optimal_filter": {
+        "f32": "optimal_filter_f32"
+    },
+    "apply_filter": {
+        "f32": "apply_filter_f32"
+    },
+    "apply_filter_u": {
+        "f32": "apply_filter_u_f32"
+    },
+    "beam_tune": {
+        "f32": "beam_tune_f32"
+    },
+    "beam_tune_u": {
+        "f32": "beam_tune_u_f32"
+    },
+    "density_at": {},
+    "distribution_at": {},
+    "transverse_momentum": {
+        "f32": "transverse_momentum_f32"
+    },
+    "thrust": {
+        "f32": "thrust_f32"
+    },
+    "sphericity": {
+        "f32": "sphericity_f32"
+    },
+    "linear_tensor": {
+        "f32": "linear_tensor_f32"
+    },
+    "thrust_u": {
+        "f32": "thrust_u_f32"
+    },
+    "sphericity_u": {
+        "f32": "sphericity_u_f32"
+    },
+    "linear_tensor_u": {
+        "f32": "linear_tensor_u_f32"
+    },
+    "event_isotropy": {
+        "f32": "event_isotropy_f32"
+    },
+    "event_isotropy_work_len": {}
+}

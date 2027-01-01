@@ -2,11 +2,8 @@
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 from typing import Protocol, TypeAlias
-
 from ._native import (
     HepSpectralError as HepSpectralError,
-)
-from ._native import (
     HepSpectralOverflowError as HepSpectralOverflowError,
 )
 
@@ -29,69 +26,83 @@ def smear_scratch_len(
     step: Real,
     resolution: Real,
 ) -> int: ...
+
 def smear_kernel_scratch_len(
     n: int,
     kernel_len: int,
 ) -> int: ...
+
 def compound_poisson_scratch_len(
     n: int,
     single_len: int,
 ) -> int: ...
+
 def smear(
     density: Vector,
     step: Real,
     resolution: Real,
     std_dev: Deviation | None = ...,
 ) -> VectorResult: ...
+
 def smear_u(
     density: Vector,
     std_dev: Deviation,
     step: Real,
     resolution: Real,
 ) -> VectorResult: ...
+
 def smear_kernel(
     density: Vector,
     kernel: Vector,
     std_dev: Deviation | None = ...,
 ) -> VectorResult: ...
+
 def smear_kernel_u(
     density: Vector,
     std_dev: Deviation,
     kernel: Vector,
 ) -> VectorResult: ...
+
 def langaus_pdf(
     x: Real,
     parameters: Vector,
     std_dev: Deviation | None = ...,
 ) -> ScalarResult: ...
+
 def langaus_cdf(
     x: Real,
     parameters: Vector,
     std_dev: Deviation | None = ...,
 ) -> ScalarResult: ...
+
 def langaus_pdf_u(
     x: Real,
     parameters: Vector,
     std_dev: Deviation,
 ) -> ScalarResult: ...
+
 def langaus_cdf_u(
     x: Real,
     parameters: Vector,
     std_dev: Deviation,
 ) -> ScalarResult: ...
+
 def langaus_mode(
     parameters: Vector,
 ) -> float: ...
+
 def fox_wolfram(
     momenta: Triples,
     moments: int = ...,
     std_dev: TripleDeviation | None = ...,
 ) -> VectorResult: ...
+
 def fox_wolfram_u(
     momenta: Triples,
     std_dev: TripleDeviation,
     moments: int = ...,
 ) -> VectorResult: ...
+
 def jet_image_filter(
     image: Vector,
     shape: Sequence[int],
@@ -99,6 +110,7 @@ def jet_image_filter(
     kernel_shape: Sequence[int],
     std_dev: Deviation | None = ...,
 ) -> VectorResult: ...
+
 def jet_image_filter_u(
     image: Vector,
     std_dev: Deviation,
@@ -106,6 +118,7 @@ def jet_image_filter_u(
     kernel: Vector,
     kernel_shape: Sequence[int],
 ) -> VectorResult: ...
+
 def compound_poisson(
     mean: Real,
     single: Vector,
@@ -113,11 +126,13 @@ def compound_poisson(
     std_dev: Deviation | None = ...,
     std_mean: Real = ...,
 ) -> VectorResult: ...
+
 def compound_poisson_panjer(
     mean: Real,
     single: Vector,
     n: int = ...,
 ) -> VectorResult: ...
+
 def compound_poisson_u(
     mean: Real,
     single: Vector,
@@ -125,6 +140,7 @@ def compound_poisson_u(
     std_single: Deviation,
     n: int = ...,
 ) -> VectorResult: ...
+
 def wiener_deconvolve(
     data: Vector,
     response: Vector,
@@ -132,6 +148,7 @@ def wiener_deconvolve(
     signal_power: Vector,
     std_dev: Deviation | None = ...,
 ) -> VectorResult: ...
+
 def wiener_deconvolve_u(
     data: Vector,
     response: Vector,
@@ -139,75 +156,91 @@ def wiener_deconvolve_u(
     signal_power: Vector,
     std_dev: Deviation,
 ) -> VectorResult: ...
+
 def optimal_filter(
     pulse: Vector,
     slope: Vector,
     covariance: Vector,
 ) -> list[list[float]]: ...
+
 def apply_filter(
     samples: Vector,
     amplitude_weights: Vector,
     time_weights: Vector,
     std_dev: Deviation | None = ...,
 ) -> VectorResult: ...
+
 def apply_filter_u(
     samples: Vector,
     amplitude_weights: Vector,
     time_weights: Vector,
     std_dev: Deviation,
 ) -> VectorResult: ...
+
 def beam_tune(
     turns: Vector,
     std_dev: Deviation | None = ...,
 ) -> ScalarResult: ...
+
 def beam_tune_u(
     turns: Vector,
     std_dev: Deviation,
 ) -> ScalarResult: ...
+
 def density_at(
     phi: Callable[[float], complex],
     x: Real,
     limits: Sequence[float] = ...,
 ) -> list[float]: ...
+
 def distribution_at(
     phi: Callable[[float], complex],
     x: Real,
     limits: Sequence[float] = ...,
 ) -> list[float]: ...
+
 def transverse_momentum(
     f: Callable[[float], float],
     q: Real,
     step: Real,
     terms: int,
 ) -> list[float]: ...
+
 def thrust(
     momenta: Triples,
     std_dev: Triples | None = ...,
 ) -> list[float]: ...
+
 def sphericity(
     momenta: Triples,
     std_dev: Triples | None = ...,
 ) -> list[float]: ...
+
 def linear_tensor(
     momenta: Triples,
     std_dev: Triples | None = ...,
 ) -> list[float]: ...
+
 def thrust_u(
     momenta: Triples,
     std_dev: Triples,
 ) -> list[float]: ...
+
 def sphericity_u(
     momenta: Triples,
     std_dev: Triples,
 ) -> list[float]: ...
+
 def linear_tensor_u(
     momenta: Triples,
     std_dev: Triples,
 ) -> list[float]: ...
+
 def event_isotropy(
     momenta: Triples,
     ring_points: int = ...,
 ) -> float: ...
+
 def event_isotropy_work_len(
     particles: int,
 ) -> int: ...
