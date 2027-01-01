@@ -1,0 +1,36 @@
+namespace ricemath_hep_spectral
+
+test "invalid input keeps name and reason" {
+    let e = Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert e.message() == "x: must be finite"
+    assert e == Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert e != Error.InvalidInput { name: "x", reason: "other" }
+}
+
+test "length keeps found and expected in Rust order" {
+    let e = Error.Length { name: "out", expected: 4, found: 3 }
+    assert e.message() == "out: length 3, expected 4"
+    assert e != Error.Length { name: "out", expected: 3, found: 4 }
+}
+
+test "length edge cases" {
+    assert Error.Length { name: "a", expected: 0, found: 0 }.message() == "a: length 0, expected 0"
+    let big: u64 = 18446744073709551615
+    assert Error.Length { name: "a", expected: big, found: 0 }.message() == "a: length 0, expected 18446744073709551615"
+}
+
+test "overflow names the function" {
+    assert Error.Overflow { function: "f" }.message() == "f: the value does not fit"
+    assert Error.Overflow { function: "f" } != Error.Overflow { function: "g" }
+}
+
+test "write has the fixed reason" {
+    assert Error.Write.message() == "the writer reported an error"
+    assert Error.Write == Error.Write
+    assert Error.Write != Error.Overflow { function: "f" }
+}
+
+test "empty names are kept" {
+    assert Error.InvalidInput { name: "", reason: "" }.message() == ": "
+    assert Error.Overflow { function: "" }.message() == ": the value does not fit"
+}
