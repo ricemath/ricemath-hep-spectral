@@ -1,0 +1,2 @@
+langaus_pdf_batch	same-as of langaus_pdf, which has an unread source in the register
+langaus_cdf_batch	same-as of langaus_cdf, which has an unread source in the register
