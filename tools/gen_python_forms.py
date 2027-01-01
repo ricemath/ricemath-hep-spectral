@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -150,9 +151,8 @@ def _products() -> dict[str, str]:
             ),
         )
         .replace("c.c_double", "c.c_float")
-        .replace("HepSpectralOverflowError\n\n\n", "HepSpectralOverflowError\n\n")
     )
-    native = native.replace("HepSpectralOverflowError\n\n\n", "HepSpectralOverflowError\n\n")
+    native = re.sub(r"(HepSpectralOverflowError)\n{3,}", r"\1\n\n", native)
     exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {
         "_forms.py": exports,

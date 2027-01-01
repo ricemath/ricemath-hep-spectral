@@ -115,17 +115,12 @@ class NumberForms(unittest.TestCase):
                     continue
                 with self.subTest(name=name, form=form):
                     if form not in _SUPPORTED[name]:
+                        assert name == "apply_filter"
+                        assert form in {"integer", "ratio"}
                         assert f"`{name}`" in page
                         assert "converted" in page
                         continue
-                    converted = tuple(_convert(arg, kind) for arg in args)
-                    if form == "integer":
-                        # Integer conversion only applies where the example is integral.
-                        converted = tuple(_convert(arg, Fraction) for arg in args)
-                        if name.startswith("langaus_"):
-                            converted = (int(args[0]), args[1])
-                        elif name == "smear_scratch_len":
-                            converted = (args[0], int(args[1]), int(args[2]))
+                    converted = self._form_args(name, args, form, kind)
                     if form == "f32":
                         with patch.object(_native32, "call", wraps=_native32.call) as calls:
                             result = function(*converted)
@@ -138,6 +133,16 @@ class NumberForms(unittest.TestCase):
                     _close(result, plain)
             if row["uncertain"] == "yes":
                 self._uncertainty(name, args, numpy.float32)
+
+    def _form_args(self, name: str, args: tuple, form: str, kind: object) -> tuple:
+        """Keep structure fields at f64 for scalar ratio exports."""
+        converted = tuple(_convert(arg, kind) for arg in args)
+        if form == "integer":
+            if name.startswith("langaus_"):
+                return int(args[0]), args[1]
+            if name == "smear_scratch_len":
+                return args[0], int(args[1]), int(args[2])
+        return converted
 
     def _uncertainty(self, name: str, args: tuple, float32: object) -> None:
         """Compare each supported uncertainty call at both native precisions."""

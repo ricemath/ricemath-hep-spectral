@@ -22,9 +22,7 @@ def main() -> None:
             wheel.extractall(dest / "installed")
             assert "pyrmathhepspectral/py.typed" in wheel.namelist()
             for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
-                assert any(
-                    p.endswith("/licenses/" + license_name) for p in wheel.namelist()
-                )
+                assert any(p.endswith("/licenses/" + license_name) for p in wheel.namelist())
         if "--assistant" in sys.argv[1:]:
             env = os.environ | {"PYTHONPATH": str(dest / "installed")}
             subprocess.run(
@@ -75,13 +73,20 @@ def main() -> None:
         reference = target / "release/examples/python-reference"
         if sys.platform == "win32":
             reference = reference.with_suffix(".exe")
-        bits = subprocess.run(
-            [str(reference)], check=True, capture_output=True, text=True
-        ).stdout
+        bits = subprocess.run([str(reference)], check=True, capture_output=True, text=True).stdout
         env = os.environ | {
             "PYTHONPATH": str(dest / "installed"),
             "HEP_SPECTRAL_REFERENCE_BITS": bits,
         }
+        subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; import pyrmathhepspectral; assert 'numpy' not in sys.modules",
+            ],
+            check=True,
+            env=env,
+        )
         subprocess.run(
             [
                 sys.executable,
