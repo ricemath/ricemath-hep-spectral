@@ -71,7 +71,7 @@ test("Elementary function sources and provenance", () => {
       .replaceAll("FRAC_PI_2", "std.f64.from_bits(0x3ff921fb54442d18)")
       .replaceAll(`${name.toUpperCase()}_`, "")
       .replace(/\b([0-9]+)\.(?![A-Za-z_0-9])/g, "$1.0");
-    for (const [, key, value] of strip(rust).matchAll(/const ([A-Z][A-Z0-9_]*):[^=]+?=\s*([^;]+);/g)) {
+    for (const [, key, value] of strip(rust.split("#[cfg(test)]")[0]).matchAll(/const ([A-Z][A-Z0-9_]*):[^=]+?=\s*([^;]+);/g)) {
       const target = `${name.toUpperCase()}_${key}`;
       const actual = strip(source).match(new RegExp(`const ${target}:[^=]+?=\\s*(\\[[\\s\\S]*?\\]|[^\\n]+)`));
       assert.ok(actual, `${name}: ${key}`);
