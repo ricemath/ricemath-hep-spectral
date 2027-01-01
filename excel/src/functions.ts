@@ -130,6 +130,20 @@ export function langausMode(parameters: number[][]): number {
 }
 
 /**
+ * Mode of the Landau-Gauss density with its standard uncertainty.
+ * @customfunction LANGAUS_MODE_U
+ * @param parameters One row: location, width, sigma, in the unit of x.
+ * @param std_dev One row: standard uncertainty of location, width, sigma, in the unit of x.
+ * @returns One row: value and standard uncertainty, in the unit of location.
+ */
+export function langausModeU(parameters: number[][], std_dev: number[][]): number[][] {
+  const r = call(() =>
+    engine().langausModeU(triple("parameters", parameters), triple("std_dev", std_dev)),
+  );
+  return [[r.value, r.stdDev]];
+}
+
+/**
  * Fox-Wolfram moments H0 to H6 of an event.
  * @customfunction FOX_WOLFRAM
  * @param momenta Momenta, one row for each particle: px, py, pz, finite, in one unit of momentum.

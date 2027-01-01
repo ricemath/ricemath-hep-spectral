@@ -122,6 +122,29 @@
       }
     },
     {
+      "id": "LANGAUS_MODE_U",
+      "name": "LANGAUS_MODE_U",
+      "description": "Mode of the Landau-Gauss density with its standard uncertainty.",
+      "parameters": [
+        {
+          "name": "parameters",
+          "description": "One row: location, width, sigma, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "One row: standard uncertainty of location, width, sigma, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "FOX_WOLFRAM",
       "name": "FOX_WOLFRAM",
       "description": "Fox-Wolfram moments H0 to H6 of an event.",

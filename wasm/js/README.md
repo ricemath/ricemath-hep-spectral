@@ -30,7 +30,7 @@ The output is an object with the smeared density in `value` and its standard unc
 ## Values
 
 - Lists are `number[]` or typed arrays. Results are `Float64Array`, `number` or objects.
-- Counts and sizes are whole numbers from 0 to 2^32-1. No integer in this package can be above 2^53, so no `bigint` is used.
+- Counts and sizes are whole numbers from 0 to 2^32-1. A `bigint` is used only by the forms `Ratio` and `I64` (see Number types).
 - Text is only in errors.
 - Each call copies its input into the module, and gives the memory back at the end, also after an error.
 
@@ -41,6 +41,27 @@ Each function throws `HepSpectralError` (a subclass of `Error`). It has `kind` (
 ## Uncertainty
 
 A function `f` that takes measured samples takes the optional argument `stdDev`. Then it returns `{ value, stdDev }`. `fU` (for example `smearU`) always needs `stdDev`. `stdDev` is one standard uncertainty for each sample, or one value for all samples. Each value is finite and not negative; if not, the error names `std_dev`. The errors of two samples are independent. For a linear transform the variances are exact. For a function that is not linear the result uses the first derivative. The value part has the same bits as without `stdDev`; `stdDev` of zeros gives zero.
+
+## Number types
+
+A JavaScript number is a 64-bit float. Three more forms exist for the functions that take real numbers. A name ends in `F32`, `Ratio` or `I64`. Results of the plain functions do not change.
+
+- **Single precision: `nameF32`.** Each real input is rounded with `Math.fround`. The module computes in 64 bits on these inputs, and the result is rounded again to single precision. A list result is a `Float32Array`. Counts and shapes are not rounded. A form with an uncertainty has the ending `UF32` (for example `smearUF32`). A value above the range of `f32` becomes infinite, and the library then gives an error.
+- **Exact numbers: `nameRatio`.** Each real input is a `bigint` or `{ num, den }` with `bigint` parts; you can mix them. A ratio is rounded one time to `f64`. A `bigint` is an integer: one that `f64` cannot hold (for example 2^53 + 1) is an error, and is not rounded. A `bigint` outside the range of a 64-bit integer, and a denominator 0, are errors. An exact result would be `{ num, den }`; the functions here give a `number`.
+- **Integers: `nameI64`.** The same function as `nameRatio`, for code that passes `bigint` values.
+
+```js
+import { init, langausPdf, langausPdfF32, langausPdfRatio, smearScratchLenRatio } from "@ricemath/hep-spectral";
+
+await init();
+const parameters = { location: 0, width: 1, sigma: 0.5 };
+console.log(langausPdf(0, parameters));                                // 0.1712732569239309
+console.log(langausPdfF32(0, parameters));                             // 0.17127326130867004
+console.log(langausPdfRatio({ num: 1n, den: 2n }, parameters));        // 0.16177393763656867
+console.log(smearScratchLenRatio(4, 1n, { num: 0n, den: 1n }));        // 16
+```
+
+Functions that have `F32` and `Ratio` forms: `langausPdf`, `langausCdf` and `smearScratchLen` (`smearScratchLen` gives a count, which is not rounded). Functions with an `F32` form and no `Ratio` form, because their inputs are lists or objects that the module would have to convert to exact numbers: `langausMode`, `thrust`, `sphericity`, `linearTensor`, `eventIsotropy`, `foxWolfram`, `jetImageFilter`, `compoundPoisson`, `compoundPoissonPanjer`, `optimalFilter`, `smear`, `smearKernel`, `transverseMomentum`, `beamTune` and `wienerDeconvolve`. `applyFilter` has an `F32` form and no `Ratio` form: its inputs are lists. `densityAt` and `distributionAt` have neither form: they take a callback, and the callback cannot carry single precision or exact numbers.
 
 ## Functions
 
@@ -69,7 +90,7 @@ A function `f` that takes measured samples takes the optional argument `stdDev`.
 | `wienerDeconvolve(data, response, noisePower, signalPower, stdDev?)`, `wienerDeconvolveU` | Wiener deconvolution. |
 | `memoryBytes()` | Size of the module memory. |
 
-Only `f64` is in this package.
+The forms in the section Number types come with each function that the section names.
 
 ## Release notes
 

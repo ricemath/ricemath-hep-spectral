@@ -1,0 +1,1 @@
+- SVERIF: Error::Write documented as reserved; PLAN.md:3 corrected for the root manifest. No change of results.

@@ -4,8 +4,11 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 
 | language | function | reason |
 |---|---|---|
-| python | *_f32 | Python numbers are 64-bit floats: the module has no 32-bit entry point. |
-| wasm | *_f32 | JavaScript numbers are 64-bit floats: the module has no 32-bit entry point. |
+| python | density_at_f32 | The ctypes callback adapter carries f64 pairs only. The table has no f32 form. |
+| python | distribution_at_f32 | The ctypes callback adapter carries f64 pairs only. The table has no f32 form. |
+| python | compound_poisson_scratch_len_f32 | This count-only function has no real input and uses the plain name. |
+| python | smear_kernel_scratch_len_f32 | This count-only function has no real input and uses the plain name. |
+| python | event_isotropy_work_len_f32 | This count-only function has no real input and uses the plain name. |
 | r | *_f32 | R has no 32-bit number type: all numbers are double. |
 | excel | *_f32 | Excel has no 32-bit number type: all numbers are double. |
 | excel-xll | *_f32 | Excel has no 32-bit number type: all numbers are double. |
@@ -22,10 +25,9 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | ada | langaus_cdf_f32 | the name is `Energy_Loss.Cdf` (generic over the real type) |
 | ada | langaus_cdf_u_f32 | the name is `Energy_Loss.Cdf_U` (generic over the real type) |
 | ada | langaus_pdf_u_f32 | the name is `Energy_Loss.Pdf_U` (generic over the real type) |
-| wasm | *_ratio | The forms of this language come with its own task. |
-| wasm | *_i64 | The forms of this language come with its own task. |
-| python | *_ratio | The forms of this language come with its own task. |
-| python | *_i64 | The forms of this language come with its own task. |
+| wasm | *_len_f32 | The function takes counts and gives a count: it has no real number (docs/number-forms.tsv). |
+| wasm | density_at_f32 | The list of number forms has no f32 form for a callback function; the module imports one f64 callback (`host_phi`). |
+| wasm | distribution_at_f32 | The list of number forms has no f32 form for a callback function; the module imports one f64 callback (`host_phi`). |
 | go | *_ratio | The forms of this language come with its own task. |
 | go | *_i64 | The forms of this language come with its own task. |
 | ada | *_ratio | The forms of this language come with its own task. |

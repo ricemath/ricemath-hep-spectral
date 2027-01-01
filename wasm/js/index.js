@@ -532,6 +532,10 @@ export function wienerDeconvolveU(data, response, noisePower, signalPower, stdDe
   return { value: /** @type {Float64Array} */ (value), stdDev: /** @type {Float64Array} */ (sdev) };
 }
 
+/** Helpers for `forms.js` (the generated number forms). Not part of the public types. */
+export const internals = { call, num, out, real, count };
+export * from "./forms.js";
+
 /** Number of bytes in use by the module memory (for leak checks). */
 export function memoryBytes() {
   return /** @type {number} */ (exports().memory.buffer.byteLength);

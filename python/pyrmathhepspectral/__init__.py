@@ -1,4 +1,4 @@
-"""Typed, allocation-owning f64 bindings for particle physics spectral recipes.
+"""Typed, allocation-owning bindings for particle physics spectral recipes.
 
 Sample errors are independent. Linear uncertainty propagation is exact.
 Nonlinear uncertainties use first derivatives. All calculations use the C library.
@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from types import TracebackType
 
 from . import _native as native
+from ._forms import _install
 from ._native import HepSpectralError
 from ._native import HepSpectralOverflowError as HepSpectralOverflowError
 
@@ -21,6 +22,7 @@ TripleDeviation = float | Triples
 VectorResult = list[float] | list[list[float]]
 ScalarResult = float | list[float]
 Field = tuple[str, type, object]
+_SUFFIX = ""
 
 
 class _CallbackState:
@@ -45,7 +47,7 @@ class _CallbackState:
 
 def _run(name: str, fields: list[Field]) -> None:
     native.call(
-        name,
+        name + _SUFFIX,
         [(key, kind) for key, kind, _ in fields],
         [value for _, _, value in fields],
     )
@@ -136,8 +138,8 @@ def smear_scratch_len(n: int, step: float, resolution: float) -> int:
         "smear_scratch_len",
         [
             ("n", c.c_size_t, native.count("n", n)),
-            ("step", c.c_double, step),
-            ("resolution", c.c_double, resolution),
+            ("step", native.D, step),
+            ("resolution", native.D, resolution),
         ],
     )
 
@@ -423,13 +425,13 @@ def compound_poisson(
     >>> len(compound_poisson(1.0, [0.0, 1.0], n=3))
     3
     """
-    fields = [("mean", c.c_double, mean), _input("single", single)]
+    fields = [("mean", native.D, mean), _input("single", single)]
     if std_dev is not None:
         deviation = _sd(std_dev)
         _sd(std_mean)
         fields.extend(
             [
-                ("std_mean", c.c_double, std_mean),
+                ("std_mean", native.D, std_mean),
                 ("std_single", deviation[1], deviation[2]),
             ]
         )
@@ -453,7 +455,7 @@ def compound_poisson_panjer(mean: float, single: Vector, n: int = 40) -> VectorR
     """
     return _vector(
         "compound_poisson_panjer",
-        [("mean", c.c_double, mean), _input("single", single)],
+        [("mean", native.D, mean), _input("single", single)],
         native.count("n", n),
     )
 
@@ -862,3 +864,6 @@ def event_isotropy_work_len(particles: int) -> int:
          ("result", c.POINTER(native.Z), c.pointer(result))],
     )
     return int(result.value)
+
+# Install generated number dispatch.
+_install(globals())

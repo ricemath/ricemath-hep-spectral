@@ -1,0 +1,2 @@
+- Python selects f64, f32, and rounded ratio forms by input type. Generated bindings keep the plain signatures and reject inexact integers and bool inputs.
+- The generated Python f32 binding shares plain function code and reuses native count checks, library loading and C calls.

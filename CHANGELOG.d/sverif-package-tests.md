@@ -1,0 +1,1 @@
+- SVERIF: move three repository file checks to the excluded shared workflow suite. Keep their assertions and the authorized plan regression check. The packaged verification suite no longer requires binding sources or internal documents.
