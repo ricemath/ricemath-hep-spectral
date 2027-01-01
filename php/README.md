@@ -128,6 +128,10 @@ Each function is a static method of `RiceMath\HepSpectral\HepSpectral`. All numb
 
 ## Release notes
 
+`langaus_pdf_batch` and `langaus_cdf_batch` need array output buffers at the C boundary.
+The other languages get the batch calls with a later task.
+Use `langausPdf` and `langausCdf` for each row until then.
+
 - 0.1.0: first version, in this repository. It is not on Packagist.
 
 ---
