@@ -99,7 +99,7 @@ and returns the standard uncertainty of each result.
 Result types are `readonly record struct` values: `Pair<T>`, `Quad<T>`, `Complex<T>`, `Inverted<T>` (value and
 absolute error estimate), `Langaus<T>`, `Limits<T>` and `Uncertain<T>` (array and standard uncertainties). Event shapes use `ThrustResult<T>`, `SphericityResult<T>`, `LinearTensorResult<T>` and `WithUncertainty<TValue, TStd>`.
 
-Every function of the C header has a method. Two C functions are not public methods of their own:
+Each function of the C header has a method or an exclusion below. Two C functions are not public methods of their own:
 `SmearKernelScratchLen` and `CompoundPoissonScratchLen` only tell the C call how much work space to
 reserve; the library does this for you, so you never call them. (They exist as public methods for the
 size they return.)
@@ -108,6 +108,12 @@ size they return.)
 - `SmearKernel(density, kernel)`: blurs a curve with a kernel that you give. `SmearKernelU` adds uncertainties.
 - `LangausPdf(x, parameters)`, `LangausCdf(x, parameters)`: density and cumulative probability of the Landau-Gauss shape. `parameters` are location, width and sigma, in the unit of `x`. `LangausPdfU` and `LangausCdfU` take the standard uncertainty of the parameters and return a `Pair`.
 - `LangausMode(parameters)`: the most probable value.
+
+LangausPdfBatch cannot be called through this wrapper. Use `LangausPdf` for each row.
+LangausCdfBatch cannot be called through this wrapper. Use `LangausCdf` for each row.
+The C and Python batch calls reduce the cost of calls across the language boundary for a table.
+See [the batch choice and SIMD decisions](../docs/benchmarks.md#batch-calls-and-simd).
+
 - `FoxWolfram(momenta, moments)`: the Fox-Wolfram moments of an event. `FoxWolframU` adds uncertainties.
 - `JetImageFilter(image, shape, kernel, kernelShape)`: filters a jet image of `(Rows, Columns)` values. `JetImageFilterU` adds uncertainties.
 - `DensityAt(phi, x, limits)`, `DistributionAt(phi, x, limits)`: probability density and cumulative probability at `x`, from the characteristic function `phi` (a delegate that returns `Complex<double>`). `limits` hold the tolerance, the largest argument and the largest number of panels. Returns the value and an error estimate.
