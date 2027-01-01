@@ -1,0 +1,9 @@
+["langaus_pdf_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#langaus_pdf_batch"
+refs = []
+
+["langaus_cdf_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#langaus_cdf_batch"
+refs = []

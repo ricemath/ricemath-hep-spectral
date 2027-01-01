@@ -1,0 +1,1 @@
+- Generate batch buffer type hints without quoted annotations in Python stubs. Check the generated signature for each batch call.

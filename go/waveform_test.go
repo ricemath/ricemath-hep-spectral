@@ -147,7 +147,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip := map[string]bool{"Error": true, "ExactNumber": true, "Fraction": true, "Float": true, "InversionLimits": true, "Inverted": true, "Langaus": true, "PulseEstimate": true}
+	skip := map[string]bool{"BatchError": true, "Error": true, "ExactNumber": true, "Fraction": true, "Float": true, "InversionLimits": true, "Inverted": true, "Langaus": true, "PulseEstimate": true}
 	// The event shapes have no Go port yet; a later task adds them.
 	for _, n := range []string{"LinearTensor", "MAX_RING_POINTS", "MAX_THRUST_PARTICLES", "RingMetric", "Sphericity", "Thrust", "event_isotropy", "event_isotropy_work_len", "linear_tensor", "linear_tensor_u", "sphericity", "sphericity_u", "thrust", "thrust_u"} {
 		skip[n] = true
@@ -178,6 +178,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"wiener_deconvolve_u": WienerDeconvolveU[float64], "transverse_momentum": TransverseMomentum[float64],
 		"beam_tune": BeamTune[float64], "beam_tune_u": BeamTuneU[float64],
 	}
+	checkBatchDeferrals(t, names)
 	checkUncertaintyDeferrals(t, names, ports)
 	want, got := make([]string, 0, len(names)), make([]string, 0, len(ports))
 	for n := range names {
@@ -193,6 +194,26 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	sort.Strings(got)
 	if len(got) != 29 || !reflect.DeepEqual(want, got) {
 		t.Errorf("Rust functions %v\nGo ports %v", want, got)
+	}
+}
+
+// checkBatchDeferrals permits only the two batch calls with a documented reason.
+func checkBatchDeferrals(t *testing.T, names map[string]bool) {
+	t.Helper()
+	page, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, method := range map[string]string{
+		"langaus_pdf_batch": "LangausPdfBatch",
+		"langaus_cdf_batch": "LangausCdfBatch",
+	} {
+		row := "| `" + method + "` (`" + name + "`) | The other languages get the batch calls with a later task. |"
+		if !strings.Contains(string(page), row) {
+			t.Errorf("%s: no batch deferral reason in go/README.md", name)
+			continue
+		}
+		delete(names, name)
 	}
 }
 

@@ -101,6 +101,11 @@ def bind_all(text: str) -> tuple[list, list, list]:
     bound, skipped = bind(text)
     vectors, rest = [], []
     for name in skipped:
+        # The other languages get the batch calls with a later task.
+        # These result pointers hold one value per input, not one scalar.
+        if name in {"langaus_pdf_batch", "langaus_cdf_batch"}:
+            rest.append(name)
+            continue
         layout = vector_layout(structs, name, text)
         if layout is None:
             rest.append(name)

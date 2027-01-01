@@ -25,6 +25,17 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | ada | langaus_cdf_f32 | the name is `Energy_Loss.Cdf` (generic over the real type) |
 | ada | langaus_cdf_u_f32 | the name is `Energy_Loss.Cdf_U` (generic over the real type) |
 | ada | langaus_pdf_u_f32 | the name is `Energy_Loss.Pdf_U` (generic over the real type) |
+| ada | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| cobol | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| csharp | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| excel | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| excel-xll | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| fortran | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| go | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| matlab | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| perl | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| r | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
+| wasm | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | wasm | *_len_f32 | The function takes counts and gives a count: it has no real number (docs/number-forms.tsv). |
 | wasm | density_at_f32 | The list of number forms has no f32 form for a callback function; the module imports one f64 callback (`host_phi`). |
 | wasm | distribution_at_f32 | The list of number forms has no f32 form for a callback function; the module imports one f64 callback (`host_phi`). |

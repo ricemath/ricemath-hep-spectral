@@ -3,9 +3,14 @@ use crate::boundary::{Detail, Fault, Region, commit, finish, input, stage, valid
 use ricemath_hep_spectral as rust;
 
 // Keep the checks, panic barrier, status mapping, and documentation in one place.
+// Empty batch arguments succeed; other zeroed argument records give an error.
 macro_rules! c_export {
     ($name:ident, $Args:ident, $args:ident, $detail:ident,
      [$($region:expr),* $(,)?], $body:block) => {
+        c_export! { $name, $Args, $args, $detail, [$($region),*], $body, "assert_ne!" }
+    };
+    ($name:ident, $Args:ident, $args:ident, $detail:ident,
+     [$($region:expr),* $(,)?], $body:block, $assertion:literal) => {
         #[doc = concat!("C form of `", stringify!($name), "`. See `docs/c-api.md`.
 
 ",
@@ -26,8 +31,8 @@ use ricemath_hep_spectral_capi::{", stringify!($name), ", ",
 let args: ",
             stringify!($Args), " = unsafe { core::mem::zeroed() };
 ",
-            "// SAFETY: The boundary rejects null pointers before use.
-assert_ne!(unsafe { ",
+            "// SAFETY: The boundary rejects nonempty null ranges before use.
+", $assertion, "(unsafe { ",
             stringify!($name), "(args, core::ptr::null_mut()) }, 0);
 ```")]
         #[unsafe(no_mangle)]
@@ -1986,3 +1991,49 @@ shapes!(
     Iso32,
     rm_hepspectral_event_isotropy_f32
 );
+
+/// C arguments for a batch call: one input range, shared parameters, and a result range of the same length.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct LangausBatch64 {
+    /// The `x` values. See the C API reference.
+    pub x: Input64,
+    /// The `parameters` field. See the C API reference.
+    pub parameters: Langaus64,
+    /// The `result` range: `x.len` values. An invalid element gets NaN.
+    pub result: *mut f64,
+}
+
+// One body serves both batch calls. A bad element is NaN in the result and gives the error kind.
+macro_rules! batch_export {
+    ($name:ident, $rust:ident) => {
+        c_export! { $name, LangausBatch64, args, detail, [
+                Region::new(detail, usize::from(!detail.is_null()), true, "detail"),
+                Region::new(args.x.data, args.x.len, false, "x"),
+                Region::new(args.result, args.x.len, true, "result"),
+            ], {
+            // SAFETY: The checked input range is live, aligned, and initialized.
+            let x = unsafe { input(args.x.data, args.x.len) };
+            let out = if x.is_empty() {
+                &mut []
+            } else {
+                // SAFETY: The checked result range is live, aligned, writable, and disjoint.
+                unsafe { core::slice::from_raw_parts_mut(args.result, x.len()) }
+            };
+            rust::$rust(
+                x,
+                rust::Langaus {
+                    location: args.parameters.location,
+                    width: args.parameters.width,
+                    sigma: args.parameters.sigma,
+                },
+                out,
+            )
+            .map_err(|e| Fault::from(e.error))
+            }, "assert_eq!"
+        }
+    };
+}
+
+batch_export!(rm_hepspectral_langaus_pdf_batch, langaus_pdf_batch);
+batch_export!(rm_hepspectral_langaus_cdf_batch, langaus_cdf_batch);

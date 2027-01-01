@@ -6,6 +6,7 @@ Nonlinear uncertainties use first derivatives. All calculations use the C librar
 
 import ctypes as c
 import math
+import struct
 from collections.abc import Callable, Sequence
 from types import TracebackType
 
@@ -288,6 +289,61 @@ def langaus_cdf(
     True
     """
     return _langaus("langaus_cdf", x, parameters, std_dev)
+
+
+def _doubles(x: "Vector | memoryview | c.Array[c.c_double]") -> list[float]:
+    """Read a sequence, or any buffer of doubles, as a list."""
+    try:
+        view = memoryview(x)  # type: ignore[arg-type]
+    except TypeError:
+        return [float(v) for v in x]
+    if view.format not in {"d", "@d", "=d", "<d", ">d", "!d"}:
+        raise HepSpectralError(1, "x", "must be a buffer of doubles")
+    return [value for (value,) in struct.iter_unpack(view.format, view.tobytes())]
+
+
+def _langaus_batch(
+    name: str, x: "Vector | memoryview | c.Array[c.c_double]", parameters: Vector
+) -> list[float]:
+    if len(parameters) != 3:
+        raise HepSpectralError(2, "parameters", "needs location, width and sigma")
+    data = _doubles(x)
+    out = native.allocate(len(data))
+    _run(
+        name,
+        [
+            ("x", native.Input, native.inp(data)),
+            ("parameters", native.Langaus, native.Langaus(*parameters)),
+            ("result", c.POINTER(native.D), c.cast(out, c.POINTER(native.D))),
+        ],
+    )
+    return list(out)
+
+
+def langaus_pdf_batch(
+    x: "Vector | memoryview | c.Array[c.c_double]", parameters: Vector
+) -> list[float]:
+    """Evaluate Landau-Gauss density for each x, with the bits of langaus_pdf.
+
+    x is any sequence or buffer of doubles, in x units. An invalid element gives
+    NaN in the result and HepSpectralError is raised for the first one.
+    >>> langaus_pdf_batch([0.0], [0.0, 1.0, 0.5]) == [langaus_pdf(0.0, [0.0, 1.0, 0.5])]
+    True
+    """
+    return _langaus_batch("langaus_pdf_batch", x, parameters)
+
+
+def langaus_cdf_batch(
+    x: "Vector | memoryview | c.Array[c.c_double]", parameters: Vector
+) -> list[float]:
+    """Evaluate the Landau-Gauss distribution for each x, with the bits of langaus_cdf.
+
+    x is any sequence or buffer of doubles, in x units. An invalid element gives
+    NaN in the result and HepSpectralError is raised for the first one.
+    >>> langaus_cdf_batch([0.0], [0.0, 1.0, 0.5]) == [langaus_cdf(0.0, [0.0, 1.0, 0.5])]
+    True
+    """
+    return _langaus_batch("langaus_cdf_batch", x, parameters)
 
 
 def langaus_pdf_u(x: float, parameters: Vector, std_dev: Deviation) -> ScalarResult:

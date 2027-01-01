@@ -48,7 +48,7 @@ system property `ricemath.hep-spectral.lib`. Set that property (or the variable
 
 ## Functions
 
-Each function has a `float` form and a `double` form in `HepSpectral`.
+Each scalar function has a `float` form and a `double` form in `HepSpectral`.
 
 - `langausPdf`
 - `langausCdf`
@@ -87,6 +87,12 @@ Each function has a `float` form and a `double` form in `HepSpectral`.
 - `beamTuneU`
 - `wienerDeconvolve`
 - `wienerDeconvolveU`
+
+`langausPdfBatch` and `langausCdfBatch` take a `double[]` of points, one parameter
+set and a caller result array of the same length. Each makes one C call per table.
+An invalid row gets NaN. The other rows are written before the scalar error is thrown.
+A length error leaves the result array unchanged. These calls have only a `double` form.
+See [the SIMD decisions](../docs/benchmarks.md#batch-calls-and-simd).
 
 ## Release notes
 

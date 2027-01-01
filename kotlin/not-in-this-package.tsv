@@ -4,3 +4,5 @@ langausCdfRatio	the forms of this language come with its own task
 langausCdfI64	the forms of this language come with its own task
 smearScratchLenRatio	the forms of this language come with its own task
 smearScratchLenI64	the forms of this language come with its own task
+langausPdfBatch	the other languages get the batch calls with a later task
+langausCdfBatch	the other languages get the batch calls with a later task

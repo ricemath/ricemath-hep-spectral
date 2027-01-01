@@ -247,14 +247,16 @@ end
 %! assert(typecast([r.value r.error], 'uint64'), typecast([s.value s.error], 'uint64'));
 
 %!test
-%! % Only the C number forms assigned to a later MATLAB task are skipped.
+%! % Number forms and batch calls assigned to a later MATLAB task are skipped.
 %! here = fileparts(which('ricemath_hepspectral_call'));
 %! script = fullfile(here, '..', '..', 'tools', 'matlab', 'gen_mex.py');
 %! [status, text] = system(['python3 -I "' script '" --list-skipped']);
 %! assert(status, 0);
 %! deferred = {'langaus_pdf_ratio', 'langaus_pdf_i64', ...
 %!             'langaus_cdf_ratio', 'langaus_cdf_i64', ...
-%!             'smear_scratch_len_ratio', 'smear_scratch_len_i64'};
+%!             'smear_scratch_len_ratio', 'smear_scratch_len_i64', ...
+%!             'langaus_pdf_batch', 'langaus_cdf_batch'};
+%! % The other languages get the batch calls with a later task.
 %! % docs/language-coverage.md gives the reason for these missing forms.
 %! skipped = strsplit(strtrim(text));
 %! assert(sort(skipped(:)), sort(deferred(:)));

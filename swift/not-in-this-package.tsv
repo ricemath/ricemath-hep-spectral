@@ -4,3 +4,5 @@ langaus_cdf_ratio	the forms of this language come with its own task
 langaus_cdf_i64	the forms of this language come with its own task
 smear_scratch_len_ratio	the forms of this language come with its own task
 smear_scratch_len_i64	the forms of this language come with its own task
+langaus_pdf_batch	the other languages get the batch calls with a later task
+langaus_cdf_batch	the other languages get the batch calls with a later task

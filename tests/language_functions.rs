@@ -36,3 +36,17 @@ fn the_self_test_removes_a_function_and_the_check_names_it() {
     let (ok, text) = run(Some("--self-test"));
     assert!(ok, "{text}");
 }
+
+#[test]
+fn each_chosen_function_has_a_simd_decision_and_reason() {
+    let page = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/benchmarks.md"))
+        .unwrap();
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
+        let prefix = format!("| `{name}` | No | ");
+        let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
+        assert_ne!(row.trim_start_matches(&prefix).trim_matches([' ', '|']), "");
+    }
+    assert!(page.contains("`exp`, `log`, `sin` and `cos`"));
+    assert!(page.contains("They are whole-array algorithms"));
+    assert!(page.contains("measured no speed of a batch call"));
+}

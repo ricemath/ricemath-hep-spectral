@@ -1,0 +1,1 @@
+- Check both batch calls for invalid parameters and the first invalid row. Test the SIMD decisions on the benchmark page.

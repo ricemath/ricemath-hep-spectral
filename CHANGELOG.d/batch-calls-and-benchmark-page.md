@@ -1,0 +1,3 @@
+- Keep the batch and wasm coverage rules after a merge. Remove number-form exclusions for forms that now exist.
+- Add Java calls of both C batch exports. Keep the method coverage check and test bits, bad rows and length errors.
+- Check one bad row at each batch length and test each SIMD decision and reason.

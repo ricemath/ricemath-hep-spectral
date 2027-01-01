@@ -177,6 +177,8 @@ _SUPPORTED = {
         "ratio": "langaus_cdf_ratio",
         "integer": "langaus_cdf_i64"
     },
+    "langaus_pdf_batch": {},
+    "langaus_cdf_batch": {},
     "langaus_pdf_u": {
         "f32": "langaus_pdf_u_f32"
     },

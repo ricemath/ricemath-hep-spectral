@@ -1,0 +1,1 @@
+- Fix the C batch examples to expect success for an empty input. Keep the error checks for the other C examples.

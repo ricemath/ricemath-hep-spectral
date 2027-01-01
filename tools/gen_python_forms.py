@@ -61,6 +61,7 @@ def _products() -> dict[str, str]:
     stubs = [
         HEADER,
         (
+            "import ctypes as c\n"
             "from collections.abc import Callable, Sequence\n"
             "from fractions import Fraction\n"
             "from typing import Protocol, TypeAlias\n\n"
@@ -90,21 +91,23 @@ def _products() -> dict[str, str]:
     for node in _functions(plain):
         name = node.name
         base = name.removesuffix("_u")
-        row = rows[base]
+        batch = name.endswith("_batch")
+        row = rows[base.removesuffix("_batch")]
         args = [
             arg.arg
             for arg in node.args.args
             if arg.arg not in COUNTS and arg.arg not in {"phi", "f"}
         ]
-        f32 = row["f32"] != "-"
-        ratio = RATIO.get(name, ()) if row["ratio"] != "-" else ()
+        # Batch exports use the f64 ABI and accept buffers without number dispatch.
+        f32 = not batch and row["f32"] != "-"
+        ratio = RATIO.get(name, ()) if not batch and row["ratio"] != "-" else ()
         supported[name] = {}
         if f32 and args:
             supported[name]["f32"] = name + "_f32"
         if ratio:
             supported[name]["ratio"] = name + "_ratio"
             supported[name]["integer"] = name + "_i64"
-        if args:
+        if args and not batch:
             single = f"single[{json.dumps(name)}]" if f32 else "None"
             key = json.dumps(name)
             exports += (
@@ -129,6 +132,11 @@ def _products() -> dict[str, str]:
         params = []
         for arg in stub_node.args.args:
             assert arg.annotation is not None
+            # Runtime forward references are expressions in a stub.
+            if isinstance(arg.annotation, ast.Constant) and isinstance(
+                arg.annotation.value, str
+            ):
+                arg.annotation = ast.parse(arg.annotation.value, mode="eval").body
             params.append(f"    {arg.arg}: {ast.unparse(arg.annotation)}")
         for index in range(len(stub_node.args.defaults)):
             params[len(params) - index - 1] += " = ..."

@@ -115,7 +115,10 @@ All functions are static members of `HepSpectral`. A table line shows the `Float
 | `beamTune`, `beamTuneU` | `turns` (one position for each turn), `stdDev` (`U` only) | tune (cycles for each turn); `U` gives a `Pair` |
 | `wienerDeconvolve`, `wienerDeconvolveU` | `data` (signal unit), `response`, `noisePower`, `signalPower`, `stdDev` (`U` only) | restored samples, same unit as `data`; `U` adds the standard deviation |
 
-The C library has no `bulk` or `batch` call. Each function of the C library has a call in this package.
+`langaus_pdf_batch` (`langausPdfBatch`) and `langaus_cdf_batch` (`langausCdfBatch`)
+need array output buffers at the C boundary.
+The other languages get the batch calls with a later task.
+Use `langausPdf` and `langausCdf` for each row until then.
 
 ## Release notes
 

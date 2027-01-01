@@ -34,6 +34,8 @@ def _convert(value: object, kind: Callable[[float], object]) -> object:
 def _examples() -> dict[str, tuple]:
     """Use the table examples; supply docstring inputs where its example is empty."""
     examples = {
+        "langaus_pdf_batch": ([0.0], [0.0, 1.0, 0.5]),
+        "langaus_cdf_batch": ([0.0], [0.0, 1.0, 0.5]),
         "langaus_mode": ([0.0, 1.0, 0.0],),
         "thrust": ([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]],),
         "sphericity": ([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]],),

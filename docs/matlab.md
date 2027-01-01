@@ -91,6 +91,10 @@ error: message = width: must be finite and positive
 
 ## Functions
 
+`langaus_pdf_batch` and `langaus_cdf_batch` need an output buffer with one value per input.
+The other languages get the batch calls with a later task.
+Use the plain functions for each row until then.
+
 Each function is `ricemath.hepspectral.<name>`. An input can be a scalar or an array. A scalar broadcasts. A `_u` function also takes the standard uncertainties and gives them back. The C export is `rm_hepspectral_<name>`; the `single` form is `rm_hepspectral_<name>_f32`.
 
 | Function | C export | Arguments | Result |
