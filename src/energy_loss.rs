@@ -429,8 +429,7 @@ pub fn langaus_mode<T: Float>(parameters: Langaus<T>) -> Result<T, Error> {
         });
     }
     let m = standard_mode(s)?;
-    let result =
-        T::from_f64(parameters.location.to_f64() + parameters.width.to_f64() * m);
+    let result = T::from_f64(parameters.location.to_f64() + parameters.width.to_f64() * m);
     if !result.is_finite() {
         return Err(Error::Overflow {
             function: "langaus_mode",
@@ -501,7 +500,10 @@ pub fn langaus_mode_u<T: Float>(
     };
     let width_slope = m - s * slope;
     let u = libm::hypot(
-        libm::hypot(std_dev.location.to_f64(), width_slope * std_dev.width.to_f64()),
+        libm::hypot(
+            std_dev.location.to_f64(),
+            width_slope * std_dev.width.to_f64(),
+        ),
         slope * std_dev.sigma.to_f64(),
     );
     let u = T::from_f64(u);

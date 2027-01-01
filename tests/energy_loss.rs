@@ -382,3 +382,49 @@ fn extreme_finite_inputs_return_finite_values_or_overflow() {
         }
     }
 }
+
+#[cfg(test)]
+#[test]
+fn mode_u_has_the_plain_value_and_the_slopes_of_the_mode() {
+    use ricemath_hep_spectral::langaus_mode_u;
+    let p = Langaus {
+        location: 1.0_f64,
+        width: 0.5,
+        sigma: 0.3,
+    };
+    let sd = Langaus {
+        location: 0.02,
+        width: 0.01,
+        sigma: 0.015,
+    };
+    let (value, u) = langaus_mode_u(p, sd).unwrap();
+    assert_eq!(value.to_bits(), langaus_mode(p).unwrap().to_bits());
+    let d = 1e-4;
+    let at = |l: f64, w: f64, s: f64| {
+        langaus_mode(Langaus {
+            location: l,
+            width: w,
+            sigma: s,
+        })
+        .unwrap()
+    };
+    let dw = (at(1.0, 0.5 + d, 0.3) - at(1.0, 0.5 - d, 0.3)) / (2.0 * d);
+    let ds = (at(1.0, 0.5, 0.3 + d) - at(1.0, 0.5, 0.3 - d)) / (2.0 * d);
+    let want = (0.02_f64.powi(2) + (dw * 0.01).powi(2) + (ds * 0.015).powi(2)).sqrt();
+    assert!((u - want).abs() <= 1e-4 * want, "{u} {want}");
+    let zero = Langaus {
+        location: 0.0,
+        width: 0.0,
+        sigma: 0.0,
+    };
+    assert_eq!(langaus_mode_u(p, zero).unwrap().1, 0.0);
+    let only = Langaus {
+        location: 0.5,
+        ..zero
+    };
+    assert!((langaus_mode_u(p, only).unwrap().1 - 0.5).abs() < 1e-15);
+    let edge = Langaus { sigma: 0.0, ..p };
+    assert!(langaus_mode_u(edge, sd).unwrap().1 > 0.0);
+    let bad = Langaus { width: -1.0, ..sd };
+    assert_eq!(error_name(langaus_mode_u(p, bad)), "std_dev");
+}

@@ -34,8 +34,8 @@ mod tune;
 mod waveform;
 
 pub use energy_loss::{
-    Langaus, langaus_cdf, langaus_cdf_ratio, langaus_cdf_u, langaus_mode, langaus_mode_u, langaus_pdf,
-    langaus_pdf_ratio, langaus_pdf_u,
+    Langaus, langaus_cdf, langaus_cdf_ratio, langaus_cdf_u, langaus_mode, langaus_mode_u,
+    langaus_pdf, langaus_pdf_ratio, langaus_pdf_u,
 };
 pub use error::Error;
 pub use event_shapes::{
