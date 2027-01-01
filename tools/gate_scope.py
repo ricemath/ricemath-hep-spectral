@@ -215,6 +215,21 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    blood = [
+        (i, title) for i, (title, _) in enumerate(sections(text)) if language(title) == "blood"
+    ]
+    if len(blood) != 1:
+        errors.append("blood: expected one Blood step")
+    else:
+        at = blood[0][0]
+        parts = sections(text)
+        if any(language(title) not in {None, "blood"} for title, _ in parts[at + 1 :]):
+            errors.append("blood: a language step follows the Blood step")
+        if any(title.startswith(("user pages:", "Basic rules")) for title, _ in parts[:at]):
+            errors.append("blood: final page or repository checks precede the Blood step")
+    for path in ("blood/workspace.blood", "docs/blood.md"):
+        if owner(path) != "blood":
+            errors.append(f"{path}: wrong language")
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
         if not valid(short):

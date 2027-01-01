@@ -249,22 +249,6 @@ if [ "$pkg_sum" -eq 0 ]; then echo "package test ran 0 tests"; exit 1; fi
 rm -rf "$PKG_TMP"
 trap - EXIT
 
-step "validation report: the example makes docs/validation-report.json again"
-cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
-cmp docs/validation-report.json target/validation-report.json
-
-step "specs: each public function has a spec file (tools/check_specs.py)"
-python3 -I tools/check_specs.py
-
-step "user pages: self-test of the check (tools/check_pages.py --self-test)"
-python3 -I tools/check_pages.py --self-test
-
-step "user pages: mark, language line, footer and release notes (tools/check_pages.py)"
-python3 -I tools/check_pages.py
-
-step "bibliography register: every public function shows its sources and its method"
-python3 -I tools/bibliography.py --check
-
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
@@ -504,6 +488,22 @@ if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.
 
 step "Blood native package, uncached tests and Rust reference replay"
 (. tools/gate.d/61-step-3.sh)
+
+step "validation report: the example makes docs/validation-report.json again"
+cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
+cmp docs/validation-report.json target/validation-report.json
+
+step "specs: each public function has a spec file (tools/check_specs.py)"
+python3 -I tools/check_specs.py
+
+step "user pages: self-test of the check (tools/check_pages.py --self-test)"
+python3 -I tools/check_pages.py --self-test
+
+step "user pages: mark, language line, footer and release notes (tools/check_pages.py)"
+python3 -I tools/check_pages.py
+
+step "bibliography register: every public function shows its sources and its method"
+python3 -I tools/bibliography.py --check
 
 step "Basic rules of the repository (files, versions, workflows, links, words, package)"
 python3 -I tools/check_basics.py --self-test
