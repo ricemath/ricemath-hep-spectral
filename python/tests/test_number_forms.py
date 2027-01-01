@@ -90,6 +90,13 @@ def _close(actual: object, expected: object) -> None:
 class TestNumberForms(unittest.TestCase):
     """Real arguments select the matching native number form."""
 
+    def test_shared_count_and_single_conversion(self) -> None:
+        """Given plain inputs, when dispatched, then reuse checks and convert once."""
+        assert _native32.count is _native.count
+        with patch("pyrmathhepspectral._dispatch._checked", wraps=_checked) as checked:
+            assert hs.smear_scratch_len(4, 1.0, 0.0) == 16
+        assert checked.call_count == 2
+
     def test_rounded_integer_rejection(self) -> None:
         """Given 2**53 + 1, when a rounded form runs, then it rejects the integer."""
         for name, args in (
