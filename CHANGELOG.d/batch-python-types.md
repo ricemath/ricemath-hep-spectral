@@ -1,1 +1,2 @@
 - Generate Python type hints for the f64 batch calls. Keep batch buffers outside scalar number dispatch.
+- Add the batch module to the number-form index. These calls take f64 only.

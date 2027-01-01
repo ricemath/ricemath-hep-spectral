@@ -101,8 +101,7 @@ def _products() -> dict[str, str]:
         # Batch exports use the f64 ABI and accept buffers without number dispatch.
         f32 = not batch and row["f32"] != "-"
         ratio = RATIO.get(name, ()) if not batch and row["ratio"] != "-" else ()
-        if not batch:
-            supported[name] = {}
+        supported[name] = {}
         if f32 and args:
             supported[name]["f32"] = name + "_f32"
         if ratio:

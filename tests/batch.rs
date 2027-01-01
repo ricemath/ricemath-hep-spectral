@@ -163,7 +163,7 @@ fn the_generated_python_types_keep_batches_without_number_dispatch() {
     let forms = std::fs::read_to_string(root.join("python/pyrmathhepspectral/_forms.py")).unwrap();
     for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
         assert!(stub.contains(&format!("def {name}(")));
-        assert!(!forms.contains(name));
+        assert!(!forms.contains(&format!("namespace[\"{name}\"]")));
     }
     assert!(stub.contains("Vector | memoryview | c.Array[c.c_double]"));
 }

@@ -1,4 +1,6 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch	langaus_pdf_batch	yes	-	-	-	-			f64 only: the batch call preserves scalar bits; use the scalar uncertainty and exact forms for each row
+batch	langaus_cdf_batch	yes	-	-	-	-			f64 only: the batch call preserves scalar bits; use the scalar uncertainty and exact forms for each row
 energy_loss	langaus_pdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	ratio: Langaus fields keep f64
 energy_loss	langaus_cdf	yes	native	yes	rounded	yes		0.0, Langaus { location: 0.0, width: 1.0, sigma: 0.5 }	ratio: Langaus fields keep f64
 energy_loss	langaus_mode	yes	native	-	-	-			ratio and integer: the generator does not convert Langaus fields; uncertain: to do

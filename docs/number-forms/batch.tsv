@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-langaus_pdf_batch	yes	-	-	-	-			?
-langaus_cdf_batch	yes	-	-	-	-			?
+langaus_pdf_batch	yes	-	-	-	-			f64 only: the batch call preserves scalar bits; use the scalar uncertainty and exact forms for each row
+langaus_cdf_batch	yes	-	-	-	-			f64 only: the batch call preserves scalar bits; use the scalar uncertainty and exact forms for each row
