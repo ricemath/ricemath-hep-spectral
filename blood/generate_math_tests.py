@@ -5,6 +5,7 @@ The temporary Rust program only generates test assertions. Blood never links it.
 """
 
 import json
+import sys
 import subprocess
 from pathlib import Path
 
@@ -46,10 +47,16 @@ rust = rust.replace("// SOURCE_MODULES", "\n".join(modules))
 rust += (ROOT / "blood/elementary_reference.rs.in").read_text()
 rust = rust.replace("fn main() {", "fn main() {\n    elementary_tests();")
 
+if "--table" in sys.argv:
+    rust = rust.replace("fn main() {", "fn boundary_tests() {", 1)
+    rust += "\nfn main() { private_table(); }\n"
 (work / "src/main.rs").write_text(rust)
 output = subprocess.check_output(
     ["/usr/bin/env", "cargo", "run", "--offline", "--quiet"],
     cwd=work,
 )
-(ROOT / "blood/hep_spectral/math_tests.blood").write_bytes(output)
-print("Generated locked-source native Blood boundary tests")
+if "--table" in sys.argv:
+    sys.stdout.buffer.write(output)
+else:
+    (ROOT / "blood/hep_spectral/math_tests.blood").write_bytes(output)
+    print("Generated locked-source native Blood boundary tests")

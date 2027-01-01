@@ -1,10 +1,11 @@
 # Blood runs only in a new work copy, with a bounded address space.
 have blood
 have node
-node --test tools/blood_gate_test.mjs
+node --test tools/blood_gate_test.mjs blood/math_sources_test.mjs
 python3 -I tools/check_blood.py
 python3 -I tools/check_blood.py --prepare
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
+python3 -I blood/generate_math_tests.py --table >> target/blood/table.tsv
 blood_run() {
     (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@")
 }

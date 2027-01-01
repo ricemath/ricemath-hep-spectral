@@ -98,3 +98,26 @@ priv fn math_test_sine_caller(x: f64) -> f64 {
     println!("    ]\n    for row in rows {{\n        assert math_test_sine_caller(std.f64.from_bits(row.0)).to_bits() == row.1\n    }}\n}}");
 
 }
+
+// The helper contracts require reduced finite arguments and positive 24-bit chunks.
+fn private_table() {
+    for index in 0..2048u64 {
+        let x = (index as f64 - 1024.0) / 2048.0;
+        let y = if index % 2 == 0 { 0.0 } else { f64::from_bits(0x3c80000000000000) };
+        for (name, value, iy) in [("k_cos", k_cos(x,y).to_bits(),0),
+            ("k_cosf",u64::from(k_cosf(x).to_bits()),0),
+            ("k_sin",k_sin(x,y,(index%2) as i32).to_bits(),index%2),
+            ("k_sinf",u64::from(k_sinf(x).to_bits()),0)] {
+            println!("{name}\t{}\t{}\t{iy}\t{value}\t0\t0\t0",x.to_bits(),y.to_bits());
+        }
+        let bits = index.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let (n,a,b) = rem_pio2(f64::from_bits(bits));
+        println!("rem_pio2\t{bits}\t0\t0\t{}\t{}\t0\t{n}",a.to_bits(),b.to_bits());
+        let bits = bits as u32;
+        let (n,a) = rem_pio2f(f32::from_bits(bits));
+        println!("rem_pio2f\t{bits}\t0\t0\t{}\t0\t0\t{n}",a.to_bits());
+        let chunks = [8388608.0+index as f64,1048575.0,0.0]; let mut result=[42.0;3];
+        let n=rem_pio2_large(&chunks[..1+(index%3) as usize],&mut result,(index%1000) as i32,(index%4) as usize);
+        println!("rem_pio2_large\t{index}\t0\t0\t{}\t{}\t{}\t{n}",result[0].to_bits(),result[1].to_bits(),result[2].to_bits());
+    }
+}
