@@ -1,6 +1,7 @@
 # Blood runs only in a new work copy, with a bounded address space.
 have blood
-python3 -I tools/check_blood.py --self-test
+have node
+node --test tools/blood_gate_test.mjs
 python3 -I tools/check_blood.py
 python3 -I tools/check_blood.py --prepare
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
