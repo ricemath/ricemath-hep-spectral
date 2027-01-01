@@ -1,0 +1,1 @@
+- Add `langaus_mode_u`: most probable loss with a first-order standard deviation; give reasons in the lists of number forms for four functions that have no `_u` form.

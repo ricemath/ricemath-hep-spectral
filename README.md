@@ -65,7 +65,7 @@ See [the function guide](docs/pages/functions.md) for the inputs, results and dr
 
 - `langaus_pdf`, `langaus_cdf`: Landau with Gaussian resolution.
 - `langaus_pdf_u`, `langaus_cdf_u`: first-order independent parameter uncertainties.
-- `Langaus`, `langaus_mode`: parameters and most probable value.
+- `Langaus`, `langaus_mode`, `langaus_mode_u`: parameters, most probable value, and its first-order uncertainty.
 - `fox_wolfram`, `fox_wolfram_u`
 - `thrust`, `thrust_u`, `sphericity`, `sphericity_u`, `linear_tensor`, `linear_tensor_u`: event shapes.
 - `event_isotropy`, `event_isotropy_work_len`: distance of the transverse momenta to an even ring.
