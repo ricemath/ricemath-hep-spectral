@@ -19,7 +19,9 @@ priv const ATAN2F_PI: f32 = 3.1415927410e+00
 priv const ATAN2F_PI_LO: f32 = -8.7422776573e-08
 priv fn math_atan2f(y: f32, x: f32) -> f32 {
     if x.is_nan() || y.is_nan() {
-        return x + y
+        // Blood and Rust choose different NaN operands for x + y.
+        // Preserve the locked Rust source's first-operand payload and quiet bit.
+        return if x.is_nan() { x + x } else { y + y }
     }
     let ix = x.to_bits()
     let iy = y.to_bits()

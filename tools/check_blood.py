@@ -94,6 +94,12 @@ def validate(root: Path, version: str) -> None:
     if tokens(library.read_text()) != tokens(expected):
         message = f"{library}: expected matching version, empty caps and no dependencies"
         raise ValueError(message)
+    replay = root / "check/package.blood"
+    expected = ('Package { name: "check" entry: "check.main" '
+                'deps: [Dep { name: "ricemath_hep_spectral" }] caps: [.Env, .Fs, .Stdio] }')
+    if tokens(replay.read_text()) != tokens(expected):
+        message = f"{replay}: only the native package dependency is permitted"
+        raise ValueError(message)
     validate_sources(root)
     for path in sorted(root.rglob("package.blood")):
         if re.search(r"\bffi\b", clean(path.read_text(), strings=False)):
@@ -148,6 +154,13 @@ def prepare() -> None:
         shutil.rmtree(TARGET)
     TARGET.mkdir(parents=True)
     shutil.copytree(BLOOD, TARGET / "work", ignore=shutil.ignore_patterns(".blood"))
+    # Replay exact private source copies in the check package, without API exports.
+    for path in sorted((BLOOD / "hep_spectral").glob("math_*.blood")):
+        if path.stem.endswith("_tests"):
+            continue
+        (TARGET / "work/check" / path.name).write_text(
+            path.read_text().replace("namespace ricemath_hep_spectral", "namespace check", 1)
+        )
 
 
 def variants() -> None:
@@ -159,6 +172,19 @@ def variants() -> None:
         raise ValueError(message)
     (TARGET / "missing.tsv").write_bytes(b"".join(rows[1:]))
     (TARGET / "duplicate.tsv").write_bytes(data + rows[0])
+    names = sorted({row.split(b"\t")[0] for row in rows if row[:1].islower()})
+    for name in names:
+        selected = [row for row in rows if row.startswith(name + b"\t")]
+        rest = b"".join(row for row in rows if not row.startswith(name + b"\t"))
+        prefix = TARGET / ("fault-" + name.decode())
+        prefix.with_name(prefix.name + "-missing.tsv").write_bytes(rest)
+        prefix.with_name(prefix.name + "-duplicate.tsv").write_bytes(data + selected[0])
+        fields = selected[0].rstrip(b"\n").split(b"\t")
+        component = 4 if len(fields) == 8 else 3
+        fields[component] = str(int(fields[component]) ^ 1).encode()
+        changed = b"\t".join(fields) + b"\n"
+        corrupted = data.replace(selected[0], changed, 1)
+        prefix.with_name(prefix.name + "-bit.tsv").write_bytes(corrupted)
     bit = bytearray(data)
     # Change a result byte, keeping all inputs and the table structure intact.
     at = data.index(b"\n") - 1
@@ -180,6 +206,8 @@ def self_test() -> None:
             ("hep_spectral/package.blood", "caps: []", "caps: [], deps: []"),
             ("hep_spectral/package.blood", "caps: []", "caps: [], test_deps: []"),
             ("check/package.blood", "entry:", "ffi: [], entry:"),
+            ("check/package.blood", 'Dep { name: "ricemath_hep_spectral" }',
+             'Dep { name: "host_library" }'),
             ("check/check.blood", "namespace check", "namespace check\nextern fn bad()"),
             (
                 "hep_spectral/error.blood",

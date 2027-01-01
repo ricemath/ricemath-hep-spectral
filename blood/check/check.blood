@@ -18,6 +18,11 @@ priv fn replay(table: str) -> Option<u64> {
         let fields = line.split("\t")
         if fields.is_empty() { return .None }
         let kind = fields[0]
+        if is_math(kind) {
+            if !seen.insert(line.clone()) || !math_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -53,6 +58,11 @@ priv fn replay(table: str) -> Option<u64> {
     for kind in ["InvalidInput", "Length", "Overflow", "Write"] {
         if !seen.contains(kind) { return .None }
     }
+    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf"] {
+        let rows: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { rows += 1 } }
+        if rows != 0 && rows < 2000 { return .None }
+    }
     .Some(count)
 }
 
@@ -70,6 +80,14 @@ pub fn main() -> u8 {
                 std.sys.IoError { .. } => return mismatch(),
                 std.Malformed => return mismatch(),
             }
+            for line in table.lines() {
+                let fields = line.split("\t")
+                if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
+            }
+            if !math_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -78,4 +96,95 @@ pub fn main() -> u8 {
         }
         mismatch()
     }
+}
+
+priv fn is_math(name: str) -> bool {
+    for candidate in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+        if name == candidate { return true }
+    }
+    false
+}
+
+priv fn math_row(fields: [str]) -> bool {
+    if fields.len() == 8 { return private_math_row(fields) }
+    if fields.len() != 4 { return false }
+    let values: [u64; 3] = [0; 3]
+    for i in 0..3 {
+        values[i] = std.num.parse_u64(fields[i + 1]) catch {
+            std.Malformed => return false,
+            std.Overflow => return false,
+        }
+    }
+    let x = std.f64.from_bits(values[0])
+    let y = std.f64.from_bits(values[1])
+    let xf = std.f32.from_bits(values[0].to_u32())
+    let yf = std.f32.from_bits(values[1].to_u32())
+    match fields[0] {
+        "atan" => math_atan(x).to_bits() == values[2],
+        "atan2" => math_atan2(x, y).to_bits() == values[2],
+        "cos" => math_cos(x).to_bits() == values[2],
+        "exp" => math_exp(x).to_bits() == values[2],
+        "log" => math_log(x).to_bits() == values[2],
+        "atanf" => math_atanf(xf).to_bits().to_u64() == values[2],
+        "atan2f" => math_atan2f(xf, yf).to_bits().to_u64() == values[2],
+        "cosf" => math_cosf(xf).to_bits().to_u64() == values[2],
+        "expf" => math_expf(xf).to_bits().to_u64() == values[2],
+        "logf" => math_logf(xf).to_bits().to_u64() == values[2],
+        "sincos" => {
+            let got = math_sincos(x)
+            got.0.to_bits() == values[1] && got.1.to_bits() == values[2]
+        },
+        "sincosf" => {
+            let got = math_sincosf(xf)
+            got.0.to_bits().to_u64() == values[1] && got.1.to_bits().to_u64() == values[2]
+        },
+        _ => false,
+    }
+}
+
+priv fn private_math_row(fields: [str]) -> bool {
+    let v: [u64; 6] = [0; 6]
+    for i in 0..6 {
+        v[i] = std.num.parse_u64(fields[i + 1]) catch {
+            std.Malformed => return false,
+            std.Overflow => return false,
+        }
+    }
+    let n = std.num.parse_i32(fields[7]) catch {
+        std.Malformed => return false,
+        std.Overflow => return false,
+    }
+    let x = std.f64.from_bits(v[0])
+    let y = std.f64.from_bits(v[1])
+    match fields[0] {
+        "k_cos" => k_cos(x,y).to_bits() == v[3],
+        "k_cosf" => k_cosf(x).to_bits().to_u64() == v[3],
+        "k_sin" => k_sin(x,y,v[2].to_i32()).to_bits() == v[3],
+        "k_sinf" => k_sinf(x).to_bits().to_u64() == v[3],
+        "rem_pio2" => {
+            let got = rem_pio2(x)
+            got.0 == n && got.1.to_bits() == v[3] && got.2.to_bits() == v[4]
+        },
+        "rem_pio2f" => {
+            let got = rem_pio2f(std.f32.from_bits(v[0].to_u32()))
+            got.0 == n && got.1.to_bits() == v[3]
+        },
+        "rem_pio2_large" => {
+            let index = v[0].to_i32()
+            let chunks: [f64; 3] = [(8388608 + index).to_f64(), 1048575.0, 0.0]
+            let result: [f64; 3] = [42.0; 3]
+            let got = rem_pio2_large(chunks[0..(1 + index % 3).to_u64()], mut result, index % 1000, (index % 4).to_u64())
+            got == n && result[0].to_bits() == v[3] && result[1].to_bits() == v[4] && result[2].to_bits() == v[5]
+        },
+        _ => false,
+    }
+}
+
+priv fn math_complete(table: str) -> bool {
+    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 2000 { return false }
+    }
+    true
 }

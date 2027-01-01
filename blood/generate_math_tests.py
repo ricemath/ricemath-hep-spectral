@@ -6,6 +6,7 @@ The temporary Rust program only generates test assertions. Blood never links it.
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,7 +36,7 @@ work = ROOT / "target/blood-math-reference"
     '[package]\nname = "blood-math-reference"\nversion = "0.0.0"\nedition = "2021"\n'
     "[workspace]\n[dependencies]\nlibm = { path = " + json.dumps(str(source)) + " }\n"
 )
-rust = (ROOT / "blood/math_reference.rs.in").read_text()
+rust = (ROOT / "examples/blood_reference.rs.in").read_text()
 modules = []
 for name in NAMES:
     path = json.dumps(str(source / "src/math" / (name + ".rs")))
@@ -43,13 +44,33 @@ for name in NAMES:
         [f"#[path = {path}] mod source_{name};", f"use source_{name}::{name};"]
     )
 rust = rust.replace("// SOURCE_MODULES", "\n".join(modules))
-rust += (ROOT / "blood/elementary_reference.rs.in").read_text()
 rust = rust.replace("fn main() {", "fn main() {\n    elementary_tests();")
 
+if "--table" in sys.argv:
+    rust = rust.replace("fn main() {", "fn boundary_tests() {", 1)
+    rust += "\nfn main() { private_table(); }\n"
 (work / "src/main.rs").write_text(rust)
 output = subprocess.check_output(
     ["/usr/bin/env", "cargo", "run", "--offline", "--quiet"],
     cwd=work,
 )
-(ROOT / "blood/hep_spectral/math_tests.blood").write_bytes(output)
-print("Generated locked-source native Blood boundary tests")
+if "--table" in sys.argv:
+    sys.stdout.buffer.write(output)
+else:
+    # Pack generated numeric rows without changing a value or native coverage.
+    lines = output.decode().splitlines()
+    packed = []
+    pending = []
+    for line in lines:
+        if line.startswith("        ("):
+            pending.append(line.strip())
+            if len(pending) == 16:
+                packed.append("        " + "".join(pending))
+                pending = []
+        else:
+            if pending:
+                packed.append("        " + "".join(pending))
+                pending = []
+            packed.append(line)
+    (ROOT / "blood/hep_spectral/math_tests.blood").write_text("\n".join(packed) + "\n")
+    print("Generated locked-source native Blood boundary tests")

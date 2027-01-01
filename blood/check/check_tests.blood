@@ -66,3 +66,9 @@ test "error inputs are used to construct native values" {
     assert replay(reference().replace("\tx\tmust be finite\t", "\ty\tmust be finite\t")) == .None
     assert replay(reference().replace("Overflow\tf\t", "Overflow\tg\t")) == .None
 }
+
+
+test "numerical replay requires every available function" {
+    // Given only error rows, when numerical coverage is checked, then it fails.
+    assert !math_complete(reference())
+}

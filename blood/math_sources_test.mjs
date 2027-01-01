@@ -14,7 +14,7 @@ const libm = metadata.packages.find((p) => p.name === "libm");
 // Given the locked sources, when modules are inspected, then notices and constants agree.
 test("Kernel sources and provenance", () => {
   assert.equal(libm.version, "0.2.16");
-  const provenance = read("PROVENANCE.d/step-1.libm.md");
+  const provenance = read("PROVENANCE.d/step-3.libm.md");
   for (const name of names) {
     const blood = read(`blood/hep_spectral/math_${name}.blood`);
     const rust = read(join(dirname(libm.manifest_path), "src/math", `${name}.rs`));
@@ -55,7 +55,7 @@ test("Kernel omissions", () => {
 
 // Given locked elementary sources, when inspected, then ports retain notices and provenance.
 test("Elementary function sources and provenance", () => {
-  const provenance = read("PROVENANCE.d/step-2.libm.md");
+  const provenance = read("PROVENANCE.d/step-3.libm.md");
   for (const name of elementary) {
     const source = read(`blood/hep_spectral/math_${name}.blood`);
     assert.ok(provenance.includes(name), name);

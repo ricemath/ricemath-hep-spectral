@@ -1,7 +1,7 @@
 # Blood runs only in a new work copy, with a bounded address space.
 have blood
 have node
-node --test tools/blood_gate_test.mjs
+node --test tools/blood_gate_test.mjs blood/math_sources_test.mjs
 python3 -I tools/check_blood.py
 python3 -I tools/check_blood.py --prepare
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
@@ -18,8 +18,8 @@ BLOOD_REPLAY=$(target/blood/replay "$PWD/target/blood/table.tsv" 2>&1) || { prin
 printf '%s\n' "$BLOOD_REPLAY"
 printf '%s\n' "$BLOOD_REPLAY" | python3 -I tools/check_blood.py --replay
 python3 -I tools/check_blood.py --variants
-for fault in missing duplicate bit; do
-    if BLOOD_FAULT=$(target/blood/replay "$PWD/target/blood/$fault.tsv" 2>&1); then
+for fault in target/blood/{missing,duplicate,bit}.tsv target/blood/fault-*.tsv; do
+    if BLOOD_FAULT=$(target/blood/replay "$PWD/$fault" 2>&1); then
         echo "Blood: replay accepted $fault corruption"; exit 1
     fi
     printf '%s\n' "$BLOOD_FAULT"

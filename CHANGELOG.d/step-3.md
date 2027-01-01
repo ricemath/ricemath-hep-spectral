@@ -1,1 +1,1 @@
-- Add the Blood gate with native package checks, fresh tests and Rust table replay.
+- Replay deterministic locked-libm math tables with exact native Blood bit comparisons and isolation checks.
