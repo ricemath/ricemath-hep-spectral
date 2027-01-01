@@ -1,0 +1,1 @@
+- Check the two deferred Go batch calls against their documented reasons. Exclude the Rust batch error type from the function check.

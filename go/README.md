@@ -20,6 +20,13 @@ The Go package has the functions below, for `float32` and `float64`. See [the fu
 | --- | --- |
 | `langaus_mode_u` | Not exported. The Go form comes with its own task. |
 
+## Batch calls that are not in this language yet
+
+| Function | Reason |
+| --- | --- |
+| `LangausPdfBatch` (`langaus_pdf_batch`) | The other languages get the batch calls with a later task. |
+| `LangausCdfBatch` (`langaus_cdf_batch`) | The other languages get the batch calls with a later task. |
+
 ## Release notes
 
 - 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
