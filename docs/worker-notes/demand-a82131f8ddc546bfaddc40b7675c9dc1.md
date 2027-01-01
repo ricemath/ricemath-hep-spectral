@@ -6,3 +6,4 @@ Source checks fail first as expected. Wrote elementary translations and explicit
 Local syntax fixes complete; generated exact-bit special-value, threshold, quadrant and domain probes from locked libm. Running native tests.
 Thirty of 32 Blood tests passed. Corrected abs placement in atan2 translations; prefixed private elementary names to preserve the existing refusal checker.
 Native source boundaries pass. Started full offline Rust workspace tests and the isolated Blood gate step. Checking generation and test counts.
+Corrected generator hook so all twelve new tests are present; running the 32-test native suite. Focused source/list/generator checks are in progress.
