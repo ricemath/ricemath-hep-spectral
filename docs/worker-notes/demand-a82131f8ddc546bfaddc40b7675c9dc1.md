@@ -11,3 +11,4 @@ All generator, page, coverage, source-list, provenance, exact-number, notice and
 Fresh Blood run includes all 32 tests. Strengthened source constant check; fixed its multiline-array parser. No compiler fault found.
 Fresh isolated Blood gate: 32/32 executed and passed, zero lint findings, replay and all corruptions pass. Rust workspace: 742 passed, 1 ignored. Compact generated rows to keep the shared line budget.
 Go licence test itself passed; broad ./... also selected cgo, whose release archive is absent. Building that archive before retry. Source test now excludes upstream test-only tolerance constants.
+Source and constant checks now pass. All requested ports are written except documented hypot/hypotf omissions for unavailable sqrt kernels. Running final fresh gate step and provenance checks.
