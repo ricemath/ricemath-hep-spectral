@@ -1,0 +1,53 @@
+// Source and omission checks for the private Blood math translation.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import test from "node:test";
+
+const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"];
+const read = (path) => readFileSync(path, "utf8");
+const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--offline", "--format-version", "1"], { encoding: "utf8" }));
+const libm = metadata.packages.find((p) => p.name === "libm");
+
+// Given the locked sources, when modules are inspected, then notices and constants agree.
+test("Kernel sources and provenance", () => {
+  assert.equal(libm.version, "0.2.16");
+  const provenance = read("PROVENANCE.d/step-1.libm.md");
+  for (const name of names) {
+    const blood = read(`blood/hep_spectral/math_${name}.blood`);
+    const rust = read(join(dirname(libm.manifest_path), "src/math", `${name}.rs`));
+    assert.match(blood, new RegExp(`priv fn ${name}\\(`));
+    assert.doesNotMatch(blood, /\bpub\b/);
+    assert.match(blood.split("namespace")[0], /Copyright \(C\) 1993 by Sun Microsystems/);
+    assert.match(blood.split("namespace")[0], /is preserved\./);
+    assert.ok(provenance.includes(name));
+    const noComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const constants = /const ([A-Z][A-Z0-9_]*):[^=]+?=\s*([^;]+);/g;
+    for (const [, key, value] of noComments(rust).matchAll(constants)) {
+      if (key === "IPIO2" && !value.includes("0x8071E0")) continue;
+      if (key === "TOINT") continue; // f64::EPSILON is expanded in Blood.
+      const target = `${name.toUpperCase()}_${key}`;
+      const match = noComments(blood).match(new RegExp(`const ${target}:[^=]+?=\\s*(\\[[\\s\\S]*?\\]|[^\\n]+)`));
+      assert.ok(match, `${name}: ${key}`);
+      const normalize = (s) => s.replace(/\s/g, "").replaceAll("EPS", "REM_PIO2_EPS");
+      assert.equal(normalize(match[1]), normalize(value), `${name}: ${key}`);
+    }
+  }
+  assert.match(read("NOTICE"), /Blood math modules contain code translated from libm 0\.2\.16/);
+});
+
+// Given the seven requested functions, when omissions are inspected, then none are hidden.
+test("Kernel omissions", () => {
+  for (const name of names) {
+    const source = read(`blood/hep_spectral/math_${name}.blood`);
+    const omission = source.match(/^\/\/ Not ported: ([^:]+): (.+)$/m);
+    if (omission) {
+      assert.equal(omission[1], name);
+      assert.ok(omission[2].trim().length > 0);
+      assert.doesNotMatch(source, new RegExp(`fn ${name}\\(`));
+    } else {
+      assert.match(source, new RegExp(`priv fn ${name}\\(`));
+    }
+  }
+});
