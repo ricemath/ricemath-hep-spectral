@@ -217,7 +217,7 @@ def self_test() -> None:
         validate(root, version)
     summary = "picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
     check_counts(summary, 2)
-    for output, count in [
+    for output, count in (
         (summary, 0),
         (summary, 1),
         (summary.replace("picked=2", "picked=1"), 2),
@@ -228,7 +228,7 @@ def self_test() -> None:
         (summary.replace("refused=0", "refused=1"), 2),
         ("executed=0 cached=2", 2),
         (summary + "\n" + summary, 2),
-    ]:
+    ):
         try:
             check_counts(output, count)
         except ValueError:
