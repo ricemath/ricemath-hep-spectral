@@ -1774,3 +1774,152 @@ fn verification_followups_cover_every_open_statement() {
     }
     assert!(!followups.contains("cannot do offline"));
 }
+
+// D3.12: given the two contour branches and the far-left cutoff, adjacent inputs
+// must not introduce a jump larger than rounding at any of these resolutions.
+#[test]
+fn langaus_contour_switches_are_continuous() {
+    for sigma in [0.0, 0.125, 0.5, 1.0, 2.0] {
+        let par = Langaus {
+            location: 0.0_f64,
+            width: 1.0,
+            sigma,
+        };
+        for x in [-40.0 * (1.0 + sigma), 0.0] {
+            let step = 8.0 * f64::EPSILON * (1.0 + x.abs());
+            for function in [langaus_pdf, langaus_cdf] {
+                let left = function(x - step, par).unwrap();
+                let right = function(x + step, par).unwrap();
+                // The absolute floor covers accumulated quadrature rounding near zero.
+                let limit = 512.0 * f64::EPSILON * (1.0 + left.abs());
+                assert!((left - right).abs() <= limit, "{x} {sigma}: {left} {right}");
+            }
+        }
+        let zero = Langaus { sigma: 0.0, ..par };
+        let tiny = Langaus {
+            sigma: f64::EPSILON,
+            ..par
+        };
+        for x in [-2.0, 0.0, 3.0] {
+            assert!(
+                (langaus_pdf(x, zero).unwrap() - langaus_pdf(x, tiny).unwrap()).abs()
+                    <= 512.0 * f64::EPSILON
+            );
+        }
+    }
+}
+
+// D3.30: given invalid deviations, validation must precede writes to either
+// output, including uncertain forms with more than one output buffer.
+#[cfg(test)]
+fn invalid_deviations_preserve_buffers<T: Float>() {
+    let mark = T::from_f64(17.0);
+    let mut out = [mark; 3];
+    let mut sd = [mark; 3];
+    let mut scratch = [T::ZERO; 128];
+    let data = [T::ONE; 3];
+    let bad = [-T::ONE];
+    assert!(smear_u(&data, &bad, T::ONE, T::ONE, &mut out, &mut sd, &mut scratch).is_err());
+    assert_eq!(out, [mark; 3]);
+    assert_eq!(sd, [mark; 3]);
+    assert!(smear_kernel_u(&data, &bad, &[T::ONE], &mut out, &mut sd, &mut scratch).is_err());
+    assert_eq!(out, [mark; 3]);
+    assert_eq!(sd, [mark; 3]);
+    assert!(
+        wiener_deconvolve_u(
+            &data,
+            &data,
+            &[T::ONE],
+            &[T::ONE],
+            &bad,
+            &mut out,
+            &mut sd,
+            &mut scratch
+        )
+        .is_err()
+    );
+    assert_eq!(out, [mark; 3]);
+    assert_eq!(sd, [mark; 3]);
+    assert!(
+        ricemath_hep_spectral::jet_image_filter_u(
+            &data,
+            &bad,
+            [1, 3],
+            &[T::ONE],
+            [1, 1],
+            &mut out,
+            &mut sd,
+            &mut scratch
+        )
+        .is_err()
+    );
+    assert_eq!(out, [mark; 3]);
+    assert_eq!(sd, [mark; 3]);
+    assert!(fox_wolfram_u(&[[T::ONE; 3]], &[[-T::ONE; 3]], &mut out, &mut sd).is_err());
+    assert_eq!(out, [mark; 3]);
+    assert_eq!(sd, [mark; 3]);
+    assert!(
+        ricemath_hep_spectral::compound_poisson_u(
+            T::ONE,
+            &data,
+            -T::ONE,
+            &[T::ZERO],
+            &mut out,
+            &mut sd,
+            &mut scratch
+        )
+        .is_err()
+    );
+    assert_eq!(out, [mark; 3]);
+    assert_eq!(sd, [mark; 3]);
+}
+
+#[test]
+fn invalid_deviations_leave_both_outputs_unchanged_in_both_precisions() {
+    invalid_deviations_preserve_buffers::<f32>();
+    invalid_deviations_preserve_buffers::<f64>();
+}
+
+// D2.18: a direct DFT of the response gives the real impulse response. This
+// reference does not call the crate's value transform to obtain its coefficients.
+#[test]
+fn wiener_uncertainty_matches_an_independent_dft() {
+    let response = [0.75, 0.25, 0.0, 0.0, 0.0];
+    let data = [0.3_f64, -0.2, 0.7, 0.1, 0.4];
+    let deviations = [0.01_f64, 0.02, 0.04, 0.03, 0.05];
+    let (mut out, mut sd) = ([0.0; 5], [0.0; 5]);
+    wiener_deconvolve_u(
+        &data,
+        &response,
+        &[0.125],
+        &[1.0],
+        &deviations,
+        &mut out,
+        &mut sd,
+        &mut [0.0; 30],
+    )
+    .unwrap();
+    let mut impulse = [0.0; 5];
+    for (j, g) in impulse.iter_mut().enumerate() {
+        for k in 0..5 {
+            let angle = core::f64::consts::TAU * fl(k) / 5.0;
+            let (mut real, mut imag) = (0.0, 0.0);
+            for (i, r) in response.iter().enumerate() {
+                real += r * (angle * fl(i)).cos();
+                imag -= r * (angle * fl(i)).sin();
+            }
+            let denominator = real * real + imag * imag + 0.125;
+            *g +=
+                (real * (angle * fl(j)).cos() + imag * (angle * fl(j)).sin()) / (5.0 * denominator);
+        }
+    }
+    for k in 0..5 {
+        let variance: f64 = (0..5)
+            .map(|j| (impulse[(k + 5 - j) % 5] * deviations[j]).powi(2))
+            .sum();
+        // Five DFT terms, each with products and trigonometric rounding. The
+        // budget is relative to variance, so a zero uncertainty cannot pass.
+        let limit = 128.0 * f64::EPSILON * variance;
+        assert!((sd[k] * sd[k] - variance).abs() <= limit);
+    }
+}
