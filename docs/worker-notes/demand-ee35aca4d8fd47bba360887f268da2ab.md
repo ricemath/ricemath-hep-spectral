@@ -1,3 +1,4 @@
 I will continue the existing uncertainty forms and resolve the retained integration failures.
 I will read the project rules and inspect the focused Excel and Python checks first.
 I will preserve the task criteria and run the relevant gate steps without the whole gate.
+The Excel test reproduced the stale count (35 versus 34); I updated the count and documented the existing mode uncertainty function in the function section.
