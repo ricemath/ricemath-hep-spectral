@@ -1891,8 +1891,8 @@ fn wiener_uncertainty_matches_an_independent_dft() {
     wiener_deconvolve_u(
         &data,
         &response,
-        &[0.125],
-        &[1.0],
+        &[0.125; 5],
+        &[1.0; 5],
         &deviations,
         &mut out,
         &mut sd,
