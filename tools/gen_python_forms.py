@@ -61,8 +61,8 @@ def _products() -> dict[str, str]:
             "from typing import Protocol, TypeAlias\n\n"
             "from ._native import (\n"
             "    HepSpectralError as HepSpectralError,\n"
-        ")\n"
-        "from ._native import (\n"
+            ")\n"
+            "from ._native import (\n"
             "    HepSpectralOverflowError as HepSpectralOverflowError,\n"
             ")\n"
             "\n"
@@ -150,7 +150,7 @@ def _products() -> dict[str, str]:
             ),
         )
         .replace("c.c_double", "c.c_float")
-        .replace("HepSpectralOverflowError\n\n\n\n", "HepSpectralOverflowError\n\n")
+        .replace("HepSpectralOverflowError\n\n\n", "HepSpectralOverflowError\n\n")
     )
     exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {

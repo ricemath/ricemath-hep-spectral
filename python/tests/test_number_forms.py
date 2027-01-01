@@ -1,5 +1,6 @@
 """Number-form dispatch and coverage of the public Python functions."""
 
+import ast
 import csv
 import importlib
 import math
@@ -11,7 +12,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pyrmathhepspectral as hs
-from pyrmathhepspectral import _forms, _native, _native32
+from pyrmathhepspectral import _native, _native32
+from pyrmathhepspectral._dispatch import _checked
+from pyrmathhepspectral._forms import _SUPPORTED
 from test_package import Rejection
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,9 +49,10 @@ def _examples() -> dict[str, tuple]:
             if not text or name == "transverse_momentum":
                 continue
             text = text.split(", &mut")[0].replace("&", "").replace("_f64", "")
-            text = re.sub(r"Langaus \{ location: (.*?), width: (.*?), sigma: (.*?) \}", r"[\1, \2, \3]", text)
+            text = re.sub(
+                r"Langaus \{ location: (.*?), width: (.*?), sigma: (.*?) \}", r"[\1, \2, \3]", text
+            )
             # Parse only numeric list/tuple literals from repository data.
-            import ast
             examples[name] = ast.literal_eval("(" + text + ",)")
     return examples
 
@@ -79,7 +83,9 @@ class NumberForms(unittest.TestCase):
 
     def test_ratio_and_bool(self) -> None:
         """Given exact inputs, when dispatched, then ratios work and bool is refused."""
-        assert hs.smear_scratch_len(4, Fraction(1), Fraction(0)) == hs.smear_scratch_len(4, 1.0, 0.0)
+        assert hs.smear_scratch_len(4, Fraction(1), Fraction(0)) == hs.smear_scratch_len(
+            4, 1.0, 0.0
+        )
         with Rejection(hs.HepSpectralError):
             hs.langaus_pdf(x=True, parameters=[0.0, 1.0, 0.5])
         with Rejection(ZeroDivisionError):
@@ -105,11 +111,12 @@ class NumberForms(unittest.TestCase):
             plain = function(*args)
             for form, kind in (("f32", numpy.float32), ("integer", int), ("ratio", Fraction)):
                 if row[form] == "-":
-                    assert form not in _forms._SUPPORTED[name]
+                    assert form not in _SUPPORTED[name]
                     continue
                 with self.subTest(name=name, form=form):
-                    if form not in _forms._SUPPORTED[name]:
-                        assert f"`{name}`" in page and "converted" in page
+                    if form not in _SUPPORTED[name]:
+                        assert f"`{name}`" in page
+                        assert "converted" in page
                         continue
                     converted = tuple(_convert(arg, kind) for arg in args)
                     if form == "integer":
@@ -129,6 +136,16 @@ class NumberForms(unittest.TestCase):
                             result = function(*converted)
                         assert calls.call_args.args[0].endswith("_ratio")
                     _close(result, plain)
+            if row["uncertain"] == "yes":
+                source = args[1] if name.startswith(("langaus_", "compound_poisson")) else args[0]
+                zero = _convert(source, lambda _: 0.0)
+                single_zero = _convert(source, lambda _: numpy.float32(0))
+                plain_error = function(*args, std_dev=zero)
+                single_args = tuple(_convert(arg, numpy.float32) for arg in args)
+                with patch.object(_native32, "call", wraps=_native32.call) as calls:
+                    actual = function(*single_args, std_dev=single_zero)
+                assert calls.call_args.args[0].endswith("_f32")
+                _close(actual, plain_error)
 
     def test_mixed_and_overflow(self) -> None:
         """Given mixed values or f32 overflow, when called, then use f64 or reject."""
@@ -136,7 +153,9 @@ class NumberForms(unittest.TestCase):
         assert hs.smear_scratch_len(4, Fraction(1, 2), 0.0) == hs.smear_scratch_len(4, 0.5, 0.0)
         assert hs.smear_scratch_len(4, 1, Fraction(0)) == hs.smear_scratch_len(4, 1.0, 0.0)
         with Rejection(hs.HepSpectralError):
-            hs.langaus_pdf(numpy.float32(math.inf), [numpy.float32(0), numpy.float32(1), numpy.float32(0.5)])
+            hs.langaus_pdf(
+                numpy.float32(math.inf), [numpy.float32(0), numpy.float32(1), numpy.float32(0.5)]
+            )
         with Rejection(hs.HepSpectralOverflowError):
-            hs._dispatch._checked(2.0**128, single=True)
+            _checked(2.0**128, single=True)
         assert "numpy" in sys.modules
