@@ -3,3 +3,4 @@ I will add or repair focused evidence for the acceptance criteria.
 I will run the relevant gate steps, not the whole gate, within this session.
 I will keep generated outputs tied to their generators and leave fixtures unchanged.
 The existing batch tests cover the required lengths and invalid rows; the Rust run is in progress. I am reproducing the C# header coverage failure before changing its documentation.
+The C# replay passes all 19 tests and language coverage passes for 82 functions. I added a benchmark-page decision test and extended both batch error cases; direct refurb reports three unchanged Python findings, not a report parser failure.

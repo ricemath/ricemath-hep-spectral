@@ -81,12 +81,14 @@ fn the_first_of_two_bad_elements_is_reported() {
     let mut x = table(10);
     x[7] = f64::NAN;
     x[3] = f64::INFINITY;
-    let mut out = vec![0.0; 10];
-    assert_eq!(
-        langaus_pdf_batch(&x, params(), &mut out).unwrap_err().index,
-        3
-    );
-    assert!(out[7].is_nan());
+    for (plain, batch) in pairs() {
+        let mut out = vec![0.0; 10];
+        let error = batch(&x, params(), &mut out).unwrap_err();
+        assert_eq!(error.index, 3);
+        assert_eq!(Err(error.error), plain(x[3], params()));
+        assert!(out[3].is_nan());
+        assert!(out[7].is_nan());
+    }
 }
 
 #[test]
@@ -95,11 +97,20 @@ fn an_invalid_parameter_makes_each_element_nan() {
         width: -1.0,
         ..params()
     };
-    let x = table(5);
-    let mut out = vec![0.0; 5];
-    let err = langaus_cdf_batch(&x, p, &mut out).unwrap_err();
-    assert_eq!(err.index, 0);
-    assert!(out.iter().all(|v| v.is_nan()));
+    for (plain, batch) in pairs() {
+        for n in LENGTHS {
+            let x = table(n);
+            let mut out = vec![0.0; n];
+            if n == 0 {
+                assert_eq!(batch(&x, p, &mut out), Ok(()));
+            } else {
+                let err = batch(&x, p, &mut out).unwrap_err();
+                assert_eq!(err.index, 0);
+                assert_eq!(Err(err.error), plain(x[0], p));
+                assert!(out.iter().all(|v| v.is_nan()));
+            }
+        }
+    }
 }
 
 #[test]
@@ -167,4 +178,28 @@ fn the_generated_python_types_keep_batches_without_number_dispatch() {
         )));
         assert!(!forms.contains(&format!("namespace[\"{name}\"]")));
     }
+}
+
+#[test]
+fn the_benchmark_page_explains_each_batch_simd_decision() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = root.join("docs/benchmarks.md");
+    if !path.is_file() {
+        return;
+    }
+    let page = std::fs::read_to_string(path).unwrap();
+    let decisions = page.split("### SIMD decision").nth(1).unwrap();
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
+        let prefix = format!("| `{name}` |");
+        let row = decisions
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        let columns: Vec<_> = row.split('|').map(str::trim).collect();
+        assert_eq!(columns[2], "No");
+        assert!(!columns[3].is_empty(), "{name} needs a SIMD reason");
+    }
+    assert!(decisions.contains("`exp`, `log`, `sin` and `cos`"));
+    assert!(page.contains("They are whole-array algorithms"));
+    assert!(page.contains("measured no speed of a batch call"));
 }
