@@ -43,11 +43,11 @@ fn math_rows(out: &mut impl Write) -> io::Result<()> {
     let mut inputs = vec![
         0,
         1,
-        0x000fffffffffffff,
-        0x0010000000000000,
-        0x7fefffffffffffff,
-        0x7ff0000000000000,
-        0x7ff8000000000123,
+        0x000f_ffff_ffff_ffff,
+        0x0010_0000_0000_0000,
+        0x7fef_ffff_ffff_ffff,
+        0x7ff0_0000_0000_0000,
+        0x7ff8_0000_0000_0123,
     ];
     // Include both sides of every branch threshold in the translated sources.
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("blood/hep_spectral");
@@ -65,7 +65,7 @@ fn math_rows(out: &mut impl Write) -> io::Result<()> {
         {
             if let Some(hex) = word.strip_prefix("0x") {
                 if let Ok(value) = u64::from_str_radix(&hex.replace('_', ""), 16) {
-                    let bits = if value <= u64::from(u32::MAX) {
+                    let bits = if u32::try_from(value).is_ok() {
                         value << 32
                     } else {
                         value
@@ -104,33 +104,43 @@ fn math_rows(out: &mut impl Write) -> io::Result<()> {
         let (s, c) = libm::sincos(x);
         writeln!(out, "sincos\t{bits}\t{}\t{}", s.to_bits(), c.to_bits())?;
     }
+    single_rows(out)
+}
+
+fn single_rows(out: &mut impl Write) -> io::Result<()> {
     let mut singles = vec![
-        0u32, 1, 0x007fffff, 0x00800000, 0x7f7fffff, 0x7f800000, 0x7fc00123,
+        0u32,
+        1,
+        0x007f_ffff,
+        0x0080_0000,
+        0x7f7f_ffff,
+        0x7f80_0000,
+        0x7fc0_0123,
     ];
     // Every single-precision threshold, including the adjacent representable values.
     for high in [
         0x31000000u32,
-        0x31800000,
-        0x33000000,
-        0x39000000,
-        0x39800000,
-        0x3ee00000,
-        0x3f300000,
-        0x3f490fda,
-        0x3f490fdb,
-        0x3f800000,
-        0x3f980000,
-        0x401c0000,
-        0x407b53d1,
-        0x40afeddf,
-        0x40e231d5,
-        0x41100000,
-        0x42aeac50,
-        0x42b17218,
-        0x42cff1b4,
-        0x4c800000,
-        0x4dc90fdb,
-        0x50800000,
+        0x3180_0000,
+        0x3300_0000,
+        0x3900_0000,
+        0x3980_0000,
+        0x3ee0_0000,
+        0x3f30_0000,
+        0x3f49_0fda,
+        0x3f49_0fdb,
+        0x3f80_0000,
+        0x3f98_0000,
+        0x401c_0000,
+        0x407b_53d1,
+        0x40af_eddf,
+        0x40e2_31d5,
+        0x4110_0000,
+        0x42ae_ac50,
+        0x42b1_7218,
+        0x42cf_f1b4,
+        0x4c80_0000,
+        0x4dc9_0fdb,
+        0x5080_0000,
     ] {
         singles.extend([high - 1, high, high + 1]);
     }

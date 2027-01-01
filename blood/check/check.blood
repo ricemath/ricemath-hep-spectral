@@ -80,6 +80,13 @@ pub fn main() -> u8 {
                 std.sys.IoError { .. } => return mismatch(),
                 std.Malformed => return mismatch(),
             }
+            for line in table.lines() {
+                let fields = line.split("\t")
+                if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
+            }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
