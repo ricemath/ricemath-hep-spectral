@@ -20,10 +20,6 @@ fn every_public_function_has_both_exports() {
                 .strip_suffix("_u")
                 .or_else(|| name.strip_suffix("_propagate"))
                 .unwrap();
-            public.push(name);
-            if deferred.contains(&name) {
-                continue;
-            }
             for suffix in ["", "_f32"] {
                 assert!(exports.contains(&format!("int32_t rm_hepspectral_{plain}{suffix}(")));
                 assert!(!exports.contains(&format!("int32_t rm_hepspectral_{name}{suffix}(")));
