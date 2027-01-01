@@ -27,8 +27,8 @@ test "each one bit reason change is rejected" {
     // Given altered result text, when replayed, then exact comparison fails.
     assert replay(reference().replace("x: must be finite", "x: must be finitu")) == .None
     assert replay(reference().replace("out: length 3", "out: length 2")) == .None
-    assert replay(reference().replace("f: the value does not fit", "f: the value does not fis")) == .None
-    assert replay(reference().replace("the writer reported an error", "the writer reported an erroq")) == .None
+    assert replay(reference().replace("f: the value does not fit", "f: the value does not fiu")) == .None
+    assert replay(reference().replace("the writer reported an error", "the writer reported an erros")) == .None
 }
 
 test "unknown names and wrong columns are rejected" {
