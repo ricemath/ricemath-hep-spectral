@@ -178,6 +178,27 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"wiener_deconvolve_u": WienerDeconvolveU[float64], "transverse_momentum": TransverseMomentum[float64],
 		"beam_tune": BeamTune[float64], "beam_tune_u": BeamTuneU[float64],
 	}
+	page, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, found := strings.Cut(string(page), "## Forms with uncertainty that are not in this language yet\n")
+	if !found {
+		t.Fatal("uncertainty deferral table is absent")
+	}
+	section, _, _ = strings.Cut(section, "\n## ")
+	deferred := map[string]bool{}
+	for _, match := range regexp.MustCompile("(?m)^\\| `([a-z_0-9]+)` \\| ([^|]+) \\|$").FindAllStringSubmatch(section, -1) {
+		name := match[1]
+		plain := strings.TrimSuffix(strings.TrimSuffix(name, "_u"), "_propagate")
+		if plain == name || ports[plain] == nil || ports[name] != nil || !names[name] || deferred[name] || strings.TrimSpace(match[2]) == "" {
+			t.Fatalf("invalid uncertainty deferral: %s", name)
+		}
+		deferred[name] = true
+	}
+	for name := range deferred {
+		delete(names, name)
+	}
 	want, got := make([]string, 0, len(names)), make([]string, 0, len(ports))
 	for n := range names {
 		want = append(want, n)
