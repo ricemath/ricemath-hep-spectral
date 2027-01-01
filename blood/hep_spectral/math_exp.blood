@@ -77,8 +77,8 @@ priv const EXP_P2: f64 = -2.77777777770155933842e-03
 priv const EXP_P3: f64 = 6.61375632143793436117e-05
 priv const EXP_P4: f64 = -1.65339022054652515390e-06
 priv const EXP_P5: f64 = 4.13813679705723846039e-08
-priv fn math_exp(x: f64) -> f64 {
-    let x = x
+priv fn math_exp(input: f64) -> f64 {
+    let x = input
     let x1p1023 = std.f64.from_bits(0x7fe0000000000000)
     let hi: f64 = 0.0
     let lo: f64 = 0.0
