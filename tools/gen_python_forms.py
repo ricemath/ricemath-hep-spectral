@@ -27,7 +27,11 @@ COUNTS = {
     "kernel_len",
     "single_len",
 }
-RATIO = {"langaus_pdf": ("x",), "langaus_cdf": ("x",), "smear_scratch_len": ("step", "resolution")}
+RATIO = {
+    "langaus_pdf": ("x",),
+    "langaus_cdf": ("x",),
+    "smear_scratch_len": ("step", "resolution"),
+}
 
 
 def _functions(text: str) -> list[ast.FunctionDef]:
@@ -46,13 +50,13 @@ def _products() -> dict[str, str]:
         "\n"
         '"""Number forms selected by the public Python names."""\n'
         "\n"
-        "from . import _single\n"
+        "from ._single import _bindings\n"
         "from ._dispatch import _wrap\n"
         "\n"
         "\n"
         "def _install(namespace: dict) -> None:\n"
         '    """Install generated dispatch without changing public names."""\n'
-        "    single = _single._bindings(namespace)\n"
+        "    single = _bindings(namespace)\n"
     )
     stubs = [
         HEADER,
@@ -110,18 +114,29 @@ def _products() -> dict[str, str]:
             )
         signature = ast.unparse(node.args)
         for arg in node.args.args:
-            if arg.arg not in COUNTS and arg.annotation and ast.unparse(arg.annotation) == "float":
+            if (
+                arg.arg not in COUNTS
+                and arg.annotation
+                and ast.unparse(arg.annotation) == "float"
+            ):
                 signature = signature.replace(arg.arg + ": float", arg.arg + ": Real")
         stub_node = ast.parse(f"def {name}({signature}): pass").body[0]
         assert isinstance(stub_node, ast.FunctionDef)
-        stub_node.args.defaults = [ast.Constant(value=Ellipsis) for _ in stub_node.args.defaults]
+        stub_node.args.defaults = [
+            ast.Constant(value=Ellipsis) for _ in stub_node.args.defaults
+        ]
         # AST keeps nested callback and list annotations together.
-        params = [f"    {arg.arg}: {ast.unparse(arg.annotation)}" for arg in stub_node.args.args]
+        params = []
+        for arg in stub_node.args.args:
+            assert arg.annotation is not None
+            params.append(f"    {arg.arg}: {ast.unparse(arg.annotation)}")
         for index in range(len(stub_node.args.defaults)):
             params[len(params) - index - 1] += " = ..."
         assert node.returns is not None
         stubs.append(
-            f"\ndef {name}(\n" + ",\n".join(params) + f",\n) -> {ast.unparse(node.returns)}: ...\n"
+            f"\ndef {name}(\n"
+            + ",\n".join(params)
+            + f",\n) -> {ast.unparse(node.returns)}: ...\n"
         )
     single_text = HEADER + (
         '\n"""Use the plain binding code with the binary32 ABI namespace."""\n'
@@ -141,35 +156,48 @@ def _products() -> dict[str, str]:
         "            context[name] = function\n"
         "    return context\n"
     )
-    native = (PACKAGE / "_native.py").read_text()
-    tree = ast.parse(native)
-    lines = native.splitlines(keepends=True)
-    shared = {"HepSpectralError", "HepSpectralOverflowError", "Detail", "count", "library", "call"}
-    for node in reversed(tree.body):
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in shared:
-            lines[node.lineno - 1 : node.end_lineno] = []
-        elif isinstance(node, ast.ImportFrom) and node.module == "pathlib":
-            lines[node.lineno - 1 : node.end_lineno] = []
-        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            if any(isinstance(target, ast.Name) and target.id in {"_LIBRARIES", "_SIZE_LIMIT"}
-                   for target in targets):
-                lines[node.lineno - 1 : node.end_lineno] = []
-    native = "".join(lines).replace("c.c_double", "c.c_float")
-    native = native.replace(
-        "import ctypes as c\n",
-        "import ctypes as c\n\nfrom ._native import (\n"
-        + "".join(f"    {name} as {name},\n" for name in sorted(shared))
-        + ")\n",
-    )
-    native = "\n\n".join(part for part in native.split("\n\n") if part.strip()) + "\n"
     exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {
         "_forms.py": exports,
         "_single.py": single_text,
-        "_native32.py": HEADER + native,
+        "_native32.py": HEADER + _native_text(),
         "__init__.pyi": "".join(stubs),
     }
+
+
+def _native_text() -> str:
+    """Generate precision-dependent records and reuse precision-independent calls."""
+    native = (PACKAGE / "_native.py").read_text()
+    tree = ast.parse(native)
+    lines = native.splitlines(keepends=True)
+    shared = {
+        "HepSpectralError",
+        "HepSpectralOverflowError",
+        "Detail",
+        "count",
+        "library",
+        "call",
+    }
+    for node in reversed(tree.body):
+        if (
+            isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in shared
+        ) or (isinstance(node, ast.ImportFrom) and node.module == "pathlib"):
+            lines[node.lineno - 1 : node.end_lineno] = []
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(
+                isinstance(target, ast.Name)
+                and target.id in {"_LIBRARIES", "_SIZE_LIMIT"}
+                for target in targets
+            ):
+                lines[node.lineno - 1 : node.end_lineno] = []
+    native = "".join(lines).replace("c.c_double", "c.c_float")
+    native = native.replace(
+        "import ctypes as c\n",
+        "import ctypes as c\n\nfrom . import _native\n\n"
+        + "".join(f"{name} = _native.{name}\n" for name in sorted(shared)),
+    )
+    return "\n\n".join(part for part in native.split("\n\n") if part.strip()) + "\n"
 
 
 def main() -> None:

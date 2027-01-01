@@ -2,13 +2,13 @@
 
 """Number forms selected by the public Python names."""
 
-from . import _single
+from ._single import _bindings
 from ._dispatch import _wrap
 
 
 def _install(namespace: dict) -> None:
     """Install generated dispatch without changing public names."""
-    single = _single._bindings(namespace)
+    single = _bindings(namespace)
     namespace["smear_scratch_len"] = _wrap(
         namespace["smear_scratch_len"], single["smear_scratch_len"],
         ["step", "resolution"], ["step", "resolution"],

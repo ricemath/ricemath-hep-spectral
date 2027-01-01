@@ -5,14 +5,14 @@ from __future__ import annotations
 
 import ctypes as c
 
-from ._native import (
-    Detail as Detail,
-    HepSpectralError as HepSpectralError,
-    HepSpectralOverflowError as HepSpectralOverflowError,
-    call as call,
-    count as count,
-    library as library,
-)
+from . import _native
+
+Detail = _native.Detail
+HepSpectralError = _native.HepSpectralError
+HepSpectralOverflowError = _native.HepSpectralOverflowError
+call = _native.call
+count = _native.count
+library = _native.library
 
 
 D = c.c_float
