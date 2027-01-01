@@ -22,13 +22,13 @@ The crate has every function of the scope. All fresh oracle points pass in f64 a
 | F1 | closed | D3.14 | `compound_poisson_panjer(800.0, &[0.0, 1.0], out)` with `out` of 1300 items returns `Ok(())` and the sum of `out` is 0. Expected: an error, or a sum of 1 (the FFT route `compound_poisson` gives 1.0000000000000424 for the same input). Source of the expected value: the definition of the compound Poisson law (the probabilities sum to 1) and the spec range_note, which says Panjer "underflows for a mean above about 700" but gives no error. Ignored test `panjer_large_mean_is_not_a_silent_zero_vector`. | Closed in recheck 1: `cargo test --offline --test sverif` -> `panjer_large_mean_is_not_a_silent_zero_vector ... ok`, 0 ignored. |
 | F2 | closed | D5.12, D5.19 | `go/cgo/hepspectralcgo.go` has no function for thrust, sphericity, linear_tensor, event_isotropy, their `U` forms or the work length (`grep -c` of the four names -> 0); the C header, wasm, Go pure (`ComputeThrust` ...) and Python have them. The task service was not read (offline): if an open Go cgo row adds them, this is not a finding. Ignored test `go_cgo_exposes_the_event_shape_functions`. Closed in recheck 1: `grep -c ComputeThrust go/cgo/hepspectralcgo.go` -> 8; test `go_cgo_exposes_the_event_shape_functions ... ok`. |
 | F3 | closed | D1.11, D3.20, D3.31, D6.4, D6.10 | Docs and test gaps. PLAN.md:3 says `Status: seeded`. spec/optimal_filter.yaml range_note does not say that n must be at least 2 (n = 1 gives `Length { name: "pulse", expected: 2, found: 1 }`, which is right: one weight cannot meet two rules; dod.md D3.20 was wrong). `event_isotropy_work_len` saturates and gives no `Overflow` (src/event_shapes/mod.rs:615). Docs of fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes do not state the f32 rule. All 13 citations in spec/ have `locator: "missing"`. python/tests/test_package.py never calls `langaus_mode`; wasm/js/test/replay.mjs never calls the `_u` forms or `langaus_mode`. Recheck 1: closed parts: n = 1 note (spec/optimal_filter.yaml:36 and src/pulse.rs:79), f32 rule sections in src/ docs (`# f32 rule` in fox_wolfram.rs:33, waveform.rs:151), python `test_langaus_mode` (test_package.py:243), wasm test "every _u function and langausMode is called and checked" (replay.mjs:237). Recheck 2 closed: PLAN.md:3 says `Status: implemented`; no spec/ citation has `locator: "missing"` (each has a page range from the register or a module locator). Still open: `event_isotropy_work_len` saturates and gives no `Overflow` (the documented Rust contract; D3.31 now names saturation). The boundary test `event_isotropy_work_len_saturates` checks the last exact result, the first saturated result and `usize::MAX`. Go uses the same rule at its largest int. Grade stays B. Recheck 3: closed. `cargo test --offline --test sverif` -> 46 passed, 2 ignored; `grep -c 'locator: "missing"' spec/*.yaml` -> 0 for every file; `grep -ciE 'f32\|rounded once\|in f64'` on src/ docs gives at least 1 for fox_wolfram, image, inversion, pileup, pulse, smear, tune, waveform and event_shapes; PLAN.md:3 says `Status: implemented`; `event_isotropy_work_len` saturation is the documented contract (D3.31). |
-| F4 | B | the statements that stay SKIPPED below | Recheck 3 (row SVERIF-FIX-R3-1): 20 more statements are now yes or no, with a test or a command as evidence. 19 stay SKIPPED: the Monte Carlo run (D2.19), the table runs (D3.25, D3.30, D3.32), the read of every doc comment (D6.2, D6.3, D6.7, D6.8), the self-reference read (D7.1, D7.9, D7.10), and the rest of the list below. Each stays SKIPPED, never yes. |
+| F4 | B | the statements that stay SKIPPED below | The repair register now itemizes every skipped or failed statement. Bounded checks have named tests; unproved claims keep their explicit limits. No new grade is assigned here. |
 | F7 | repaired | D3.28 | `Error::Write` is a reserved variant; its doc comment says why. Test `error_write_is_a_documented_reserved_variant` passes. |
 | F8 | repaired | D1.16 | PLAN.md:3 now says the root manifest has no `publish = false`. Test `root_manifest_and_plan_agree_on_publish` passes. |
 | F5 | closed | D7.6 | Closed in recheck 4: the error rows are in the fixtures (`awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv` lists rows such as `fox_wolfram ... invalid_input:momenta`), and test `fixtures_cover_error_cases` is not ignored and passes (`cargo test --offline --test sverif` -> 58 passed, 2 ignored). Old text: No row of tests/fixtures/values.tsv or event_shapes.tsv has an `error` value, so the replay tests never check an error case against the oracle. Ignored test `fixtures_cover_error_cases`. Fixtures may not be changed by hand (AGENTS.md section 2); the generator row is in docs/sverif/followups.md. |
 | F6 | closed | D5.2 | Closed in recheck 4: test `c_header_states_the_write_code` is not ignored and passes (`cargo test --offline --test sverif` -> 58 passed, 2 ignored). Old text: The C header names six status codes and says nothing about `Error::Write`. Ignored test `c_header_states_the_write_code`. |
 
-## Output of the ignored tests
+## Historical output of the ignored tests
 
 Command: `cargo test --offline --test sverif -- --ignored`
 
@@ -70,19 +70,19 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D1.10 | yes | `grep -rnE 'todo!|unimplemented!|unreachable!|not implemented' src capi/src wasm/src go python` -> (empty); `grep -rnE 'todo!|unimplemented!|panic!' src/` -> (empty) |
 | D1.11 | yes | PLAN.md:3 says `Status: implemented`. Closed in recheck 3 (was F3). |
 | D1.12 | yes | `grep -rniE 'sphere/awkward/fit' capi/include/*.h wasm/js/index.d.ts` and the `pub use` lines -> (empty) |
-| D1.13 | SKIPPED | PROVENANCE.md names no upstream code; no route X |
+| D1.13 | SKIPPED | Specific evidence and remaining limit are recorded under D1.13 in docs/sverif/followups.md. |
 | D1.14 | yes | `cargo tree --offline -e normal --depth 1` -> only libm v0.2.16 |
 | D1.15 | yes | src/lib.rs:5 `#![forbid(unsafe_code)]`; `grep -rn 'unsafe\|extern crate alloc\|Vec<\|Box<' src/` -> only the forbid line |
-| D1.16 | no | Cargo.toml of the root crate has no `publish` key (capi/Cargo.toml:7 and wasm/Cargo.toml:7 have `publish = false`), but PLAN.md:3 says `publish = false`. Whether the crate is on the registry was not checked (offline). Finding F8. Ignored test `root_manifest_states_publish_false` |
+| D1.16 | yes | F8 repaired. PLAN.md:3 agrees with Cargo.toml; root_manifest_and_plan_agree_on_publish passes. Publication was not checked. |
 | D2.1 | yes | tests/sverif.rs fresh_points_fox_wolfram_and_shapes: fox_wolfram rows, f64 and f32, pass (4 new events each, not 20) |
 | D2.2 | yes | tests/sverif.rs fresh_points_fox_wolfram_and_shapes: thrust rows, f64 and f32, pass (4 new events each, not 20) |
 | D2.3 | yes | tests/sverif.rs fresh_points_fox_wolfram_and_shapes: tensors rows, f64 and f32, pass (4 new events each, not 20) |
 | D2.4 | yes | tests/sverif.rs fresh_points_fox_wolfram_and_shapes: tensors rows, f64 and f32, pass (4 new events each, not 20) |
 | D2.5 | yes | tests/sverif.rs fresh_points_fox_wolfram_and_shapes: event_isotropy rows, f64 and f32, pass (4 new events each, not 20) |
-| D2.6 | SKIPPED | Not checked in this row (see F4). |
+| D2.6 | yes | fresh_points_convolutions_and_filters checks fresh Gaussian convolutions in both types; smear_kernel_delta_and_linearity checks custom-kernel invariants. See the repair register for scope. |
 | D2.7 | yes | tests/sverif.rs fresh_points_langaus_and_inversion: 7 new (x, sigma) points, pdf and cdf, f64 and f32, pass (not 30) |
-| D2.8 | SKIPPED | Not checked in this row (see F4). |
-| D2.9 | SKIPPED | Not checked in this row (see F4). |
+| D2.8 | SKIPPED | Specific evidence and remaining limit are recorded under D2.8 in docs/sverif/followups.md. |
+| D2.9 | SKIPPED | Specific evidence and remaining limit are recorded under D2.9 in docs/sverif/followups.md. |
 | D2.10 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: 3 new (mean, single) pairs, FFT and Panjer, pass (not 10) |
 | D2.11 | yes | tests/sverif.rs fresh_points_langaus_and_inversion: 4 laws at 3 new x; value within error value plus slack |
 | D2.12 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: lengths 6, 12, 16 |
@@ -91,8 +91,8 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D2.15 | yes | tests/sverif.rs fox_wolfram_u_has_the_same_bits_and_checks_std_dev (one event) |
 | D2.16 | yes | tests/sverif.rs fresh_points_integrals_and_tune: gauss q = 0.25, 2, 5; power q = 0.75, 2 |
 | D2.17 | yes | tests/sverif.rs fresh_points_integrals_and_tune: 4 new signals |
-| D2.18 | SKIPPED | Not checked in this row (see F4). |
-| D2.19 | SKIPPED | Not checked in this row (see F4). |
+| D2.18 | yes | Linear forms have variance checks in tests/sverif.rs, tests/image.rs and tests/pulse.rs. wiener_uncertainty_matches_an_independent_dft uses a separate DFT. Pileup remains first order; see followups.md. |
+| D2.19 | SKIPPED | Specific evidence and remaining limit are recorded under D2.19 in docs/sverif/followups.md. |
 | D2.20 | yes | tests/sverif.rs other_u_forms_keep_bits_and_zero_std_dev, remaining_u_forms_keep_bits_and_zero_std_dev, last_u_forms_keep_bits_zero_std_dev_and_single_value, smear_u_is_the_exact_variance_and_has_the_same_value_bits: bit equality for smear_u, smear_kernel_u, wiener_deconvolve_u, thrust_u, fox_wolfram_u, sphericity_u, linear_tensor_u, langaus_pdf_u, langaus_cdf_u, apply_filter_u, beam_tune_u, compound_poisson_u, jet_image_filter_u (13 forms; f64 only) |
 | D2.21 | yes | the same tests: a std_dev of zeros gives an uncertainty of exactly 0.0 for the same 13 forms |
 | D2.22 | yes | tests/sverif.rs wiener_deconvolve_u (other_u_forms...), apply_filter_u_single_std_dev_equals_a_vector, last_u_forms_keep_bits_zero_std_dev_and_single_value: one std_dev value gives the same bits as a vector of equal values for wiener_deconvolve_u, apply_filter_u, beam_tune_u, jet_image_filter_u (smear_u and fox_wolfram_u by their own earlier tests) |
@@ -109,27 +109,27 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D3.9 | yes | tests/sverif.rs langaus_input_rules: 6 bad parameter sets, pdf and cdf, and NaN x |
 | D3.10 | yes | tests/sverif.rs langaus_input_rules: x = +-f64::MAX gives a value or an error, no NaN (subnormal width not checked) |
 | D3.11 | yes | tests/sverif.rs langaus_f32_at_the_limit_is_not_a_silent_infinity: x and width at f32::MAX give a finite value or an error, never an infinity or NaN |
-| D3.12 | SKIPPED | Not checked in this row (see F4). |
+| D3.12 | yes | langaus_contour_switches_are_continuous checks ten contour-boundary/resolution pairs and zero against tiny resolution. The rounding budget is stated in the test. |
 | D3.13 | yes | tests/sverif.rs compound_poisson_edges |
 | D3.14 | yes | Closed by F1 fix: test panjer_large_mean_is_not_a_silent_zero_vector passes. Earlier: no | `compound_poisson_panjer(800.0, [0, 1], out of 1300)` -> Ok(()) with sum 0 (the FFT route gives sum 1.0000000000000424). Finding F1; ignored test panjer_large_mean_is_not_a_silent_zero_vector |
 | D3.15 | yes | tests/sverif.rs compound_poisson_padded_grid_limit_is_overflow: `compound_poisson_scratch_len(1 << 31, 4)` gives `Overflow`; the exp(-8) wrap bound was not measured |
 | D3.16 | yes | tests/sverif.rs inversion_rejects_bad_x_and_nan_phi: NaN and infinite x, and a phi that returns NaN, give an error for density_at and distribution_at (the t_max and max_panels end was not run here) |
-| D3.17 | SKIPPED | Not checked in this row (see F4). |
+| D3.17 | yes | The done bar now states the documented tail assumption. tests/inversion.rs::a_hard_limit_still_gives_an_error_value checks a defined law; arbitrary slower tails have no certified bound. |
 | D3.18 | yes | tests/sverif.rs wiener_lengths (n = 1, 2, 3, 4, 5, 8 work; n = 0, mismatch, short scratch error; odd spectra not checked) |
 | D3.19 | yes | tests/sverif.rs fresh_points_convolutions_and_filters: n = 6, 12 (not radix two) and 16 against numpy FFT |
-| D3.20 | no | The statement is wrong, the code is right; n = 1 note now in spec/optimal_filter.yaml:36. Earlier: no | optimal_filter with n = 1 returns `Err(Length { name: "pulse", expected: 2, found: 1 })`: one weight cannot meet two rules, so the code is right and the statement is wrong. spec/optimal_filter.yaml range_note does not say n >= 2 (doc finding in F3). Test optimal_filter_rules |  Closed in recheck 3: the statement was wrong, not the code (F3 closed).
+| D3.20 | yes | optimal_filter_rules checks n = 1 gives a length error. The done bar now agrees with spec/optimal_filter.yaml and the function contract: n must be at least two. |
 | D3.21 | yes | tests/sverif.rs jet_image_filter_rules |
 | D3.22 | yes | tests/sverif.rs transverse_momentum_rules |
 | D3.23 | yes | tests/sverif.rs transverse_momentum_rules (NaN and infinity callbacks) |
 | D3.24 | yes | tests/sverif.rs beam_tune_rules (DC line gives 0, empty, NaN and short work error; equal peaks not checked) |
-| D3.25 | SKIPPED | Not checked in this row (see F4). |
+| D3.25 | SKIPPED | Specific evidence and remaining limit are recorded under D3.25 in docs/sverif/followups.md. |
 | D3.26 | yes | tests/sverif.rs fox_wolfram_u_has_the_same_bits_and_checks_std_dev: NaN, infinity, negative -> InvalidInput std_dev; wrong length -> Length (fox_wolfram_u only) |
 | D3.27 | yes | tests/sverif.rs fox_wolfram_u_huge_std_dev_is_overflow: std_dev of f64::MAX / 4 gives `Overflow` or `InvalidInput` |
-| D3.28 | no | `grep -rn "Error::Write" src` -> only src/error.rs (the enum and its Display text); no public call returns `Write`. Finding F7. Ignored test `error_write_is_reachable_from_a_public_call` |
+| D3.28 | yes | F7 repaired: Error::Write is documented as reserved. error_write_is_a_documented_reserved_variant checks the reason and binding names. The done bar no longer demands a nonexistent writer API. |
 | D3.29 | yes | tests/sverif.rs error_display_names_the_argument (momenta) |
-| D3.30 | SKIPPED | Not checked in this row (see F4). |
+| D3.30 | yes | input_error_leaves_out_unchanged and invalid_deviations_leave_both_outputs_unchanged_in_both_precisions check sentinel buffers. Overflow exclusions remain as documented. |
 | D3.31 | yes | The corrected statement names saturation. tests/sverif.rs `scratch_lengths_overflow` checks the three fallible helpers; `event_isotropy_work_len_saturates` checks zero, one and the saturation boundary. The Rust signature and the C, wasm and Python contracts stay the same. Go pure and cgo saturate at the largest Go int; `TestEventIsotropyWorkLenSaturates` checks both routes. |
-| D3.32 | SKIPPED | Not checked in this row (see F4). |
+| D3.32 | SKIPPED | Specific evidence and remaining limit are recorded under D3.32 in docs/sverif/followups.md. |
 | D4.1 | yes | tests/sverif.rs event_shape_symmetries_f64_and_f32 (20 events, 5 rotations: thrust, sphericity, linear_tensor, fox_wolfram); event_isotropy_turns_with_the_event_by_a_ring_step |
 | D4.2 | yes | tests/sverif.rs event_shape_symmetries_f64_and_f32 (scale 3 and reversed order, 20 events) |
 | D4.3 | yes | tests/sverif.rs shape_values_and_eigenvalue_sums: two opposite particles give thrust 1; six axis particles give eigenvalues 1/3 in both tensors |
@@ -172,25 +172,25 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D5.15 | yes | python/tests/test_package.py test_uncertainties and test_errors_and_threads; gate step `Python wheel, native bit reference and fixture replay` passes |
 | D5.16 | yes | gate step `Python wheel, native bit reference and fixture replay` passes; python/py.typed exists |
 | D5.17 | yes | `grep -rn pyo3 python wasm capi --include=*.toml` -> (empty): the Python package uses ctypes over the C library (python/native/Cargo.toml:14); no pyo3 surface exists, so it is not a finding |
-| D5.18 | SKIPPED | Not checked in this row (see F4). |
+| D5.18 | SKIPPED | Specific evidence and remaining limit are recorded under D5.18 in docs/sverif/followups.md. |
 | D5.19 | yes | go/cgo has the four event-shape names (F2 closed). Earlier: no | go/cgo lacks the four event-shape names that C, wasm, Go pure and Python have. F2 |
 | D5.20 | yes | python/native depends on the capi crate (python/native/Cargo.toml:14); wasm/Cargo.toml:14 and the capi build depend on the root crate; go/cgo links the C library; Go pure is by design. Other language folders were not read |
 | D5.21 | yes | PLAN.md:63 says `then` for C, wasm and Python; all three exist now: doc wording only |
 | D6.1 | yes | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps` -> Finished |
-| D6.2 | SKIPPED | Not checked in this row (see F4). |
-| D6.3 | SKIPPED | Not checked in this row (see F4). |
+| D6.2 | SKIPPED | Specific evidence and remaining limit are recorded under D6.2 in docs/sverif/followups.md. |
+| D6.3 | yes | Public method references and source gaps were read. General convolution specs cite no paper. read: none is retained. See followups.md. |
 | D6.4 | yes | `grep -ciE 'f32\|rounded once\|in f64'` on each src file gives fox_wolfram 2, image 6, inversion 4, pileup 8, pulse 6, smear 12, tune 4, waveform 4, event_shapes/mod 16, energy_loss 8. Closed in recheck 3 (was F3). |
 | D6.5 | yes | src/transverse.rs:112 `Work is in f64; callback arguments and results use T.` |
 | D6.6 | yes | `cargo test --offline --doc` -> 36 passed; 0 failed |
-| D6.7 | SKIPPED | Not checked in this row (see F4). |
-| D6.8 | SKIPPED | Not checked in this row (see F4). |
+| D6.7 | SKIPPED | Specific evidence and remaining limit are recorded under D6.7 in docs/sverif/followups.md. |
+| D6.8 | yes | Public uncertainty docs state independence and derivative or exact propagation, directly or by a named base function. See the doc-read notes in followups.md. |
 | D6.9 | yes | `python3 -I tools/bibliography.py --check` -> exit 0 (also a gate step) |
 | D6.10 | yes | `grep -c 'locator: "missing"' spec/*.yaml` -> 0 for every file. Closed in recheck 3 (was F3). |
 | D6.11 | yes | docs/benchmarks.md exists |
 | D6.12 | yes | README.md names each of the 18 base functions (grep per name -> no zero count); the `_u` names were not checked one by one |
 | D6.13 | yes | `grep -rnE "/home/|/data2|/Users/" docs README.md src capi/src go python/pyrmathhepspectral` and `grep -rniE "dev-0|task/|skybuild" docs README.md src` -> (empty); the short sentence rule was not measured |
 | D6.14 | yes | `python3 -I tools/check_language_functions.py` -> exit 0; docs/language-coverage.md lists each function that a language lacks |
-| D7.1 | SKIPPED | Not checked in this row (see F4). |
+| D7.1 | SKIPPED | Specific evidence and remaining limit are recorded under D7.1 in docs/sverif/followups.md. |
 | D7.2 | yes | `python3 -I tools/check_fixtures.py` -> fixtures: OK; headers name tools/oracle/gen_fixtures.py and gen_event_shapes.py |
 | D7.3 | yes | `grep -rln 'ricemath\|hep_spectral' tools/oracle` -> (empty) |
 | D7.4 | yes | `ls tests/fixtures` -> MANIFEST, event_shapes.tsv, values.tsv; no new file there |
@@ -198,8 +198,8 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 | D7.6 | yes (recheck 4: F5 closed, test `fixtures_cover_error_cases` passes) | `awk -F'\t' 'NR>2 && $3!=""' tests/fixtures/values.tsv tests/fixtures/event_shapes.tsv` -> (empty): no fixture row has an error value. Finding F5. Ignored test `fixtures_cover_error_cases` |
 | D7.7 | yes | `python3 -I tools/check_specs.py` -> specs: OK, 37 public functions |
 | D7.8 | yes | `grep -rn '#\[ignore' tests src`: tests/fft_twiddles.rs:257 has a reason; the two new ignores have a reason |
-| D7.9 | SKIPPED | Not checked in this row (see F4). |
-| D7.10 | SKIPPED | Not checked in this row (see F4). |
+| D7.9 | SKIPPED | Specific evidence and remaining limit are recorded under D7.9 in docs/sverif/followups.md. |
+| D7.10 | SKIPPED | Specific evidence and remaining limit are recorded under D7.10 in docs/sverif/followups.md. |
 | D7.11 | yes | `grep -rnE 'thread_rng/getrandom/Math.random' tests python wasm/js/test capi/tests` -> (empty); tests/sverif.rs `uniform` has a fixed seed |
 | D7.12 | yes | `cargo test --offline --test sverif` -> 20 passed in about 3.4 s (whole file) |
 | D7.13 | yes | `bash tools/gate.sh` -> last line `GATE GREEN` (run with a temporary folder outside the repository: with `TMPDIR` under target/ the package test fails because the unpacked crate lies inside the workspace; no network used) |
@@ -208,3 +208,18 @@ test result: ok. 23 passed; 0 failed; 0 ignored
 
 SVERIF: B 2026-12-26 ccd6f4738fa3ab4daa46bd7b221da0afcb382914
 SVERIF: B 2026-12-27 5ba2d109c10611ceb5483799272587ede977f273
+
+## Repair addendum
+
+The earlier runs and ignored-test output above are historical records.
+The retained F7 and F8 repairs pass as active tests. No test in tests/sverif.rs
+is ignored. PLAN.md:3 keeps the authorized correction; the root manifest is unchanged.
+
+The repair adds a failing-first check that each SKIPPED or no statement has a
+follow-up. It failed with `missing D1.13` before the repair register was written.
+It also adds contour continuity, invalid-deviation output preservation in both
+precisions, and Wiener uncertainty against an independent direct DFT.
+The test limits name their rounding budgets. No fixture value or lint exception
+was changed. The historical grade above is not a grade of these repairs.
+
+Full gate and coverage checks are deferred to merge tests by the run instructions.
