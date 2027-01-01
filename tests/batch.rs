@@ -15,6 +15,7 @@ fn params() -> Langaus<f64> {
     }
 }
 
+#[cfg(test)]
 fn table(n: usize) -> Vec<f64> {
     let mut index = 0.0_f64;
     (0..n)
@@ -113,5 +114,19 @@ fn a_length_error_writes_nothing() {
             }
         );
         assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
+    }
+}
+
+#[test]
+fn the_generated_c_header_keeps_batch_and_number_forms() {
+    let status = std::process::Command::new("python3")
+        .args(["-I", "tools/gen_capi.py", "--check"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let header = include_str!("../capi/include/ricemath_hep_spectral.h");
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch", "langaus_pdf_ratio", "langaus_cdf_i64"] {
+        assert!(header.contains(&format!("int32_t rm_hepspectral_{name}(")));
     }
 }
