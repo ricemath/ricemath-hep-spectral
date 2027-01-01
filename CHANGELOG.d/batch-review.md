@@ -1,0 +1,1 @@
+- Keep batch calls and exact number forms in the generated C header. Keep the coverage rows for both APIs. Accept strided Python double buffers. Test Rust lengths, C scalar bits, and the installed Python wheel.

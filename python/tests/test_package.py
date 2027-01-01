@@ -1,6 +1,5 @@
 """Acceptance tests for the typed Python interface."""
 
-from array import array
 import doctest
 import inspect
 import math
@@ -8,6 +7,7 @@ import os
 import re
 import struct
 import unittest
+from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import TracebackType
@@ -167,6 +167,9 @@ class PackageTests(unittest.TestCase):
                     assert [struct.pack("d", x) for x in got] == want
             view = memoryview(array("d", [0.0, 9.0, 1.0, 9.0]))[::2]
             assert batch(view, parameters) == batch([0.0, 1.0], parameters)
+            assert batch(view[::-1], parameters) == batch([1.0, 0.0], parameters)
+            with Rejection(hs.HepSpectralError, "buffer of doubles"):
+                batch(array("i", [0, 1]), parameters)
 
     def test_batch_invalid_inputs(self) -> None:
         """Given a bad row or parameter count, batches report the scalar error."""
