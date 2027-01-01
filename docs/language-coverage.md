@@ -32,7 +32,6 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | excel-xll | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | fortran | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | go | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
-| java | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | matlab | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | perl | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | r | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |

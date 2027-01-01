@@ -46,7 +46,8 @@ for the functions that a user calls for each row of a table.
   `jet_image_filter`, `density_at`, `transverse_momentum`). They are whole-array algorithms, not
   row functions, so they have no batch call.
 - The C library exports both batch calls. Python calls these exports once per table and
-  accepts sequences and buffers of doubles. Other language wrappers use their plain calls
+  accepts sequences and buffers of doubles. Java also calls the C exports once per table.
+  Other language wrappers use their plain calls
   for each row; their batch exclusions are in `docs/language-coverage.md`.
 
 ### SIMD decision

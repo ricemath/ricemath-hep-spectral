@@ -432,6 +432,36 @@ public final class HepSpectral {
     }
 
     /**
+     * Writes density values with the bits of {@link #langausPdf(double, double[])}.
+     * An invalid row gets NaN. Other rows are written before the scalar error is thrown.
+     * For example, {@code langausPdfBatch(new double[] {0}, new double[] {0, 1, 0.5}, out)}
+     * writes one density value to a one-element {@code out} array.
+     *
+     * @param x the points, in the sample unit
+     * @param parameters three values: location, width and sigma
+     * @param out the caller's result array, with the same length as x
+     * @throws HepSpectralException for a length mismatch (nothing written) or invalid scalar input
+     */
+    public static void langausPdfBatch(double[] x, double[] parameters, double[] out) {
+        Engine.langausBatch("langaus_pdf_batch", x, parameters, out);
+    }
+
+    /**
+     * Writes cumulative probabilities with the bits of {@link #langausCdf(double, double[])}.
+     * An invalid row gets NaN. Other rows are written before the scalar error is thrown.
+     * For example, {@code langausCdfBatch(new double[] {0}, new double[] {0, 1, 0.5}, out)}
+     * writes one probability to a one-element {@code out} array.
+     *
+     * @param x the points, in the sample unit
+     * @param parameters three values: location, width and sigma
+     * @param out the caller's result array, with the same length as x
+     * @throws HepSpectralException for a length mismatch (nothing written) or invalid scalar input
+     */
+    public static void langausCdfBatch(double[] x, double[] parameters, double[] out) {
+        Engine.langausBatch("langaus_cdf_batch", x, parameters, out);
+    }
+
+    /**
      * Returns the Landau-Gauss distribution. This is the {@code float} form.
      *
      * @param x the point, in the sample unit

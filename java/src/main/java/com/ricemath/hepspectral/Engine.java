@@ -549,6 +549,23 @@ final class Engine {
         return langausScalar(f, "langaus_cdf", x, parameters);
     }
 
+    static void langausBatch(String base, double[] x, double[] parameters, double[] result) {
+        if (result.length != x.length) {
+            throw new HepSpectralException(HepSpectralException.Kind.LENGTH, "out",
+                    "must have the same length as x");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            Req r = new Req(arena, false).vec(x).langaus("parameters", parameters);
+            Out out = new Out(r, x.length);
+            r.p(out.data);
+            try {
+                run(base, r);
+            } finally {
+                System.arraycopy(out.read(), 0, result, 0, result.length);
+            }
+        }
+    }
+
     static double langausMode(boolean f, double[] parameters) {
         try (Arena a = Arena.ofConfined()) {
             Req r = new Req(a, f).langaus("parameters", parameters);
