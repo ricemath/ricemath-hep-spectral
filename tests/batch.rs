@@ -56,17 +56,20 @@ fn each_length_gives_the_bits_of_the_plain_function() {
 fn one_bad_element_gets_nan_and_the_first_index_is_returned() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         for (plain, batch) in pairs() {
-            let mut x = table(65);
-            x[40] = bad;
-            let mut out = vec![0.0; 65];
-            let err = batch(&x, params(), &mut out).unwrap_err();
-            assert_eq!(err.index, 40);
-            assert_eq!(Err(err.error), plain(bad, params()));
-            for (i, (v, o)) in x.iter().zip(&out).enumerate() {
-                if i == 40 {
-                    assert!(o.is_nan());
-                } else {
-                    assert_eq!(o.to_bits(), plain(*v, params()).unwrap().to_bits());
+            for n in LENGTHS.into_iter().filter(|&n| n != 0) {
+                let mut x = table(n);
+                let bad_index = n / 2;
+                x[bad_index] = bad;
+                let mut out = vec![0.0; n];
+                let err = batch(&x, params(), &mut out).unwrap_err();
+                assert_eq!(err.index, bad_index);
+                assert_eq!(Err(err.error), plain(bad, params()));
+                for (i, (v, o)) in x.iter().zip(&out).enumerate() {
+                    if i == bad_index {
+                        assert!(o.is_nan());
+                    } else {
+                        assert_eq!(o.to_bits(), plain(*v, params()).unwrap().to_bits());
+                    }
                 }
             }
         }
@@ -141,4 +144,20 @@ fn the_generated_c_header_keeps_batch_and_number_forms() {
     ] {
         assert!(header.contains(&format!("int32_t rm_hepspectral_{name}(")));
     }
+}
+
+#[test]
+fn each_chosen_function_has_a_simd_decision_and_reason() {
+    let page = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/benchmarks.md"))
+        .unwrap();
+    for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
+        let prefix = format!("| `{name}` | No | ");
+        let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
+        assert!(
+            !row.trim_start_matches(&prefix)
+                .trim_matches([' ', '|'])
+                .is_empty()
+        );
+    }
+    assert!(page.contains("measured no speed of a batch call"));
 }

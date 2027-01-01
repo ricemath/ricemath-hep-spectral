@@ -426,13 +426,22 @@ public final class Tests {
     private static void coverage() throws IOException {
         String header = Files.readString(Path.of("capi/include/ricemath_hep_spectral.h"));
         String readme = Files.readString(Path.of("java/README.md"));
+        String coverage = Files.readString(Path.of("docs/language-coverage.md"));
         Matcher m = Pattern.compile("int32_t rm_hepspectral_(\\w+)\\(").matcher(header);
         Set<String> missing = new TreeSet<>();
         int found = 0;
+        int batches = 0;
         while (m.find()) {
             String symbol = m.group(1);
             // The forms of this language come with its own task.
             if (symbol.endsWith("_ratio") || symbol.endsWith("_i64")) {
+                continue;
+            }
+            // These two exports serve C and Python tables; Java uses its scalar methods.
+            if (Set.of("langaus_pdf_batch", "langaus_cdf_batch").contains(symbol)) {
+                check(coverage.contains("| java | *_batch |"), "no Java batch exclusion");
+                check(readme.contains("`" + camel(symbol) + "`"), "no batch reason for " + symbol);
+                batches++;
                 continue;
             }
             found++;
@@ -451,6 +460,7 @@ public final class Tests {
             check(reason, "java/README.md does not name " + name);
         }
         check(found == 74, "functions in the header: " + found);
+        check(batches == 2, "batch exports in the header: " + batches);
         check(missing.isEmpty(), "no Java method for " + missing);
     }
 }

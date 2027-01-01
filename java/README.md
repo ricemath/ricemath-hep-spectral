@@ -88,6 +88,11 @@ Each function has a `float` form and a `double` form in `HepSpectral`.
 - `wienerDeconvolve`
 - `wienerDeconvolveU`
 
+The C exports `langausPdfBatch` and `langausCdfBatch` serve C and Python tables.
+Java has no batch methods. Call `langausPdf` or `langausCdf` for each row.
+See [the coverage table](../docs/language-coverage.md) and
+[the SIMD decisions](../docs/benchmarks.md#batch-calls-and-simd).
+
 ## Release notes
 
 - 0.1.0: first version. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).

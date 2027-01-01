@@ -1,0 +1,3 @@
+- Keep the batch and wasm coverage rules after a merge. Remove number-form exclusions for forms that now exist.
+- Check Java's two batch exclusions in its coverage test and explain the scalar calls in its page.
+- Check one bad row at each batch length and test each SIMD decision and reason.
