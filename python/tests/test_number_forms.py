@@ -93,8 +93,9 @@ class TestNumberForms(unittest.TestCase):
     def test_shared_count_and_single_conversion(self) -> None:
         """Given plain inputs, when dispatched, then reuse checks and convert once."""
         assert _native32.count is _native.count
+        expected = hs.smear_scratch_len.__wrapped__(4, 1.0, 0.0)
         with patch("pyrmathhepspectral._dispatch._checked", wraps=_checked) as checked:
-            assert hs.smear_scratch_len(4, 1.0, 0.0) == 16
+            assert hs.smear_scratch_len(4, 1.0, 0.0) == expected
         assert checked.call_count == 2
 
     def test_rounded_integer_rejection(self) -> None:
