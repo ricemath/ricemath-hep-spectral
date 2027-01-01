@@ -179,24 +179,20 @@ fn wheels_publish_job_runs_on_py_tags_only() {
 // is written in its doc comment, and the C header and the Go module name its code.
 #[test]
 fn error_write_is_a_documented_reserved_variant() {
-    let e = std::fs::read_to_string("src/error.rs").unwrap();
+    let e = read("src/error.rs");
     assert!(e.contains("reserved for a later writer API"));
-    let h = std::fs::read_to_string("capi/include/ricemath_hep_spectral.h").unwrap();
+    let h = read("capi/include/ricemath_hep_spectral.h");
     assert!(h.contains("Write") || h.contains("WRITE"));
-    assert!(
-        std::fs::read_to_string("go/errors.go")
-            .unwrap()
-            .contains("ErrWrite")
-    );
+    assert!(read("go/errors.go").contains("ErrWrite"));
 }
 
 // D1.16 (F8): the root manifest has no `publish = false` (the release rows publish it), so
 // PLAN.md:3 must not claim it for the root crate.
 #[test]
 fn root_manifest_and_plan_agree_on_publish() {
-    let t = std::fs::read_to_string("Cargo.toml").unwrap();
+    let t = read("Cargo.toml");
     assert!(!t.contains("publish = false"));
-    let plan = std::fs::read_to_string("PLAN.md").unwrap();
+    let plan = read("PLAN.md");
     let line3 = plan.lines().nth(2).unwrap();
     assert!(line3.contains("Nothing is published yet"));
     assert!(line3.contains("no `publish = false`"));
@@ -206,8 +202,8 @@ fn root_manifest_and_plan_agree_on_publish() {
 // follow-up names evidence or a specific limit for every skipped or failed statement.
 #[test]
 fn verification_followups_cover_every_open_statement() {
-    let report = std::fs::read_to_string("docs/sverif/report.md").unwrap();
-    let followups = std::fs::read_to_string("docs/sverif/followups.md").unwrap();
+    let report = read("docs/sverif/report.md");
+    let followups = read("docs/sverif/followups.md");
     for line in report.lines().filter(|line| line.starts_with("| D")) {
         let columns: Vec<_> = line.split('|').map(str::trim).collect();
         if columns[2] == "SKIPPED" || columns[2] == "no" {
@@ -219,4 +215,3 @@ fn verification_followups_cover_every_open_statement() {
     }
     assert!(!followups.contains("cannot do offline"));
 }
-
