@@ -6,6 +6,10 @@ use ricemath_hep_spectral as rust;
 macro_rules! c_export {
     ($name:ident, $Args:ident, $args:ident, $detail:ident,
      [$($region:expr),* $(,)?], $body:block) => {
+        c_export! { $name, $Args, $args, $detail, [$($region),*], $body, "assert_ne!" }
+    };
+    ($name:ident, $Args:ident, $args:ident, $detail:ident,
+     [$($region:expr),* $(,)?], $body:block, $assertion:literal) => {
         #[doc = concat!("C form of `", stringify!($name), "`. See `docs/c-api.md`.
 
 ",
@@ -27,7 +31,7 @@ let args: ",
             stringify!($Args), " = unsafe { core::mem::zeroed() };
 ",
             "// SAFETY: The boundary rejects null pointers before use.
-assert_ne!(unsafe { ",
+", $assertion, "(unsafe { ",
             stringify!($name), "(args, core::ptr::null_mut()) }, 0);
 ```")]
         #[unsafe(no_mangle)]
@@ -2025,7 +2029,7 @@ macro_rules! batch_export {
                 out,
             )
             .map_err(|e| Fault::from(e.error))
-            }
+            }, "assert_eq!"
         }
     };
 }
