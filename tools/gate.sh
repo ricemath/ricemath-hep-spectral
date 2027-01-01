@@ -486,6 +486,13 @@ if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gat
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    [ "$part" != tools/gate.d/61-step-3.sh ] || continue
+    (. "./$part")
+done
+
 step "Blood native package, uncached tests and Rust reference replay"
 (. tools/gate.d/61-step-3.sh)
 
@@ -526,10 +533,4 @@ if have pkg-config && have gcc; then
 fi
 rm -rf "$BASICS_TMP"
 
-# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
-for part in tools/gate.d/[0-9][0-9]-*.sh; do
-    [ -f "$part" ] || continue
-    [ "$part" != tools/gate.d/61-step-3.sh ] || continue
-    (. "./$part")
-done
 printf '\nGATE GREEN\n'

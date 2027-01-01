@@ -232,6 +232,10 @@ def self_test() -> None:
             continue
         message = "accepted an invalid test summary"
         raise AssertionError(message)
+    # Given comment-only names, when lexed, then they are not native operations.
+    assert clean('// extern\n/* std.sys.Fs */ "extern"', strings=False).strip() == ""
+    assert clean("exp/* comment */(1)", strings=False) == "exp (1)"
+    assert test_count(BLOOD) > 0
     print("Blood boundary and test-summary self-test: ok")
 
 
