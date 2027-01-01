@@ -12,3 +12,8 @@ Fresh Blood run includes all 32 tests. Strengthened source constant check; fixed
 Fresh isolated Blood gate: 32/32 executed and passed, zero lint findings, replay and all corruptions pass. Rust workspace: 742 passed, 1 ignored. Compact generated rows to keep the shared line budget.
 Go licence test itself passed; broad ./... also selected cgo, whose release archive is absent. Building that archive before retry. Source test now excludes upstream test-only tolerance constants.
 Source and constant checks now pass. All requested ports are written except documented hypot/hypotf omissions for unavailable sqrt kernels. Running final fresh gate step and provenance checks.
+Final validation: Blood gate step passed in 4.96 seconds with 32 fresh tests, zero lint findings and four replay rows; all three corruptions were rejected.
+Rust workspace passed: 742 tests, 1 ignored. Focused Blood package and notice tests passed: 12 tests. Go licence and cgo build retry passed after the release archive build.
+Node source/provenance/constants/omission tests passed (4). All requested generator checks, language coverage, pages, specs, bibliography, basics, exact-number, scope and notice checks passed. Ruff and repository lint passed.
+No compiler fault section was added. Blood read-borrow parameters require a local copy before mutation; the ports use that workaround. hypot and hypotf remain explicitly omitted because sqrt and sqrtf are unavailable.
+Unrun: the full gate is prohibited in this session; unrelated language runtime, packaging and release checks remain for the factory. No public Rust or other-language API, fixture or Petri file changed. Work complete with the permitted omissions.
