@@ -220,7 +220,10 @@ def self_test() -> None:
     for output, count in [
         (summary, 0),
         (summary, 1),
+        (summary.replace("picked=2", "picked=1"), 2),
+        (summary.replace("executed=2", "executed=0"), 2),
         (summary.replace("passed=2", "passed=1"), 2),
+        (summary.replace("failed=0", "failed=1"), 2),
         (summary.replace("skipped=0", "skipped=1"), 2),
         (summary.replace("refused=0", "refused=1"), 2),
         ("executed=0 cached=2", 2),
