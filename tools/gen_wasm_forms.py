@@ -13,11 +13,10 @@ from __future__ import annotations
 
 import itertools
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
+RUSTFMT_WIDTH = 100
 ROOT = Path(__file__).resolve().parents[1]
 JS = ROOT / "wasm/js/forms.js"
 DTS = ROOT / "wasm/js/forms.d.ts"
@@ -251,90 +250,97 @@ def rust_text() -> str:
         "use ricemath_hep_spectral as rs;",
         "",
     ]
+    out[-1:] = [
+        "",
+        "fn langaus(location: f64, width: f64, sigma: f64) -> rs::Langaus<f64> {",
+        "    rs::Langaus {",
+        "        location,",
+        "        width,",
+        "        sigma,",
+        "    }",
+        "}",
+        "",
+    ]
     for name, result, fields in RATIO:
-        args = []
-        ratios = [f for f, k in fields if k == "ratio"]
+        out += rust_function(name, result, fields)
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def wrapped(indent: str, head: str, args: list[str], tail: str) -> list[str]:
+    """Return a call on one line, or on many lines when it is longer than 100 (as rustfmt does)."""
+    one = f"{indent}{head}({', '.join(args)}){tail}"
+    if len(one) <= RUSTFMT_WIDTH:
+        return [one]
+    return [
+        f"{indent}{head}(",
+        *[f"{indent}    {a}," for a in args],
+        f"{indent}){tail}",
+    ]
+
+
+def rust_function(name: str, result: str, fields: list[tuple[str, str]]) -> list[str]:
+    """Return the lines of one `_ratio` export."""
+    args = []
+    ratios = [f for f, k in fields if k == "ratio"]
+    for field, kind in fields:
+        if kind == "ratio":
+            args += [f"{field}_num: i64", f"{field}_den: i64", f"{field}_whole: i32"]
+        elif kind == "count":
+            args.append(f"{field}: usize")
+        else:
+            args += ["location: f64", "width: f64", "sigma: f64"]
+    value = (
+        "value"
+        if result == "f64"
+        else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
+    )
+    calls = []  # one call for each way to mark the ratio inputs as integers
+    for mask in itertools.product((True, False), repeat=len(ratios)):
+        whole = dict(zip(ratios, mask, strict=True))
+        call = []
         for field, kind in fields:
             if kind == "ratio":
-                args += [
-                    f"{field}_num: i64",
-                    f"{field}_den: i64",
-                    f"{field}_whole: i32",
-                ]
+                call.append(
+                    f"{field}_num" if whole[field] else f"({field}_num, {field}_den)"
+                )
             elif kind == "count":
-                args.append(f"{field}: usize")
+                call.append(field)
             else:
-                args += ["location: f64", "width: f64", "sigma: f64"]
-        value = (
-            "value"
-            if result == "f64"
-            else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
-        )
+                call.append("langaus(location, width, sigma)")
+        calls.append((mask, call))
+    if len(ratios) == 1:  # a match on one bool is a clippy finding
+        body = [f"        let result = if {ratios[0]}_whole != 0 {{"]
+        body += wrapped("            ", f"rs::{name}_ratio", calls[0][1], "")
+        body += ["        } else {"]
+        body += wrapped("            ", f"rs::{name}_ratio", calls[1][1], "")
+        body += ["        };"]
+    else:
         selector = ", ".join(f"{f}_whole != 0" for f in ratios)
-        selector = selector if len(ratios) == 1 else f"({selector})"
-        arms = []
-        for mask in itertools.product((True, False), repeat=len(ratios)):
-            whole = dict(zip(ratios, mask, strict=True))
-            call = []
-            for field, kind in fields:
-                if kind == "ratio":
-                    call.append(
-                        f"{field}_num"
-                        if whole[field]
-                        else f"({field}_num, {field}_den)"
-                    )
-                elif kind == "count":
-                    call.append(field)
-                else:
-                    call.append("rs::Langaus { location, width, sigma }")
+        body = [f"        let result = match ({selector}) {{"]
+        for mask, call in calls:
             pattern = ", ".join("true" if m else "false" for m in mask)
-            pattern = pattern if len(mask) == 1 else f"({pattern})"
-            arms.append(
-                f"            {pattern} => rs::{name}_ratio({', '.join(call)}),"
+            body += wrapped(
+                "            ", f"({pattern}) => rs::{name}_ratio", call, ","
             )
-        if len(ratios) == 1:  # a match on one bool is a clippy finding
-            selector = f"{ratios[0]}_whole != 0"
-            head = [f"        let result = if {selector} {{"]
-            body = [
-                arms[0].split("=>", 1)[1].strip().rstrip(","),
-                "        } else {",
-                arms[1].split("=>", 1)[1].strip().rstrip(","),
-                "        };",
-            ]
-        else:
-            head = [f"        let result = match {selector} {{"]
-            body = [*arms, "        };"]
-        out += [
-            f"/// Exact form of `{name}`. A `_whole` flag that is not 0 marks an integer: then the",
-            "/// denominator is not used, and an integer that `f64` cannot hold is an error.",
-            "/// A ratio is rounded one time, and a denominator 0 is an error.",
-            "#[unsafe(no_mangle)]",
-            f'pub extern "C" fn {name}_ratio({", ".join(args)}, out: *mut f64) -> i32 {{',
-            "    run(|| {",
-            *head,
-            *body,
-            "        let value = result?;",
-            f'        output(out, 1, "result")?.copy_from_slice(&[{value}]);',
-            "        Ok(())",
-            "    })",
-            "}",
-            "",
-        ]
-    text = "\n".join(out).rstrip("\n") + "\n"
-    # The gate checks `cargo fmt`, so the generated text has the form that rustfmt gives.
-    tool = shutil.which("rustfmt")
-    if tool is None:
-        message = "MISSING TOOL: rustfmt"
-        raise SystemExit(message)
-    done = subprocess.run(
-        [tool, "--edition", "2024", "--emit", "stdout"],
-        input=text,
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=ROOT / "wasm",
+        body += ["        };"]
+    signature = wrapped(
+        "", f'pub extern "C" fn {name}_ratio', [*args, "out: *mut f64"], " -> i32 {"
     )
-    return done.stdout
+    return [
+        f"/// Exact form of `{name}`. A `_whole` flag that is not 0 marks an integer: then the",
+        "/// denominator is not used, and an integer that `f64` cannot hold is an error.",
+        "/// A ratio is rounded one time, and a denominator 0 is an error.",
+        "#[unsafe(no_mangle)]",
+        *signature,
+        "    run(|| {",
+        *body,
+        "        let value = result?;",
+        f'        output(out, 1, "result")?.copy_from_slice(&[{value}]);',
+        "        Ok(())",
+        "    })",
+        "}",
+        "",
+    ]
 
 
 def check_list() -> None:

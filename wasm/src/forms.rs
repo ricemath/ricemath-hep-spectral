@@ -3,9 +3,17 @@
 use crate::abi::{output, run};
 use ricemath_hep_spectral as rs;
 
+fn langaus(location: f64, width: f64, sigma: f64) -> rs::Langaus<f64> {
+    rs::Langaus {
+        location,
+        width,
+        sigma,
+    }
+}
+
 /// Exact form of `langaus_pdf`. A `_whole` flag that is not 0 marks an integer: then the
-/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
-/// rounded one time, and a denominator 0 is an error.
+/// denominator is not used, and an integer that `f64` cannot hold is an error.
+/// A ratio is rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
 pub extern "C" fn langaus_pdf_ratio(
     x_num: i64,
@@ -18,23 +26,9 @@ pub extern "C" fn langaus_pdf_ratio(
 ) -> i32 {
     run(|| {
         let result = if x_whole != 0 {
-            rs::langaus_pdf_ratio(
-                x_num,
-                rs::Langaus {
-                    location,
-                    width,
-                    sigma,
-                },
-            )
+            rs::langaus_pdf_ratio(x_num, langaus(location, width, sigma))
         } else {
-            rs::langaus_pdf_ratio(
-                (x_num, x_den),
-                rs::Langaus {
-                    location,
-                    width,
-                    sigma,
-                },
-            )
+            rs::langaus_pdf_ratio((x_num, x_den), langaus(location, width, sigma))
         };
         let value = result?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
@@ -43,8 +37,8 @@ pub extern "C" fn langaus_pdf_ratio(
 }
 
 /// Exact form of `langaus_cdf`. A `_whole` flag that is not 0 marks an integer: then the
-/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
-/// rounded one time, and a denominator 0 is an error.
+/// denominator is not used, and an integer that `f64` cannot hold is an error.
+/// A ratio is rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
 pub extern "C" fn langaus_cdf_ratio(
     x_num: i64,
@@ -57,23 +51,9 @@ pub extern "C" fn langaus_cdf_ratio(
 ) -> i32 {
     run(|| {
         let result = if x_whole != 0 {
-            rs::langaus_cdf_ratio(
-                x_num,
-                rs::Langaus {
-                    location,
-                    width,
-                    sigma,
-                },
-            )
+            rs::langaus_cdf_ratio(x_num, langaus(location, width, sigma))
         } else {
-            rs::langaus_cdf_ratio(
-                (x_num, x_den),
-                rs::Langaus {
-                    location,
-                    width,
-                    sigma,
-                },
-            )
+            rs::langaus_cdf_ratio((x_num, x_den), langaus(location, width, sigma))
         };
         let value = result?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
@@ -82,8 +62,8 @@ pub extern "C" fn langaus_cdf_ratio(
 }
 
 /// Exact form of `smear_scratch_len`. A `_whole` flag that is not 0 marks an integer: then the
-/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
-/// rounded one time, and a denominator 0 is an error.
+/// denominator is not used, and an integer that `f64` cannot hold is an error.
+/// A ratio is rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
 pub extern "C" fn smear_scratch_len_ratio(
     n: usize,
@@ -98,9 +78,11 @@ pub extern "C" fn smear_scratch_len_ratio(
     run(|| {
         let result = match (step_whole != 0, resolution_whole != 0) {
             (true, true) => rs::smear_scratch_len_ratio(n, step_num, resolution_num),
-            (true, false) => {
-                rs::smear_scratch_len_ratio(n, step_num, (resolution_num, resolution_den))
-            }
+            (true, false) => rs::smear_scratch_len_ratio(
+                n,
+                step_num,
+                (resolution_num, resolution_den),
+            ),
             (false, true) => rs::smear_scratch_len_ratio(n, (step_num, step_den), resolution_num),
             (false, false) => rs::smear_scratch_len_ratio(
                 n,
@@ -109,8 +91,7 @@ pub extern "C" fn smear_scratch_len_ratio(
             ),
         };
         let value = result?;
-        output(out, 1, "result")?
-            .copy_from_slice(&[f64::from(u32::try_from(value).unwrap_or(u32::MAX))]);
+        output(out, 1, "result")?.copy_from_slice(&[f64::from(u32::try_from(value).unwrap_or(u32::MAX))]);
         Ok(())
     })
 }
