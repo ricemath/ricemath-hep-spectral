@@ -255,7 +255,8 @@ def rust_text() -> str:
                 else:
                     call.append("rs::Langaus { location, width, sigma }")
             pattern = ", ".join("true" if m else "false" for m in mask)
-            arms.append(f"            ({pattern}) => rs::{name}_ratio({', '.join(call)}),")
+            pattern = pattern if len(mask) == 1 else f"({pattern})"
+            arms.append(f"            {pattern} => rs::{name}_ratio({', '.join(call)}),")
         out += [
             f"/// Exact form of `{name}`. A `_whole` flag that is not 0 marks an integer: then the",
             "/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is",

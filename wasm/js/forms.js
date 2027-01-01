@@ -35,7 +35,8 @@ function single(fn, args, counts, round) {
  * @returns {import("./index.js").Item[]}
  */
 function ratio(name, v) {
-  const parts = typeof v === "bigint" ? [v, 1n] : v !== null && typeof v === "object" ? [/** @type {any} */ (v).num, /** @type {any} */ (v).den] : [];
+  const whole = typeof v === "bigint";
+  const parts = whole ? [v, 1n] : v !== null && typeof v === "object" ? [/** @type {any} */ (v).num, /** @type {any} */ (v).den] : [];
   if (parts.length !== 2 || parts.some((p) => typeof p !== "bigint")) {
     throw new HepSpectralError(1, name, "must be a bigint or { num, den } with bigint parts");
   }
@@ -44,7 +45,7 @@ function ratio(name, v) {
       throw new HepSpectralError(1, name, "must be in the range of a 64-bit integer");
     }
   }
-  return parts.map((p) => internals.num(/** @type {any} */ (p)));
+  return [...parts.map((p) => internals.num(/** @type {any} */ (p))), internals.num(whole ? 1 : 0)];
 }
 
 /** Single-precision form of `langausPdf`. @param {...any} args */

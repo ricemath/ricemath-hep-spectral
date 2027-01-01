@@ -82,7 +82,8 @@ test("f32 form of each function: the plain function on single inputs, with a sin
     const args = examples[row.function];
     assert.ok(args, `no example for ${row.function}`);
     const skip = counts[row.function] ?? [];
-    const rounded = args.map((a, i) => (skip.includes(i) || typeof a === "function" ? a : single(a)));
+    // A callback gets and gives single-precision numbers, as the form does.
+    const rounded = args.map((a, i) => (skip.includes(i) ? a : typeof a === "function" ? (b) => Math.fround(a(Math.fround(b))) : single(a)));
     const want = hs[name](...rounded);
     const got = hs[`${name}F32`](...args);
     assert.deepEqual(got, skip.length && row.function === "smear_scratch_len" ? want : single(want), `${name}F32`);

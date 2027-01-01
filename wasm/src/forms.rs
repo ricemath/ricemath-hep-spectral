@@ -3,31 +3,48 @@
 use crate::abi::{output, run};
 use ricemath_hep_spectral as rs;
 
-/// Exact form of `langaus_pdf`. A denominator 0 and an integer that `f64` cannot hold are errors.
+/// Exact form of `langaus_pdf`. A `_whole` flag that is not 0 marks an integer: then the
+/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
+/// rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
-pub extern "C" fn langaus_pdf_ratio(x_num: i64, x_den: i64, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
+pub extern "C" fn langaus_pdf_ratio(x_num: i64, x_den: i64, x_whole: i32, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
     run(|| {
-        let value = rs::langaus_pdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma })?;
+        let value = match (x_whole != 0) {
+            (true) => rs::langaus_pdf_ratio(x_num, rs::Langaus { location, width, sigma }),
+            (false) => rs::langaus_pdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
+        }?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
         Ok(())
     })
 }
 
-/// Exact form of `langaus_cdf`. A denominator 0 and an integer that `f64` cannot hold are errors.
+/// Exact form of `langaus_cdf`. A `_whole` flag that is not 0 marks an integer: then the
+/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
+/// rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
-pub extern "C" fn langaus_cdf_ratio(x_num: i64, x_den: i64, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
+pub extern "C" fn langaus_cdf_ratio(x_num: i64, x_den: i64, x_whole: i32, location: f64, width: f64, sigma: f64, out: *mut f64) -> i32 {
     run(|| {
-        let value = rs::langaus_cdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma })?;
+        let value = match (x_whole != 0) {
+            (true) => rs::langaus_cdf_ratio(x_num, rs::Langaus { location, width, sigma }),
+            (false) => rs::langaus_cdf_ratio((x_num, x_den), rs::Langaus { location, width, sigma }),
+        }?;
         output(out, 1, "result")?.copy_from_slice(&[value]);
         Ok(())
     })
 }
 
-/// Exact form of `smear_scratch_len`. A denominator 0 and an integer that `f64` cannot hold are errors.
+/// Exact form of `smear_scratch_len`. A `_whole` flag that is not 0 marks an integer: then the
+/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is
+/// rounded one time, and a denominator 0 is an error.
 #[unsafe(no_mangle)]
-pub extern "C" fn smear_scratch_len_ratio(n: usize, step_num: i64, step_den: i64, resolution_num: i64, resolution_den: i64, out: *mut f64) -> i32 {
+pub extern "C" fn smear_scratch_len_ratio(n: usize, step_num: i64, step_den: i64, step_whole: i32, resolution_num: i64, resolution_den: i64, resolution_whole: i32, out: *mut f64) -> i32 {
     run(|| {
-        let value = rs::smear_scratch_len_ratio(n, (step_num, step_den), (resolution_num, resolution_den))?;
+        let value = match (step_whole != 0, resolution_whole != 0) {
+            (true, true) => rs::smear_scratch_len_ratio(n, step_num, resolution_num),
+            (true, false) => rs::smear_scratch_len_ratio(n, step_num, (resolution_num, resolution_den)),
+            (false, true) => rs::smear_scratch_len_ratio(n, (step_num, step_den), resolution_num),
+            (false, false) => rs::smear_scratch_len_ratio(n, (step_num, step_den), (resolution_num, resolution_den)),
+        }?;
         output(out, 1, "result")?.copy_from_slice(&[f64::from(u32::try_from(value).unwrap_or(u32::MAX))]);
         Ok(())
     })
