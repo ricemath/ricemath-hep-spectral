@@ -95,8 +95,8 @@ def validate(root: Path, version: str) -> None:
         message = f"{library}: expected matching version, empty caps and no dependencies"
         raise ValueError(message)
     replay = root / "check/package.blood"
-    expected = ('Package { name: "check", entry: "check.main", '
-                'deps: [Dep { name: "ricemath_hep_spectral" }], caps: [.Env, .Fs, .Stdio] }')
+    expected = ('Package { name: "check" entry: "check.main" '
+                'deps: [Dep { name: "ricemath_hep_spectral" }] caps: [.Env, .Fs, .Stdio] }')
     if tokens(replay.read_text()) != tokens(expected):
         message = f"{replay}: only the native package dependency is permitted"
         raise ValueError(message)
@@ -183,7 +183,8 @@ def variants() -> None:
         component = 4 if len(fields) == 8 else 3
         fields[component] = str(int(fields[component]) ^ 1).encode()
         changed = b"\t".join(fields) + b"\n"
-        prefix.with_name(prefix.name + "-bit.tsv").write_bytes(data.replace(selected[0], changed, 1))
+        corrupted = data.replace(selected[0], changed, 1)
+        prefix.with_name(prefix.name + "-bit.tsv").write_bytes(corrupted)
     bit = bytearray(data)
     # Change a result byte, keeping all inputs and the table structure intact.
     at = data.index(b"\n") - 1
