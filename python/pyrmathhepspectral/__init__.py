@@ -4,6 +4,8 @@ Sample errors are independent. Linear uncertainty propagation is exact.
 Nonlinear uncertainties use first derivatives. All calculations use the C library.
 """
 
+from __future__ import annotations
+
 import ctypes as c
 import math
 import struct
@@ -289,7 +291,7 @@ def langaus_cdf(
     return _langaus("langaus_cdf", x, parameters, std_dev)
 
 
-def _doubles(x: Vector | memoryview) -> list[float]:
+def _doubles(x: Vector | memoryview | c.Array[c.c_double]) -> list[float]:
     """Read a sequence, or any buffer of doubles, as a list."""
     try:
         view = memoryview(x)  # type: ignore[arg-type]
@@ -300,7 +302,9 @@ def _doubles(x: Vector | memoryview) -> list[float]:
     return [value for (value,) in struct.iter_unpack(view.format, view.tobytes())]
 
 
-def _langaus_batch(name: str, x: Vector | memoryview, parameters: Vector) -> list[float]:
+def _langaus_batch(
+    name: str, x: Vector | memoryview | c.Array[c.c_double], parameters: Vector
+) -> list[float]:
     if len(parameters) != 3:
         raise HepSpectralError(2, "parameters", "needs location, width and sigma")
     data = _doubles(x)
@@ -316,7 +320,9 @@ def _langaus_batch(name: str, x: Vector | memoryview, parameters: Vector) -> lis
     return list(out)
 
 
-def langaus_pdf_batch(x: Vector | memoryview, parameters: Vector) -> list[float]:
+def langaus_pdf_batch(
+    x: Vector | memoryview | c.Array[c.c_double], parameters: Vector
+) -> list[float]:
     """Evaluate Landau-Gauss density for each x, with the bits of langaus_pdf.
 
     x is any sequence or buffer of doubles, in x units. An invalid element gives
@@ -327,7 +333,9 @@ def langaus_pdf_batch(x: Vector | memoryview, parameters: Vector) -> list[float]
     return _langaus_batch("langaus_pdf_batch", x, parameters)
 
 
-def langaus_cdf_batch(x: Vector | memoryview, parameters: Vector) -> list[float]:
+def langaus_cdf_batch(
+    x: Vector | memoryview | c.Array[c.c_double], parameters: Vector
+) -> list[float]:
     """Evaluate the Landau-Gauss distribution for each x, with the bits of langaus_cdf.
 
     x is any sequence or buffer of doubles, in x units. An invalid element gives
