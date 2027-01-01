@@ -153,11 +153,7 @@ fn each_chosen_function_has_a_simd_decision_and_reason() {
     for name in ["langaus_pdf_batch", "langaus_cdf_batch"] {
         let prefix = format!("| `{name}` | No | ");
         let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
-        assert!(
-            !row.trim_start_matches(&prefix)
-                .trim_matches([' ', '|'])
-                .is_empty()
-        );
+        assert_ne!(row.trim_start_matches(&prefix).trim_matches([' ', '|']), "");
     }
     assert!(page.contains("measured no speed of a batch call"));
 }
