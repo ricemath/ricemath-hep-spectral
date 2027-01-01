@@ -152,6 +152,7 @@ def _products() -> dict[str, str]:
         .replace("c.c_double", "c.c_float")
         .replace("HepSpectralOverflowError\n\n\n", "HepSpectralOverflowError\n\n")
     )
+    native = native.replace("HepSpectralOverflowError\n\n\n", "HepSpectralOverflowError\n\n")
     exports += "\n\n_SUPPORTED = " + json.dumps(supported, indent=4) + "\n"
     return {
         "_forms.py": exports,

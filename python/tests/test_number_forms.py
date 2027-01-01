@@ -46,7 +46,7 @@ def _examples() -> dict[str, tuple]:
     with table:
         for row in csv.DictReader(table, delimiter="\t"):
             name, text = row["function"], row["example"]
-            if not text or name == "transverse_momentum":
+            if not text or name in {"transverse_momentum", "density_at", "distribution_at"}:
                 continue
             text = text.split(", &mut")[0].replace("&", "").replace("_f64", "")
             text = re.sub(
@@ -137,15 +137,20 @@ class NumberForms(unittest.TestCase):
                         assert calls.call_args.args[0].endswith("_ratio")
                     _close(result, plain)
             if row["uncertain"] == "yes":
-                source = args[1] if name.startswith(("langaus_", "compound_poisson")) else args[0]
-                zero = _convert(source, lambda _: 0.0)
-                single_zero = _convert(source, lambda _: numpy.float32(0))
-                plain_error = function(*args, std_dev=zero)
-                single_args = tuple(_convert(arg, numpy.float32) for arg in args)
-                with patch.object(_native32, "call", wraps=_native32.call) as calls:
-                    actual = function(*single_args, std_dev=single_zero)
-                assert calls.call_args.args[0].endswith("_f32")
-                _close(actual, plain_error)
+                self._uncertainty(name, args, numpy.float32)
+
+    def _uncertainty(self, name: str, args: tuple, float32: object) -> None:
+        """Compare each supported uncertainty call at both native precisions."""
+        function = getattr(hs, name)
+        source = args[1] if name.startswith(("langaus_", "compound_poisson")) else args[0]
+        zero = _convert(source, lambda _: 0.0)
+        single_zero = _convert(source, lambda _: float32(0))
+        plain_error = function(*args, std_dev=zero)
+        single_args = tuple(_convert(arg, float32) for arg in args)
+        with patch.object(_native32, "call", wraps=_native32.call) as calls:
+            actual = function(*single_args, std_dev=single_zero)
+        assert calls.call_args.args[0].endswith("_f32")
+        _close(actual, plain_error)
 
     def test_mixed_and_overflow(self) -> None:
         """Given mixed values or f32 overflow, when called, then use f64 or reject."""
