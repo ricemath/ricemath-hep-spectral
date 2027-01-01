@@ -1,5 +1,6 @@
 """Acceptance tests for the typed Python interface."""
 
+import ctypes as c
 import doctest
 import inspect
 import math
@@ -162,7 +163,10 @@ class PackageTests(unittest.TestCase):
             for n in (0, 1, 63, 64, 65, 200):
                 data = [-3.0 + 0.173 * i for i in range(n)]
                 want = [struct.pack("d", plain(x, parameters)) for x in data]
-                for source in (data, array("d", data), memoryview(array("d", data))):
+                for source in (
+                    data, array("d", data), memoryview(array("d", data)),
+                    (c.c_double.__ctype_be__ * n)(*data),
+                ):
                     got = batch(source, parameters)
                     assert [struct.pack("d", x) for x in got] == want
             view = memoryview(array("d", [0.0, 9.0, 1.0, 9.0]))[::2]

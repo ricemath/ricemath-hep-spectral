@@ -27,7 +27,14 @@ fn c_batches_match_scalar_bits_and_preserve_valid_rows_on_error() {
                 Some(f64::INFINITY),
                 Some(f64::NEG_INFINITY),
             ] {
-                let mut x = vec![0.0; n];
+                let mut value = -3.0;
+                let mut x: Vec<f64> = (0..n)
+                    .map(|_| {
+                        let current = value;
+                        value += 0.173;
+                        current
+                    })
+                    .collect();
                 if n != 0 {
                     if let Some(value) = bad {
                         x[n / 2] = value;
