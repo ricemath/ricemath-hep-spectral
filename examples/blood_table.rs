@@ -24,6 +24,17 @@ fn main() -> io::Result<()> {
     writeln!(out, "Overflow\t{function}\t{error}")?;
     writeln!(out, "Write\t{}", Error::Write)?;
     math_rows(&mut out)?;
+    out.flush()?;
+    // Internal libm functions are crate-private. Compile their unchanged locked
+    // sources in an isolated Rust driver, then append its text rows only.
+    let reference = std::process::Command::new("python3")
+        .args(["-I", "blood/generate_math_tests.py", "--table"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()?;
+    if !reference.status.success() {
+        return Err(io::Error::other(String::from_utf8_lossy(&reference.stderr)));
+    }
+    out.write_all(&reference.stdout)?;
     out.flush()
 }
 

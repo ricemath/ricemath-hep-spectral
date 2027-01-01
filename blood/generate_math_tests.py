@@ -58,5 +58,20 @@ output = subprocess.check_output(
 if "--table" in sys.argv:
     sys.stdout.buffer.write(output)
 else:
-    (ROOT / "blood/hep_spectral/math_tests.blood").write_bytes(output)
+    # Pack generated numeric rows without changing a value or native coverage.
+    lines = output.decode().splitlines()
+    packed = []
+    pending = []
+    for line in lines:
+        if line.startswith("        ("):
+            pending.append(line.strip())
+            if len(pending) == 16:
+                packed.append("        " + "".join(pending))
+                pending = []
+        else:
+            if pending:
+                packed.append("        " + "".join(pending))
+                pending = []
+            packed.append(line)
+    (ROOT / "blood/hep_spectral/math_tests.blood").write_text("\n".join(packed) + "\n")
     print("Generated locked-source native Blood boundary tests")
