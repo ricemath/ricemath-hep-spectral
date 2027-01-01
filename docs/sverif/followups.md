@@ -13,8 +13,17 @@ A sampled check proves only its stated inputs. It is not a proof for all floats.
 - F4 repaired as an evidence register: every skipped statement has an entry below. Bounded checks have named tests. Claims that exceed those checks stay limited. This does not assert that every original statement is proved.
 - F5 repaired: `tests/sverif.rs::fixtures_cover_error_cases` checks generated error rows. No fixture value was changed for this repair.
 - F6 repaired: `tests/sverif.rs::c_header_states_the_write_code` checks the reserved status mapping.
-- F7 repaired: the retained `src/error.rs` doc marks `Error::Write` as reserved. No public function takes a writer. Removing the variant would break the public error type. `tests/sverif.rs::error_write_is_a_documented_reserved_variant` checks the reason, C header and Go name. Reachability is not claimed.
-- F8 repaired: retain the authorized correction of PLAN.md:3. It states that the root manifest has no `publish = false` and does not claim publication. `tests/sverif.rs::root_manifest_and_plan_agree_on_publish` checks that sentence. Retain `tests/shared_workflows.rs::version_is_0_1_0_and_the_crate_can_be_published`.
+- F7 repaired: the retained `src/error.rs` doc marks `Error::Write` as reserved. No public function takes a writer. Removing the variant would break the public error type. `tests/shared_workflows.rs::error_write_is_a_documented_reserved_variant` checks the reason, C header and Go name. Reachability is not claimed.
+- F8 repaired: retain the authorized correction of PLAN.md:3. It states that the root manifest has no `publish = false` and does not claim publication. `tests/shared_workflows.rs::root_manifest_and_plan_agree_on_publish` checks that sentence. Retain `tests/shared_workflows.rs::version_is_0_1_0_and_the_crate_can_be_published`.
+
+## Package regression
+
+- Repaired: the reserved error, manifest/plan, and follow-up checks now live in
+  `tests/shared_workflows.rs`. The package excludes this repository suite.
+  These checks require the C header, Go sources, PLAN.md, and verification docs.
+  Their assertions are retained and run in the checkout.
+  `mw-test --full tests/sverif.rs tests/shared_workflows.rs` checks both suites.
+  The packaged `sverif` tests use only files included in the crate.
 
 ## Statement evidence and limits
 

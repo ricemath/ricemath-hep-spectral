@@ -1518,33 +1518,6 @@ fn input_error_leaves_out_unchanged() {
     assert_eq!(o, [mark; 20]);
 }
 
-// D3.28 (F7): no public call takes a writer, so `Error::Write` is a reserved variant. The reason
-// is written in its doc comment, and the C header and the Go module name its code.
-#[test]
-fn error_write_is_a_documented_reserved_variant() {
-    let e = std::fs::read_to_string("src/error.rs").unwrap();
-    assert!(e.contains("reserved for a later writer API"));
-    let h = std::fs::read_to_string("capi/include/ricemath_hep_spectral.h").unwrap();
-    assert!(h.contains("Write") || h.contains("WRITE"));
-    assert!(
-        std::fs::read_to_string("go/errors.go")
-            .unwrap()
-            .contains("ErrWrite")
-    );
-}
-
-// D1.16 (F8): the root manifest has no `publish = false` (the release rows publish it), so
-// PLAN.md:3 must not claim it for the root crate.
-#[test]
-fn root_manifest_and_plan_agree_on_publish() {
-    let t = std::fs::read_to_string("Cargo.toml").unwrap();
-    assert!(!t.contains("publish = false"));
-    let plan = std::fs::read_to_string("PLAN.md").unwrap();
-    let line3 = plan.lines().nth(2).unwrap();
-    assert!(line3.contains("Nothing is published yet"));
-    assert!(line3.contains("no `publish = false`"));
-}
-
 // D2.20, D2.21: the value of the other `_u` forms has the same bits as the plain form, and a
 // std_dev of zeros gives an uncertainty of exactly zero (sphericity, linear_tensor, langaus,
 // apply_filter, beam_tune).
@@ -1755,24 +1728,6 @@ fn compound_poisson_padded_grid_limit_is_overflow() {
     let e = compound_poisson_scratch_len(1 << 31, 4);
     assert!(matches!(e, Err(Error::Overflow { .. })), "{e:?}");
     assert!(compound_poisson_scratch_len(64, 4).is_ok());
-}
-
-// Given the verification report, when a finding is repaired or deferred, then its
-// follow-up names evidence or a specific limit for every skipped or failed statement.
-#[test]
-fn verification_followups_cover_every_open_statement() {
-    let report = std::fs::read_to_string("docs/sverif/report.md").unwrap();
-    let followups = std::fs::read_to_string("docs/sverif/followups.md").unwrap();
-    for line in report.lines().filter(|line| line.starts_with("| D")) {
-        let columns: Vec<_> = line.split('|').map(str::trim).collect();
-        if columns[2] == "SKIPPED" || columns[2] == "no" {
-            assert!(followups.contains(columns[1]), "missing {}", columns[1]);
-        }
-    }
-    for finding in ["F4", "F7", "F8"] {
-        assert!(followups.contains(&format!("{finding} repaired")));
-    }
-    assert!(!followups.contains("cannot do offline"));
 }
 
 // D3.12: given the two contour branches and the far-left cutoff, adjacent inputs
