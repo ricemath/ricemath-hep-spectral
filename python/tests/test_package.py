@@ -153,7 +153,8 @@ class PackageTests(unittest.TestCase):
             plain = name.removesuffix("_u").removesuffix("_propagate")
             assert plain in names, name
             assert name in rust_names, name
-            assert name not in names and not hasattr(hs, name), name
+            assert name not in names, name
+            assert not hasattr(hs, name), name
             assert name not in deferred, name
             deferred.add(name)
         assert rust_names <= set(names) | deferred
