@@ -240,7 +240,7 @@ priv fn hexs_f64(v: u64, n: u64) -> str {
     let out = ""
     let digits = "0123456789abcdef"
     for i in 0..n {
-        let d = ((v >> ((n - 1 - i) * 4)) & 15).to_u64()
+        let d = ((v >> ((n - 1 - i) * 4)) & 15)
         out.push(digits[d..(d + 1)])
     }
     out
@@ -250,7 +250,7 @@ priv fn list_text_f64(xs: [f64]) -> str {
     let out = ""
     for i in 0..xs.len() {
         if i > 0 { out.push(",") }
-        out.push(hexs_f64(xs[i].to_bits().to_u64(), 16))
+        out.push(hexs_f64(xs[i].to_bits(), 16))
     }
     out
 }
@@ -260,7 +260,7 @@ priv fn list_parse_f64(text: str) -> Option<Vec<f64>> {
     if text.len() == 0 { return .Some(out) }
     for part in text.split(",") {
         let v = hex_parse(part)?
-        out.push(std.f64.from_bits(v.to_u64()))
+        out.push(std.f64.from_bits(v))
     }
     .Some(out)
 }
@@ -281,7 +281,7 @@ priv fn pulse_row_f64(fields: [str]) -> bool {
         let r = ricemath_hep_spectral.optimal_filter(p.view_of(), s.view_of(), c.view_of(), mut a[0..aw], mut b[0..tw], mut w[0..ww]) catch {
             e => return fields[7] == "Error:${message(e)}",
         }
-        let got = "${hexs_f64(r.0.to_bits().to_u64(), 16)},${hexs_f64(r.1.to_bits().to_u64(), 16)};${list_text_f64(a[0..aw])};${list_text_f64(b[0..tw])}"
+        let got = "${hexs_f64(r.0.to_bits(), 16)},${hexs_f64(r.1.to_bits(), 16)};${list_text_f64(a[0..aw])};${list_text_f64(b[0..tw])}"
         return fields[7] == got
     }
     if fields.len() != 5 { return false }
@@ -291,14 +291,14 @@ priv fn pulse_row_f64(fields: [str]) -> bool {
     let r = ricemath_hep_spectral.apply_filter(x.view_of(), wa.view_of(), wb.view_of()) catch {
         e => return fields[4] == "Error:${message(e)}",
     }
-    fields[4] == "${hexs_f64(r.0.to_bits().to_u64(), 16)},${hexs_f64(r.1.to_bits().to_u64(), 16)}"
+    fields[4] == "${hexs_f64(r.0.to_bits(), 16)},${hexs_f64(r.1.to_bits(), 16)}"
 }
 
 priv fn hexs_f32(v: u64, n: u64) -> str {
     let out = ""
     let digits = "0123456789abcdef"
     for i in 0..n {
-        let d = ((v >> ((n - 1 - i) * 4)) & 15).to_u64()
+        let d = ((v >> ((n - 1 - i) * 4)) & 15)
         out.push(digits[d..(d + 1)])
     }
     out
