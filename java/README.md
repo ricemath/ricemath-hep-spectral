@@ -4,7 +4,7 @@
 
 One dependency. The released jar holds the C library, so you install no other file.
 
-The package is not on Maven Central yet. When the package is on Maven Central, this command installs it:
+Install the package with Maven:
 
 Maven:
 
@@ -22,7 +22,7 @@ Gradle:
 implementation 'com.ricemath:ricemath-hep-spectral:0.1.0'
 ```
 
-To use the source today:
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. Compile the classes: `javac --release 22 -d java/classes $(find java/src/main/java -name '*.java')`
@@ -90,7 +90,7 @@ Each function has a `float` form and a `double` form in `HepSpectral`.
 
 ## Release notes
 
-- 0.1.0: first version. Not published yet. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
+- 0.1.0: first version. See [the changelog](https://github.com/ricemath/ricemath-hep-spectral/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -99,25 +99,47 @@ fn package_replay_preserves_msbuild_constants() {
     }
     let root = env!("CARGO_MANIFEST_DIR");
     let script = fs::read_to_string(format!("{root}/csharp/pack.sh")).expect("pack script");
-    let (_, heredoc) = script.split_once("<<XML\n").expect("project heredoc");
-    let (project, _) = heredoc.split_once("\nXML\n").expect("heredoc end");
+    // Given the replay template, when rendered, then MSBuild constants stay literal.
+    let (_, replay) = script
+        .split_once("\ncat > \"$out/pkgtest/PackageReplay.csproj\"")
+        .expect("project generation");
+    let (generation, _) = replay
+        .split_once("\ndotnet restore ")
+        .expect("package restore");
+    let directory =
+        std::env::temp_dir().join(format!("hepspectral-package-replay-{}", std::process::id()));
+    let package_output = directory.join("package output");
+    fs::create_dir_all(package_output.join("pkgtest")).expect("replay directory");
     let out = Command::new("/bin/bash")
         .args([
             "-c",
-            &format!("out=package-output; version=1; cat <<XML\n{project}\nXML\n"),
+            &format!("set -eu\ncat > \"$out/pkgtest/PackageReplay.csproj\"{generation}\n"),
         ])
+        .env("out", &package_output)
+        .env("version", "1")
         .output()
         .expect("bash runs");
-    assert!(out.status.success());
+    let project = fs::read_to_string(package_output.join("pkgtest/PackageReplay.csproj"));
+    fs::remove_dir_all(&directory).expect("remove replay directory");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert!(
         out.stderr.is_empty(),
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let text = String::from_utf8_lossy(&out.stdout);
+    let text = project.expect("generated project");
     assert!(text.contains("<DefineConstants>$(DefineConstants);FROM_PACKAGE</DefineConstants>"));
-    assert!(text.contains("<RestorePackagesPath>package-output/pkgcache</RestorePackagesPath>"));
+    assert!(text.contains(&format!(
+        "<RestorePackagesPath>{}/pkgcache</RestorePackagesPath>",
+        package_output.display()
+    )));
     assert!(text.contains("Version=\"1\""));
+    assert!(!text.contains("PKGCACHE_PATH"));
+    assert!(!text.contains("PACKAGE_VERSION"));
 }
 
 #[test]

@@ -64,7 +64,7 @@ PY
 
 # Replay against the package: a local folder is the only package source.
 cp csharp/tests/Program.cs "$out/pkgtest/Program.cs"
-cat > "$out/pkgtest/PackageReplay.csproj" <<XML
+cat > "$out/pkgtest/PackageReplay.csproj" <<'XML'
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -72,14 +72,21 @@ cat > "$out/pkgtest/PackageReplay.csproj" <<XML
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <DefineConstants>\$(DefineConstants);FROM_PACKAGE</DefineConstants>
-    <RestorePackagesPath>$out/pkgcache</RestorePackagesPath>
+    <DefineConstants>$(DefineConstants);FROM_PACKAGE</DefineConstants>
+    <RestorePackagesPath>PKGCACHE_PATH</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="RiceMath.HepSpectral" Version="$version" />
+    <PackageReference Include="RiceMath.HepSpectral" Version="PACKAGE_VERSION" />
   </ItemGroup>
 </Project>
 XML
+python3 -I - "$out/pkgtest/PackageReplay.csproj" "$out/pkgcache" "$version" <<'PY'
+import pathlib, sys
+path, cache, version = sys.argv[1:]
+text = pathlib.Path(path).read_text()
+text = text.replace("PKGCACHE_PATH", cache).replace("PACKAGE_VERSION", version)
+pathlib.Path(path).write_text(text)
+PY
 dotnet restore "$out/pkgtest" --source "$out/pkg"
 dotnet build "$out/pkgtest" --no-restore -o "$out/pkgtest/out"
 dotnet "$out/pkgtest/out/PackageReplay.dll"

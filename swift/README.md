@@ -8,7 +8,7 @@ The package has no dependency. It calls the C library of this project. The parts
 
 ## Install
 
-The package is not on a package index. Use the source of this repository.
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-hep-spectral-capi`
 2. Add the `swift/` folder as a path dependency in your `Package.swift`:
