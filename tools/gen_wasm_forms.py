@@ -9,6 +9,7 @@ A function with a ratio form that is in neither RATIO nor KEPT_OUT fails the run
 
 from __future__ import annotations
 
+import itertools
 import re
 import sys
 from pathlib import Path
@@ -122,7 +123,8 @@ function single(fn, args, counts, round) {
  * @returns {import("./index.js").Item[]}
  */
 function ratio(name, v) {
-  const parts = typeof v === "bigint" ? [v, 1n] : v !== null && typeof v === "object" ? [/** @type {any} */ (v).num, /** @type {any} */ (v).den] : [];
+  const whole = typeof v === "bigint";
+  const parts = whole ? [v, 1n] : v !== null && typeof v === "object" ? [/** @type {any} */ (v).num, /** @type {any} */ (v).den] : [];
   if (parts.length !== 2 || parts.some((p) => typeof p !== "bigint")) {
     throw new HepSpectralError(1, name, "must be a bigint or { num, den } with bigint parts");
   }
@@ -131,7 +133,7 @@ function ratio(name, v) {
       throw new HepSpectralError(1, name, "must be in the range of a 64-bit integer");
     }
   }
-  return parts.map((p) => internals.num(/** @type {any} */ (p)));
+  return [...parts.map((p) => internals.num(/** @type {any} */ (p))), internals.num(whole ? 1 : 0)];
 }
 """
 
@@ -230,24 +232,40 @@ def rust_text() -> str:
         "",
     ]
     for name, result, fields in RATIO:
-        args, call = [], []
+        args = []
+        ratios = [f for f, k in fields if k == "ratio"]
         for field, kind in fields:
             if kind == "ratio":
-                args += [f"{field}_num: i64", f"{field}_den: i64"]
-                call.append(f"({field}_num, {field}_den)")
+                args += [f"{field}_num: i64", f"{field}_den: i64", f"{field}_whole: i32"]
             elif kind == "count":
                 args.append(f"{field}: usize")
-                call.append(field)
             else:
                 args += ["location: f64", "width: f64", "sigma: f64"]
-                call.append("rs::Langaus { location, width, sigma }")
         value = "value" if result == "f64" else "f64::from(u32::try_from(value).unwrap_or(u32::MAX))"
+        selector = ", ".join(f"{f}_whole != 0" for f in ratios)
+        arms = []
+        for mask in itertools.product((True, False), repeat=len(ratios)):
+            whole = dict(zip(ratios, mask, strict=True))
+            call = []
+            for field, kind in fields:
+                if kind == "ratio":
+                    call.append(f"{field}_num" if whole[field] else f"({field}_num, {field}_den)")
+                elif kind == "count":
+                    call.append(field)
+                else:
+                    call.append("rs::Langaus { location, width, sigma }")
+            pattern = ", ".join("true" if m else "false" for m in mask)
+            arms.append(f"            ({pattern}) => rs::{name}_ratio({', '.join(call)}),")
         out += [
-            f"/// Exact form of `{name}`. A denominator 0 and an integer that `f64` cannot hold are errors.",
+            f"/// Exact form of `{name}`. A `_whole` flag that is not 0 marks an integer: then the",
+            "/// denominator is not used, and an integer that `f64` cannot hold is an error. A ratio is",
+            "/// rounded one time, and a denominator 0 is an error.",
             "#[unsafe(no_mangle)]",
             f"pub extern \"C\" fn {name}_ratio({', '.join(args)}, out: *mut f64) -> i32 {{",
             "    run(|| {",
-            f"        let value = rs::{name}_ratio({', '.join(call)})?;",
+            f"        let value = match ({selector}) {{",
+            *arms,
+            "        }?;",
             f'        output(out, 1, "result")?.copy_from_slice(&[{value}]);',
             "        Ok(())",
             "    })",
