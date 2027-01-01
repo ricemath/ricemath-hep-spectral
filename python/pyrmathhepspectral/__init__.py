@@ -1,4 +1,4 @@
-"""Typed, allocation-owning f64 bindings for particle physics spectral recipes.
+"""Typed, allocation-owning bindings for particle physics spectral recipes.
 
 Sample errors are independent. Linear uncertainty propagation is exact.
 Nonlinear uncertainties use first derivatives. All calculations use the C library.
