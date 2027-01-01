@@ -25,7 +25,6 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | ada | langaus_cdf_f32 | the name is `Energy_Loss.Cdf` (generic over the real type) |
 | ada | langaus_cdf_u_f32 | the name is `Energy_Loss.Cdf_U` (generic over the real type) |
 | ada | langaus_pdf_u_f32 | the name is `Energy_Loss.Pdf_U` (generic over the real type) |
-<<<<<<< HEAD
 | ada | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | cobol | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
 | csharp | *_batch | The batch call is for Python and C callers that loop over a table; this wrapper calls the plain function for each row (docs/benchmarks.md). |
@@ -42,11 +41,9 @@ Each language folder has each function of the C header `capi/include/ricemath_he
 | wasm | *_i64 | The forms of this language come with its own task. |
 | python | *_ratio | The forms of this language come with its own task. |
 | python | *_i64 | The forms of this language come with its own task. |
-=======
 | wasm | *_len_f32 | The function takes counts and gives a count: it has no real number (docs/number-forms.tsv). |
 | wasm | density_at_f32 | The list of number forms has no f32 form for a callback function; the module imports one f64 callback (`host_phi`). |
 | wasm | distribution_at_f32 | The list of number forms has no f32 form for a callback function; the module imports one f64 callback (`host_phi`). |
->>>>>>> 2fb009249c50969cc6062ce1e53d66f61cae097a
 | go | *_ratio | The forms of this language come with its own task. |
 | go | *_i64 | The forms of this language come with its own task. |
 | ada | *_ratio | The forms of this language come with its own task. |
