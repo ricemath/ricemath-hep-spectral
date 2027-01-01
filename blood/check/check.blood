@@ -91,7 +91,10 @@ pub fn main() -> u8 {
 }
 
 priv fn is_math(name: str) -> bool {
-    ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"].contains(name)
+    for candidate in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+        if name == candidate { return true }
+    }
+    false
 }
 
 priv fn math_row(fields: [str]) -> bool {
