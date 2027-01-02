@@ -8,3 +8,573 @@
 // Not ported: sphericity_u_f32: same reason (sphericity_f32 and sqrtf are Not ported).
 // SPDX-License-Identifier: MIT
 namespace ricemath_hep_spectral
+
+priv fn es_bad(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn es_unit_of(momenta: [f64]) -> f64 fails { Error } {
+    let n = momenta.len() / 3
+    if n == 0 {
+        fail Error.Length { name: "momenta", expected: 1, found: 0 }
+    }
+    if momenta.len() % 3 != 0 { fail es_bad("momenta", "must hold three numbers for each particle") }
+    let top: f64 = 0.0
+    for x in momenta {
+        if !x.is_finite() { fail es_bad("momenta", "must be finite and not all zero") }
+        let a = if x < 0.0 { -x } else { x }
+        top = if a > top { a } else { top }
+    }
+    if top > 0.0 { top } else { fail es_bad("momenta", "must be finite and not all zero") }
+}
+
+priv fn es_check_deviations(momenta: [f64], std_dev: [f64]) -> () fails { Error } {
+    if std_dev.len() != momenta.len() {
+        fail Error.Length { name: "std_dev", expected: momenta.len() / 3, found: std_dev.len() / 3 }
+    }
+    for x in std_dev {
+        if !(x.is_finite() && x >= 0.0) { fail es_bad("std_dev", "must be finite and not negative") }
+    }
+}
+
+priv fn es_length(a0: f64, a1: f64, a2: f64) -> f64 {
+    math_hypot(math_hypot(a0, a1), a2)
+}
+
+// Jacobi rotations of the symmetric matrix `a` (row major). Row k of `v` holds eigenvector k.
+priv fn es_rotate(mut a: [f64], mut v: [f64], p: u64, q: u64) -> () {
+    let apq = a[p * 3 + q]
+    if apq != 0.0 {
+        let theta = (a[q * 3 + q] - a[p * 3 + p]) / (apq + apq)
+        let sign: f64 = if theta < 0.0 { -1.0 } else { 1.0 }
+        let at = if theta < 0.0 { -theta } else { theta }
+        let t = sign / (at + (theta * theta + 1.0).sqrt())
+        let c = 1.0 / (t * t + 1.0).sqrt()
+        let s = t * c
+        for r in 0..3 {
+            let x = a[r * 3 + p]
+            let y = a[r * 3 + q]
+            a[r * 3 + p] = c * x - s * y
+            a[r * 3 + q] = s * x + c * y
+        }
+        let rp = [a[p * 3], a[p * 3 + 1], a[p * 3 + 2]]
+        let rq = [a[q * 3], a[q * 3 + 1], a[q * 3 + 2]]
+        let vp = [v[p * 3], v[p * 3 + 1], v[p * 3 + 2]]
+        let vq = [v[q * 3], v[q * 3 + 1], v[q * 3 + 2]]
+        let ms = -s
+        for i in 0..3 {
+            a[p * 3 + i] = rp[i] * c + rq[i] * ms
+            a[q * 3 + i] = rq[i] * c + rp[i] * s
+            v[p * 3 + i] = vp[i] * c + vq[i] * ms
+            v[q * 3 + i] = vq[i] * c + vp[i] * s
+        }
+    }
+}
+
+priv fn es_swap(mut e: [f64], i: u64, j: u64) -> () {
+    let t = e[i]
+    e[i] = e[j]
+    e[j] = t
+    for k in 0..3 {
+        let u = e[3 + i * 3 + k]
+        e[3 + i * 3 + k] = e[3 + j * 3 + k]
+        e[3 + j * 3 + k] = u
+    }
+}
+
+// Writes the three eigenvalues (largest first) to e[0..3] and their vectors to e[3..12].
+priv fn es_jacobi(mut a: [f64], mut e: [f64]) -> () {
+    let v: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    for i in 0..16 {
+        es_rotate(mut a, mut v[0..9], 0, 1)
+        es_rotate(mut a, mut v[0..9], 0, 2)
+        es_rotate(mut a, mut v[0..9], 1, 2)
+    }
+    for i in 0..3 {
+        e[i] = a[i * 4]
+        for k in 0..3 { e[3 + i * 3 + k] = v[i * 3 + k] }
+    }
+    if e[0] < e[1] { es_swap(mut e, 0, 1) }
+    if e[1] < e[2] { es_swap(mut e, 1, 2) }
+    if e[0] < e[1] { es_swap(mut e, 0, 1) }
+}
+
+// The linear weights; returns the total. `e` gets the eigen data, `unit` is the scale.
+priv fn es_linear_eigen(momenta: [f64], mut e: [f64]) -> (f64, f64) fails { Error } {
+    let unit = es_unit_of(momenta)?
+    let n = momenta.len() / 3
+    let total: f64 = 0.0
+    let k = 1.0 / unit
+    for j in 0..n {
+        total = total + es_length(momenta[j * 3] * k, momenta[j * 3 + 1] * k, momenta[j * 3 + 2] * k)
+    }
+    let m: [f64; 9] = [0.0; 9]
+    for j in 0..n {
+        let p = [momenta[j * 3] * (1.0 / unit), momenta[j * 3 + 1] * (1.0 / unit), momenta[j * 3 + 2] * (1.0 / unit)]
+        let size = es_length(p[0], p[1], p[2])
+        let w: f64 = if size > 0.0 { 1.0 / (size * total) } else { 0.0 }
+        for r in 0..3 {
+            let wp = p[r] * w
+            for c in 0..3 { m[r * 3 + c] = m[r * 3 + c] + p[c] * wp }
+        }
+    }
+    es_jacobi(mut m[0..9], mut e)
+    (total, unit)
+}
+
+/// The C and D parameters of the linear momentum tensor (Rust `LinearTensor<f64>`).
+@derive(Copy, Eq, Show)
+pub struct LinearTensor {
+    c: f64,
+    d: f64,
+    eigenvalues: [f64; 3],
+}
+
+priv fn es_linear_of(e: [f64]) -> LinearTensor {
+    let a = e[0]
+    let b = e[1]
+    let c = e[2]
+    LinearTensor { c: 3.0 * (a * b + a * c + b * c), d: 27.0 * a * b * c, eigenvalues: [a, b, c] }
+}
+
+/// `momenta` holds `[px, py, pz]` for each particle, flat.
+pub fn linear_tensor(momenta: [f64]) -> LinearTensor fails { Error } {
+    let e: [f64; 12] = [0.0; 12]
+    es_linear_eigen(momenta, mut e[0..12])?
+    es_linear_of(e[0..12])
+}
+
+pub fn linear_tensor_u(momenta: [f64], std_dev: [f64]) -> (LinearTensor, [f64; 2]) fails { Error } {
+    es_check_deviations(momenta, std_dev)?
+    let e: [f64; 12] = [0.0; 12]
+    let info = es_linear_eigen(momenta, mut e[0..12])?
+    let total = info.0
+    let unit = info.1
+    let value = es_linear_of(e[0..12])
+    let a = e[0]
+    let b = e[1]
+    let c = e[2]
+    let dc = [3.0 * (b + c), 3.0 * (a + c), 3.0 * (a + b)]
+    let dd = [27.0 * b * c, 27.0 * a * c, 27.0 * a * b]
+    let var_c: f64 = 0.0
+    let var_d: f64 = 0.0
+    let n = momenta.len() / 3
+    for j in 0..n {
+        let k = 1.0 / unit
+        let p = [momenta[j * 3] * k, momenta[j * 3 + 1] * k, momenta[j * 3 + 2] * k]
+        let size = es_length(p[0], p[1], p[2])
+        if size <= 0.0 { continue }
+        let gc: [f64; 3] = [0.0; 3]
+        let gd: [f64; 3] = [0.0; 3]
+        for kk in 0..3 {
+            let m = e[kk]
+            let vx = e[3 + kk * 3]
+            let vy = e[3 + kk * 3 + 1]
+            let vz = e[3 + kk * 3 + 2]
+            let vp = vx * p[0] + vy * p[1] + vz * p[2]
+            let f1 = 2.0 * vp / size
+            let f2 = -(vp * vp) / (size * size * size) - m / size
+            let inv = 1.0 / total
+            let g = [(vx * f1 + p[0] * f2) * inv, (vy * f1 + p[1] * f2) * inv, (vz * f1 + p[2] * f2) * inv]
+            for i in 0..3 {
+                gc[i] = gc[i] + g[i] * dc[kk]
+                gd[i] = gd[i] + g[i] * dd[kk]
+            }
+        }
+        let xc = [gc[0] * std_dev[j * 3], gc[1] * std_dev[j * 3 + 1], gc[2] * std_dev[j * 3 + 2]]
+        let xd = [gd[0] * std_dev[j * 3], gd[1] * std_dev[j * 3 + 1], gd[2] * std_dev[j * 3 + 2]]
+        var_c = var_c + (xc[0] * xc[0] + xc[1] * xc[1] + xc[2] * xc[2]) / (unit * unit)
+        var_d = var_d + (xd[0] * xd[0] + xd[1] * xd[1] + xd[2] * xd[2]) / (unit * unit)
+    }
+    (value, [var_c.sqrt(), var_d.sqrt()])
+}
+
+pub fn event_isotropy_work_len(particles: u64) -> u64 {
+    if particles > 0x7fffffffffffffff { 0xffffffffffffffff } else { particles * 2 }
+}
+
+// One pass over the pieces of constant F - G. mode 0: length below `mid`; mode 1: sum of len * |v - mid|.
+priv fn es_sweep(angles: [f64], weights: [f64], count: u64, ring: u64, mode: u8, mid: f64) -> f64 {
+    let two_pi = std.f64.from_bits(0x401921fb54442d18)
+    let m = ring.to_f64()
+    let position: f64 = 0.0
+    let passed: f64 = 0.0
+    let k: u64 = 0
+    let i: u64 = 0
+    let value: f64 = 0.0
+    let acc: f64 = 0.0
+    loop {
+        let has_event = i < count
+        let has_point = k < ring
+        let next: f64 = two_pi
+        let is_event = false
+        if has_event && has_point {
+            let r = two_pi * k.to_f64() / m
+            if angles[i] <= r { next = angles[i]
+                is_event = true } else { next = r }
+        } else if has_point {
+            next = two_pi * k.to_f64() / m
+        } else if has_event {
+            next = angles[i]
+            is_event = true
+        }
+        if next > position {
+            let len = next - position
+            if mode == 0 {
+                if value < mid { acc = acc + len }
+            } else {
+                let dv = value - mid
+                acc = acc + len * (if dv < 0.0 { -dv } else { dv })
+            }
+            position = next
+        }
+        if !has_event && !has_point { break }
+        if is_event {
+            passed = passed + weights[i]
+            i = i + 1
+        } else {
+            k = k + 1
+        }
+        value = passed - k.to_f64() / m
+    }
+    acc
+}
+
+/// The ground distance of `event_isotropy`.
+@derive(Copy, Eq, Show)
+pub enum RingMetric {
+    Arc,
+}
+
+pub fn event_isotropy(momenta: [f64], ring_points: u64, metric: RingMetric, mut work: [f64]) -> f64 fails { Error } {
+    es_unit_of(momenta)?
+    if ring_points < 1 || ring_points > 65536 { fail es_bad("ring_points", "must be from 1 to 65536") }
+    let n = momenta.len() / 3
+    let need = event_isotropy_work_len(n)
+    if work.len() < need {
+        fail Error.Length { name: "work", expected: need, found: work.len() }
+    }
+    let top: f64 = 0.0
+    for j in 0..n {
+        let h = math_hypot(momenta[j * 3], momenta[j * 3 + 1])
+        if h > top { top = math_hypot(momenta[j * 3], momenta[j * 3 + 1]) }
+    }
+    if !top.is_finite() { fail Error.Overflow { function: "event_isotropy" } }
+    if top <= 0.0 { fail es_bad("momenta", "need a transverse momentum that is not 0") }
+    let two_pi = std.f64.from_bits(0x401921fb54442d18)
+    let count: u64 = 0
+    let sum: f64 = 0.0
+    for j in 0..n {
+        let w = math_hypot(momenta[j * 3], momenta[j * 3 + 1]) / top
+        if w <= 0.0 { continue }
+        let phi = math_atan2(momenta[j * 3 + 1], momenta[j * 3])
+        if phi < 0.0 { phi = phi + two_pi }
+        work[count] = phi
+        work[n + count] = w
+        sum = sum + w
+        let q = count
+        while q > 0 && work[q - 1] > work[q] {
+            let ta = work[q - 1]
+            work[q - 1] = work[q]
+            work[q] = ta
+            let tw = work[n + q - 1]
+            work[n + q - 1] = work[n + q]
+            work[n + q] = tw
+            q = q - 1
+        }
+        count = count + 1
+    }
+    for j in 0..count { work[n + j] = work[n + j] / sum }
+    let half = std.f64.from_bits(0x400921fb54442d18)
+    let low: f64 = -1.0
+    let high: f64 = 1.0
+    for i in 0..60 {
+        let mid = (low + high) / 2.0
+        let below = es_sweep(work[0..n], work[n..n + n], count, ring_points, 0, mid)
+        if below < half { low = mid } else { high = mid }
+    }
+    let c = (low + high) / 2.0
+    let distance = es_sweep(work[0..n], work[n..n + n], count, ring_points, 1, c)
+    if !distance.is_finite() { fail Error.Overflow { function: "event_isotropy" } }
+    distance
+}
+
+priv fn es_unit_of_f32(momenta: [f32]) -> f32 fails { Error } {
+    let n = momenta.len() / 3
+    if n == 0 {
+        fail Error.Length { name: "momenta", expected: 1, found: 0 }
+    }
+    if momenta.len() % 3 != 0 { fail es_bad("momenta", "must hold three numbers for each particle") }
+    let top: f32 = 0.0
+    for x in momenta {
+        if !x.is_finite() { fail es_bad("momenta", "must be finite and not all zero") }
+        let a = if x < 0.0 { -x } else { x }
+        top = if a > top { a } else { top }
+    }
+    if top > 0.0 { top } else { fail es_bad("momenta", "must be finite and not all zero") }
+}
+
+priv fn es_check_deviations_f32(momenta: [f32], std_dev: [f32]) -> () fails { Error } {
+    if std_dev.len() != momenta.len() {
+        fail Error.Length { name: "std_dev", expected: momenta.len() / 3, found: std_dev.len() / 3 }
+    }
+    for x in std_dev {
+        if !(x.is_finite() && x >= 0.0) { fail es_bad("std_dev", "must be finite and not negative") }
+    }
+}
+
+priv fn es_length_f32(a0: f32, a1: f32, a2: f32) -> f32 {
+    math_hypotf(math_hypotf(a0, a1), a2)
+}
+
+// Jacobi rotations of the symmetric matrix `a` (row major). Row k of `v` holds eigenvector k.
+priv fn es_rotate_f32(mut a: [f32], mut v: [f32], p: u64, q: u64) -> () {
+    let apq = a[p * 3 + q]
+    if apq != 0.0 {
+        let theta = (a[q * 3 + q] - a[p * 3 + p]) / (apq + apq)
+        let sign: f32 = if theta < 0.0 { -1.0 } else { 1.0 }
+        let at = if theta < 0.0 { -theta } else { theta }
+        let t = sign / (at + (theta * theta + 1.0).sqrt())
+        let c = 1.0 / (t * t + 1.0).sqrt()
+        let s = t * c
+        for r in 0..3 {
+            let x = a[r * 3 + p]
+            let y = a[r * 3 + q]
+            a[r * 3 + p] = c * x - s * y
+            a[r * 3 + q] = s * x + c * y
+        }
+        let rp = [a[p * 3], a[p * 3 + 1], a[p * 3 + 2]]
+        let rq = [a[q * 3], a[q * 3 + 1], a[q * 3 + 2]]
+        let vp = [v[p * 3], v[p * 3 + 1], v[p * 3 + 2]]
+        let vq = [v[q * 3], v[q * 3 + 1], v[q * 3 + 2]]
+        let ms = -s
+        for i in 0..3 {
+            a[p * 3 + i] = rp[i] * c + rq[i] * ms
+            a[q * 3 + i] = rq[i] * c + rp[i] * s
+            v[p * 3 + i] = vp[i] * c + vq[i] * ms
+            v[q * 3 + i] = vq[i] * c + vp[i] * s
+        }
+    }
+}
+
+priv fn es_swap_f32(mut e: [f32], i: u64, j: u64) -> () {
+    let t = e[i]
+    e[i] = e[j]
+    e[j] = t
+    for k in 0..3 {
+        let u = e[3 + i * 3 + k]
+        e[3 + i * 3 + k] = e[3 + j * 3 + k]
+        e[3 + j * 3 + k] = u
+    }
+}
+
+// Writes the three eigenvalues (largest first) to e[0..3] and their vectors to e[3..12].
+priv fn es_jacobi_f32(mut a: [f32], mut e: [f32]) -> () {
+    let v: [f32; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    for i in 0..16 {
+        es_rotate_f32(mut a, mut v[0..9], 0, 1)
+        es_rotate_f32(mut a, mut v[0..9], 0, 2)
+        es_rotate_f32(mut a, mut v[0..9], 1, 2)
+    }
+    for i in 0..3 {
+        e[i] = a[i * 4]
+        for k in 0..3 { e[3 + i * 3 + k] = v[i * 3 + k] }
+    }
+    if e[0] < e[1] { es_swap_f32(mut e, 0, 1) }
+    if e[1] < e[2] { es_swap_f32(mut e, 1, 2) }
+    if e[0] < e[1] { es_swap_f32(mut e, 0, 1) }
+}
+
+// The linear weights; returns the total. `e` gets the eigen data, `unit` is the scale.
+priv fn es_linear_eigen_f32(momenta: [f32], mut e: [f32]) -> (f32, f32) fails { Error } {
+    let unit = es_unit_of_f32(momenta)?
+    let n = momenta.len() / 3
+    let total: f32 = 0.0
+    let k = 1.0 / unit
+    for j in 0..n {
+        total = total + es_length_f32(momenta[j * 3] * k, momenta[j * 3 + 1] * k, momenta[j * 3 + 2] * k)
+    }
+    let m: [f32; 9] = [0.0; 9]
+    for j in 0..n {
+        let p = [momenta[j * 3] * (1.0 / unit), momenta[j * 3 + 1] * (1.0 / unit), momenta[j * 3 + 2] * (1.0 / unit)]
+        let size = es_length_f32(p[0], p[1], p[2])
+        let w: f32 = if size > 0.0 { 1.0 / (size * total) } else { 0.0 }
+        for r in 0..3 {
+            let wp = p[r] * w
+            for c in 0..3 { m[r * 3 + c] = m[r * 3 + c] + p[c] * wp }
+        }
+    }
+    es_jacobi_f32(mut m[0..9], mut e)
+    (total, unit)
+}
+
+/// The C and D parameters of the linear momentum tensor (Rust `LinearTensor<f32>`).
+@derive(Copy, Eq, Show)
+pub struct LinearTensor_f32 {
+    c: f32,
+    d: f32,
+    eigenvalues: [f32; 3],
+}
+
+priv fn es_linear_of_f32(e: [f32]) -> LinearTensor_f32 {
+    let a = e[0]
+    let b = e[1]
+    let c = e[2]
+    LinearTensor_f32 { c: 3.0 * (a * b + a * c + b * c), d: 27.0 * a * b * c, eigenvalues: [a, b, c] }
+}
+
+/// `momenta` holds `[px, py, pz]` for each particle, flat.
+pub fn linear_tensor_f32(momenta: [f32]) -> LinearTensor_f32 fails { Error } {
+    let e: [f32; 12] = [0.0; 12]
+    es_linear_eigen_f32(momenta, mut e[0..12])?
+    es_linear_of_f32(e[0..12])
+}
+
+pub fn linear_tensor_u_f32(momenta: [f32], std_dev: [f32]) -> (LinearTensor_f32, [f32; 2]) fails { Error } {
+    es_check_deviations_f32(momenta, std_dev)?
+    let e: [f32; 12] = [0.0; 12]
+    let info = es_linear_eigen_f32(momenta, mut e[0..12])?
+    let total = info.0
+    let unit = info.1
+    let value = es_linear_of_f32(e[0..12])
+    let a = e[0]
+    let b = e[1]
+    let c = e[2]
+    let dc = [3.0 * (b + c), 3.0 * (a + c), 3.0 * (a + b)]
+    let dd = [27.0 * b * c, 27.0 * a * c, 27.0 * a * b]
+    let var_c: f32 = 0.0
+    let var_d: f32 = 0.0
+    let n = momenta.len() / 3
+    for j in 0..n {
+        let k = 1.0 / unit
+        let p = [momenta[j * 3] * k, momenta[j * 3 + 1] * k, momenta[j * 3 + 2] * k]
+        let size = es_length_f32(p[0], p[1], p[2])
+        if size <= 0.0 { continue }
+        let gc: [f32; 3] = [0.0; 3]
+        let gd: [f32; 3] = [0.0; 3]
+        for kk in 0..3 {
+            let m = e[kk]
+            let vx = e[3 + kk * 3]
+            let vy = e[3 + kk * 3 + 1]
+            let vz = e[3 + kk * 3 + 2]
+            let vp = vx * p[0] + vy * p[1] + vz * p[2]
+            let f1 = 2.0 * vp / size
+            let f2 = -(vp * vp) / (size * size * size) - m / size
+            let inv = 1.0 / total
+            let g = [(vx * f1 + p[0] * f2) * inv, (vy * f1 + p[1] * f2) * inv, (vz * f1 + p[2] * f2) * inv]
+            for i in 0..3 {
+                gc[i] = gc[i] + g[i] * dc[kk]
+                gd[i] = gd[i] + g[i] * dd[kk]
+            }
+        }
+        let xc = [gc[0] * std_dev[j * 3], gc[1] * std_dev[j * 3 + 1], gc[2] * std_dev[j * 3 + 2]]
+        let xd = [gd[0] * std_dev[j * 3], gd[1] * std_dev[j * 3 + 1], gd[2] * std_dev[j * 3 + 2]]
+        var_c = var_c + (xc[0] * xc[0] + xc[1] * xc[1] + xc[2] * xc[2]) / (unit * unit)
+        var_d = var_d + (xd[0] * xd[0] + xd[1] * xd[1] + xd[2] * xd[2]) / (unit * unit)
+    }
+    (value, [var_c.sqrt(), var_d.sqrt()])
+}
+
+pub fn event_isotropy_work_len_f32(particles: u64) -> u64 {
+    if particles > 0x7fffffffffffffff { 0xffffffffffffffff } else { particles * 2 }
+}
+
+// One pass over the pieces of constant F - G. mode 0: length below `mid`; mode 1: sum of len * |v - mid|.
+priv fn es_sweep_f32(angles: [f32], weights: [f32], count: u64, ring: u64, mode: u8, mid: f32) -> f32 {
+    let two_pi = std.f32.from_bits(0x40c90fdb)
+    let m = ring.to_f32()
+    let position: f32 = 0.0
+    let passed: f32 = 0.0
+    let k: u64 = 0
+    let i: u64 = 0
+    let value: f32 = 0.0
+    let acc: f32 = 0.0
+    loop {
+        let has_event = i < count
+        let has_point = k < ring
+        let next: f32 = two_pi
+        let is_event = false
+        if has_event && has_point {
+            let r = two_pi * k.to_f32() / m
+            if angles[i] <= r { next = angles[i]
+                is_event = true } else { next = r }
+        } else if has_point {
+            next = two_pi * k.to_f32() / m
+        } else if has_event {
+            next = angles[i]
+            is_event = true
+        }
+        if next > position {
+            let len = next - position
+            if mode == 0 {
+                if value < mid { acc = acc + len }
+            } else {
+                let dv = value - mid
+                acc = acc + len * (if dv < 0.0 { -dv } else { dv })
+            }
+            position = next
+        }
+        if !has_event && !has_point { break }
+        if is_event {
+            passed = passed + weights[i]
+            i = i + 1
+        } else {
+            k = k + 1
+        }
+        value = passed - k.to_f32() / m
+    }
+    acc
+}
+
+pub fn event_isotropy_f32(momenta: [f32], ring_points: u64, metric: RingMetric, mut work: [f32]) -> f32 fails { Error } {
+    es_unit_of_f32(momenta)?
+    if ring_points < 1 || ring_points > 65536 { fail es_bad("ring_points", "must be from 1 to 65536") }
+    let n = momenta.len() / 3
+    let need = event_isotropy_work_len_f32(n)
+    if work.len() < need {
+        fail Error.Length { name: "work", expected: need, found: work.len() }
+    }
+    let top: f32 = 0.0
+    for j in 0..n {
+        let h = math_hypotf(momenta[j * 3], momenta[j * 3 + 1])
+        if h > top { top = math_hypotf(momenta[j * 3], momenta[j * 3 + 1]) }
+    }
+    if !top.is_finite() { fail Error.Overflow { function: "event_isotropy" } }
+    if top <= 0.0 { fail es_bad("momenta", "need a transverse momentum that is not 0") }
+    let two_pi = std.f32.from_bits(0x40c90fdb)
+    let count: u64 = 0
+    let sum: f32 = 0.0
+    for j in 0..n {
+        let w = math_hypotf(momenta[j * 3], momenta[j * 3 + 1]) / top
+        if w <= 0.0 { continue }
+        let phi = math_atan2f(momenta[j * 3 + 1], momenta[j * 3])
+        if phi < 0.0 { phi = phi + two_pi }
+        work[count] = phi
+        work[n + count] = w
+        sum = sum + w
+        let q = count
+        while q > 0 && work[q - 1] > work[q] {
+            let ta = work[q - 1]
+            work[q - 1] = work[q]
+            work[q] = ta
+            let tw = work[n + q - 1]
+            work[n + q - 1] = work[n + q]
+            work[n + q] = tw
+            q = q - 1
+        }
+        count = count + 1
+    }
+    for j in 0..count { work[n + j] = work[n + j] / sum }
+    let half = std.f32.from_bits(0x40490fdb)
+    let low: f32 = -1.0
+    let high: f32 = 1.0
+    for i in 0..60 {
+        let mid = (low + high) / 2.0
+        let below = es_sweep_f32(work[0..n], work[n..n + n], count, ring_points, 0, mid)
+        if below < half { low = mid } else { high = mid }
+    }
+    let c = (low + high) / 2.0
+    let distance = es_sweep_f32(work[0..n], work[n..n + n], count, ring_points, 1, c)
+    if !distance.is_finite() { fail Error.Overflow { function: "event_isotropy" } }
+    distance
+}
