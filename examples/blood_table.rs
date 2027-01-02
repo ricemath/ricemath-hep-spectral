@@ -3,7 +3,8 @@
 use ricemath_hep_spectral::{
     Error, Float, apply_filter, beam_tune, compound_poisson, compound_poisson_panjer,
     compound_poisson_scratch_len, compound_poisson_u, jet_image_filter, jet_image_filter_u,
-    optimal_filter, wiener_deconvolve, wiener_deconvolve_u,
+    optimal_filter, smear, smear_kernel_scratch_len, smear_scratch_len, wiener_deconvolve,
+    wiener_deconvolve_u,
 };
 use std::io::{self, Write};
 
@@ -33,6 +34,7 @@ fn main() -> io::Result<()> {
     waveform_rows(&mut out)?;
     image_rows(&mut out)?;
     pileup_rows(&mut out)?;
+    smear_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -1292,4 +1294,111 @@ fn pileup_rows(out: &mut impl Write) -> io::Result<()> {
     }
     pileup_cases::<f64>(out, "", bits64)?;
     pileup_cases::<f32>(out, "_f32", bits32)
+}
+
+// One `smear_scratch_len` line: n, step, resolution, the result.
+fn smear_len_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    n: usize,
+    step: T,
+    resolution: T,
+) -> io::Result<()> {
+    let text = match smear_scratch_len(n, step, resolution) {
+        Ok(len) => len.to_string(),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(
+        out,
+        "smear_scratch_len{suffix}\t{n}\t{}\t{}\t{text}",
+        bits(step),
+        bits(resolution)
+    )
+}
+
+// One `smear` line: density, step, resolution, the lengths of `out` and `scratch`, the result.
+fn smear_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    density: &[T],
+    (step, resolution): (T, T),
+    lengths: (usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut s = vec![T::ZERO; lengths.1];
+    let r = smear(density, step, resolution, &mut o, &mut s);
+    let text = pileup_text(bits, r, &[&o]);
+    writeln!(
+        out,
+        "smear{suffix}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(density, bits),
+        bits(step),
+        bits(resolution),
+        lengths.0,
+        lengths.1
+    )
+}
+
+fn smear_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = T::from_f64;
+    let nan = f(f64::NAN);
+    let inf = f(f64::INFINITY);
+    for (n, step, res) in [
+        (100, 0.25, 1.0),
+        (16, 0.1, 0.07),
+        (1, 1.0, 0.0),
+        (64, 0.031, 0.2),
+        (8, 0.0, 1.0),
+        (8, -1.0, 1.0),
+        (8, 1.0, -0.5),
+    ] {
+        smear_len_line(out, suffix, bits, n, f(step), f(res))?;
+    }
+    smear_len_line(out, suffix, bits, 8, nan, f(1.0))?;
+    smear_len_line(out, suffix, bits, 8, f(1.0), inf)?;
+    smear_len_line(out, suffix, bits, 8, f(1.0e-30), f(1.0e30))?;
+    let impulse: Vec<T> = (0..64)
+        .map(|i| f(if i == 32 { 1.0 } else { 0.0 }))
+        .collect();
+    let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
+    let tri = [f(0.5), f(1.0), f(0.5)];
+    smear_line(out, suffix, bits, &impulse, (f(1.0), f(2.0)), (64, 1024))?;
+    smear_line(out, suffix, bits, &ramp, (f(0.25), f(1.0)), (12, 1024))?;
+    smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (3, 1024))?;
+    smear_line(out, suffix, bits, &tri, (f(1.0), f(0.0)), (3, 1024))?;
+    smear_line(out, suffix, bits, &[], (f(1.0), f(1.0)), (3, 1024))?;
+    smear_line(
+        out,
+        suffix,
+        bits,
+        &[f(1.0), nan],
+        (f(1.0), f(1.0)),
+        (3, 1024),
+    )?;
+    smear_line(out, suffix, bits, &tri, (f(0.0), f(1.0)), (3, 1024))?;
+    smear_line(out, suffix, bits, &tri, (f(1.0), f(-1.0)), (3, 1024))?;
+    smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (2, 1024))?;
+    smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (3, 31))?;
+    // Two samples near the largest value: the transform overflows.
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
+    smear_line(out, suffix, bits, &[big, big], (f(1.0), f(0.0)), (2, 1024))
+}
+
+fn smear_rows(out: &mut impl Write) -> io::Result<()> {
+    // The kernel scratch length has one form: it holds no real number.
+    for (n, kernel_len) in [(100, 5), (1, 1), (16, 3), (40, 0), (1 << 30, 1)] {
+        let text = match smear_kernel_scratch_len(n, kernel_len) {
+            Ok(len) => len.to_string(),
+            Err(error) => format!("Error:{error}"),
+        };
+        writeln!(out, "smear_kernel_scratch_len\t{n}\t{kernel_len}\t{text}")?;
+    }
+    smear_cases::<f64>(out, "", bits64)?;
+    smear_cases::<f32>(out, "_f32", bits32)
 }
