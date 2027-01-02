@@ -1363,8 +1363,9 @@ fn smear_cases<T: Float>(
     smear_len_line(out, suffix, bits, 8, nan, f(1.0))?;
     smear_len_line(out, suffix, bits, 8, f(1.0), inf)?;
     smear_len_line(out, suffix, bits, 8, f(1.0e-30), f(1.0e30))?;
-    let mut impulse = vec![f(0.0); 64];
-    impulse[32] = f(1.0);
+    let impulse: Vec<T> = (0..64)
+        .map(|i| f(if i == 32 { 1.0 } else { 0.0 }))
+        .collect();
     let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
     let tri = [f(0.5), f(1.0), f(0.5)];
     smear_line(out, suffix, bits, &impulse, (f(1.0), f(2.0)), (64, 1024))?;
@@ -1372,7 +1373,14 @@ fn smear_cases<T: Float>(
     smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (3, 1024))?;
     smear_line(out, suffix, bits, &tri, (f(1.0), f(0.0)), (3, 1024))?;
     smear_line(out, suffix, bits, &[], (f(1.0), f(1.0)), (3, 1024))?;
-    smear_line(out, suffix, bits, &[f(1.0), nan], (f(1.0), f(1.0)), (3, 1024))?;
+    smear_line(
+        out,
+        suffix,
+        bits,
+        &[f(1.0), nan],
+        (f(1.0), f(1.0)),
+        (3, 1024),
+    )?;
     smear_line(out, suffix, bits, &tri, (f(0.0), f(1.0)), (3, 1024))?;
     smear_line(out, suffix, bits, &tri, (f(1.0), f(-1.0)), (3, 1024))?;
     smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (2, 1024))?;
