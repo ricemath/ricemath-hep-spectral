@@ -3,8 +3,8 @@
 use ricemath_hep_spectral::{
     Error, Float, apply_filter, beam_tune, compound_poisson, compound_poisson_panjer,
     compound_poisson_scratch_len, compound_poisson_u, jet_image_filter, jet_image_filter_u,
-    optimal_filter, smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u,
-    smear_scratch_len, smear_u, wiener_deconvolve, wiener_deconvolve_u,
+    event_isotropy, event_isotropy_work_len, linear_tensor, linear_tensor_u, optimal_filter, smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u,
+    smear_scratch_len, smear_u, RingMetric, wiener_deconvolve, wiener_deconvolve_u,
 };
 use std::io::{self, Write};
 
@@ -35,6 +35,7 @@ fn main() -> io::Result<()> {
     image_rows(&mut out)?;
     pileup_rows(&mut out)?;
     smear_rows(&mut out)?;
+    event_shapes_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -1711,4 +1712,126 @@ fn smear_rows(out: &mut impl Write) -> io::Result<()> {
     smear_cases::<f32>(out, "_f32", bits32)?;
     smear_more_cases::<f64>(out, "", bits64)?;
     smear_more_cases::<f32>(out, "_f32", bits32)
+}
+
+// Event-shape lines. The inputs are written here; the results come from the crate.
+const SHAPE_EVENTS: [&[f64]; 6] = [
+    &[
+        -18.9375, 13.5, 13.5, -4.0, 21.3125, -12.375, 20.75, 25.5625, -16.5625,
+    ],
+    &[0.0, 0.0, 45.0, 0.0, 0.0, -45.0],
+    &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+    &[
+        24.625, 27.5, -9.8125, -39.625, -38.25, 7.4375, 34.875, 14.75, -31.1875, -21.5, -10.3125,
+        -10.25,
+    ],
+    &[1.0e300, 2.0e300, -3.0e300, 4.0e300, 0.0, 1.0e300],
+    &[1.0e-300, 2.0e-300, -3.0e-300, 4.0e-300, 0.0, 1.0e-300],
+];
+
+fn triples<T: Float>(flat: &[T]) -> Vec<[T; 3]> {
+    flat.chunks(3).map(|c| [c[0], c[1], c[2]]).collect()
+}
+
+fn tensor_text<T: Float>(t: &ricemath_hep_spectral::LinearTensor<T>, bits: fn(T) -> String) -> String {
+    let parts = [t.c, t.d, t.eigenvalues[0], t.eigenvalues[1], t.eigenvalues[2]];
+    list(&parts, bits)
+}
+
+fn shape_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let name = format!("linear_tensor{suffix}");
+    let name_u = format!("linear_tensor_u{suffix}");
+    let mut inputs: Vec<Vec<T>> = SHAPE_EVENTS.iter().map(|e| convert::<T>(e)).collect();
+    // Error cases in the order of the checks.
+    inputs.push(Vec::new());
+    inputs.push(vec![f(1.0), f(f64::NAN), f(0.0)]);
+    inputs.push(vec![f(1.0), f(f64::INFINITY), f(0.0)]);
+    inputs.push(vec![f(0.0); 6]);
+    for flat in &inputs {
+        let p = triples(flat);
+        let text = match linear_tensor(&p) {
+            Ok(t) => tensor_text(&t, bits),
+            Err(error) => format!("Error:{error}"),
+        };
+        writeln!(out, "{name}\t{}\t{text}", list(flat, bits))?;
+        let std_dev = vec![f(0.25); flat.len()];
+        let sd = triples(&std_dev);
+        let text = match linear_tensor_u(&p, &sd) {
+            Ok((t, s)) => format!("{},{}", tensor_text(&t, bits), list(&s, bits)),
+            Err(error) => format!("Error:{error}"),
+        };
+        writeln!(out, "{name_u}\t{}\t{}\t{text}", list(flat, bits), list(&std_dev, bits))?;
+    }
+    // The uncertainty cases: zero deviations, a wrong length, a negative and a NaN value.
+    let event = convert::<T>(SHAPE_EVENTS[0]);
+    let p = triples(&event);
+    let bad_devs: [Vec<T>; 4] = [
+        vec![f(0.0); 9],
+        vec![f(0.5); 6],
+        vec![f(0.5), f(-0.5), f(0.5), f(0.5), f(0.5), f(0.5), f(0.5), f(0.5), f(0.5)],
+        vec![f(0.5), f(f64::NAN), f(0.5), f(0.5), f(0.5), f(0.5), f(0.5), f(0.5), f(0.5)],
+    ];
+    for devs in &bad_devs {
+        let sd = triples_or_short(devs);
+        let text = match linear_tensor_u(&p, &sd) {
+            Ok((t, s)) => format!("{},{}", tensor_text(&t, bits), list(&s, bits)),
+            Err(error) => format!("Error:{error}"),
+        };
+        writeln!(out, "{name_u}\t{}\t{}\t{text}", list(&event, bits), list(devs, bits))?;
+    }
+    // Isotropy: the fixture lines, the doc example and the error cases.
+    let name = format!("event_isotropy{suffix}");
+    let cases: [(&[f64], usize, usize); 13] = [
+        (&[-8.0, -15.0, 2.0], 3, 6),
+        (&[3.0, 4.0, 5.0, 20.0, 21.0, -2.0], 4, 4),
+        (&[3.0, 4.0, 2.0, -4.0, 3.0, 6.0, -7.0, 24.0, -2.0], 5, 9),
+        (&[10.0, 0.0, 0.0, -10.0, 0.0, 0.0], 4, 4),
+        (&[10.0, 0.0, 0.0, -10.0, 0.0, 0.0], 4, 9),
+        (&[1.0, 0.0, 0.0], 1000, 2),
+        (&[1.0e300, 2.0e300, 0.0, -3.0e300, 1.0e300, 0.0], 7, 4),
+        (&[1.0e-300, 2.0e-300, 0.0, -3.0e-300, 1.0e-300, 0.0], 7, 4),
+        (&[], 3, 0),
+        (&[1.0, 0.0, 0.0], 0, 2),
+        (&[1.0, 0.0, 0.0], 65537, 2),
+        (&[1.0, 0.0, 0.0, 2.0, 0.0, 0.0], 3, 3),
+        (&[0.0, 0.0, 5.0, 0.0, 0.0, -5.0], 3, 4),
+    ];
+    for (flat, ring, work_len) in cases {
+        isotropy_line(out, &name, bits, &convert::<T>(flat), ring, work_len)?;
+    }
+    isotropy_line(out, &name, bits, &[f(1.0), f(f64::NAN), f(0.0)], 3, 2)?;
+    isotropy_line(out, &name, bits, &[f(f64::MAX), f(f64::MAX), f(0.0)], 3, 2)
+}
+
+fn triples_or_short<T: Float>(flat: &[T]) -> Vec<[T; 3]> {
+    triples(flat)
+}
+
+fn isotropy_line<T: Float>(
+    out: &mut impl Write,
+    name: &str,
+    bits: fn(T) -> String,
+    flat: &[T],
+    ring: usize,
+    work_len: usize,
+) -> io::Result<()> {
+    let mut work = vec![T::ZERO; work_len];
+    let text = match event_isotropy(&triples(flat), ring, RingMetric::default(), &mut work) {
+        Ok(d) => bits(d),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(out, "{name}\t{}\t{ring}\t{work_len}\t{text}", list(flat, bits))
+}
+
+fn event_shapes_rows(out: &mut impl Write) -> io::Result<()> {
+    for particles in [0_usize, 1, 5, 1 << 20, usize::MAX / 2, usize::MAX / 2 + 1, usize::MAX] {
+        writeln!(out, "event_isotropy_work_len\t{particles}\t{}", event_isotropy_work_len(particles))?;
+    }
+    shape_cases::<f64>(out, "", bits64)?;
+    shape_cases::<f32>(out, "_f32", bits32)
 }
