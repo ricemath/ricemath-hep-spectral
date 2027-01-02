@@ -3,8 +3,8 @@
 use ricemath_hep_spectral::{
     Error, Float, apply_filter, beam_tune, compound_poisson, compound_poisson_panjer,
     compound_poisson_scratch_len, compound_poisson_u, jet_image_filter, jet_image_filter_u,
-    optimal_filter, smear, smear_kernel_scratch_len, smear_scratch_len, wiener_deconvolve,
-    wiener_deconvolve_u,
+    optimal_filter, smear, smear_kernel, smear_kernel_scratch_len, smear_kernel_u,
+    smear_scratch_len, smear_u, wiener_deconvolve, wiener_deconvolve_u,
 };
 use std::io::{self, Write};
 
@@ -1390,6 +1390,314 @@ fn smear_cases<T: Float>(
     smear_line(out, suffix, bits, &[big, big], (f(1.0), f(0.0)), (2, 1024))
 }
 
+// One `smear_kernel` line: density, kernel, the lengths of `out` and `scratch`, the result.
+fn smear_kernel_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    (density, kernel): (&[T], &[T]),
+    lengths: (usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut s = vec![T::ZERO; lengths.1];
+    let r = smear_kernel(density, kernel, &mut o, &mut s);
+    let text = pileup_text(bits, r, &[&o]);
+    writeln!(
+        out,
+        "smear_kernel{suffix}\t{}\t{}\t{}\t{}\t{text}",
+        list(density, bits),
+        list(kernel, bits),
+        lengths.0,
+        lengths.1
+    )
+}
+
+// One `smear_u` line: density, std_dev, step, resolution, the lengths of `out`, `out_std_dev`
+// and `scratch`, the result (`out` then `out_std_dev`).
+fn smear_u_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    (density, std): (&[T], &[T]),
+    (step, resolution): (T, T),
+    lengths: (usize, usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut d = vec![T::ZERO; lengths.1];
+    let mut s = vec![T::ZERO; lengths.2];
+    let r = smear_u(density, std, step, resolution, &mut o, &mut d, &mut s);
+    let text = pileup_text(bits, r, &[&o, &d]);
+    writeln!(
+        out,
+        "smear_u{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(density, bits),
+        list(std, bits),
+        bits(step),
+        bits(resolution),
+        lengths.0,
+        lengths.1,
+        lengths.2
+    )
+}
+
+// One `smear_kernel_u` line: density, std_dev, kernel, the lengths of `out`, `out_std_dev` and
+// `scratch`, the result (`out` then `out_std_dev`).
+fn smear_kernel_u_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    (density, std, kernel): (&[T], &[T], &[T]),
+    lengths: (usize, usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut d = vec![T::ZERO; lengths.1];
+    let mut s = vec![T::ZERO; lengths.2];
+    let r = smear_kernel_u(density, std, kernel, &mut o, &mut d, &mut s);
+    let text = pileup_text(bits, r, &[&o, &d]);
+    writeln!(
+        out,
+        "smear_kernel_u{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(density, bits),
+        list(std, bits),
+        list(kernel, bits),
+        lengths.0,
+        lengths.1,
+        lengths.2
+    )
+}
+
+// The table kernel and uncertainty functions of `smear`.
+fn smear_more_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = T::from_f64;
+    let nan = f(f64::NAN);
+    let impulse = [f(0.0), f(1.0), f(0.0)];
+    let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
+    let tri = [f(0.25), f(0.5), f(0.25)];
+    let five = [f(0.1), f(0.2), f(0.4), f(0.2), f(0.1)];
+    let one = [f(1.0)];
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
+    smear_kernel_line(out, suffix, bits, (&impulse, &tri), (3, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&ramp, &five), (12, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&ramp, &one), (12, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&[], &tri), (3, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&[f(1.0), nan], &tri), (3, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&impulse, &[]), (3, 1024))?;
+    smear_kernel_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(0.5), nan, f(0.5)]),
+        (3, 1024),
+    )?;
+    smear_kernel_line(out, suffix, bits, (&impulse, &[f(0.5), f(0.5)]), (3, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&impulse, &tri), (2, 1024))?;
+    smear_kernel_line(out, suffix, bits, (&impulse, &tri), (3, 31))?;
+    smear_kernel_line(out, suffix, bits, (&[big, big], &[big]), (2, 1024))?;
+    smear_more_u_cases(out, suffix, bits)?;
+    smear_more_ku_cases(out, suffix, bits)
+}
+
+fn smear_more_u_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = T::from_f64;
+    let impulse = [f(0.0), f(1.0), f(0.0)];
+    let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
+    let half = [f(0.5)];
+    let sds: Vec<T> = (0..12).map(|i| f(0.1 + 0.05 * f64::from(i))).collect();
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&ramp, &half),
+        (f(0.25), f(1.0)),
+        (12, 12, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&ramp, &sds),
+        (f(1.0), f(2.0)),
+        (12, 12, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(0.0)]),
+        (f(1.0), f(1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half),
+        (f(1.0), f(0.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&[], &half),
+        (f(1.0), f(1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half),
+        (f(0.0), f(1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half),
+        (f(1.0), f(-1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_more_u2_cases(out, suffix, bits)
+}
+
+fn smear_more_u2_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = T::from_f64;
+    let nan = f(f64::NAN);
+    let impulse = [f(0.0), f(1.0), f(0.0)];
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
+    let half = [f(0.5)];
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(0.5), f(0.5)]),
+        (f(1.0), f(1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(0.5), f(-0.5), f(0.5)]),
+        (f(1.0), f(1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(0.5), nan, f(0.5)]),
+        (f(1.0), f(1.0)),
+        (3, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half),
+        (f(1.0), f(1.0)),
+        (2, 3, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half),
+        (f(1.0), f(1.0)),
+        (3, 2, 1024),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half),
+        (f(1.0), f(1.0)),
+        (3, 3, 31),
+    )?;
+    smear_u_line(
+        out,
+        suffix,
+        bits,
+        (&[big, big], &half),
+        (f(1.0), f(0.0)),
+        (2, 2, 1024),
+    )?;
+    Ok(())
+}
+
+fn smear_more_ku_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = T::from_f64;
+    let impulse = [f(0.0), f(1.0), f(0.0)];
+    let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
+    let tri = [f(0.25), f(0.5), f(0.25)];
+    let five = [f(0.1), f(0.2), f(0.4), f(0.2), f(0.1)];
+    let one = [f(1.0)];
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
+    let half = [f(0.5)];
+    let sds: Vec<T> = (0..12).map(|i| f(0.1 + 0.05 * f64::from(i))).collect();
+    smear_kernel_u_line(
+        out,
+        suffix,
+        bits,
+        (&[f(1.0); 4], &one, &[f(0.5); 3]),
+        (4, 4, 1024),
+    )?;
+    smear_kernel_u_line(out, suffix, bits, (&ramp, &sds, &five), (12, 12, 1024))?;
+    smear_kernel_u_line(out, suffix, bits, (&impulse, &half, &tri), (3, 3, 1024))?;
+    smear_kernel_u_line(out, suffix, bits, (&impulse, &[f(0.0)], &tri), (3, 3, 1024))?;
+    smear_kernel_u_line(out, suffix, bits, (&[], &half, &tri), (3, 3, 1024))?;
+    smear_kernel_u_line(out, suffix, bits, (&impulse, &half, &[]), (3, 3, 1024))?;
+    smear_kernel_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &half, &[f(0.5), f(0.5)]),
+        (3, 3, 1024),
+    )?;
+    smear_kernel_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(0.5), f(0.5)], &tri),
+        (3, 3, 1024),
+    )?;
+    smear_kernel_u_line(
+        out,
+        suffix,
+        bits,
+        (&impulse, &[f(-0.5)], &tri),
+        (3, 3, 1024),
+    )?;
+    smear_kernel_u_line(out, suffix, bits, (&impulse, &half, &tri), (2, 3, 1024))?;
+    smear_kernel_u_line(out, suffix, bits, (&impulse, &half, &tri), (3, 2, 1024))?;
+    smear_kernel_u_line(out, suffix, bits, (&impulse, &half, &tri), (3, 3, 31))?;
+    smear_kernel_u_line(
+        out,
+        suffix,
+        bits,
+        (&[big, big], &half, &[big]),
+        (2, 2, 1024),
+    )
+}
+
 fn smear_rows(out: &mut impl Write) -> io::Result<()> {
     // The kernel scratch length has one form: it holds no real number.
     for (n, kernel_len) in [(100, 5), (1, 1), (16, 3), (40, 0), (1 << 30, 1)] {
@@ -1400,5 +1708,7 @@ fn smear_rows(out: &mut impl Write) -> io::Result<()> {
         writeln!(out, "smear_kernel_scratch_len\t{n}\t{kernel_len}\t{text}")?;
     }
     smear_cases::<f64>(out, "", bits64)?;
-    smear_cases::<f32>(out, "_f32", bits32)
+    smear_cases::<f32>(out, "_f32", bits32)?;
+    smear_more_cases::<f64>(out, "", bits64)?;
+    smear_more_cases::<f32>(out, "_f32", bits32)
 }
