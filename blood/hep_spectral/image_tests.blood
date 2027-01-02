@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+priv fn jf(image: [f64], rows: u64, cols: u64, kernel: [f64], a: u64, b: u64, on: u64, sn: u64) -> str {
+    let o: [f64; 16] = [7.0; 16]
+    let s: [f64; 16] = [0.0; 16]
+    jet_image_filter(image, rows, cols, kernel, a, b, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn ju(image: [f64], sd: [f64], rows: u64, cols: u64, kernel: [f64], a: u64, b: u64, on: u64, qn: u64, sn: u64) -> str {
+    let o: [f64; 16] = [7.0; 16]
+    let q: [f64; 16] = [7.0; 16]
+    let s: [f64; 16] = [0.0; 16]
+    jet_image_filter_u(image, sd, rows, cols, kernel, a, b, mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+test "jet_image_filter normal case: centre tap copies the image" {
+    let o: [f64; 4] = [0.0; 4]
+    let s: [f64; 2] = [0.0; 2]
+    jet_image_filter([1.0, 2.0, 3.0, 4.0], 2, 2, [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], 3, 3, mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o[0] == 1.0 && o[1] == 2.0 && o[2] == 3.0 && o[3] == 4.0
+}
+
+test "jet_image_filter normal case: phi wraps and eta does not" {
+    let o: [f64; 3] = [0.0; 3]
+    let s: [f64; 3] = [0.0; 3]
+    jet_image_filter([1.0, 2.0, 4.0], 1, 3, [1.0, 1.0, 1.0], 1, 3, mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o[0] == 7.0 && o[1] == 7.0 && o[2] == 7.0
+    let o2: [f64; 3] = [0.0; 3]
+    jet_image_filter([1.0, 2.0, 4.0], 1, 3, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 3, 3, mut o2, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o2[0] == 0.0 && o2[1] == 0.0 && o2[2] == 0.0
+}
+
+test "jet_image_filter error cases" {
+    let im: [f64; 4] = [1.0, 2.0, 3.0, 4.0]
+    let id: [f64; 9] = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    assert jf(im, 0, 2, id, 3, 3, 4, 2) == "shape: must not be 0"
+    assert jf(im, 2, 0, id, 3, 3, 4, 2) == "shape: must not be 0"
+    assert jf(im, 2, 2, id, 2, 3, 4, 2) == "kernel_shape: must be odd in both sizes"
+    assert jf(im, 2, 2, id, 3, 0, 4, 2) == "kernel_shape: must be odd in both sizes"
+    assert jf(im, 4294967296, 4294967296, id, 3, 3, 4, 2) == "shape: is too large"
+    assert jf(im, 2, 2, id, 3, 3, 3, 2) == "out: length 3, expected 4"
+    assert jf(im, 2, 2, id, 3, 3, 4, 1) == "scratch: length 1, expected 2"
+    assert jf([1.0, 2.0, 3.0], 2, 2, id, 3, 3, 4, 2) == "image: length 3, expected 4"
+    assert jf(im, 2, 2, [1.0, 2.0], 3, 3, 4, 2) == "kernel: length 2, expected 9"
+    let inf: f64 = 1.0 / 0.0
+    assert jf([1.0, inf, 3.0, 4.0], 2, 2, id, 3, 3, 4, 2) == "image: must be finite"
+    assert jf(im, 2, 2, [0.0, 0.0, 0.0, 0.0, inf, 0.0, 0.0, 0.0, 0.0], 3, 3, 4, 2) == "kernel: must be finite"
+    let huge: f64 = 1.0e300
+    assert jf([huge, huge, huge, huge], 1, 4, [huge, huge, huge], 1, 3, 4, 4) == "jet_image_filter: the value does not fit"
+}
+
+test "jet_image_filter_u normal case: uncertainty of a box filter" {
+    let o: [f64; 3] = [0.0; 3]
+    let q: [f64; 3] = [0.0; 3]
+    let s: [f64; 3] = [0.0; 3]
+    jet_image_filter_u([1.0, 1.0, 1.0], [2.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o[0] == 1.5 && o[1] == 1.5 && o[2] == 1.5
+    let three: f64 = 3.0
+    let d = q[0] - three.sqrt()
+    assert d < 0.000001 && d > -0.000001
+}
+
+test "jet_image_filter_u normal case: zero std_dev gives zeros" {
+    let o: [f64; 3] = [0.0; 3]
+    let q: [f64; 3] = [7.0; 3]
+    let s: [f64; 3] = [0.0; 3]
+    jet_image_filter_u([1.0, 2.0, 3.0], [0.0, 0.0, 0.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[0] == 0.0 && q[1] == 0.0 && q[2] == 0.0
+}
+
+test "jet_image_filter_u error cases" {
+    let im: [f64; 4] = [1.0, 2.0, 3.0, 4.0]
+    let id: [f64; 9] = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    let one: [f64; 1] = [1.0]
+    assert ju(im, one, 0, 2, id, 3, 3, 4, 4, 2) == "shape: must not be 0"
+    assert ju(im, one, 2, 2, id, 2, 3, 4, 4, 2) == "kernel_shape: must be odd in both sizes"
+    assert ju(im, [1.0, 1.0], 2, 2, id, 3, 3, 4, 4, 2) == "std_dev: length 2, expected 4"
+    assert ju(im, [-1.0], 2, 2, id, 3, 3, 4, 4, 2) == "std_dev: must be finite and not negative"
+    assert ju(im, [1.0 / 0.0], 2, 2, id, 3, 3, 4, 4, 2) == "std_dev: must be finite and not negative"
+    assert ju(im, one, 2, 2, id, 3, 3, 3, 4, 2) == "out: length 3, expected 4"
+    assert ju(im, one, 2, 2, id, 3, 3, 4, 3, 2) == "out_std_dev: length 3, expected 4"
+    assert ju(im, one, 2, 2, id, 3, 3, 4, 4, 1) == "scratch: length 1, expected 2"
+    let huge: f64 = 1.0e300
+    assert ju(im, [huge], 2, 2, [huge, huge, huge, huge, huge, huge, huge, huge, huge], 3, 3, 4, 4, 2) == "jet_image_filter_u: the value does not fit"
+}
+
+priv fn jf_f32(image: [f32], rows: u64, cols: u64, kernel: [f32], a: u64, b: u64, on: u64, sn: u64) -> str {
+    let o: [f32; 16] = [7.0; 16]
+    let s: [f32; 16] = [0.0; 16]
+    jet_image_filter_f32(image, rows, cols, kernel, a, b, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn ju_f32(image: [f32], sd: [f32], rows: u64, cols: u64, kernel: [f32], a: u64, b: u64, on: u64, qn: u64, sn: u64) -> str {
+    let o: [f32; 16] = [7.0; 16]
+    let q: [f32; 16] = [7.0; 16]
+    let s: [f32; 16] = [0.0; 16]
+    jet_image_filter_u_f32(image, sd, rows, cols, kernel, a, b, mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+test "jet_image_filter_f32 normal case: centre tap copies the image" {
+    let o: [f32; 4] = [0.0; 4]
+    let s: [f32; 2] = [0.0; 2]
+    jet_image_filter_f32([1.0, 2.0, 3.0, 4.0], 2, 2, [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], 3, 3, mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o[0] == 1.0 && o[1] == 2.0 && o[2] == 3.0 && o[3] == 4.0
+}
+
+test "jet_image_filter_f32 normal case: phi wraps and eta does not" {
+    let o: [f32; 3] = [0.0; 3]
+    let s: [f32; 3] = [0.0; 3]
+    jet_image_filter_f32([1.0, 2.0, 4.0], 1, 3, [1.0, 1.0, 1.0], 1, 3, mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o[0] == 7.0 && o[1] == 7.0 && o[2] == 7.0
+    let o2: [f32; 3] = [0.0; 3]
+    jet_image_filter_f32([1.0, 2.0, 4.0], 1, 3, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 3, 3, mut o2, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o2[0] == 0.0 && o2[1] == 0.0 && o2[2] == 0.0
+}
+
+test "jet_image_filter_f32 error cases" {
+    let im: [f32; 4] = [1.0, 2.0, 3.0, 4.0]
+    let id: [f32; 9] = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    assert jf_f32(im, 0, 2, id, 3, 3, 4, 2) == "shape: must not be 0"
+    assert jf_f32(im, 2, 0, id, 3, 3, 4, 2) == "shape: must not be 0"
+    assert jf_f32(im, 2, 2, id, 2, 3, 4, 2) == "kernel_shape: must be odd in both sizes"
+    assert jf_f32(im, 2, 2, id, 3, 0, 4, 2) == "kernel_shape: must be odd in both sizes"
+    assert jf_f32(im, 4294967296, 4294967296, id, 3, 3, 4, 2) == "shape: is too large"
+    assert jf_f32(im, 2, 2, id, 3, 3, 3, 2) == "out: length 3, expected 4"
+    assert jf_f32(im, 2, 2, id, 3, 3, 4, 1) == "scratch: length 1, expected 2"
+    assert jf_f32([1.0, 2.0, 3.0], 2, 2, id, 3, 3, 4, 2) == "image: length 3, expected 4"
+    assert jf_f32(im, 2, 2, [1.0, 2.0], 3, 3, 4, 2) == "kernel: length 2, expected 9"
+    let inf: f32 = 1.0 / 0.0
+    assert jf_f32([1.0, inf, 3.0, 4.0], 2, 2, id, 3, 3, 4, 2) == "image: must be finite"
+    assert jf_f32(im, 2, 2, [0.0, 0.0, 0.0, 0.0, inf, 0.0, 0.0, 0.0, 0.0], 3, 3, 4, 2) == "kernel: must be finite"
+    let huge: f32 = 1.0e38
+    assert jf_f32([huge, huge, huge, huge], 1, 4, [huge, huge, huge], 1, 3, 4, 4) == "jet_image_filter: the value does not fit"
+}
+
+test "jet_image_filter_u_f32 normal case: uncertainty of a box filter" {
+    let o: [f32; 3] = [0.0; 3]
+    let q: [f32; 3] = [0.0; 3]
+    let s: [f32; 3] = [0.0; 3]
+    jet_image_filter_u_f32([1.0, 1.0, 1.0], [2.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert o[0] == 1.5 && o[1] == 1.5 && o[2] == 1.5
+    let three: f32 = 3.0
+    let d = q[0] - three.sqrt()
+    assert d < 0.000001 && d > -0.000001
+}
+
+test "jet_image_filter_u_f32 normal case: zero std_dev gives zeros" {
+    let o: [f32; 3] = [0.0; 3]
+    let q: [f32; 3] = [7.0; 3]
+    let s: [f32; 3] = [0.0; 3]
+    jet_image_filter_u_f32([1.0, 2.0, 3.0], [0.0, 0.0, 0.0], 1, 3, [0.5, 0.5, 0.5], 1, 3, mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[0] == 0.0 && q[1] == 0.0 && q[2] == 0.0
+}
+
+test "jet_image_filter_u_f32 error cases" {
+    let im: [f32; 4] = [1.0, 2.0, 3.0, 4.0]
+    let id: [f32; 9] = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    let one: [f32; 1] = [1.0]
+    assert ju_f32(im, one, 0, 2, id, 3, 3, 4, 4, 2) == "shape: must not be 0"
+    assert ju_f32(im, one, 2, 2, id, 2, 3, 4, 4, 2) == "kernel_shape: must be odd in both sizes"
+    assert ju_f32(im, [1.0, 1.0], 2, 2, id, 3, 3, 4, 4, 2) == "std_dev: length 2, expected 4"
+    assert ju_f32(im, [-1.0], 2, 2, id, 3, 3, 4, 4, 2) == "std_dev: must be finite and not negative"
+    assert ju_f32(im, [1.0 / 0.0], 2, 2, id, 3, 3, 4, 4, 2) == "std_dev: must be finite and not negative"
+    assert ju_f32(im, one, 2, 2, id, 3, 3, 3, 4, 2) == "out: length 3, expected 4"
+    assert ju_f32(im, one, 2, 2, id, 3, 3, 4, 3, 2) == "out_std_dev: length 3, expected 4"
+    assert ju_f32(im, one, 2, 2, id, 3, 3, 4, 4, 1) == "scratch: length 1, expected 2"
+    let huge: f32 = 1.0e38
+    assert ju_f32(im, [huge], 2, 2, [huge, huge, huge, huge, huge, huge, huge, huge, huge], 3, 3, 4, 4, 2) == "jet_image_filter_u: the value does not fit"
+}

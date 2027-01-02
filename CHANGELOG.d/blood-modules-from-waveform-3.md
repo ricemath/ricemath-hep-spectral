@@ -1,0 +1,1 @@
+- Blood: port the image filters `jet_image_filter` and `jet_image_filter_u` (f64 and f32) with tests and replay lines; `fox_wolfram_u` stays Not ported (no native hypot).

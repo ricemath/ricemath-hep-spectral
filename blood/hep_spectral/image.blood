@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: MIT
+// Not ported: fox_wolfram_u: needs fox_wolfram, which the earlier task left as Not ported (hypot has no native sqrt kernel).
+// Not ported: fox_wolfram_u_f32: same reason (fox_wolfram_f32 and hypotf are Not ported).
+namespace ricemath_hep_spectral
+
+priv fn image_bad(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn image_length(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
+    if found < expected || (exact && found != expected) {
+        fail Error.Length { name: name.clone(), expected: expected, found: found }
+    }
+}
+
+priv fn image_finite(name: str, values: [f64]) -> () fails { Error } {
+    for v in values {
+        if !v.is_finite() { fail image_bad(name, "must be finite") }
+    }
+}
+
+priv fn image_computed(value: f64, function: str) -> () fails { Error } {
+    if !value.is_finite() { fail Error.Overflow { function: function.clone() } }
+}
+
+// The sizes after the checks: rows, columns, kernel rows, kernel columns.
+priv fn image_check(image: [f64], rows: u64, cols: u64, kernel: [f64], a: u64, b: u64) -> () fails { Error } {
+    if rows == 0 || cols == 0 { fail image_bad("shape", "must not be 0") }
+    if a == 0 || b == 0 || a % 2 == 0 || b % 2 == 0 {
+        fail image_bad("kernel_shape", "must be odd in both sizes")
+    }
+    if rows > 18446744073709551615 / cols { fail image_bad("shape", "is too large") }
+    if a > 18446744073709551615 / b { fail image_bad("kernel_shape", "is too large") }
+    image_length("image", image.len(), rows * cols, true)?
+    image_length("kernel", kernel.len(), a * b, true)?
+    image_finite("image", image)?
+    image_finite("kernel", kernel)?
+}
+
+// Writes out[i, j] = sum of weight[p, q] * src[i - (p - a/2), j - (q - b/2)], zeros outside in eta, a wrap in phi.
+// A source or weight with `square` is squared at each read; `scalar` reads entry 0 only.
+priv fn image_apply(rows: u64, cols: u64, a: u64, b: u64, src: [f64], src_square: bool, src_scalar: bool, weight: [f64], weight_square: bool, mut out: [f64], mut row: [f64]) {
+    let zero: f64 = 0.0
+    let h = a / 2
+    let w = b / 2
+    for i in 0..rows {
+        for j in 0..cols {
+            let sum: f64 = zero
+            for p in 0..a {
+                if i + h < p { continue }
+                let r = i + h - p
+                if r >= rows { continue }
+                for q in 0..b {
+                    let c = ((j + w) % cols + cols - q % cols) % cols
+                    let wv = weight[p * b + q]
+                    if weight_square { wv = wv * wv }
+                    let sv = src[if src_scalar { 0 } else { r * cols + c }]
+                    if src_square { sv = sv * sv }
+                    sum = sum + wv * sv
+                }
+            }
+            row[j] = sum
+        }
+        for j in 0..cols { out[i * cols + j] = row[j] }
+    }
+}
+
+/// Filters an image with a kernel (a convolution; periodic in phi, zero outside in eta).
+pub fn jet_image_filter(image: [f64], rows: u64, cols: u64, kernel: [f64], a: u64, b: u64, mut out: [f64], mut scratch: [f64]) -> () fails { Error } {
+    image_check(image, rows, cols, kernel, a, b)?
+    image_length("out", out.len(), rows * cols, false)?
+    image_length("scratch", scratch.len(), cols, false)?
+    image_apply(rows, cols, a, b, image, false, false, kernel, false, mut out, mut scratch)
+    for k in 0..rows * cols { image_computed(out[k], "jet_image_filter")? }
+}
+
+/// Filters like `jet_image_filter` and gives the uncertainty of each output pixel.
+pub fn jet_image_filter_u(image: [f64], std_dev: [f64], rows: u64, cols: u64, kernel: [f64], a: u64, b: u64, mut out: [f64], mut out_std_dev: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let zero: f64 = 0.0
+    image_check(image, rows, cols, kernel, a, b)?
+    let n = rows * cols
+    if std_dev.len() != 1 { image_length("std_dev", std_dev.len(), n, true)? }
+    for v in std_dev {
+        if !(v.is_finite() && v >= zero) {
+            fail image_bad("std_dev", "must be finite and not negative")
+        }
+    }
+    image_length("out", out.len(), n, false)?
+    image_length("out_std_dev", out_std_dev.len(), n, false)?
+    image_length("scratch", scratch.len(), cols, false)?
+    // The variance first: an overflow leaves `out` unchanged.
+    image_apply(rows, cols, a, b, std_dev, true, std_dev.len() == 1, kernel, true, mut out_std_dev, mut scratch)
+    let overflow = false
+    for k in 0..n {
+        if !out_std_dev[k].is_finite() { overflow = true }
+        out_std_dev[k] = out_std_dev[k].sqrt()
+    }
+    if overflow { fail Error.Overflow { function: "jet_image_filter_u" } }
+    image_apply(rows, cols, a, b, image, false, false, kernel, false, mut out, mut scratch)
+    for k in 0..n { image_computed(out[k], "jet_image_filter_u")? }
+}
+
+priv fn image_bad_f32(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn image_length_f32(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
+    if found < expected || (exact && found != expected) {
+        fail Error.Length { name: name.clone(), expected: expected, found: found }
+    }
+}
+
+priv fn image_finite_f32(name: str, values: [f32]) -> () fails { Error } {
+    for v in values {
+        if !v.is_finite() { fail image_bad_f32(name, "must be finite") }
+    }
+}
+
+priv fn image_computed_f32(value: f32, function: str) -> () fails { Error } {
+    if !value.is_finite() { fail Error.Overflow { function: function.clone() } }
+}
+
+// The sizes after the checks: rows, columns, kernel rows, kernel columns.
+priv fn image_check_f32(image: [f32], rows: u64, cols: u64, kernel: [f32], a: u64, b: u64) -> () fails { Error } {
+    if rows == 0 || cols == 0 { fail image_bad_f32("shape", "must not be 0") }
+    if a == 0 || b == 0 || a % 2 == 0 || b % 2 == 0 {
+        fail image_bad_f32("kernel_shape", "must be odd in both sizes")
+    }
+    if rows > 18446744073709551615 / cols { fail image_bad_f32("shape", "is too large") }
+    if a > 18446744073709551615 / b { fail image_bad_f32("kernel_shape", "is too large") }
+    image_length_f32("image", image.len(), rows * cols, true)?
+    image_length_f32("kernel", kernel.len(), a * b, true)?
+    image_finite_f32("image", image)?
+    image_finite_f32("kernel", kernel)?
+}
+
+// Writes out[i, j] = sum of weight[p, q] * src[i - (p - a/2), j - (q - b/2)], zeros outside in eta, a wrap in phi.
+// A source or weight with `square` is squared at each read; `scalar` reads entry 0 only.
+priv fn image_apply_f32(rows: u64, cols: u64, a: u64, b: u64, src: [f32], src_square: bool, src_scalar: bool, weight: [f32], weight_square: bool, mut out: [f32], mut row: [f32]) {
+    let zero: f32 = 0.0
+    let h = a / 2
+    let w = b / 2
+    for i in 0..rows {
+        for j in 0..cols {
+            let sum: f32 = zero
+            for p in 0..a {
+                if i + h < p { continue }
+                let r = i + h - p
+                if r >= rows { continue }
+                for q in 0..b {
+                    let c = ((j + w) % cols + cols - q % cols) % cols
+                    let wv = weight[p * b + q]
+                    if weight_square { wv = wv * wv }
+                    let sv = src[if src_scalar { 0 } else { r * cols + c }]
+                    if src_square { sv = sv * sv }
+                    sum = sum + wv * sv
+                }
+            }
+            row[j] = sum
+        }
+        for j in 0..cols { out[i * cols + j] = row[j] }
+    }
+}
+
+/// Filters an image with a kernel (a convolution; periodic in phi, zero outside in eta).
+pub fn jet_image_filter_f32(image: [f32], rows: u64, cols: u64, kernel: [f32], a: u64, b: u64, mut out: [f32], mut scratch: [f32]) -> () fails { Error } {
+    image_check_f32(image, rows, cols, kernel, a, b)?
+    image_length_f32("out", out.len(), rows * cols, false)?
+    image_length_f32("scratch", scratch.len(), cols, false)?
+    image_apply_f32(rows, cols, a, b, image, false, false, kernel, false, mut out, mut scratch)
+    for k in 0..rows * cols { image_computed_f32(out[k], "jet_image_filter")? }
+}
+
+/// Filters like `jet_image_filter` and gives the uncertainty of each output pixel.
+pub fn jet_image_filter_u_f32(image: [f32], std_dev: [f32], rows: u64, cols: u64, kernel: [f32], a: u64, b: u64, mut out: [f32], mut out_std_dev: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let zero: f32 = 0.0
+    image_check_f32(image, rows, cols, kernel, a, b)?
+    let n = rows * cols
+    if std_dev.len() != 1 { image_length_f32("std_dev", std_dev.len(), n, true)? }
+    for v in std_dev {
+        if !(v.is_finite() && v >= zero) {
+            fail image_bad_f32("std_dev", "must be finite and not negative")
+        }
+    }
+    image_length_f32("out", out.len(), n, false)?
+    image_length_f32("out_std_dev", out_std_dev.len(), n, false)?
+    image_length_f32("scratch", scratch.len(), cols, false)?
+    // The variance first: an overflow leaves `out` unchanged.
+    image_apply_f32(rows, cols, a, b, std_dev, true, std_dev.len() == 1, kernel, true, mut out_std_dev, mut scratch)
+    let overflow = false
+    for k in 0..n {
+        if !out_std_dev[k].is_finite() { overflow = true }
+        out_std_dev[k] = out_std_dev[k].sqrt()
+    }
+    if overflow { fail Error.Overflow { function: "jet_image_filter_u" } }
+    image_apply_f32(rows, cols, a, b, image, false, false, kernel, false, mut out, mut scratch)
+    for k in 0..n { image_computed_f32(out[k], "jet_image_filter_u")? }
+}

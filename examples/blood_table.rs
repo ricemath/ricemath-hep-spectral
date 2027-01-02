@@ -1,7 +1,8 @@
 //! Deterministic locked-libm reference rows for native Blood replay.
 
 use ricemath_hep_spectral::{
-    Error, Float, apply_filter, beam_tune, optimal_filter, wiener_deconvolve, wiener_deconvolve_u,
+    Error, Float, apply_filter, beam_tune, jet_image_filter, jet_image_filter_u, optimal_filter,
+    wiener_deconvolve, wiener_deconvolve_u,
 };
 use std::io::{self, Write};
 
@@ -29,6 +30,7 @@ fn main() -> io::Result<()> {
     pulse_rows(&mut out)?;
     tune_rows(&mut out)?;
     waveform_rows(&mut out)?;
+    image_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -865,4 +867,165 @@ fn wave_huge_cases<T: Float>(
 fn waveform_rows(out: &mut impl Write) -> io::Result<()> {
     wave_cases::<f64>(out, "", bits64)?;
     wave_cases::<f32>(out, "_f32", bits32)
+}
+
+// One image case: image, standard deviations (empty for the plain filter), shape, kernel, kernel
+// shape and the three buffer lengths (out, out_std_dev, scratch).
+struct ImageCase {
+    image: Vec<f64>,
+    sd: Vec<f64>,
+    shape: [usize; 2],
+    kernel: Vec<f64>,
+    kernel_shape: [usize; 2],
+    lengths: [usize; 3],
+}
+
+fn image_case(
+    image: &[f64],
+    sd: &[f64],
+    shape: [usize; 2],
+    kernel: &[f64],
+    kernel_shape: [usize; 2],
+    lengths: [usize; 3],
+) -> ImageCase {
+    ImageCase {
+        image: image.to_vec(),
+        sd: sd.to_vec(),
+        shape,
+        kernel: kernel.to_vec(),
+        kernel_shape,
+        lengths,
+    }
+}
+
+fn image_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    plain: bool,
+    case: &ImageCase,
+) -> io::Result<()> {
+    let image = convert::<T>(&case.image);
+    let sd = convert::<T>(&case.sd);
+    let kernel = convert::<T>(&case.kernel);
+    let [n, m, k] = case.lengths;
+    let mut o = vec![T::ZERO; n];
+    let mut q = vec![T::ZERO; m];
+    let mut s = vec![T::ZERO; k];
+    let (name, text) = if plain {
+        let r = jet_image_filter(
+            &image,
+            case.shape,
+            &kernel,
+            case.kernel_shape,
+            &mut o,
+            &mut s,
+        );
+        let text = match r {
+            Ok(()) => list(&o, bits),
+            Err(error) => format!("Error:{error}"),
+        };
+        ("jet_image_filter", text)
+    } else {
+        let r = jet_image_filter_u(
+            &image,
+            &sd,
+            case.shape,
+            &kernel,
+            case.kernel_shape,
+            &mut o,
+            &mut q,
+            &mut s,
+        );
+        let text = match r {
+            Ok(()) => format!("{};{}", list(&o, bits), list(&q, bits)),
+            Err(error) => format!("Error:{error}"),
+        };
+        ("jet_image_filter_u", text)
+    };
+    let sd_field = if plain {
+        String::new()
+    } else {
+        format!("{}\t", list(&sd, bits))
+    };
+    writeln!(
+        out,
+        "{name}{suffix}\t{}\t{sd_field}{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(&image, bits),
+        case.shape[0],
+        case.shape[1],
+        list(&kernel, bits),
+        case.kernel_shape[0],
+        case.kernel_shape[1],
+        n,
+        if plain { 0 } else { m },
+        k
+    )
+}
+
+fn image_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let id = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0];
+    let im = [1.0, 2.0, 3.0, 4.0];
+    let wide = [
+        0.1, -0.7, 2.5, 3.25, 0.5, -1.5, 8.0, 0.3, 0.9, 1.1, -2.2, 0.6,
+    ];
+    let blur = [
+        0.0625, 0.125, 0.0625, 0.125, 0.25, 0.125, 0.0625, 0.125, 0.0625,
+    ];
+    let plain = [
+        image_case(&im, &[], [2, 2], &id, [3, 3], [4, 0, 2]),
+        image_case(&[1.0, 2.0, 4.0], &[], [1, 3], &[1.0; 3], [1, 3], [3, 0, 3]),
+        image_case(&wide, &[], [3, 4], &blur, [3, 3], [12, 0, 4]),
+        image_case(&wide, &[], [3, 4], &[0.5, -0.25, 0.75], [1, 3], [12, 0, 6]),
+        image_case(&im, &[], [0, 2], &id, [3, 3], [4, 0, 2]),
+        image_case(&im, &[], [2, 2], &id, [2, 3], [4, 0, 2]),
+        image_case(&im, &[], [2, 2], &id, [3, 3], [3, 0, 2]),
+        image_case(&im, &[], [2, 2], &id, [3, 3], [4, 0, 1]),
+        image_case(&[1.0, 2.0, 3.0], &[], [2, 2], &id, [3, 3], [4, 0, 2]),
+        image_case(
+            &[1.0, f64::INFINITY, 3.0, 4.0],
+            &[],
+            [2, 2],
+            &id,
+            [3, 3],
+            [4, 0, 2],
+        ),
+        image_case(&[1.0e30; 4], &[], [1, 4], &[1.0e30; 3], [1, 3], [4, 0, 4]),
+    ];
+    for case in &plain {
+        image_line(out, suffix, bits, true, case)?;
+    }
+    let with_sd = [
+        image_case(&[1.0; 3], &[2.0], [1, 3], &[0.5; 3], [1, 3], [3, 3, 3]),
+        image_case(&im, &[0.0; 4], [2, 2], &blur, [3, 3], [4, 4, 2]),
+        image_case(&wide, &[0.25], [3, 4], &blur, [3, 3], [12, 12, 4]),
+        image_case(
+            &wide,
+            &[0.5; 12],
+            [3, 4],
+            &[1.0, -2.0, 0.5],
+            [1, 3],
+            [12, 12, 4],
+        ),
+        image_case(&im, &[1.0; 2], [2, 2], &id, [3, 3], [4, 4, 2]),
+        image_case(&im, &[-1.0], [2, 2], &id, [3, 3], [4, 4, 2]),
+        image_case(&im, &[f64::INFINITY], [2, 2], &id, [3, 3], [4, 4, 2]),
+        image_case(&im, &[1.0], [2, 2], &id, [3, 3], [4, 3, 2]),
+        image_case(&im, &[1.0], [2, 2], &id, [3, 3], [4, 4, 1]),
+        image_case(&im, &[1.0], [2, 0], &id, [3, 3], [4, 4, 2]),
+        image_case(&im, &[1.0e30], [2, 2], &[1.0e30; 9], [3, 3], [4, 4, 2]),
+    ];
+    for case in &with_sd {
+        image_line(out, suffix, bits, false, case)?;
+    }
+    Ok(())
+}
+
+fn image_rows(out: &mut impl Write) -> io::Result<()> {
+    image_cases::<f64>(out, "", bits64)?;
+    image_cases::<f32>(out, "_f32", bits32)
 }
