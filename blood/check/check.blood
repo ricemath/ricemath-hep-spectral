@@ -38,6 +38,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_image(kind) {
+            if !seen.insert(line.clone()) || !image_dispatch(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -109,12 +114,16 @@ pub fn main() -> u8 {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
+                if fields.len() > 0 && is_image(fields[0]) && !image_dispatch(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -489,4 +498,93 @@ priv fn wave_row_f32(fields: [str]) -> bool {
         e => return fields[9] == "Error:${message(e)}",
     }
     fields[9] == "${list_text_f32(o[0..on])};${list_text_f32(q[0..qn])}"
+}
+
+priv fn is_image(name: str) -> bool {
+    for candidate in ["jet_image_filter", "jet_image_filter_f32", "jet_image_filter_u", "jet_image_filter_u_f32"] {
+        if name == candidate { return true }
+    }
+    false
+}
+
+// Every ported image function needs at least three lines in the Rust table.
+priv fn image_complete(table: str) -> bool {
+    for name in ["jet_image_filter", "jet_image_filter_f32", "jet_image_filter_u", "jet_image_filter_u_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn image_len(text: str) -> Option<u64> {
+    let v = std.num.parse_u64(text) catch { std.Malformed => return .None, std.Overflow => return .None }
+    if v > 64 && v != 4294967296 { return .None }
+    .Some(v)
+}
+
+priv fn image_dispatch(fields: [str]) -> bool {
+    match fields[0] {
+        "jet_image_filter" => image_row(fields),
+        "jet_image_filter_u" => image_row(fields),
+        _ => image_row_f32(fields),
+    }
+}
+
+priv fn image_row(fields: [str]) -> bool {
+    let o: [f64; 64] = [0.0; 64]
+    let q: [f64; 64] = [0.0; 64]
+    let s: [f64; 64] = [0.0; 64]
+    let u = fields[0] == "jet_image_filter_u"
+    if fields.len() != (if u { 12 } else { 11 }) { return false }
+    let base: u64 = if u { 1 } else { 0 }
+    let image = list_parse_f64(fields[1]) ?? return false
+    let sd = if u { list_parse_f64(fields[2]) ?? return false } else { Vec.new<f64>() }
+    let rows = image_len(fields[2 + base]) ?? return false
+    let cols = image_len(fields[3 + base]) ?? return false
+    let kernel = list_parse_f64(fields[4 + base]) ?? return false
+    let a = image_len(fields[5 + base]) ?? return false
+    let b = image_len(fields[6 + base]) ?? return false
+    let on = image_len(fields[7 + base]) ?? return false
+    let qn = image_len(fields[8 + base]) ?? return false
+    let sn = image_len(fields[9 + base]) ?? return false
+    if !u {
+        ricemath_hep_spectral.jet_image_filter(image.view_of(), rows, cols, kernel.view_of(), a, b, mut o[0..on], mut s[0..sn]) catch {
+            e => return fields[10] == "Error:${message(e)}",
+        }
+        return fields[10] == list_text_f64(o[0..on])
+    }
+    ricemath_hep_spectral.jet_image_filter_u(image.view_of(), sd.view_of(), rows, cols, kernel.view_of(), a, b, mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return fields[11] == "Error:${message(e)}",
+    }
+    fields[11] == "${list_text_f64(o[0..on])};${list_text_f64(q[0..qn])}"
+}
+
+priv fn image_row_f32(fields: [str]) -> bool {
+    let o: [f32; 64] = [0.0; 64]
+    let q: [f32; 64] = [0.0; 64]
+    let s: [f32; 64] = [0.0; 64]
+    let u = fields[0] == "jet_image_filter_u_f32"
+    if fields.len() != (if u { 12 } else { 11 }) { return false }
+    let base: u64 = if u { 1 } else { 0 }
+    let image = list_parse_f32(fields[1]) ?? return false
+    let sd = if u { list_parse_f32(fields[2]) ?? return false } else { Vec.new<f32>() }
+    let rows = image_len(fields[2 + base]) ?? return false
+    let cols = image_len(fields[3 + base]) ?? return false
+    let kernel = list_parse_f32(fields[4 + base]) ?? return false
+    let a = image_len(fields[5 + base]) ?? return false
+    let b = image_len(fields[6 + base]) ?? return false
+    let on = image_len(fields[7 + base]) ?? return false
+    let qn = image_len(fields[8 + base]) ?? return false
+    let sn = image_len(fields[9 + base]) ?? return false
+    if !u {
+        ricemath_hep_spectral.jet_image_filter_f32(image.view_of(), rows, cols, kernel.view_of(), a, b, mut o[0..on], mut s[0..sn]) catch {
+            e => return fields[10] == "Error:${message(e)}",
+        }
+        return fields[10] == list_text_f32(o[0..on])
+    }
+    ricemath_hep_spectral.jet_image_filter_u_f32(image.view_of(), sd.view_of(), rows, cols, kernel.view_of(), a, b, mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return fields[11] == "Error:${message(e)}",
+    }
+    fields[11] == "${list_text_f32(o[0..on])};${list_text_f32(q[0..qn])}"
 }
