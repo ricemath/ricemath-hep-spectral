@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+test "Inverted keeps its value and error" {
+    let r = Inverted { value: 0.5, error: 1.0e-12 }
+    assert r.value == 0.5
+    assert r.error == 1.0e-12
+    assert r == Inverted { value: 0.5, error: 1.0e-12 }
+}
+
+test "Inverted_f32 keeps its value and error" {
+    let r = Inverted_f32 { value: 0.25, error: 1.0e-6 }
+    assert r.value == 0.25
+    assert r.error == 1.0e-6
+}
+
+test "InversionLimits keeps the Rust field order and values" {
+    let l = InversionLimits { tolerance: 1.0e-10, t_max: 40.0, max_panels: 10000 }
+    assert l.tolerance == 1.0e-10
+    assert l.t_max == 40.0
+    assert l.max_panels == 10000
+}
+
+test "InversionLimits_f32 keeps its values" {
+    let l = InversionLimits_f32 { tolerance: 1.0e-5, t_max: 40.0, max_panels: 1 }
+    assert l.t_max == 40.0
+    assert l.max_panels == 1
+}
