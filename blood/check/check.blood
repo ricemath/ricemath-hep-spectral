@@ -28,6 +28,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_tune(kind) {
+            if !seen.insert(line.clone()) || !tune_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -91,12 +96,16 @@ pub fn main() -> u8 {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
+                if fields.len() > 0 && is_tune(fields[0]) && !tune_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) || !pulse_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -350,4 +359,38 @@ priv fn pulse_row_f32(fields: [str]) -> bool {
         e => return fields[4] == "Error:${message(e)}",
     }
     fields[4] == "${hexs_f32(r.0.to_bits().to_u64(), 8)},${hexs_f32(r.1.to_bits().to_u64(), 8)}"
+}
+
+priv fn is_tune(name: str) -> bool {
+    name == "beam_tune" || name == "beam_tune_f32"
+}
+
+// Every ported tune function needs at least three lines in the Rust table.
+priv fn tune_complete(table: str) -> bool {
+    for name in ["beam_tune", "beam_tune_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn tune_row(fields: [str]) -> bool {
+    if fields.len() != 4 { return false }
+    let ww = std.num.parse_u64(fields[2]) catch { std.Malformed => return false, std.Overflow => return false }
+    if ww > 256 { return false }
+    if fields[0] == "beam_tune" {
+        let w: [f64; 256] = [0.0; 256]
+        let x = list_parse_f64(fields[1]) ?? return false
+        let r = ricemath_hep_spectral.beam_tune(x.view_of(), mut w[0..ww]) catch {
+            e => return fields[3] == "Error:${message(e)}",
+        }
+        return fields[3] == hexs_f64(r.to_bits(), 16)
+    }
+    let w: [f32; 256] = [0.0; 256]
+    let x = list_parse_f32(fields[1]) ?? return false
+    let r = ricemath_hep_spectral.beam_tune_f32(x.view_of(), mut w[0..ww]) catch {
+        e => return fields[3] == "Error:${message(e)}",
+    }
+    fields[3] == hexs_f32(r.to_bits().to_u64(), 8)
 }
