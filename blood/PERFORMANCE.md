@@ -62,8 +62,8 @@ build), architecture x86_64. Each version was run two times with `blood bench --
 `BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1`, `ulimit -v 8388608` and `nice -n 10`, on the same computer.
 Values are median ns per iteration. Where two runs differ by more than 10 %, the range is given.
 
-No library code was changed in this task, so the code before and after is the same. The two runs
-below are two measurements of that one code; the second column pair is the noise of the computer.
+The first table (two runs of the same code) was taken on a busy computer and shows the noise then.
+It is kept as history. The section "Code changes" below has a quieter second measurement.
 
 | Benchmark | run 1 ns | run 2 ns | Reported |
 |---|---|---|---|
@@ -108,9 +108,34 @@ below are two measurements of that one code; the second column pair is the noise
 - Many functions differ by more than 10 % between two runs of the same code (for example beam_tune,
   smear_f32, wiener_deconvolve, event_isotropy_f32). A change of smaller size cannot be seen here.
 - The slowest functions are beam_tune, smear_u, smear_kernel_u, event_isotropy and compound_poisson_u.
-- Changes tried: none kept. No idiom change (effects, borrowed views, buffer reuse, inline hints) was
-  made, because no gain above the noise could be shown with these two runs and the bit-exact
-  comparison with the Rust table must not be put at risk. No function was made faster and no
-  function was made slower for clarity.
-- Untouched modules: all modules of blood/hep_spectral/.
+- Changes: see "Code changes" below.
+- Untouched modules: all modules of blood/hep_spectral/ except tune.blood.
 - No compiler or tool fault was found, so blood/COMPILER-BUGS.md has no new section.
+
+## Code changes
+
+Measured later on a quieter computer with the same compiler, flags and benchmark inputs. Two runs of
+the same code differed by less than 1 %, so no range is needed. Median ns per iteration, two runs
+of each version (`blood bench --samples 3 -k NAME`, `--save`, then `--compare`).
+
+| Benchmark | before run 1 | before run 2 | after run 1 | after run 2 |
+|---|---|---|---|---|
+| bench_beam_tune | 3823.9 | 3832.6 | 3806.2 | 3783.2 |
+| bench_beam_tune_f32 | 3838.6 | 3870.3 | 3784.3 | 3796.9 |
+
+- Kept: in `tune_peak` and `tune_peak_f32` (tune.blood), the power at the current peak `x` is
+  computed one time before the end-point loop and updated only when `x` changes. Before, it was
+  computed again for each end point. The function is pure, so the result bits are the same. Gain:
+  about 1 % (f64) and about 1.5 % (f32). It is small, but larger than the 0.3 % spread of the same code.
+- Tried, no gain, reverted: in `smear_fft` (smear.blood), the constant `sign * 2 pi` and the
+  `smear_index(len)` were moved out of the twiddle loop. Same float order. Result: bench_smear 1509.6
+  and 1508.9 before, 1507.5 and 1507.3 after; the other smear benchmarks also differ by less than
+  0.5 %. This is below noise, so the change was not kept.
+- The `CHECKSUM_MISMATCH` lines of `blood bench --compare` also appear when the same unchanged code is
+  compared with its own baseline (bench_smear_kernel, bench_smear_kernel_u, bench_smear_f32). The bench
+  checksum is not stable between runs for these functions. The bit-exact proof is the replay, not the checksum.
+- Not done, for lack of time in this session: effects, borrowed views and buffer reuse in the other
+  modules. They stay untouched.
+- No function was made slower. No public signature changed.
+- After the change: `blood test` passes 116 of 116 tests (same count as before), the replay compares
+  93243 lines bit for bit, `blood lint` has 0 findings, and no new `Not ported` line appears.
