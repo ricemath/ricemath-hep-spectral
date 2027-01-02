@@ -1,3 +1,32 @@
-// Not ported: hypotf: the required sqrtf kernel has no native Blood port.
 // SPDX-License-Identifier: MIT
+// Translated from locked libm 0.2.16 (hypotf.rs); floating status flags are not exposed.
+// The square root is the IEEE-754 correctly rounded `sqrtf`, as in the locked source.
 namespace ricemath_hep_spectral
+
+priv fn math_hypotf(a: f32, b: f32) -> f32 {
+    let x1p90 = std.f32.from_bits(0x6c800000)
+    let x1p_90 = std.f32.from_bits(0x12800000)
+    let uxi = a.to_bits() & 0x7fffffff
+    let uyi = b.to_bits() & 0x7fffffff
+    if uxi < uyi {
+        let uti = uxi
+        uxi = uyi
+        uyi = uti
+    }
+    let x = std.f32.from_bits(uxi)
+    let y = std.f32.from_bits(uyi)
+    if uyi == 0xff << 23 { return y }
+    if uxi >= 0xff << 23 || uyi == 0 || uxi - uyi >= 25 << 23 { return x + y }
+    let z: f32 = 1.0
+    if uxi >= (0x7f + 60) << 23 {
+        z = x1p90
+        x = x * x1p_90
+        y = y * x1p_90
+    } else if uyi < (0x7f - 60) << 23 {
+        z = x1p_90
+        x = x * x1p90
+        y = y * x1p90
+    }
+    let s = (x.to_f64() * x.to_f64() + y.to_f64() * y.to_f64()).to_f32()
+    z * s.sqrt()
+}
