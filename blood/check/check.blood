@@ -48,6 +48,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_smear(kind) {
+            if !seen.insert(line.clone()) || !smear_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -127,12 +132,16 @@ pub fn main() -> u8 {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
+                if fields.len() > 0 && is_smear(fields[0]) && !smear_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) || !pile_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) || !pile_complete(table) || !smear_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -725,4 +734,95 @@ priv fn pile_row_f32(fields: [str]) -> bool {
         e => return fields[5] == "Error:${message(e)}",
     }
     fields[5] == list_text_f32(o[0..on])
+}
+
+priv fn is_smear(name: str) -> bool {
+    for candidate in ["smear_scratch_len", "smear_scratch_len_f32", "smear_kernel_scratch_len", "smear", "smear_f32"] {
+        if name == candidate { return true }
+    }
+    false
+}
+
+// Every ported smear function needs at least three lines in the Rust table.
+priv fn smear_complete(table: str) -> bool {
+    for name in ["smear_scratch_len", "smear_scratch_len_f32", "smear_kernel_scratch_len", "smear", "smear_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn smear_row(fields: [str]) -> bool {
+    match fields[0] {
+        "smear_scratch_len" => smear_row_len(fields),
+        "smear_scratch_len_f32" => smear_row_len_f32(fields),
+        "smear_kernel_scratch_len" => smear_row_klen(fields),
+        "smear" => smear_row_f64(fields),
+        _ => smear_row_f32(fields),
+    }
+}
+
+priv fn smear_row_klen(fields: [str]) -> bool {
+    if fields.len() != 4 { return false }
+    let n = std.num.parse_u64(fields[1]) catch { std.Malformed => return false, std.Overflow => return false }
+    let k = std.num.parse_u64(fields[2]) catch { std.Malformed => return false, std.Overflow => return false }
+    let r = ricemath_hep_spectral.smear_kernel_scratch_len(n, k) catch {
+        e => return fields[3] == "Error:${message(e)}",
+    }
+    fields[3] == "$r"
+}
+
+priv fn smear_row_len(fields: [str]) -> bool {
+    if fields.len() != 5 { return false }
+    let n = std.num.parse_u64(fields[1]) catch { std.Malformed => return false, std.Overflow => return false }
+    let step = pile_scalar_f64(fields[2]) ?? return false
+    let res = pile_scalar_f64(fields[3]) ?? return false
+    let r = ricemath_hep_spectral.smear_scratch_len(n, step, res) catch {
+        e => return fields[4] == "Error:${message(e)}",
+    }
+    fields[4] == "$r"
+}
+
+priv fn smear_row_len_f32(fields: [str]) -> bool {
+    if fields.len() != 5 { return false }
+    let n = std.num.parse_u64(fields[1]) catch { std.Malformed => return false, std.Overflow => return false }
+    let step = pile_scalar_f32(fields[2]) ?? return false
+    let res = pile_scalar_f32(fields[3]) ?? return false
+    let r = ricemath_hep_spectral.smear_scratch_len_f32(n, step, res) catch {
+        e => return fields[4] == "Error:${message(e)}",
+    }
+    fields[4] == "$r"
+}
+
+priv fn smear_row_f64(fields: [str]) -> bool {
+    let o: [f64; 64] = [0.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    if fields.len() != 7 { return false }
+    let density = list_parse_f64(fields[1]) ?? return false
+    let step = pile_scalar_f64(fields[2]) ?? return false
+    let res = pile_scalar_f64(fields[3]) ?? return false
+    let on = pile_len(fields[4]) ?? return false
+    let sn = pile_len(fields[5]) ?? return false
+    if on > 64 { return false }
+    ricemath_hep_spectral.smear(density.view_of(), step, res, mut o[0..on], mut s[0..sn]) catch {
+        e => return fields[6] == "Error:${message(e)}",
+    }
+    fields[6] == list_text_f64(o[0..on])
+}
+
+priv fn smear_row_f32(fields: [str]) -> bool {
+    let o: [f32; 64] = [0.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    if fields.len() != 7 { return false }
+    let density = list_parse_f32(fields[1]) ?? return false
+    let step = pile_scalar_f32(fields[2]) ?? return false
+    let res = pile_scalar_f32(fields[3]) ?? return false
+    let on = pile_len(fields[4]) ?? return false
+    let sn = pile_len(fields[5]) ?? return false
+    if on > 64 { return false }
+    ricemath_hep_spectral.smear_f32(density.view_of(), step, res, mut o[0..on], mut s[0..sn]) catch {
+        e => return fields[6] == "Error:${message(e)}",
+    }
+    fields[6] == list_text_f32(o[0..on])
 }

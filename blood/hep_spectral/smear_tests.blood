@@ -95,7 +95,7 @@ test "smear error cases keep Rust order and reasons" {
     assert st_smear(h, 0.0, 1.0, 3, 1024) == "step: must be finite and positive"
     assert st_smear(h, 1.0, -1.0, 3, 1024) == "resolution: must be finite and not negative"
     assert st_smear(h, 1.0, 1.0, 2, 1024) == "out: length 2, expected 3"
-    assert st_smear(h, 1.0, 1.0, 3, 31) == "scratch: length 31, expected 32"
+    assert st_smear(h, 1.0, 1.0, 3, 31) == "scratch: length 31, expected 128"
     assert st_smear(h, 1.0, 1.0, 2, 31) == "out: length 2, expected 3"
     assert st_smear(h, 1.0e-300, 1.0, 3, 1024) == "smear: the value does not fit"
     assert st_smear(h, 1.0, 1.0, 3, 1024) == "ok"
@@ -117,5 +117,5 @@ test "smear_f32 normal case and errors" {
     assert st_smear_f32([1.0, 1.0], 0.0, 1.0, 3, 1024) == "step: must be finite and positive"
     assert st_smear_f32([1.0, 1.0], 1.0, -1.0, 3, 1024) == "resolution: must be finite and not negative"
     assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 1, 1024) == "out: length 1, expected 2"
-    assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 2, 3) == "scratch: length 3, expected 32"
+    assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 2, 3) == "scratch: length 3, expected 128"
 }

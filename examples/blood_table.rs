@@ -1377,7 +1377,9 @@ fn smear_cases<T: Float>(
     smear_line(out, suffix, bits, &tri, (f(1.0), f(-1.0)), (3, 1024))?;
     smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (2, 1024))?;
     smear_line(out, suffix, bits, &tri, (f(1.0), f(1.0)), (3, 31))?;
-    smear_line(out, suffix, bits, &[f(1.0e30), f(1.0e30)], (f(1.0), f(0.0)), (2, 1024))
+    // Two samples near the largest value: the transform overflows.
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
+    smear_line(out, suffix, bits, &[big, big], (f(1.0), f(0.0)), (2, 1024))
 }
 
 fn smear_rows(out: &mut impl Write) -> io::Result<()> {
