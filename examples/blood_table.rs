@@ -1036,11 +1036,7 @@ fn image_rows(out: &mut impl Write) -> io::Result<()> {
 const PILEUP_MEANS: [f64; 3] = [0.25, 2.0, 7.5];
 const PILEUP_SINGLES: [&[f64]; 2] = [&[0.0, 0.5, 0.25, 0.25], &[0.125, 0.25, 0.5, 0.0, 0.125]];
 
-fn pileup_text<T: Float>(
-    bits: fn(T) -> String,
-    r: Result<(), Error>,
-    parts: &[&[T]],
-) -> String {
+fn pileup_text<T: Float>(bits: fn(T) -> String, r: Result<(), Error>, parts: &[&[T]]) -> String {
     match r {
         Ok(()) => parts
             .iter()
@@ -1165,23 +1161,95 @@ fn pileup_cases<T: Float>(
     let zero = [f(0.0)];
     let one_sd = [f(0.01)];
     let sds = convert::<T>(&[0.01, 0.02, 0.03, 0.04]);
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &zero), (3, 3, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.1), &one_sd), (3, 3, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.1), &one_sd), (3, 5, 40))?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.0), &zero),
+        (3, 3, 32),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.1), &one_sd),
+        (3, 3, 32),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.1), &one_sd),
+        (3, 5, 40),
+    )?;
     for mean in PILEUP_MEANS {
         let single = &singles[0];
-        pileup_u_line(out, suffix, bits, (f(mean), single, f(0.05), &one_sd), (40, 40, 512))?;
-        pileup_u_line(out, suffix, bits, (f(mean), single, f(0.05), &sds), (40, 40, 512))?;
+        pileup_u_line(
+            out,
+            suffix,
+            bits,
+            (f(mean), single, f(0.05), &one_sd),
+            (40, 40, 512),
+        )?;
+        pileup_u_line(
+            out,
+            suffix,
+            bits,
+            (f(mean), single, f(0.05), &sds),
+            (40, 40, 512),
+        )?;
     }
     let long = &singles[1];
-    pileup_u_line(out, suffix, bits, (f(2.0), long, f(0.05), &[f(0.01); 5]), (40, 40, 512))?;
-    pileup_u_line(out, suffix, bits, (f(-1.0), &half, f(0.0), &zero), (3, 3, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(-0.1), &zero), (3, 3, 32))?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(2.0), long, f(0.05), &[f(0.01); 5]),
+        (40, 40, 512),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(-1.0), &half, f(0.0), &zero),
+        (3, 3, 32),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(-0.1), &zero),
+        (3, 3, 32),
+    )?;
     pileup_u_line(out, suffix, bits, (f(1.0), &unit, nan, &zero), (3, 3, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &[f(0.0), inf]), (3, 3, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &[f(0.0), f(0.0), f(0.0)]), (3, 3, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &zero), (3, 2, 32))?;
-    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &zero), (3, 3, 31))?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.0), &[f(0.0), inf]),
+        (3, 3, 32),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.0), &[f(0.0), f(0.0), f(0.0)]),
+        (3, 3, 32),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.0), &zero),
+        (3, 2, 32),
+    )?;
+    pileup_u_line(
+        out,
+        suffix,
+        bits,
+        (f(1.0), &unit, f(0.0), &zero),
+        (3, 3, 31),
+    )?;
     Ok(())
 }
 
@@ -1192,7 +1260,10 @@ fn pileup_rows(out: &mut impl Write) -> io::Result<()> {
             Ok(len) => len.to_string(),
             Err(error) => format!("Error:{error}"),
         };
-        writeln!(out, "compound_poisson_scratch_len\t{n}\t{single_len}\t{text}")?;
+        writeln!(
+            out,
+            "compound_poisson_scratch_len\t{n}\t{single_len}\t{text}"
+        )?;
     }
     pileup_cases::<f64>(out, "", bits64)?;
     pileup_cases::<f32>(out, "_f32", bits32)
