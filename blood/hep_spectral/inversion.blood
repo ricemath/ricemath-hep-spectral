@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MIT
+// Not ported: density_at: the integrand rounding term and the tail estimate call hypot, which the math task left as Not ported (no native sqrt kernel).
+// Not ported: density_at_f32: same reason (hypot is Not ported; the f32 form computes its sums in f64 through hypot too).
+// Not ported: distribution_at: same reason as density_at (hypot is Not ported).
+// Not ported: distribution_at_f32: same reason as density_at_f32.
+namespace ricemath_hep_spectral
+
+/// A value with its error value (f64 form of Rust `Inverted<f64>`).
+@derive(Copy, Eq, Show)
+pub struct Inverted {
+    /// The result.
+    value: f64,
+    /// An estimate of the largest absolute error of `value`. It is never negative.
+    error: f64,
+}
+
+/// The f32 form of Rust `Inverted<f32>`.
+@derive(Copy, Eq, Show)
+pub struct Inverted_f32 {
+    value: f32,
+    error: f32,
+}
+
+/// The limits of an inversion (Rust `InversionLimits<f64>`).
+@derive(Copy, Eq, Show)
+pub struct InversionLimits {
+    /// The tail estimate at which the integration stops. It must be finite and above 0.
+    tolerance: f64,
+    /// The largest `t` of the integral. It must be finite and above 0.
+    t_max: f64,
+    /// The largest number of panels. It must be at least 1.
+    max_panels: u64,
+}
+
+/// The f32 form of Rust `InversionLimits<f32>`.
+@derive(Copy, Eq, Show)
+pub struct InversionLimits_f32 {
+    tolerance: f32,
+    t_max: f32,
+    max_panels: u64,
+}
