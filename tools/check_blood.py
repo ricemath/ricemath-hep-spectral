@@ -215,8 +215,8 @@ def names() -> None:
 def page() -> None:
     """Require that the example of blood/example/ is the example of the page."""
     text = (BLOOD / "README.md").read_text()
-    code = re.search(r"\n```blood\n(.*?)```\n", text, re.S)
-    output = re.search(r"\nOutput:\n\n```text\n(.*?)```\n", text, re.S)
+    code = re.search(r"\n```blood\n(.*?)```\n", text, re.DOTALL)
+    output = re.search(r"\nOutput:\n\n```text\n(.*?)```\n", text, re.DOTALL)
     if not code or not output:
         message = "blood/README.md: no example or no output block"
         raise ValueError(message)
