@@ -796,6 +796,25 @@ fn wave_cases<T: Float>(
         [&data, &[big, f(0.0)], &ones, &ones, &sd],
         (2, 2, 12),
     )?;
+    // Values beyond the range of the narrow type do not exist in `f32`; use the wide range.
+    if suffix.is_empty() {
+        let huge = T::from_f64(1e200);
+        wiener_line(out, suffix, bits, [&data, &[huge, f(0.0)], &ones, &ones], (2, 12))?;
+        wiener_u_line(
+            out,
+            suffix,
+            bits,
+            [&data, &[huge, f(0.0)], &ones, &ones, &sd],
+            (2, 2, 12),
+        )?;
+        wiener_u_line(
+            out,
+            suffix,
+            bits,
+            [&data, &unit, &ones, &ones, &[huge, huge]],
+            (2, 2, 12),
+        )?;
+    }
     // A deviation whose square does not fit.
     wiener_u_line(
         out,

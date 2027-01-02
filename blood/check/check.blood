@@ -33,6 +33,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_wave(kind) {
+            if !seen.insert(line.clone()) || !wave_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -100,12 +105,16 @@ pub fn main() -> u8 {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
+                if fields.len() > 0 && is_wave(fields[0]) && !wave_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -393,4 +402,91 @@ priv fn tune_row(fields: [str]) -> bool {
         e => return fields[3] == "Error:${message(e)}",
     }
     fields[3] == hexs_f32(r.to_bits().to_u64(), 8)
+}
+
+priv fn is_wave(name: str) -> bool {
+    for candidate in ["wiener_deconvolve", "wiener_deconvolve_f32", "wiener_deconvolve_u", "wiener_deconvolve_u_f32"] {
+        if name == candidate { return true }
+    }
+    false
+}
+
+// Every ported waveform function needs at least three lines in the Rust table.
+priv fn wave_complete(table: str) -> bool {
+    for name in ["wiener_deconvolve", "wiener_deconvolve_f32", "wiener_deconvolve_u", "wiener_deconvolve_u_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn wave_len(text: str) -> Option<u64> {
+    let v = std.num.parse_u64(text) catch { std.Malformed => return .None, std.Overflow => return .None }
+    if v > 128 { return .None }
+    .Some(v)
+}
+
+priv fn wave_row(fields: [str]) -> bool {
+    match fields[0] {
+        "wiener_deconvolve" => wave_row_f64(fields),
+        "wiener_deconvolve_u" => wave_row_f64(fields),
+        _ => wave_row_f32(fields),
+    }
+}
+
+priv fn wave_row_f64(fields: [str]) -> bool {
+    let o: [f64; 128] = [0.0; 128]
+    let q: [f64; 128] = [0.0; 128]
+    let s: [f64; 128] = [0.0; 128]
+    let u = fields[0] == "wiener_deconvolve_u"
+    if fields.len() != (if u { 10 } else { 8 }) { return false }
+    let d = list_parse_f64(fields[1]) ?? return false
+    let h = list_parse_f64(fields[2]) ?? return false
+    let np = list_parse_f64(fields[3]) ?? return false
+    let sp = list_parse_f64(fields[4]) ?? return false
+    if !u {
+        let on = wave_len(fields[5]) ?? return false
+        let sn = wave_len(fields[6]) ?? return false
+        ricemath_hep_spectral.wiener_deconvolve(d.view_of(), h.view_of(), np.view_of(), sp.view_of(), mut o[0..on], mut s[0..sn]) catch {
+            e => return fields[7] == "Error:${message(e)}",
+        }
+        return fields[7] == list_text_f64(o[0..on])
+    }
+    let sd = list_parse_f64(fields[5]) ?? return false
+    let on = wave_len(fields[6]) ?? return false
+    let qn = wave_len(fields[7]) ?? return false
+    let sn = wave_len(fields[8]) ?? return false
+    ricemath_hep_spectral.wiener_deconvolve_u(d.view_of(), h.view_of(), np.view_of(), sp.view_of(), sd.view_of(), mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return fields[9] == "Error:${message(e)}",
+    }
+    fields[9] == "${list_text_f64(o[0..on])};${list_text_f64(q[0..qn])}"
+}
+
+priv fn wave_row_f32(fields: [str]) -> bool {
+    let o: [f32; 128] = [0.0; 128]
+    let q: [f32; 128] = [0.0; 128]
+    let s: [f32; 128] = [0.0; 128]
+    let u = fields[0] == "wiener_deconvolve_u_f32"
+    if fields.len() != (if u { 10 } else { 8 }) { return false }
+    let d = list_parse_f32(fields[1]) ?? return false
+    let h = list_parse_f32(fields[2]) ?? return false
+    let np = list_parse_f32(fields[3]) ?? return false
+    let sp = list_parse_f32(fields[4]) ?? return false
+    if !u {
+        let on = wave_len(fields[5]) ?? return false
+        let sn = wave_len(fields[6]) ?? return false
+        ricemath_hep_spectral.wiener_deconvolve_f32(d.view_of(), h.view_of(), np.view_of(), sp.view_of(), mut o[0..on], mut s[0..sn]) catch {
+            e => return fields[7] == "Error:${message(e)}",
+        }
+        return fields[7] == list_text_f32(o[0..on])
+    }
+    let sd = list_parse_f32(fields[5]) ?? return false
+    let on = wave_len(fields[6]) ?? return false
+    let qn = wave_len(fields[7]) ?? return false
+    let sn = wave_len(fields[8]) ?? return false
+    ricemath_hep_spectral.wiener_deconvolve_u_f32(d.view_of(), h.view_of(), np.view_of(), sp.view_of(), sd.view_of(), mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return fields[9] == "Error:${message(e)}",
+    }
+    fields[9] == "${list_text_f32(o[0..on])};${list_text_f32(q[0..qn])}"
 }
