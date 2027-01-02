@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: MIT
+// Not ported: beam_tune_u: needs hypot, which the math task left as Not ported (no native sqrt kernel).
+// Not ported: beam_tune_u_f32: needs hypot, which the math task left as Not ported.
+namespace ricemath_hep_spectral
+
+const TUNE_TAU: f64 = 6.283185307179586
+const TUNE_EPSILON: f64 = 2.220446049250313e-16
+
+priv fn tune_bad(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn tune_moments(windowed: [f64], frequency: f64, n: f64) -> [f64; 6] {
+    let a0: f64 = 0.0
+    let a1: f64 = 0.0
+    let b0: f64 = 0.0
+    let b1: f64 = 0.0
+    let c0: f64 = 0.0
+    let c1: f64 = 0.0
+    let j: f64 = 0.0
+    for v in windowed {
+        let x: f64 = v
+        let t = TUNE_TAU * (j - 0.5 * (n - 1.0)) / n
+        let sc = math_sincos(frequency * t)
+        let s = sc.0
+        let co = sc.1
+        let re = x * co
+        let im = -x * s
+        a0 = a0 + re
+        a1 = a1 + im
+        b0 = b0 + t * im
+        b1 = b1 - t * re
+        c0 = c0 - t * t * re
+        c1 = c1 - t * t * im
+        j = j + 1.0
+    }
+    [a0, a1, b0, b1, c0, c1]
+}
+
+priv fn tune_power(m: [f64; 6]) -> [f64; 3] {
+    [
+        m[0] * m[0] + m[1] * m[1],
+        2.0 * (m[0] * m[2] + m[1] * m[3]),
+        2.0 * (m[2] * m[2] + m[3] * m[3] + m[0] * m[4] + m[1] * m[5]),
+    ]
+}
+
+priv fn tune_peak(windowed: [f64], n: f64) -> f64 {
+    let best: f64 = 0.0
+    let top: f64 = -1.0
+    let f: f64 = 0.0
+    while f <= n / 2.0 {
+        let p = tune_power(tune_moments(windowed, f, n))[0]
+        if p > top {
+            top = p
+            best = f
+        }
+        f = f + 0.5
+    }
+    let lo = best - 0.5
+    if lo < 0.0 { lo = 0.0 }
+    let hi = best + 0.5
+    if hi > n / 2.0 { hi = n / 2.0 }
+    let x = best
+    for _k in 0..48 {
+        let q = tune_power(tune_moments(windowed, x, n))
+        let slope = q[1]
+        let curvature = q[2]
+        if slope > 0.0 {
+            lo = x
+        } else {
+            hi = x
+        }
+        let next = x - slope / curvature
+        if !(curvature < 0.0 && next > lo && next < hi) {
+            next = (lo + hi) / 2.0
+        }
+        let d = next - x
+        if d < 0.0 { d = -d }
+        if d < 8.0 * TUNE_EPSILON * n { break }
+        x = next
+    }
+    // End points can be constrained maxima.
+    let ends: [f64; 2] = [0.0, n / 2.0]
+    for endpoint in ends {
+        if tune_power(tune_moments(windowed, endpoint, n))[0] > tune_power(tune_moments(windowed, x, n))[0] {
+            x = endpoint
+        }
+    }
+    x / n
+}
+
+/// Finds the largest Hann-windowed Fourier line in [0, 0.5] turns^-1.
+pub fn beam_tune(turns: [f64], mut work: [f64]) -> f64 fails { Error } {
+    if turns.len() < 4 {
+        fail tune_bad("turns", "needs at least four samples")
+    }
+    for v in turns {
+        if !v.is_finite() { fail tune_bad("turns", "must be finite") }
+    }
+    if turns.len() > 4294967295 { fail tune_bad("turns", "length must fit u32") }
+    let n: f64 = turns.len().to_f64()
+    if work.len() < turns.len() {
+        fail Error.Length { name: "work", expected: turns.len(), found: work.len() }
+    }
+    let scale: f64 = 0.0
+    for v in turns {
+        let a: f64 = v
+        if a < 0.0 { a = -a }
+        if a > scale { scale = a }
+    }
+    if scale == 0.0 {
+        fail tune_bad("turns", "must have a nonzero sample")
+    }
+    let j: f64 = 0.0
+    let any = false
+    for i in 0..turns.len() {
+        let v = turns[i]
+        let x: f64 = v
+        let w = (x / scale) * (0.5 * (1.0 - math_cos(TUNE_TAU * j / (n - 1.0))))
+        work[i] = w
+        if work[i] != 0.0 { any = true }
+        j = j + 1.0
+    }
+    if !any {
+        fail tune_bad("turns", "window must contain a nonzero sample")
+    }
+    tune_peak(work[0..turns.len()], n)
+}
+
+priv fn tune_moments_f32(windowed: [f32], frequency: f64, n: f64) -> [f64; 6] {
+    let a0: f64 = 0.0
+    let a1: f64 = 0.0
+    let b0: f64 = 0.0
+    let b1: f64 = 0.0
+    let c0: f64 = 0.0
+    let c1: f64 = 0.0
+    let j: f64 = 0.0
+    for v in windowed {
+        let x: f64 = v.to_f64()
+        let t = TUNE_TAU * (j - 0.5 * (n - 1.0)) / n
+        let sc = math_sincos(frequency * t)
+        let s = sc.0
+        let co = sc.1
+        let re = x * co
+        let im = -x * s
+        a0 = a0 + re
+        a1 = a1 + im
+        b0 = b0 + t * im
+        b1 = b1 - t * re
+        c0 = c0 - t * t * re
+        c1 = c1 - t * t * im
+        j = j + 1.0
+    }
+    [a0, a1, b0, b1, c0, c1]
+}
+
+priv fn tune_power_f32(m: [f64; 6]) -> [f64; 3] {
+    [
+        m[0] * m[0] + m[1] * m[1],
+        2.0 * (m[0] * m[2] + m[1] * m[3]),
+        2.0 * (m[2] * m[2] + m[3] * m[3] + m[0] * m[4] + m[1] * m[5]),
+    ]
+}
+
+priv fn tune_peak_f32(windowed: [f32], n: f64) -> f64 {
+    let best: f64 = 0.0
+    let top: f64 = -1.0
+    let f: f64 = 0.0
+    while f <= n / 2.0 {
+        let p = tune_power_f32(tune_moments_f32(windowed, f, n))[0]
+        if p > top {
+            top = p
+            best = f
+        }
+        f = f + 0.5
+    }
+    let lo = best - 0.5
+    if lo < 0.0 { lo = 0.0 }
+    let hi = best + 0.5
+    if hi > n / 2.0 { hi = n / 2.0 }
+    let x = best
+    for _k in 0..48 {
+        let q = tune_power_f32(tune_moments_f32(windowed, x, n))
+        let slope = q[1]
+        let curvature = q[2]
+        if slope > 0.0 {
+            lo = x
+        } else {
+            hi = x
+        }
+        let next = x - slope / curvature
+        if !(curvature < 0.0 && next > lo && next < hi) {
+            next = (lo + hi) / 2.0
+        }
+        let d = next - x
+        if d < 0.0 { d = -d }
+        if d < 8.0 * TUNE_EPSILON * n { break }
+        x = next
+    }
+    // End points can be constrained maxima.
+    let ends: [f64; 2] = [0.0, n / 2.0]
+    for endpoint in ends {
+        if tune_power_f32(tune_moments_f32(windowed, endpoint, n))[0] > tune_power_f32(tune_moments_f32(windowed, x, n))[0] {
+            x = endpoint
+        }
+    }
+    x / n
+}
+
+/// Finds the largest Hann-windowed Fourier line in [0, 0.5] turns^-1.
+pub fn beam_tune_f32(turns: [f32], mut work: [f32]) -> f32 fails { Error } {
+    if turns.len() < 4 {
+        fail tune_bad("turns", "needs at least four samples")
+    }
+    for v in turns {
+        if !v.is_finite() { fail tune_bad("turns", "must be finite") }
+    }
+    if turns.len() > 4294967295 { fail tune_bad("turns", "length must fit u32") }
+    let n: f64 = turns.len().to_f64()
+    if work.len() < turns.len() {
+        fail Error.Length { name: "work", expected: turns.len(), found: work.len() }
+    }
+    let scale: f64 = 0.0
+    for v in turns {
+        let a: f64 = v.to_f64()
+        if a < 0.0 { a = -a }
+        if a > scale { scale = a }
+    }
+    if scale == 0.0 {
+        fail tune_bad("turns", "must have a nonzero sample")
+    }
+    let j: f64 = 0.0
+    let any = false
+    for i in 0..turns.len() {
+        let v = turns[i]
+        let x: f64 = v.to_f64()
+        let w = (x / scale) * (0.5 * (1.0 - math_cos(TUNE_TAU * j / (n - 1.0))))
+        work[i] = w.to_f32()
+        if work[i] != 0.0 { any = true }
+        j = j + 1.0
+    }
+    if !any {
+        fail tune_bad("turns", "window must contain a nonzero sample")
+    }
+    tune_peak_f32(work[0..turns.len()], n).to_f32()
+}

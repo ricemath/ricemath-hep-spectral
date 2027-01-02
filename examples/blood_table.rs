@@ -1,6 +1,6 @@
 //! Deterministic locked-libm reference rows for native Blood replay.
 
-use ricemath_hep_spectral::{Error, Float, apply_filter, optimal_filter};
+use ricemath_hep_spectral::{Error, Float, apply_filter, beam_tune, optimal_filter};
 use std::io::{self, Write};
 
 fn main() -> io::Result<()> {
@@ -25,6 +25,7 @@ fn main() -> io::Result<()> {
     writeln!(out, "Write\t{}", Error::Write)?;
     math_rows(&mut out)?;
     pulse_rows(&mut out)?;
+    tune_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -453,4 +454,91 @@ fn pulse_cases<T: Float>(
 fn pulse_rows(out: &mut impl Write) -> io::Result<()> {
     pulse_cases::<f64>(out, "", bits64)?;
     pulse_cases::<f32>(out, "_f32", bits32)
+}
+
+// One `beam_tune` line: the turns as bits, the length of `work`, then the result.
+fn tune_line<T: Float>(
+    out: &mut impl Write,
+    name: &str,
+    bits: fn(T) -> String,
+    turns: &[T],
+    work_len: usize,
+) -> io::Result<()> {
+    let mut work = vec![T::ZERO; work_len];
+    let text = match beam_tune(turns, &mut work) {
+        Ok(tune) => bits(tune),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(out, "{name}\t{}\t{work_len}\t{text}", list(turns, bits))
+}
+
+fn tune_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let name = format!("beam_tune{suffix}");
+    let f = |v: f64| T::from_f64(v);
+    // The tones of the fixture lines of values.tsv: cos(2 pi (tune j + phase)).
+    for tune in [0.12, 0.271_828_182_8, 0.31, 0.432_1] {
+        let x: Vec<T> = (0..256_u32)
+            .map(|j| {
+                f(libm::cos(
+                    core::f64::consts::TAU * (tune * f64::from(j) + 0.1),
+                ))
+            })
+            .collect();
+        tune_line(out, &name, bits, &x, x.len())?;
+    }
+    // The samples of the unit tests of tests/edge_inputs.rs.
+    let eight: Vec<T> = [0.0, 0.31, 0.59, 0.81, 0.95, 0.99, 0.91, 0.77]
+        .iter()
+        .map(|&v| f(v))
+        .collect();
+    tune_line(out, &name, bits, &eight, 8)?;
+    // Extra work entries stay unchanged and give the same result.
+    tune_line(out, &name, bits, &eight, 11)?;
+    // A constant signal: the DC line dominates and the tune is zero.
+    let dc = vec![f(1.0); 16];
+    tune_line(out, &name, bits, &dc, 16)?;
+    // An alternating signal: the largest line is at the Nyquist end point.
+    let alternating: Vec<T> = (0..16)
+        .map(|j| f(if j % 2 == 0 { 1.0 } else { -1.0 }))
+        .collect();
+    tune_line(out, &name, bits, &alternating, 16)?;
+    // Error cases in the order of the checks.
+    let short = [f(1.0), f(2.0), f(3.0)];
+    tune_line(out, &name, bits, &short, 3)?;
+    let with_nan = [
+        f(0.0),
+        f(0.31),
+        f(f64::NAN),
+        f(0.81),
+        f(0.95),
+        f(0.99),
+        f(0.91),
+        f(0.77),
+    ];
+    tune_line(out, &name, bits, &with_nan, 8)?;
+    let with_inf = [
+        f(0.0),
+        f(0.31),
+        f(0.59),
+        f(0.81),
+        f(0.95),
+        f(f64::INFINITY),
+        f(0.91),
+        f(0.77),
+    ];
+    tune_line(out, &name, bits, &with_inf, 8)?;
+    tune_line(out, &name, bits, &eight, 7)?;
+    tune_line(out, &name, bits, &[f(0.0); 6], 6)?;
+    // The window is zero at both ends: only the end samples are not zero.
+    let ends = [f(1.0), f(0.0), f(0.0), f(1.0)];
+    tune_line(out, &name, bits, &ends, 4)
+}
+
+fn tune_rows(out: &mut impl Write) -> io::Result<()> {
+    tune_cases::<f64>(out, "", bits64)?;
+    tune_cases::<f32>(out, "_f32", bits32)
 }
