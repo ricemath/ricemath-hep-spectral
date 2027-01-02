@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+priv fn tune_err(turns: [f64], work_len: u64) -> str {
+    let w: [f64; 64] = [0.0; 64]
+    let r = beam_tune(turns, mut w[0..work_len]) catch {
+        e => return error_message(e),
+    }
+    "ok ${r.to_bits()}"
+}
+
+priv fn tune_err_f32(turns: [f32], work_len: u64) -> str {
+    let w: [f32; 64] = [0.0; 64]
+    let r = beam_tune_f32(turns, mut w[0..work_len]) catch {
+        e => return error_message(e),
+    }
+    "ok ${r.to_bits()}"
+}
+
+test "beam_tune normal case: a tone of 0.25 turns" {
+    let x: [f64; 64] = [0.0; 64]
+    let w: [f64; 64] = [0.0; 64]
+    for j in 0..64 { x[j] = math_cos(6.283185307179586 * 0.25 * j.to_f64()) }
+    let r = beam_tune(x, mut w) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert r > 0.2499 && r < 0.2501
+}
+
+test "beam_tune_f32 normal case: a tone of 0.25 turns" {
+    let x: [f32; 64] = [0.0; 64]
+    let w: [f32; 64] = [0.0; 64]
+    for j in 0..64 { x[j] = math_cos(6.283185307179586 * 0.25 * j.to_f64()).to_f32() }
+    let r = beam_tune_f32(x, mut w) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert r > 0.2499 && r < 0.2501
+}
+
+test "beam_tune error cases keep Rust order and reasons" {
+    let nan: f64 = 0.0 / 0.0
+    assert tune_err([1.0, 2.0, 3.0], 3) == "turns: needs at least four samples"
+    assert tune_err([1.0, nan, 3.0, 4.0], 4) == "turns: must be finite"
+    assert tune_err([1.0, 2.0, 3.0, 4.0], 3) == "work: length 3, expected 4"
+    assert tune_err([0.0, 0.0, 0.0, 0.0], 4) == "turns: must have a nonzero sample"
+    assert tune_err([1.0, 0.0, 0.0, 1.0], 4) == "turns: window must contain a nonzero sample"
+
+}
+
+test "beam_tune_f32 error cases keep Rust order and reasons" {
+    let nan: f32 = 0.0 / 0.0
+    assert tune_err_f32([1.0, 2.0, 3.0], 3) == "turns: needs at least four samples"
+    assert tune_err_f32([1.0, nan, 3.0, 4.0], 4) == "turns: must be finite"
+    assert tune_err_f32([1.0, 2.0, 3.0, 4.0], 3) == "work: length 3, expected 4"
+    assert tune_err_f32([0.0, 0.0, 0.0, 0.0], 4) == "turns: must have a nonzero sample"
+    assert tune_err_f32([1.0, 0.0, 0.0, 1.0], 4) == "turns: window must contain a nonzero sample"
+}
+
+test "beam_tune edge values: DC, Nyquist and a longer work slice" {
+    let dc: [f64; 16] = [1.0; 16]
+    assert tune_err(dc, 16) == "ok 0"
+    let alt: [f64; 16] = [1.0; 16]
+    for j in 0..16 { if j % 2 == 1 { alt[j] = -1.0 } }
+    assert tune_err(alt, 16) == "ok 4602678819172646912"
+    let e: [f64; 8] = [0.0, 0.31, 0.59, 0.81, 0.95, 0.99, 0.91, 0.77]
+    assert tune_err(e, 8) == tune_err(e, 11)
+    let dc32: [f32; 16] = [1.0; 16]
+    assert tune_err_f32(dc32, 16) == "ok 0"
+}
