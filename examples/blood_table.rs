@@ -1507,13 +1507,8 @@ fn smear_more_u_cases<T: Float>(
     bits: fn(T) -> String,
 ) -> io::Result<()> {
     let f = T::from_f64;
-    let nan = f(f64::NAN);
     let impulse = [f(0.0), f(1.0), f(0.0)];
     let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
-    let tri = [f(0.25), f(0.5), f(0.25)];
-    let five = [f(0.1), f(0.2), f(0.4), f(0.2), f(0.1)];
-    let one = [f(1.0)];
-    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
     let half = [f(0.5)];
     let sds: Vec<T> = (0..12).map(|i| f(0.1 + 0.05 * f64::from(i))).collect();
     smear_u_line(
@@ -1572,6 +1567,19 @@ fn smear_more_u_cases<T: Float>(
         (f(1.0), f(-1.0)),
         (3, 3, 1024),
     )?;
+    smear_more_u2_cases(out, suffix, bits)
+}
+
+fn smear_more_u2_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = T::from_f64;
+    let nan = f(f64::NAN);
+    let impulse = [f(0.0), f(1.0), f(0.0)];
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
+    let half = [f(0.5)];
     smear_u_line(
         out,
         suffix,
@@ -1637,7 +1645,6 @@ fn smear_more_ku_cases<T: Float>(
     bits: fn(T) -> String,
 ) -> io::Result<()> {
     let f = T::from_f64;
-    let nan = f(f64::NAN);
     let impulse = [f(0.0), f(1.0), f(0.0)];
     let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
     let tri = [f(0.25), f(0.5), f(0.25)];
