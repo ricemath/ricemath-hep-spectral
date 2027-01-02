@@ -49,6 +49,10 @@ def faults(label: str, text: str) -> list[str]:
         out.append(f"{label}: missing: ## Release notes")
     if not label.startswith("docs/pages/") and PREP not in text and "\n## Functions" not in text:
         out.append(f"{label}: missing: ## Functions (or the line {PREP})")
+    if label == "blood/README.md":
+        for need in ("pre-alpha", "Blood 0.0.25 only", "\nNot in this language:"):
+            if need not in text:
+                out.append(f"{label}: missing: {need.strip()}")
     return out
 
 

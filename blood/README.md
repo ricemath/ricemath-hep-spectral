@@ -44,10 +44,10 @@ priv fn pileup() -> str {
     let out: [f64; 6] = [0.0; 6]
     let scratch: [f64; 64] = [0.0; 64]
     let need = ricemath_hep_spectral.compound_poisson_scratch_len(6, 3) catch {
-        e => return "error",
+        e => return describe(e),
     }
     ricemath_hep_spectral.compound_poisson(2.0, single, mut out, mut scratch[0..need]) catch {
-        e => return "error",
+        e => return describe(e),
     }
     let line = four(out[0])
     for i in 1..6 {
@@ -56,16 +56,23 @@ priv fn pileup() -> str {
     line
 }
 
+// The text of an error, as the library writes it.
+priv fn describe(e: ricemath_hep_spectral.Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "${name}: ${reason}",
+        .Length { name, expected, found } => "${name}: length ${found}, expected ${expected}",
+        .Overflow { function } => "${function}: the value does not fit",
+        .Write => "the writer reported an error",
+    }
+}
+
 // A rejected input: the step of the grid is negative.
 priv fn rejected() -> str {
     let density: [f64; 3] = [1.0, 2.0, 3.0]
     let out: [f64; 3] = [0.0; 3]
     let scratch: [f64; 64] = [0.0; 64]
     ricemath_hep_spectral.smear(density, -1.0, 0.1, mut out, mut scratch) catch {
-        ricemath_hep_spectral.Error.InvalidInput { name, reason } => return "${name}: ${reason}",
-        ricemath_hep_spectral.Error.Length { name, expected, found } => return "${name}: length ${found}, expected ${expected}",
-        ricemath_hep_spectral.Error.Overflow { function } => return "${function}: the value does not fit",
-        ricemath_hep_spectral.Error.Write => return "the writer reported an error",
+        e => return describe(e),
     }
     "no error"
 }

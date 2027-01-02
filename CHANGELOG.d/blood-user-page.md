@@ -1,0 +1,1 @@
+- Add the user page blood/README.md and the example blood/example/ for the Blood package. The Blood step builds the example and compares its output with the page. It also compares the public names of src/ with the package and the line `Not in this language:`.
