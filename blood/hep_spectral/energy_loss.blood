@@ -1,0 +1,16 @@
+// Not ported: langaus_pdf: needs hypot (sample, uncertainty) and sqrt (contour), and the math task left hypot as Not ported (no native sqrt kernel).
+// Not ported: langaus_pdf_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: langaus_cdf: needs hypot (sample, uncertainty) and sqrt (contour), and the math task left hypot as Not ported (no native sqrt kernel).
+// Not ported: langaus_cdf_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: langaus_pdf_u: needs hypot (sample, uncertainty) and sqrt (contour), and the math task left hypot as Not ported (no native sqrt kernel).
+// Not ported: langaus_pdf_u_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: langaus_cdf_u: needs hypot (sample, uncertainty) and sqrt (contour), and the math task left hypot as Not ported (no native sqrt kernel).
+// Not ported: langaus_cdf_u_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: langaus_mode: needs hypot (sample, uncertainty) and sqrt (contour), and the math task left hypot as Not ported (no native sqrt kernel).
+// Not ported: langaus_mode_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: langaus_mode_u: needs hypot (sample, uncertainty) and sqrt (contour), and the math task left hypot as Not ported (no native sqrt kernel).
+// Not ported: langaus_mode_u_f32: needs hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: langaus_pdf_ratio: generated exact-number form; it calls langaus_pdf, which is not ported.
+// Not ported: langaus_cdf_ratio: generated exact-number form; it calls langaus_cdf, which is not ported.
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
