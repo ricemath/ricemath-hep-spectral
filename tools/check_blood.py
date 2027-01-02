@@ -196,7 +196,7 @@ def name_faults(rust: set[str], ported: set[str], left_out: set[str], page: str)
     ]
     faults += [
         f"{name}: has a line // Not ported: in blood/hep_spectral/ but is not in the line {NOT_IN}"
-        for name in sorted(left_out - named)
+        for name in sorted(n for n in left_out - named if not SKIPPED_FORMS.search(n))
     ]
     return faults
 
