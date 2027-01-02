@@ -31,7 +31,7 @@ fn declarations_match_the_spec() {
     }
     // Given the declarations, when read, then all required fields agree.
     let ws = read("blood/workspace.blood");
-    assert!(ws.contains(r#"members: ["hep_spectral", "check", "example"]"#));
+    assert!(ws.contains(r#"members: ["hep_spectral", "check", "example", "bench"]"#));
     assert!(ws.contains(r#"toolchain: "0.0.25""#));
     let lib = read("blood/hep_spectral/package.blood");
     assert!(lib.contains(r#"name: "ricemath_hep_spectral""#));
@@ -44,6 +44,14 @@ fn declarations_match_the_spec() {
     assert!(chk.contains(r#"Dep { name: "ricemath_hep_spectral" }"#));
     assert!(chk.contains("caps: [.Env, .Fs, .Stdio]"));
     assert!(!chk.contains("ffi"));
+    // Given the bench package, when read, then it has one dependency, no caps and no ffi.
+    let bench = read("blood/bench/package.blood");
+    assert!(bench.contains(r#"name: "bench""#));
+    assert!(bench.contains(r#"Dep { name: "ricemath_hep_spectral" }"#));
+    assert!(bench.contains("caps: []") && !bench.contains("ffi"));
+    let source = read("blood/bench/bench.blood");
+    assert!(!source.contains("extern"));
+    assert!(source.matches("pub fn bench_").count() <= 40);
 }
 
 #[test]
