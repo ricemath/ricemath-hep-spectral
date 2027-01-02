@@ -1,0 +1,1 @@
+- Blood port of `smear` is complete: `smear_kernel`, `smear_u` and `smear_kernel_u` with their `_f32` forms, unit tests, Rust table rows and replay in `blood/check/`; all six public functions agree with the Rust table.
