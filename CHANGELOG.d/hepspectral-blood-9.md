@@ -1,0 +1,1 @@
+- Add the unpublished Blood package `blood/bench/` with one `bench_*` function for each computing function of the library. The Blood step of the gate compiles it with `blood check` and runs no benchmark.
