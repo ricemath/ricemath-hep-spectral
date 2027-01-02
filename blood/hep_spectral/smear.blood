@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Port of the first three public functions of src/smear.rs: smear_scratch_len, smear_kernel_scratch_len, smear.
+// Port of all six public functions of src/smear.rs and their _f32 forms: smear_scratch_len, smear_kernel_scratch_len, smear, smear_kernel, smear_u, smear_kernel_u.
+// The uncertainty path uses the native square root of the language: it is correctly rounded, as the Rust one.
 // The Rust `T::sin_cos` and `T::exp` are the libm twins math_sincos/math_exp (f64) and math_sincosf/math_expf (f32).
-// The Gauss path of the private `run` is ported; the table kernel and the uncertainty path belong to the later functions.
 namespace ricemath_hep_spectral
 
 priv fn smear_index(i: u64) -> f64 {
@@ -250,4 +250,235 @@ pub fn smear_f32(density: [f32], step: f32, resolution: f32, mut out: [f32], mut
     for q in 0..n {
         if !out[q].is_finite() { fail Error.Overflow { function: "smear" } }
     }
+}
+
+priv fn smear_check_std(s: [f64], n: u64) -> () fails { Error } {
+    if s.len() != n && s.len() != 1 {
+        fail Error.Length { name: "std_dev", expected: n, found: s.len() }
+    }
+    for v in s {
+        if !(v.is_finite() && v >= 0.0) { fail smear_bad("std_dev", "must be finite and not negative") }
+    }
+}
+
+priv fn smear_multiply_at(mut s: [f64], m: u64, a: u64, b: u64) {
+    for q in 0..m {
+        let ar = s[a + q]
+        let ai = s[a + m + q]
+        let br = s[b + q]
+        let bi = s[b + m + q]
+        let r = ar * br - ai * bi
+        s[a + m + q] = ar * bi + ai * br
+        s[a + q] = r
+    }
+}
+
+// The shared run of the Rust `run`: `table` selects the kernel, `has_std` the uncertainty path.
+priv fn smear_run(density: [f64], std: [f64], has_std: bool, table: bool, kernel: [f64], step: f64, resolution: f64, mut out: [f64], mut out_std: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let n = density.len()
+    let function = if table { "smear_kernel" } else { "smear" }
+    smear_check_samples("density", density)?
+    let m: u64 = 0
+    if table {
+        smear_check_samples("kernel", kernel)?
+        if kernel.len() % 2 == 0 {
+            fail smear_bad("kernel", "must have an odd length")
+        }
+        m = smear_padded(smear_index(n) + smear_index(kernel.len()))?
+    } else {
+        m = smear_gauss_len(n, step, resolution)?
+    }
+    if has_std { smear_check_std(std, n)? }
+    if out.len() < n {
+        fail Error.Length { name: "out", expected: n, found: out.len() }
+    }
+    if has_std && out_std.len() < n {
+        fail Error.Length { name: "out_std_dev", expected: n, found: out_std.len() }
+    }
+    if scratch.len() < 4 * m {
+        fail Error.Length { name: "scratch", expected: 4 * m, found: scratch.len() }
+    }
+    for q in 0..(4 * m) { scratch[q] = 0.0 }
+    if table {
+        let c = kernel.len() / 2
+        for i in 0..kernel.len() {
+            let at = if i >= c { i - c } else { m + i - c }
+            if at < m { scratch[2 * m + at] = kernel[i] }
+        }
+        smear_fft(mut scratch, m, 2 * m, 3 * m, false)
+    } else {
+        let w = 6.283185307179586 / (smear_index(m) * step)
+        for q in 0..m {
+            let signed = if q <= m / 2 { q } else { m - q }
+            let k = w * smear_index(signed) * resolution
+            scratch[2 * m + q] = math_exp(-(k * k) / 2.0)
+        }
+    }
+    let scale = 1.0 / smear_index(m)
+    for q in 0..n { scratch[q] = density[q] }
+    smear_fft(mut scratch, m, 0, m, false)
+    smear_multiply_at(mut scratch, m, 0, 2 * m)
+    smear_fft(mut scratch, m, 0, m, true)
+    for q in 0..n { out[q] = scratch[q] * scale }
+    if has_std {
+        for q in 0..m {
+            scratch[q] = scratch[2 * m + q]
+            scratch[m + q] = scratch[3 * m + q]
+        }
+        smear_fft(mut scratch, m, 0, m, true)
+        for q in 0..m {
+            let r = scratch[q]
+            scratch[q] = r * r * scale * scale
+            scratch[m + q] = 0.0
+        }
+        smear_fft(mut scratch, m, 0, m, false)
+        for q in 0..(2 * m) { scratch[2 * m + q] = 0.0 }
+        for j in 0..n {
+            let v = if j < std.len() { std[j] } else { std[0] }
+            scratch[2 * m + j] = v * v
+        }
+        smear_fft(mut scratch, m, 2 * m, 3 * m, false)
+        smear_multiply_at(mut scratch, m, 2 * m, 0)
+        smear_fft(mut scratch, m, 2 * m, 3 * m, true)
+        for j in 0..n {
+            let var = scratch[2 * m + j] * scale
+            out_std[j] = if var > 0.0 { var.sqrt() } else { 0.0 }
+        }
+        for j in 0..n {
+            if !out_std[j].is_finite() { fail Error.Overflow { function: function } }
+        }
+    }
+    for q in 0..n {
+        if !out[q].is_finite() { fail Error.Overflow { function: function } }
+    }
+}
+
+pub fn smear_kernel(density: [f64], kernel: [f64], mut out: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let e: [f64; 1] = [0.0; 1]
+    let g: [f64; 1] = [0.0; 1]
+    smear_run(density, e[0..0], false, true, kernel, 1.0, 0.0, mut out, mut g[0..0], mut scratch)?
+}
+
+pub fn smear_u(density: [f64], std_dev: [f64], step: f64, resolution: f64, mut out: [f64], mut out_std_dev: [f64], mut scratch: [f64]) -> () fails { Error } {
+    smear_run(density, std_dev, true, false, density[0..0], step, resolution, mut out, mut out_std_dev, mut scratch)?
+}
+
+pub fn smear_kernel_u(density: [f64], std_dev: [f64], kernel: [f64], mut out: [f64], mut out_std_dev: [f64], mut scratch: [f64]) -> () fails { Error } {
+    smear_run(density, std_dev, true, true, kernel, 1.0, 0.0, mut out, mut out_std_dev, mut scratch)?
+}
+
+priv fn smear_check_std_f32(s: [f32], n: u64) -> () fails { Error } {
+    if s.len() != n && s.len() != 1 {
+        fail Error.Length { name: "std_dev", expected: n, found: s.len() }
+    }
+    for v in s {
+        if !(v.is_finite() && v >= 0.0) { fail smear_bad_f32("std_dev", "must be finite and not negative") }
+    }
+}
+
+priv fn smear_multiply_at_f32(mut s: [f32], m: u64, a: u64, b: u64) {
+    for q in 0..m {
+        let ar = s[a + q]
+        let ai = s[a + m + q]
+        let br = s[b + q]
+        let bi = s[b + m + q]
+        let r = ar * br - ai * bi
+        s[a + m + q] = ar * bi + ai * br
+        s[a + q] = r
+    }
+}
+
+// The shared run of the Rust `run`: `table` selects the kernel, `has_std` the uncertainty path.
+priv fn smear_run_f32(density: [f32], std: [f32], has_std: bool, table: bool, kernel: [f32], step: f32, resolution: f32, mut out: [f32], mut out_std: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let n = density.len()
+    let function = if table { "smear_kernel" } else { "smear" }
+    smear_check_samples_f32("density", density)?
+    let m: u64 = 0
+    if table {
+        smear_check_samples_f32("kernel", kernel)?
+        if kernel.len() % 2 == 0 {
+            fail smear_bad_f32("kernel", "must have an odd length")
+        }
+        m = smear_padded(smear_index(n) + smear_index(kernel.len()))?
+    } else {
+        m = smear_gauss_len_f32(n, step, resolution)?
+    }
+    if has_std { smear_check_std_f32(std, n)? }
+    if out.len() < n {
+        fail Error.Length { name: "out", expected: n, found: out.len() }
+    }
+    if has_std && out_std.len() < n {
+        fail Error.Length { name: "out_std_dev", expected: n, found: out_std.len() }
+    }
+    if scratch.len() < 4 * m {
+        fail Error.Length { name: "scratch", expected: 4 * m, found: scratch.len() }
+    }
+    for q in 0..(4 * m) { scratch[q] = 0.0 }
+    if table {
+        let c = kernel.len() / 2
+        for i in 0..kernel.len() {
+            let at = if i >= c { i - c } else { m + i - c }
+            if at < m { scratch[2 * m + at] = kernel[i] }
+        }
+        smear_fft_f32(mut scratch, m, 2 * m, 3 * m, false)
+    } else {
+        let tau: f64 = 6.283185307179586
+        let w = tau.to_f32() / (smear_index(m).to_f32() * step)
+        for q in 0..m {
+            let signed = if q <= m / 2 { q } else { m - q }
+            let k = w * smear_index(signed).to_f32() * resolution
+            scratch[2 * m + q] = math_expf(-(k * k) / 2.0)
+        }
+    }
+    let scale = 1.0 / smear_index(m).to_f32()
+    for q in 0..n { scratch[q] = density[q] }
+    smear_fft_f32(mut scratch, m, 0, m, false)
+    smear_multiply_at_f32(mut scratch, m, 0, 2 * m)
+    smear_fft_f32(mut scratch, m, 0, m, true)
+    for q in 0..n { out[q] = scratch[q] * scale }
+    if has_std {
+        for q in 0..m {
+            scratch[q] = scratch[2 * m + q]
+            scratch[m + q] = scratch[3 * m + q]
+        }
+        smear_fft_f32(mut scratch, m, 0, m, true)
+        for q in 0..m {
+            let r = scratch[q]
+            scratch[q] = r * r * scale * scale
+            scratch[m + q] = 0.0
+        }
+        smear_fft_f32(mut scratch, m, 0, m, false)
+        for q in 0..(2 * m) { scratch[2 * m + q] = 0.0 }
+        for j in 0..n {
+            let v = if j < std.len() { std[j] } else { std[0] }
+            scratch[2 * m + j] = v * v
+        }
+        smear_fft_f32(mut scratch, m, 2 * m, 3 * m, false)
+        smear_multiply_at_f32(mut scratch, m, 2 * m, 0)
+        smear_fft_f32(mut scratch, m, 2 * m, 3 * m, true)
+        for j in 0..n {
+            let var = scratch[2 * m + j] * scale
+            out_std[j] = if var > 0.0 { var.sqrt() } else { 0.0 }
+        }
+        for j in 0..n {
+            if !out_std[j].is_finite() { fail Error.Overflow { function: function } }
+        }
+    }
+    for q in 0..n {
+        if !out[q].is_finite() { fail Error.Overflow { function: function } }
+    }
+}
+
+pub fn smear_kernel_f32(density: [f32], kernel: [f32], mut out: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let e: [f32; 1] = [0.0; 1]
+    let g: [f32; 1] = [0.0; 1]
+    smear_run_f32(density, e[0..0], false, true, kernel, 1.0, 0.0, mut out, mut g[0..0], mut scratch)?
+}
+
+pub fn smear_u_f32(density: [f32], std_dev: [f32], step: f32, resolution: f32, mut out: [f32], mut out_std_dev: [f32], mut scratch: [f32]) -> () fails { Error } {
+    smear_run_f32(density, std_dev, true, false, density[0..0], step, resolution, mut out, mut out_std_dev, mut scratch)?
+}
+
+pub fn smear_kernel_u_f32(density: [f32], std_dev: [f32], kernel: [f32], mut out: [f32], mut out_std_dev: [f32], mut scratch: [f32]) -> () fails { Error } {
+    smear_run_f32(density, std_dev, true, true, kernel, 1.0, 0.0, mut out, mut out_std_dev, mut scratch)?
 }
