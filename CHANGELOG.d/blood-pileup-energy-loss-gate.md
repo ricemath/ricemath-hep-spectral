@@ -1,0 +1,1 @@
+- Blood modules `pileup` and `energy_loss` are verified against the Blood step of the gate: the four `pileup` functions agree with the Rust table, and each `energy_loss` function is named `Not ported` with its reason at the head of its module.
