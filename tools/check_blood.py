@@ -85,7 +85,9 @@ def tokens(text: str) -> list[str]:
 def validate(root: Path, version: str) -> None:
     """Reject foreign interfaces, dependencies and unpinned native packages."""
     workspace = root / "workspace.blood"
-    expected = 'Workspace { members: ["hep_spectral", "check"], toolchain: "0.0.25" }'
+    expected = (
+        'Workspace { members: ["hep_spectral", "check", "example"], toolchain: "0.0.25" }'
+    )
     if tokens(workspace.read_text()) != tokens(expected):
         message = f"{workspace}: expected the pinned Blood workspace"
         raise ValueError(message)
@@ -99,6 +101,12 @@ def validate(root: Path, version: str) -> None:
                 'deps: [Dep { name: "ricemath_hep_spectral" }] caps: [.Env, .Fs, .Stdio] }')
     if tokens(replay.read_text()) != tokens(expected):
         message = f"{replay}: only the native package dependency is permitted"
+        raise ValueError(message)
+    example = root / "example/package.blood"
+    expected = ('Package { name: "example" entry: "example.main" '
+                'deps: [Dep { name: "ricemath_hep_spectral" }] caps: [.Stdio] }')
+    if tokens(example.read_text()) != tokens(expected):
+        message = f"{example}: only the native package dependency is permitted"
         raise ValueError(message)
     validate_sources(root)
     for path in sorted(root.rglob("package.blood")):
@@ -146,6 +154,78 @@ def check_counts(output: str, expected: int) -> None:
     if expected == 0 or matches != [summary] or re.search(r"\bcached=", output):
         message = f"Blood: expected fresh test summary: {summary}"
         raise ValueError(message)
+
+
+SKIPPED_FORMS = re.compile(r"_(ratio|i64|propagate)$")
+NOT_IN = "Not in this language:"
+
+
+def rust_names(src: Path) -> set[str]:
+    """Return the public function names of the Rust crate, without number-form endings."""
+    names: set[str] = set()
+    for path in src.rglob("*.rs"):
+        text = path.read_text()
+        names.update(re.findall(r"(?m)^\s*pub (?:const )?fn (\w+)", text))
+    lib = (src / "lib.rs").read_text()
+    for group in re.findall(r"pub use [\w:]+::\{([^}]*)\}", lib):
+        names.update(n for n in re.findall(r"\b[a-z][a-z0-9_]*\b", group))
+    names.update(re.findall(r"pub use \w+::([a-z]\w*);", lib))
+    return {n for n in names if not SKIPPED_FORMS.search(n)}
+
+
+def blood_names(folder: Path) -> tuple[set[str], set[str]]:
+    """Return the public function names of the package and the names of its Not ported lines."""
+    ported: set[str] = set()
+    left_out: set[str] = set()
+    for path in folder.rglob("*.blood"):
+        text = path.read_text()
+        ported.update(re.findall(r"(?m)^pub fn (\w+)", text))
+        left_out.update(re.findall(r"(?m)^// Not ported: (\w+):", text))
+    return ported, left_out
+
+
+def name_faults(rust: set[str], ported: set[str], left_out: set[str], page: str) -> list[str]:
+    """Return one fault for each public name that is in neither the package nor the page line."""
+    lines = [ln for ln in page.splitlines() if ln.startswith(NOT_IN)]
+    if len(lines) != 1:
+        return [f"blood/README.md: expected one line that starts with {NOT_IN}"]
+    named = set(re.findall(r"`(\w+)`", lines[0]))
+    faults = [
+        f"{name}: a public function of src/ that is not in blood/hep_spectral/ and not in the line {NOT_IN}"
+        for name in sorted(rust - ported - named)
+    ]
+    faults += [
+        f"{name}: has a line // Not ported: in blood/hep_spectral/ but is not in the line {NOT_IN}"
+        for name in sorted(left_out - named)
+    ]
+    return faults
+
+
+def names() -> None:
+    """Compare the public names of src/ with the package and the line of the page."""
+    ported, left_out = blood_names(BLOOD / "hep_spectral")
+    faults = name_faults(
+        rust_names(ROOT / "src"), ported, left_out, (BLOOD / "README.md").read_text()
+    )
+    if faults:
+        raise ValueError("\n".join(faults))
+    print(f"Blood names: ok, {len(ported)} functions")
+
+
+def page() -> None:
+    """Require that the example of blood/example/ is the example of the page."""
+    text = (BLOOD / "README.md").read_text()
+    code = re.search(r"\n```blood\n(.*?)```\n", text, re.S)
+    output = re.search(r"\nOutput:\n\n```text\n(.*?)```\n", text, re.S)
+    if not code or not output:
+        message = "blood/README.md: no example or no output block"
+        raise ValueError(message)
+    if code.group(1) != (BLOOD / "example/example.blood").read_text():
+        message = "blood/README.md: the code of the example differs from blood/example/example.blood"
+        raise ValueError(message)
+    TARGET.mkdir(parents=True, exist_ok=True)
+    (TARGET / "page-expected.txt").write_text(output.group(1))
+    print("Blood page: the example code is the page code")
 
 
 def prepare() -> None:
@@ -281,6 +361,13 @@ def self_test() -> None:
     assert clean('// extern\n/* std.sys.Fs */ "extern"', strings=False).strip() == ""
     assert clean("exp/* comment */(1)", strings=False) == "exp (1)"
     assert test_count(BLOOD) > 0
+    # Given a public name in neither the package nor the page line, then the fault names it.
+    line = f"{NOT_IN} `b` (reason)."
+    assert name_faults({"a", "b"}, {"a"}, set(), line) == []
+    assert "c:" in name_faults({"a", "c"}, {"a"}, set(), line)[0]
+    assert "b:" in name_faults({"a"}, {"a"}, {"b"}, f"{NOT_IN} `x`.")[0]
+    assert name_faults({"a"}, {"a"}, set(), "no line")
+    assert "smear" in rust_names(ROOT / "src")
     print("Blood boundary and test-summary self-test: ok")
 
 
@@ -289,6 +376,10 @@ def main() -> None:
     match sys.argv[1:]:
         case ["--self-test"]:
             self_test()
+        case ["--names"]:
+            names()
+        case ["--page"]:
+            page()
         case ["--prepare"]:
             prepare()
         case ["--counts"]:
