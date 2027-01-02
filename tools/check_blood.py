@@ -187,6 +187,8 @@ def variants() -> None:
             b"wiener_deconvolve",
             b"compound_poisson",
             b"smear",
+            b"linear_tensor",
+            b"event_isotropy",
         )
         if name.startswith(pulse_names):
             # Pulse and pileup rows end in hexadecimal bits or an error text: change the last byte.

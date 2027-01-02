@@ -1,0 +1,1 @@
+- Blood: port `linear_tensor`, `linear_tensor_u`, `event_isotropy_work_len`, `event_isotropy` (and `_f32` forms) of event_shapes, with `hypot` and `hypotf` from the locked libm, native tests and replay rows. `thrust` and `sphericity` stay not ported.

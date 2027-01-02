@@ -1,3 +1,48 @@
-// Not ported: hypot: the required sqrt kernel has no native Blood port.
 // SPDX-License-Identifier: MIT
+// Translated from locked libm 0.2.16 (hypot.rs); floating status flags are not exposed.
+// The square root is the IEEE-754 correctly rounded `sqrt`, as in the locked source.
 namespace ricemath_hep_spectral
+
+priv const HYPOT_SPLIT: f64 = 134217728.0 + 1.0
+
+priv fn hypot_sq(x: f64) -> (f64, f64) {
+    let xc = x * HYPOT_SPLIT
+    let xh = x - xc + xc
+    let xl = x - xh
+    let hi = x * x
+    let lo = xh * xh - hi + 2.0 * xh * xl + xl * xl
+    (hi, lo)
+}
+
+priv fn math_hypot(a: f64, b: f64) -> f64 {
+    let x1p700 = std.f64.from_bits(0x6bb0000000000000)
+    let x1p_700 = std.f64.from_bits(0x1430000000000000)
+    let uxi = a.to_bits() & 0x7fffffffffffffff
+    let uyi = b.to_bits() & 0x7fffffffffffffff
+    if uxi < uyi {
+        let uti = uxi
+        uxi = uyi
+        uyi = uti
+    }
+    let ex = uxi >> 52
+    let ey = uyi >> 52
+    let x = std.f64.from_bits(uxi)
+    let y = std.f64.from_bits(uyi)
+    if ey == 0x7ff { return y }
+    if ex == 0x7ff || uyi == 0 { return x }
+    if ex - ey > 64 { return x + y }
+    let z: f64 = 1.0
+    if ex > 0x3ff + 510 {
+        z = x1p700
+        x = x * x1p_700
+        y = y * x1p_700
+    } else if ey < 0x3ff - 450 {
+        z = x1p_700
+        x = x * x1p700
+        y = y * x1p700
+    }
+    let sx = hypot_sq(x)
+    let sy = hypot_sq(y)
+    let s = sy.1 + sx.1 + sy.0 + sx.0
+    z * s.sqrt()
+}

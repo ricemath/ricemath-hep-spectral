@@ -53,6 +53,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_shape(kind) {
+            if !seen.insert(line.clone()) || !shape_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -88,7 +93,7 @@ priv fn replay(table: str) -> Option<u64> {
     for kind in ["InvalidInput", "Length", "Overflow", "Write"] {
         if !seen.contains(kind) { return .None }
     }
-    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf"] {
+    for name in ["atan", "atanf", "atan2", "atan2f", "hypot", "hypotf", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf"] {
         let rows: u64 = 0
         for line in table.lines() { if line.starts_with("$name\t") { rows += 1 } }
         if rows != 0 && rows < 2000 { return .None }
@@ -136,12 +141,16 @@ pub fn main() -> u8 {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
+                if fields.len() > 0 && is_shape(fields[0]) && !shape_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) || !pile_complete(table) || !smear_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) || !pile_complete(table) || !smear_complete(table) || !shape_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -153,7 +162,7 @@ pub fn main() -> u8 {
 }
 
 priv fn is_math(name: str) -> bool {
-    for candidate in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+    for candidate in ["atan", "atanf", "atan2", "atan2f", "hypot", "hypotf", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
         if name == candidate { return true }
     }
     false
@@ -176,11 +185,13 @@ priv fn math_row(fields: [str]) -> bool {
     match fields[0] {
         "atan" => math_atan(x).to_bits() == values[2],
         "atan2" => math_atan2(x, y).to_bits() == values[2],
+        "hypot" => math_hypot(x, y).to_bits() == values[2],
         "cos" => math_cos(x).to_bits() == values[2],
         "exp" => math_exp(x).to_bits() == values[2],
         "log" => math_log(x).to_bits() == values[2],
         "atanf" => math_atanf(xf).to_bits().to_u64() == values[2],
         "atan2f" => math_atan2f(xf, yf).to_bits().to_u64() == values[2],
+        "hypotf" => math_hypotf(xf, yf).to_bits().to_u64() == values[2],
         "cosf" => math_cosf(xf).to_bits().to_u64() == values[2],
         "expf" => math_expf(xf).to_bits().to_u64() == values[2],
         "logf" => math_logf(xf).to_bits().to_u64() == values[2],
@@ -235,7 +246,7 @@ priv fn private_math_row(fields: [str]) -> bool {
 }
 
 priv fn math_complete(table: str) -> bool {
-    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+    for name in ["atan", "atanf", "atan2", "atan2f", "hypot", "hypotf", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
         let count: u64 = 0
         for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
         if count < 2000 { return false }
@@ -935,4 +946,100 @@ priv fn smear_row_ku_f32(fields: [str]) -> bool {
         e => return fields[7] == "Error:${message(e)}",
     }
     fields[7] == "${list_text_f32(o[0..on])};${list_text_f32(d[0..dn])}"
+}
+
+priv fn is_shape(name: str) -> bool {
+    name == "event_isotropy_work_len" || name.starts_with("linear_tensor") || name.starts_with("event_isotropy")
+}
+
+// Every ported event-shape function needs at least three lines in the Rust table.
+priv fn shape_complete(table: str) -> bool {
+    for name in ["linear_tensor", "linear_tensor_f32", "linear_tensor_u", "linear_tensor_u_f32", "event_isotropy_work_len", "event_isotropy", "event_isotropy_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn shape_row(fields: [str]) -> bool {
+    if fields.len() == 0 { return false }
+    let name = fields[0]
+    if name == "event_isotropy_work_len" {
+        if fields.len() != 3 { return false }
+        let n = std.num.parse_u64(fields[1]) catch { std.Malformed => return false, std.Overflow => return false }
+        return fields[2] == "${ricemath_hep_spectral.event_isotropy_work_len(n)}"
+    }
+    if name.ends_with("_f32") { return shape_row_f32(fields) }
+    shape_row_f64(fields)
+}
+
+priv fn shape_tensor_f64(t: ricemath_hep_spectral.LinearTensor) -> str {
+    list_text_f64([t.c, t.d, t.eigenvalues[0], t.eigenvalues[1], t.eigenvalues[2]])
+}
+
+priv fn shape_row_f64(fields: [str]) -> bool {
+    let name = fields[0]
+    if name == "linear_tensor" {
+        if fields.len() != 3 { return false }
+        let x = list_parse_f64(fields[1]) ?? return false
+        let r = ricemath_hep_spectral.linear_tensor(x.view_of()) catch {
+            e => return fields[2] == "Error:${message(e)}",
+        }
+        return fields[2] == shape_tensor_f64(r)
+    }
+    if name == "linear_tensor_u" {
+        if fields.len() != 4 { return false }
+        let x = list_parse_f64(fields[1]) ?? return false
+        let s = list_parse_f64(fields[2]) ?? return false
+        let r = ricemath_hep_spectral.linear_tensor_u(x.view_of(), s.view_of()) catch {
+            e => return fields[3] == "Error:${message(e)}",
+        }
+        return fields[3] == "${shape_tensor_f64(r.0)},${list_text_f64([r.1[0], r.1[1]])}"
+    }
+    if fields.len() != 5 { return false }
+    let x = list_parse_f64(fields[1]) ?? return false
+    let ring = std.num.parse_u64(fields[2]) catch { std.Malformed => return false, std.Overflow => return false }
+    let wl = std.num.parse_u64(fields[3]) catch { std.Malformed => return false, std.Overflow => return false }
+    if wl > 64 { return false }
+    let w: [f64; 64] = [0.0; 64]
+    let r = ricemath_hep_spectral.event_isotropy(x.view_of(), ring, ricemath_hep_spectral.RingMetric.Arc, mut w[0..wl]) catch {
+        e => return fields[4] == "Error:${message(e)}",
+    }
+    fields[4] == hexs_f64(r.to_bits(), 16)
+}
+
+priv fn shape_tensor_f32(t: ricemath_hep_spectral.LinearTensor_f32) -> str {
+    list_text_f32([t.c, t.d, t.eigenvalues[0], t.eigenvalues[1], t.eigenvalues[2]])
+}
+
+priv fn shape_row_f32(fields: [str]) -> bool {
+    let name = fields[0]
+    if name == "linear_tensor_f32" {
+        if fields.len() != 3 { return false }
+        let x = list_parse_f32(fields[1]) ?? return false
+        let r = ricemath_hep_spectral.linear_tensor_f32(x.view_of()) catch {
+            e => return fields[2] == "Error:${message(e)}",
+        }
+        return fields[2] == shape_tensor_f32(r)
+    }
+    if name == "linear_tensor_u_f32" {
+        if fields.len() != 4 { return false }
+        let x = list_parse_f32(fields[1]) ?? return false
+        let s = list_parse_f32(fields[2]) ?? return false
+        let r = ricemath_hep_spectral.linear_tensor_u_f32(x.view_of(), s.view_of()) catch {
+            e => return fields[3] == "Error:${message(e)}",
+        }
+        return fields[3] == "${shape_tensor_f32(r.0)},${list_text_f32([r.1[0], r.1[1]])}"
+    }
+    if fields.len() != 5 { return false }
+    let x = list_parse_f32(fields[1]) ?? return false
+    let ring = std.num.parse_u64(fields[2]) catch { std.Malformed => return false, std.Overflow => return false }
+    let wl = std.num.parse_u64(fields[3]) catch { std.Malformed => return false, std.Overflow => return false }
+    if wl > 64 { return false }
+    let w: [f32; 64] = [0.0; 64]
+    let r = ricemath_hep_spectral.event_isotropy_f32(x.view_of(), ring, ricemath_hep_spectral.RingMetric.Arc, mut w[0..wl]) catch {
+        e => return fields[4] == "Error:${message(e)}",
+    }
+    fields[4] == hexs_f32(r.to_bits().to_u64(), 8)
 }
