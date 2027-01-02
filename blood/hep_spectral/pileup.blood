@@ -21,7 +21,7 @@ priv fn pile_padded(n: u64, s: u64) -> u64 fails { Error } {
     let need = if big > 4611686018427387903 { 18446744073709551615 } else { big * 4 }
     let m: u64 = 4
     while m < need {
-        if m > 536870912 { fail Error.Overflow { function: "compound_poisson".clone() } }
+        if m > 536870912 { fail Error.Overflow { function: "compound_poisson" } }
         m = m * 2
     }
     m
@@ -100,7 +100,7 @@ pub fn compound_poisson(mean: f64, single: [f64], mut out: [f64], mut scratch: [
     pile_check(mean, single, out.len())?
     let m = pile_padded(out.len(), single.len())?
     if scratch.len() < 2 * m {
-        fail Error.Length { name: "scratch".clone(), expected: 2 * m, found: scratch.len() }
+        fail Error.Length { name: "scratch", expected: 2 * m, found: scratch.len() }
     }
     let io = m
     let rate = 8.0 / pile_index(m)
@@ -120,7 +120,7 @@ pub fn compound_poisson(mean: f64, single: [f64], mut out: [f64], mut scratch: [
     let scale = one / pile_from(pile_index(m))
     for k in 0..out.len() {
         let v = scratch[k] * scale * math_exp(pile_from(rate * pile_index(k)))
-        if !v.is_finite() { fail Error.Overflow { function: "compound_poisson".clone() } }
+        if !v.is_finite() { fail Error.Overflow { function: "compound_poisson" } }
     }
     for k in 0..out.len() {
         out[k] = scratch[k] * scale * math_exp(pile_from(rate * pile_index(k)))
@@ -133,7 +133,7 @@ pub fn compound_poisson_panjer(mean: f64, single: [f64], mut out: [f64]) -> () f
     pile_check(mean, single, out.len())?
     let start = math_exp(mean * (single[0] - one))
     if start == zero {
-        fail Error.Overflow { function: "compound_poisson_panjer".clone() }
+        fail Error.Overflow { function: "compound_poisson_panjer" }
     }
     out[0] = start
     for k in 1..out.len() {
@@ -146,7 +146,7 @@ pub fn compound_poisson_panjer(mean: f64, single: [f64], mut out: [f64]) -> () f
     }
     for v in out {
         if !v.is_finite() {
-            fail Error.Overflow { function: "compound_poisson_panjer".clone() }
+            fail Error.Overflow { function: "compound_poisson_panjer" }
         }
     }
 }
@@ -163,10 +163,10 @@ pub fn compound_poisson_u(mean: f64, single: [f64], std_mean: f64, std_single: [
         }
     }
     if std_single.len() != single.len() && std_single.len() != 1 {
-        fail Error.Length { name: "std_dev".clone(), expected: single.len(), found: std_single.len() }
+        fail Error.Length { name: "std_dev", expected: single.len(), found: std_single.len() }
     }
     if out_std_dev.len() < out.len() {
-        fail Error.Length { name: "out_std_dev".clone(), expected: out.len(), found: out_std_dev.len() }
+        fail Error.Length { name: "out_std_dev", expected: out.len(), found: out_std_dev.len() }
     }
     compound_poisson(mean, single, mut out, mut scratch)?
     for k in 0..out.len() {
@@ -251,7 +251,7 @@ pub fn compound_poisson_f32(mean: f32, single: [f32], mut out: [f32], mut scratc
     pile_check_f32(mean, single, out.len())?
     let m = pile_padded(out.len(), single.len())?
     if scratch.len() < 2 * m {
-        fail Error.Length { name: "scratch".clone(), expected: 2 * m, found: scratch.len() }
+        fail Error.Length { name: "scratch", expected: 2 * m, found: scratch.len() }
     }
     let io = m
     let rate = 8.0 / pile_index(m)
@@ -271,7 +271,7 @@ pub fn compound_poisson_f32(mean: f32, single: [f32], mut out: [f32], mut scratc
     let scale = one / pile_from_f32(pile_index(m))
     for k in 0..out.len() {
         let v = scratch[k] * scale * math_expf(pile_from_f32(rate * pile_index(k)))
-        if !v.is_finite() { fail Error.Overflow { function: "compound_poisson".clone() } }
+        if !v.is_finite() { fail Error.Overflow { function: "compound_poisson" } }
     }
     for k in 0..out.len() {
         out[k] = scratch[k] * scale * math_expf(pile_from_f32(rate * pile_index(k)))
@@ -284,7 +284,7 @@ pub fn compound_poisson_panjer_f32(mean: f32, single: [f32], mut out: [f32]) -> 
     pile_check_f32(mean, single, out.len())?
     let start = math_expf(mean * (single[0] - one))
     if start == zero {
-        fail Error.Overflow { function: "compound_poisson_panjer".clone() }
+        fail Error.Overflow { function: "compound_poisson_panjer" }
     }
     out[0] = start
     for k in 1..out.len() {
@@ -297,7 +297,7 @@ pub fn compound_poisson_panjer_f32(mean: f32, single: [f32], mut out: [f32]) -> 
     }
     for v in out {
         if !v.is_finite() {
-            fail Error.Overflow { function: "compound_poisson_panjer".clone() }
+            fail Error.Overflow { function: "compound_poisson_panjer" }
         }
     }
 }
@@ -314,10 +314,10 @@ pub fn compound_poisson_u_f32(mean: f32, single: [f32], std_mean: f32, std_singl
         }
     }
     if std_single.len() != single.len() && std_single.len() != 1 {
-        fail Error.Length { name: "std_dev".clone(), expected: single.len(), found: std_single.len() }
+        fail Error.Length { name: "std_dev", expected: single.len(), found: std_single.len() }
     }
     if out_std_dev.len() < out.len() {
-        fail Error.Length { name: "out_std_dev".clone(), expected: out.len(), found: out_std_dev.len() }
+        fail Error.Length { name: "out_std_dev", expected: out.len(), found: out_std_dev.len() }
     }
     compound_poisson_f32(mean, single, mut out, mut scratch)?
     for k in 0..out.len() {
