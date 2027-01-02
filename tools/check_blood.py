@@ -86,7 +86,7 @@ def validate(root: Path, version: str) -> None:
     """Reject foreign interfaces, dependencies and unpinned native packages."""
     workspace = root / "workspace.blood"
     expected = (
-        'Workspace { members: ["hep_spectral", "check", "example"], toolchain: "0.0.25" }'
+        'Workspace { members: ["hep_spectral", "check", "example", "bench"], toolchain: "0.0.25" }'
     )
     if tokens(workspace.read_text()) != tokens(expected):
         message = f"{workspace}: expected the pinned Blood workspace"
@@ -107,6 +107,12 @@ def validate(root: Path, version: str) -> None:
                 'deps: [Dep { name: "ricemath_hep_spectral" }] caps: [.Stdio] }')
     if tokens(example.read_text()) != tokens(expected):
         message = f"{example}: only the native package dependency is permitted"
+        raise ValueError(message)
+    bench = root / "bench/package.blood"
+    expected = ('Package { name: "bench" deps: [Dep { name: "ricemath_hep_spectral" }] '
+                'caps: [] }')
+    if tokens(bench.read_text()) != tokens(expected):
+        message = f"{bench}: only the native package dependency and empty caps are permitted"
         raise ValueError(message)
     validate_sources(root)
     for path in sorted(root.rglob("package.blood")):
@@ -304,6 +310,9 @@ def self_test() -> None:
             ("check/package.blood", 'Dep { name: "ricemath_hep_spectral" }',
              'Dep { name: "host_library" }'),
             ("check/check.blood", "namespace check", "namespace check\nextern fn bad()"),
+            ("bench/package.blood", "caps: []", "ffi: [], caps: []"),
+            ("bench/package.blood", "caps: []", "caps: [.Fs]"),
+            ("bench/bench.blood", "namespace bench", "namespace bench\nextern fn bad()"),
             (
                 "hep_spectral/error.blood",
                 "namespace ricemath_hep_spectral",

@@ -7,7 +7,7 @@ namespace bench
 pub fn bench_beam_tune(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let x: [f64; 16] = [0.0; 16]
-    for j in 0..16 { x[j] = ((j * 7) % 13).to_f64().to_f64() * 0.1 + 0.2 }
+    for j in 0..16 { x[j] = ((j * 7) % 13).to_f64() * 0.1 + 0.2 }
     let w: [f64; 16] = [0.0; 16]
     while b.step() {
         let r = ricemath_hep_spectral.beam_tune(x, mut w) catch { e => return 0u64 }
