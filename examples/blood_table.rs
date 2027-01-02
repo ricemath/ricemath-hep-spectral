@@ -1,6 +1,8 @@
 //! Deterministic locked-libm reference rows for native Blood replay.
 
-use ricemath_hep_spectral::{Error, Float, apply_filter, beam_tune, optimal_filter};
+use ricemath_hep_spectral::{
+    Error, Float, apply_filter, beam_tune, optimal_filter, wiener_deconvolve, wiener_deconvolve_u,
+};
 use std::io::{self, Write};
 
 fn main() -> io::Result<()> {
@@ -26,6 +28,7 @@ fn main() -> io::Result<()> {
     math_rows(&mut out)?;
     pulse_rows(&mut out)?;
     tune_rows(&mut out)?;
+    waveform_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -541,4 +544,325 @@ fn tune_cases<T: Float>(
 fn tune_rows(out: &mut impl Write) -> io::Result<()> {
     tune_cases::<f64>(out, "", bits64)?;
     tune_cases::<f32>(out, "_f32", bits32)
+}
+
+// The data, response, noise and signal inputs of the fixture lines of values.tsv.
+const WAVE_EIGHT: [&[f64]; 4] = [
+    &[
+        -0.1875, 0.9375, 1.0, -1.0, -0.46875, -1.65625, -1.34375, -0.90625,
+    ],
+    &[
+        1.0,
+        0.606_530_659_712_633_4,
+        0.367_879_441_171_442_33,
+        0.223_130_160_148_429_82,
+        0.135_335_283_236_612_7,
+        0.082_084_998_623_898_8,
+        0.049_787_068_367_863_944,
+        0.030_197_383_422_318_5,
+    ],
+    &[0.25, 0.375, 0.5, 0.25, 0.375, 0.25, 0.5, 0.375],
+    &[
+        4.0,
+        2.0,
+        1.333_333_333_333_333_3,
+        1.0,
+        0.8,
+        1.0,
+        1.333_333_333_333_333_3,
+        2.0,
+    ],
+];
+
+const WAVE_FIFTEEN: [&[f64]; 4] = [
+    &[
+        -0.03125, -0.34375, 1.1875, -1.78125, 1.65625, 1.875, 1.625, 1.09375, 1.9375, -0.46875,
+        1.21875, -1.3125, 1.875, -0.15625, -1.84375,
+    ],
+    &[
+        1.0,
+        0.606_530_659_712_633_4,
+        0.367_879_441_171_442_33,
+        0.223_130_160_148_429_82,
+        0.135_335_283_236_612_7,
+        0.082_084_998_623_898_8,
+        0.049_787_068_367_863_944,
+        0.030_197_383_422_318_5,
+        0.018_315_638_888_734_18,
+        0.011_108_996_538_242_306,
+        0.006_737_946_999_085_467,
+        0.004_086_771_438_464_067,
+        0.002_478_752_176_666_358_5,
+        0.001_503_439_192_977_572_4,
+        0.000_911_881_965_554_516_2,
+    ],
+    &[
+        0.25, 0.375, 0.5, 0.25, 0.375, 0.5, 0.25, 0.375, 0.375, 0.25, 0.5, 0.375, 0.25, 0.5, 0.375,
+    ],
+    &[
+        4.0,
+        2.0,
+        1.333_333_333_333_333_3,
+        1.0,
+        0.8,
+        0.666_666_666_666_666_6,
+        0.571_428_571_428_571_4,
+        0.5,
+        0.5,
+        0.571_428_571_428_571_4,
+        0.666_666_666_666_666_6,
+        0.8,
+        1.0,
+        1.333_333_333_333_333_3,
+        2.0,
+    ],
+];
+
+// One `wiener_deconvolve` line: four inputs as bits, the length of `out` and of
+// `scratch`, then the result.
+fn wiener_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    inputs: [&[T]; 4],
+    lengths: (usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut s = vec![T::ZERO; lengths.1];
+    let [d, h, np, sp] = inputs;
+    let text = match wiener_deconvolve(d, h, np, sp, &mut o, &mut s) {
+        Ok(()) => list(&o, bits),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(
+        out,
+        "wiener_deconvolve{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(d, bits),
+        list(h, bits),
+        list(np, bits),
+        list(sp, bits),
+        lengths.0,
+        lengths.1
+    )
+}
+
+// One `wiener_deconvolve_u` line: five inputs, three lengths, then the result.
+fn wiener_u_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    inputs: [&[T]; 5],
+    lengths: (usize, usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut q = vec![T::ZERO; lengths.1];
+    let mut s = vec![T::ZERO; lengths.2];
+    let [d, h, np, sp, sd] = inputs;
+    let text = match wiener_deconvolve_u(d, h, np, sp, sd, &mut o, &mut q, &mut s) {
+        Ok(()) => format!("{};{}", list(&o, bits), list(&q, bits)),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(
+        out,
+        "wiener_deconvolve_u{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(d, bits),
+        list(h, bits),
+        list(np, bits),
+        list(sp, bits),
+        list(sd, bits),
+        lengths.0,
+        lengths.1,
+        lengths.2
+    )
+}
+
+type WaveCase<'a, T> = ([&'a [T]; 4], (usize, usize));
+type WaveUCase<'a, T> = ([&'a [T]; 5], (usize, usize, usize));
+
+fn wave_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let eight = WAVE_EIGHT.map(convert::<T>);
+    let fifteen = WAVE_FIFTEEN.map(convert::<T>);
+    let [e0, e1, e2, e3] = &eight;
+    let [f0, f1, f2, f3] = &fifteen;
+    // The fixture lines: a radix-two length and a direct transform length.
+    wiener_line(out, suffix, bits, [e0, e1, e2, e3], (8, 48))?;
+    wiener_line(out, suffix, bits, [f0, f1, f2, f3], (15, 90))?;
+    // The example of the documentation, with extra buffer entries.
+    let unit = [f(1.0), f(0.0)];
+    let ones = [f(1.0), f(1.0)];
+    let data = [f(2.0), f(4.0)];
+    wiener_line(out, suffix, bits, [&data, &unit, &ones, &ones], (2, 12))?;
+    wiener_line(out, suffix, bits, [&data, &unit, &ones, &ones], (3, 14))?;
+    // The edge lengths one and three.
+    wiener_line(
+        out,
+        suffix,
+        bits,
+        [&[f(2.0)], &[f(1.0)], &[f(0.0)], &[f(1.0)]],
+        (1, 6),
+    )?;
+    let three = [f(3.0), f(6.0), f(9.0)];
+    let zero3 = [f(0.0); 3];
+    wiener_line(
+        out,
+        suffix,
+        bits,
+        [&three, &[f(1.0), f(0.0), f(0.0)], &zero3, &[f(1.0); 3]],
+        (3, 18),
+    )?;
+    // Error cases in the order of the checks.
+    let nan = f(f64::NAN);
+    let inf = f(f64::INFINITY);
+    let big = T::from_f64(1e30);
+    let errors: [WaveCase<'_, T>; 13] = [
+        ([&[], &[], &[], &[]], (2, 12)),
+        ([&[nan, f(1.0)], &unit, &ones, &ones], (2, 12)),
+        ([&data, &[f(1.0)], &ones, &ones], (2, 12)),
+        ([&data, &[inf, f(0.0)], &ones, &ones], (2, 12)),
+        ([&data, &unit, &[f(1.0)], &ones], (2, 12)),
+        ([&data, &unit, &[nan, f(1.0)], &ones], (2, 12)),
+        ([&data, &unit, &ones, &[f(1.0)]], (2, 12)),
+        ([&data, &unit, &ones, &[f(1.0), inf]], (2, 12)),
+        ([&data, &unit, &[f(-1.0), f(1.0)], &ones], (2, 12)),
+        ([&data, &unit, &ones, &[f(1.0), f(0.0)]], (2, 12)),
+        ([&data, &unit, &ones, &ones], (1, 12)),
+        ([&data, &unit, &ones, &ones], (2, 11)),
+        ([&data, &[f(0.0), f(0.0)], &[f(0.0); 2], &ones], (2, 12)),
+    ];
+    for (inputs, lengths) in errors {
+        wiener_line(out, suffix, bits, inputs, lengths)?;
+    }
+    // Overflow of the filter denominator.
+    wiener_line(
+        out,
+        suffix,
+        bits,
+        [&data, &[big, f(0.0)], &ones, &ones],
+        (2, 12),
+    )?;
+    wave_u_cases::<T>(out, suffix, bits)
+}
+
+fn wave_u_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let eight = WAVE_EIGHT.map(convert::<T>);
+    let fifteen = WAVE_FIFTEEN.map(convert::<T>);
+    let [e0, e1, e2, e3] = &eight;
+    let [f0, f1, f2, f3] = &fifteen;
+    let unit = [f(1.0), f(0.0)];
+    let ones = [f(1.0), f(1.0)];
+    let data = [f(2.0), f(4.0)];
+    let nan = f(f64::NAN);
+    let big = T::from_f64(1e30);
+    // The uncertainty form.
+    let sd = [f(0.2)];
+    wiener_u_line(
+        out,
+        suffix,
+        bits,
+        [&data, &unit, &ones, &ones, &sd],
+        (2, 2, 12),
+    )?;
+    wiener_u_line(
+        out,
+        suffix,
+        bits,
+        [&data, &unit, &ones, &ones, &[f(0.2), f(0.3)]],
+        (2, 2, 12),
+    )?;
+    wiener_u_line(out, suffix, bits, [e0, e1, e2, e3, &[f(0.1)]], (8, 8, 48))?;
+    wiener_u_line(out, suffix, bits, [f0, f1, f2, f3, &[f(0.1)]], (15, 15, 90))?;
+    wiener_u_line(
+        out,
+        suffix,
+        bits,
+        [&data, &unit, &ones, &ones, &[f(0.0), f(0.0)]],
+        (2, 2, 12),
+    )?;
+    let u_errors: [WaveUCase<'_, T>; 6] = [
+        ([&[], &[], &[], &[], &sd], (2, 2, 12)),
+        ([&data, &unit, &ones, &ones, &[f(1.0); 3]], (2, 2, 12)),
+        ([&data, &unit, &ones, &ones, &[f(-1.0)]], (2, 2, 12)),
+        ([&data, &unit, &ones, &ones, &[nan, f(1.0)]], (2, 2, 12)),
+        ([&data, &unit, &ones, &ones, &sd], (2, 1, 12)),
+        ([&data, &unit, &ones, &ones, &sd], (2, 2, 11)),
+    ];
+    for (inputs, lengths) in u_errors {
+        wiener_u_line(out, suffix, bits, inputs, lengths)?;
+    }
+    wiener_u_line(
+        out,
+        suffix,
+        bits,
+        [&data, &unit, &ones, &ones, &sd],
+        (1, 2, 12),
+    )?;
+    wiener_u_line(
+        out,
+        suffix,
+        bits,
+        [&data, &[big, f(0.0)], &ones, &ones, &sd],
+        (2, 2, 12),
+    )?;
+    wave_huge_cases::<T>(out, suffix, bits)?;
+    // A deviation whose square does not fit.
+    wiener_u_line(
+        out,
+        suffix,
+        bits,
+        [&data, &unit, &ones, &ones, &[big, big]],
+        (2, 2, 12),
+    )
+}
+
+fn wave_huge_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let unit = [f(1.0), f(0.0)];
+    let ones = [f(1.0), f(1.0)];
+    let data = [f(2.0), f(4.0)];
+    let sd = [f(0.2)];
+    // Values beyond the range of the narrow type do not exist in `f32`; use the wide range.
+    if suffix.is_empty() {
+        let huge = T::from_f64(1e200);
+        wiener_line(
+            out,
+            suffix,
+            bits,
+            [&data, &[huge, f(0.0)], &ones, &ones],
+            (2, 12),
+        )?;
+        wiener_u_line(
+            out,
+            suffix,
+            bits,
+            [&data, &[huge, f(0.0)], &ones, &ones, &sd],
+            (2, 2, 12),
+        )?;
+        wiener_u_line(
+            out,
+            suffix,
+            bits,
+            [&data, &unit, &ones, &ones, &[huge, huge]],
+            (2, 2, 12),
+        )?;
+    }
+    Ok(())
+}
+
+fn waveform_rows(out: &mut impl Write) -> io::Result<()> {
+    wave_cases::<f64>(out, "", bits64)?;
+    wave_cases::<f32>(out, "_f32", bits32)
 }

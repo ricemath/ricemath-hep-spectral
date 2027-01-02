@@ -1,0 +1,445 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+/// A grid index as an exact floating point number. Lengths are at most u32::MAX.
+priv fn wave_index(i: u64) -> f64 {
+    if i > 4294967295 { return 4294967295.0 }
+    i.to_f64()
+}
+
+priv fn wave_bad(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn wave_length(name: str, found: u64, expected: u64, exact: bool) -> () fails { Error } {
+    if found < expected || (exact && found != expected) {
+        fail Error.Length { name: name.clone(), expected: expected, found: found }
+    }
+}
+
+priv fn wave_finite(name: str, values: [f64]) -> () fails { Error } {
+    for v in values {
+        if !v.is_finite() { fail wave_bad(name, "must be finite") }
+    }
+}
+
+priv fn wave_computed(value: f64, function: str) -> f64 fails { Error } {
+    if !value.is_finite() { fail Error.Overflow { function: function.clone() } }
+    value
+}
+
+priv fn wave_deviations(values: [f64], n: u64) -> () fails { Error } {
+    let zero: f64 = 0.0
+    if values.len() != 1 { wave_length("std_dev", values.len(), n, true)? }
+    for v in values {
+        if !(v.is_finite() && v >= zero) {
+            fail wave_bad("std_dev", "must be finite and not negative")
+        }
+    }
+}
+
+// s holds six blocks of n entries. ro and io are the offsets of the real and imaginary parts.
+// The scratch blocks are the fifth and sixth block.
+priv fn wave_transform(mut s: [f64], n: u64, ro: u64, io: u64, inverse: bool) {
+    let zero: f64 = 0.0
+    let tro = 4 * n
+    let tio = 5 * n
+    let sign: f64 = if inverse { 1.0 } else { -1.0 }
+    if n & (n - 1) == 0 {
+        let j: u64 = 0
+        for i in 1..n {
+            let bit = n / 2
+            while j & bit != 0 {
+                j = j ^ bit
+                bit = bit >> 1
+            }
+            j = j ^ bit
+            if i < j {
+                let t = s[ro + i]
+                s[ro + i] = s[ro + j]
+                s[ro + j] = t
+                let u = s[io + i]
+                s[io + i] = s[io + j]
+                s[io + j] = u
+            }
+        }
+        let width: u64 = 2
+        while width <= n {
+            let start: u64 = 0
+            while start < n {
+                let half = width / 2
+                for k in 0..half {
+                    let sc = math_sincos((sign * 6.283185307179586 * wave_index(k) / wave_index(width)))
+                    let sn = sc.0
+                    let c = sc.1
+                    let a = start + k
+                    let b = a + half
+                    let r = s[ro + b] * c - s[io + b] * sn
+                    let i = s[ro + b] * sn + s[io + b] * c
+                    s[ro + b] = s[ro + a] - r
+                    s[io + b] = s[io + a] - i
+                    s[ro + a] = s[ro + a] + r
+                    s[io + a] = s[io + a] + i
+                }
+                start = start + width
+            }
+            if width == n { break }
+            width = width * 2
+        }
+    } else {
+        for k in 0..n {
+            let r = zero
+            let i = zero
+            for j in 0..n {
+                let a = s[ro + j]
+                let b = s[io + j]
+                let turns = (wave_index(k) * wave_index(j)) % wave_index(n)
+                let sc = math_sincos((sign * 6.283185307179586 * turns / wave_index(n)))
+                let sn = sc.0
+                let c = sc.1
+                r = r + a * c - b * sn
+                i = i + a * sn + b * c
+            }
+            s[tro + k] = r
+            s[tio + k] = i
+        }
+        for k in 0..n {
+            s[ro + k] = s[tro + k]
+            s[io + k] = s[tio + k]
+        }
+    }
+    if inverse {
+        let scale = wave_index(n)
+        for k in 0..n {
+            s[ro + k] = s[ro + k] / scale
+            s[io + k] = s[io + k] / scale
+        }
+    }
+}
+
+priv fn wave_multiply(mut s: [f64], n: u64, ro: u64, io: u64, ko: u64, lo: u64) {
+    for k in 0..n {
+        let a = s[ko + k]
+        let b = s[lo + k]
+        let r = s[ro + k]
+        let i = s[io + k]
+        let v = r * a - i * b
+        s[io + k] = r * b + i * a
+        s[ro + k] = v
+    }
+}
+
+priv fn wave_check(data: [f64], response: [f64], noise: [f64], signal: [f64]) -> u64 fails { Error } {
+    let zero: f64 = 0.0
+    let n = data.len()
+    wave_length("data", n, 1, false)?
+    if n > 4294967295 { fail Error.Overflow { function: "wiener_deconvolve" } }
+    wave_finite("data", data)?
+    wave_length("response", response.len(), n, true)?
+    wave_finite("response", response)?
+    wave_length("noise_power", noise.len(), n, true)?
+    wave_finite("noise_power", noise)?
+    wave_length("signal_power", signal.len(), n, true)?
+    wave_finite("signal_power", signal)?
+    for v in noise {
+        if v < zero { fail wave_bad("noise_power", "must not be negative") }
+    }
+    for v in signal {
+        if v <= zero { fail wave_bad("signal_power", "must be positive") }
+    }
+    n * 6
+}
+
+pub fn wiener_deconvolve(data: [f64], response: [f64], noise_power: [f64], signal_power: [f64], mut out: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let zero: f64 = 0.0
+    let need = wave_check(data, response, noise_power, signal_power)?
+    let n = data.len()
+    wave_length("out", out.len(), n, false)?
+    wave_length("scratch", scratch.len(), need, false)?
+    let re: u64 = 0
+    let im = n
+    let kr = 2 * n
+    let ki = 3 * n
+    for k in 0..n {
+        scratch[kr + k] = response[k]
+        scratch[ki + k] = zero
+    }
+    wave_transform(mut scratch, n, kr, ki, false)
+    for k in 0..n {
+        let r = scratch[kr + k]
+        let i = scratch[ki + k]
+        let d = wave_computed(r * r + i * i + noise_power[k] / signal_power[k], "wiener_deconvolve")?
+        if d <= zero {
+            fail wave_bad("response", "filter denominator must be positive")
+        }
+        scratch[kr + k] = r / d
+        scratch[ki + k] = -i / d
+    }
+    for k in 0..n {
+        scratch[re + k] = data[k]
+        scratch[im + k] = zero
+    }
+    wave_transform(mut scratch, n, re, im, false)
+    wave_multiply(mut scratch, n, re, im, kr, ki)
+    wave_transform(mut scratch, n, re, im, true)
+    for k in 0..n {
+        wave_computed(scratch[re + k], "wiener_deconvolve")?
+    }
+    for k in 0..n {
+        out[k] = scratch[re + k]
+    }
+}
+
+pub fn wiener_deconvolve_u(data: [f64], response: [f64], noise_power: [f64], signal_power: [f64], std_dev: [f64], mut out: [f64], mut out_std_dev: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let zero: f64 = 0.0
+    let n = data.len()
+    wave_check(data, response, noise_power, signal_power)?
+    wave_deviations(std_dev, n)?
+    wave_length("out_std_dev", out_std_dev.len(), n, false)?
+    wiener_deconvolve(data, response, noise_power, signal_power, mut out, mut scratch)?
+    let all_zero = true
+    for v in std_dev { if v != zero { all_zero = false } }
+    if all_zero {
+        for k in 0..n { out_std_dev[k] = zero }
+        return
+    }
+    let re: u64 = 0
+    let im = n
+    let kr = 2 * n
+    let ki = 3 * n
+    wave_transform(mut scratch, n, kr, ki, true)
+    for k in 0..n {
+        scratch[kr + k] = wave_computed(scratch[kr + k] * scratch[kr + k], "wiener_deconvolve_u")?
+        scratch[ki + k] = zero
+    }
+    wave_transform(mut scratch, n, kr, ki, false)
+    for j in 0..n {
+        let sd = std_dev[if std_dev.len() == 1 { 0 } else { j }]
+        scratch[re + j] = wave_computed(sd * sd, "wiener_deconvolve_u")?
+        scratch[im + j] = zero
+    }
+    wave_transform(mut scratch, n, re, im, false)
+    wave_multiply(mut scratch, n, re, im, kr, ki)
+    wave_transform(mut scratch, n, re, im, true)
+    for k in 0..n {
+        wave_computed(scratch[re + k], "wiener_deconvolve_u")?
+    }
+    for k in 0..n {
+        let v = scratch[re + k]
+        out_std_dev[k] = if v > zero { v.sqrt() } else { zero }
+    }
+}
+
+priv fn wave_finite_f32(name: str, values: [f32]) -> () fails { Error } {
+    for v in values {
+        if !v.is_finite() { fail wave_bad(name, "must be finite") }
+    }
+}
+
+priv fn wave_computed_f32(value: f32, function: str) -> f32 fails { Error } {
+    if !value.is_finite() { fail Error.Overflow { function: function.clone() } }
+    value
+}
+
+priv fn wave_deviations_f32(values: [f32], n: u64) -> () fails { Error } {
+    let zero: f32 = 0.0
+    if values.len() != 1 { wave_length("std_dev", values.len(), n, true)? }
+    for v in values {
+        if !(v.is_finite() && v >= zero) {
+            fail wave_bad("std_dev", "must be finite and not negative")
+        }
+    }
+}
+
+// s holds six blocks of n entries. ro and io are the offsets of the real and imaginary parts.
+// The scratch blocks are the fifth and sixth block.
+priv fn wave_transform_f32(mut s: [f32], n: u64, ro: u64, io: u64, inverse: bool) {
+    let zero: f32 = 0.0
+    let tro = 4 * n
+    let tio = 5 * n
+    let sign: f64 = if inverse { 1.0 } else { -1.0 }
+    if n & (n - 1) == 0 {
+        let j: u64 = 0
+        for i in 1..n {
+            let bit = n / 2
+            while j & bit != 0 {
+                j = j ^ bit
+                bit = bit >> 1
+            }
+            j = j ^ bit
+            if i < j {
+                let t = s[ro + i]
+                s[ro + i] = s[ro + j]
+                s[ro + j] = t
+                let u = s[io + i]
+                s[io + i] = s[io + j]
+                s[io + j] = u
+            }
+        }
+        let width: u64 = 2
+        while width <= n {
+            let start: u64 = 0
+            while start < n {
+                let half = width / 2
+                for k in 0..half {
+                    let sc = math_sincosf((sign * 6.283185307179586 * wave_index(k) / wave_index(width)).to_f32())
+                    let sn = sc.0
+                    let c = sc.1
+                    let a = start + k
+                    let b = a + half
+                    let r = s[ro + b] * c - s[io + b] * sn
+                    let i = s[ro + b] * sn + s[io + b] * c
+                    s[ro + b] = s[ro + a] - r
+                    s[io + b] = s[io + a] - i
+                    s[ro + a] = s[ro + a] + r
+                    s[io + a] = s[io + a] + i
+                }
+                start = start + width
+            }
+            if width == n { break }
+            width = width * 2
+        }
+    } else {
+        for k in 0..n {
+            let r = zero
+            let i = zero
+            for j in 0..n {
+                let a = s[ro + j]
+                let b = s[io + j]
+                let turns = (wave_index(k) * wave_index(j)) % wave_index(n)
+                let sc = math_sincosf((sign * 6.283185307179586 * turns / wave_index(n)).to_f32())
+                let sn = sc.0
+                let c = sc.1
+                r = r + a * c - b * sn
+                i = i + a * sn + b * c
+            }
+            s[tro + k] = r
+            s[tio + k] = i
+        }
+        for k in 0..n {
+            s[ro + k] = s[tro + k]
+            s[io + k] = s[tio + k]
+        }
+    }
+    if inverse {
+        let scale = wave_index(n).to_f32()
+        for k in 0..n {
+            s[ro + k] = s[ro + k] / scale
+            s[io + k] = s[io + k] / scale
+        }
+    }
+}
+
+priv fn wave_multiply_f32(mut s: [f32], n: u64, ro: u64, io: u64, ko: u64, lo: u64) {
+    for k in 0..n {
+        let a = s[ko + k]
+        let b = s[lo + k]
+        let r = s[ro + k]
+        let i = s[io + k]
+        let v = r * a - i * b
+        s[io + k] = r * b + i * a
+        s[ro + k] = v
+    }
+}
+
+priv fn wave_check_f32(data: [f32], response: [f32], noise: [f32], signal: [f32]) -> u64 fails { Error } {
+    let zero: f32 = 0.0
+    let n = data.len()
+    wave_length("data", n, 1, false)?
+    if n > 4294967295 { fail Error.Overflow { function: "wiener_deconvolve" } }
+    wave_finite_f32("data", data)?
+    wave_length("response", response.len(), n, true)?
+    wave_finite_f32("response", response)?
+    wave_length("noise_power", noise.len(), n, true)?
+    wave_finite_f32("noise_power", noise)?
+    wave_length("signal_power", signal.len(), n, true)?
+    wave_finite_f32("signal_power", signal)?
+    for v in noise {
+        if v < zero { fail wave_bad("noise_power", "must not be negative") }
+    }
+    for v in signal {
+        if v <= zero { fail wave_bad("signal_power", "must be positive") }
+    }
+    n * 6
+}
+
+pub fn wiener_deconvolve_f32(data: [f32], response: [f32], noise_power: [f32], signal_power: [f32], mut out: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let zero: f32 = 0.0
+    let need = wave_check_f32(data, response, noise_power, signal_power)?
+    let n = data.len()
+    wave_length("out", out.len(), n, false)?
+    wave_length("scratch", scratch.len(), need, false)?
+    let re: u64 = 0
+    let im = n
+    let kr = 2 * n
+    let ki = 3 * n
+    for k in 0..n {
+        scratch[kr + k] = response[k]
+        scratch[ki + k] = zero
+    }
+    wave_transform_f32(mut scratch, n, kr, ki, false)
+    for k in 0..n {
+        let r = scratch[kr + k]
+        let i = scratch[ki + k]
+        let d = wave_computed_f32(r * r + i * i + noise_power[k] / signal_power[k], "wiener_deconvolve")?
+        if d <= zero {
+            fail wave_bad("response", "filter denominator must be positive")
+        }
+        scratch[kr + k] = r / d
+        scratch[ki + k] = -i / d
+    }
+    for k in 0..n {
+        scratch[re + k] = data[k]
+        scratch[im + k] = zero
+    }
+    wave_transform_f32(mut scratch, n, re, im, false)
+    wave_multiply_f32(mut scratch, n, re, im, kr, ki)
+    wave_transform_f32(mut scratch, n, re, im, true)
+    for k in 0..n {
+        wave_computed_f32(scratch[re + k], "wiener_deconvolve")?
+    }
+    for k in 0..n {
+        out[k] = scratch[re + k]
+    }
+}
+
+pub fn wiener_deconvolve_u_f32(data: [f32], response: [f32], noise_power: [f32], signal_power: [f32], std_dev: [f32], mut out: [f32], mut out_std_dev: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let zero: f32 = 0.0
+    let n = data.len()
+    wave_check_f32(data, response, noise_power, signal_power)?
+    wave_deviations_f32(std_dev, n)?
+    wave_length("out_std_dev", out_std_dev.len(), n, false)?
+    wiener_deconvolve_f32(data, response, noise_power, signal_power, mut out, mut scratch)?
+    let all_zero = true
+    for v in std_dev { if v != zero { all_zero = false } }
+    if all_zero {
+        for k in 0..n { out_std_dev[k] = zero }
+        return
+    }
+    let re: u64 = 0
+    let im = n
+    let kr = 2 * n
+    let ki = 3 * n
+    wave_transform_f32(mut scratch, n, kr, ki, true)
+    for k in 0..n {
+        scratch[kr + k] = wave_computed_f32(scratch[kr + k] * scratch[kr + k], "wiener_deconvolve_u")?
+        scratch[ki + k] = zero
+    }
+    wave_transform_f32(mut scratch, n, kr, ki, false)
+    for j in 0..n {
+        let sd = std_dev[if std_dev.len() == 1 { 0 } else { j }]
+        scratch[re + j] = wave_computed_f32(sd * sd, "wiener_deconvolve_u")?
+        scratch[im + j] = zero
+    }
+    wave_transform_f32(mut scratch, n, re, im, false)
+    wave_multiply_f32(mut scratch, n, re, im, kr, ki)
+    wave_transform_f32(mut scratch, n, re, im, true)
+    for k in 0..n {
+        wave_computed_f32(scratch[re + k], "wiener_deconvolve_u")?
+    }
+    for k in 0..n {
+        let v = scratch[re + k]
+        out_std_dev[k] = if v > zero { v.sqrt() } else { zero }
+    }
+}
+
