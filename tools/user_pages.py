@@ -28,6 +28,7 @@ LANGS = [
     ("PHP", "php", ["php/README.md"], "php"),
     ("Swift", "swift", ["swift/README.md"], "swift"),
     ("Visual Basic", "vb", ["vb/README.md"], "vb"),
+    ("Blood", "blood", ["blood/README.md"], "blood"),
 ]
 PAGES = [
     "README.md",
@@ -52,6 +53,7 @@ PAGES = [
     "php/README.md",
     "swift/README.md",
     "vb/README.md",
+    "blood/README.md",
 ]
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
