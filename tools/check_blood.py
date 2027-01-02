@@ -180,7 +180,8 @@ def variants() -> None:
         prefix.with_name(prefix.name + "-missing.tsv").write_bytes(rest)
         prefix.with_name(prefix.name + "-duplicate.tsv").write_bytes(data + selected[0])
         fields = selected[0].rstrip(b"\n").split(b"\t")
-        if name.startswith((b"optimal_filter", b"apply_filter", b"beam_tune", b"wiener_deconvolve")):
+        pulse_names = (b"optimal_filter", b"apply_filter", b"beam_tune", b"wiener_deconvolve")
+        if name.startswith(pulse_names):
             # Pulse rows end in hexadecimal bits or an error text: change the last byte.
             fields[-1] = fields[-1][:-1] + bytes([fields[-1][-1] ^ 1])
         else:
