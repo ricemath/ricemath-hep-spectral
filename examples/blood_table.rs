@@ -482,7 +482,11 @@ fn tune_cases<T: Float>(
     // The tones of the fixture lines of values.tsv: cos(2 pi (tune j + phase)).
     for tune in [0.12, 0.271_828_182_8, 0.31, 0.432_1] {
         let x: Vec<T> = (0..256_u32)
-            .map(|j| f(libm::cos(core::f64::consts::TAU * (tune * f64::from(j) + 0.1))))
+            .map(|j| {
+                f(libm::cos(
+                    core::f64::consts::TAU * (tune * f64::from(j) + 0.1),
+                ))
+            })
             .collect();
         tune_line(out, &name, bits, &x, x.len())?;
     }
@@ -498,17 +502,35 @@ fn tune_cases<T: Float>(
     let dc = vec![f(1.0); 16];
     tune_line(out, &name, bits, &dc, 16)?;
     // An alternating signal: the largest line is at the Nyquist end point.
-    let alternating: Vec<T> = (0..16).map(|j| f(if j % 2 == 0 { 1.0 } else { -1.0 })).collect();
+    let alternating: Vec<T> = (0..16)
+        .map(|j| f(if j % 2 == 0 { 1.0 } else { -1.0 }))
+        .collect();
     tune_line(out, &name, bits, &alternating, 16)?;
     // Error cases in the order of the checks.
     let short = [f(1.0), f(2.0), f(3.0)];
     tune_line(out, &name, bits, &short, 3)?;
-    let mut bad = eight.clone();
-    bad[2] = f(f64::NAN);
-    tune_line(out, &name, bits, &bad, 8)?;
-    let mut infinite = eight.clone();
-    infinite[5] = f(f64::INFINITY);
-    tune_line(out, &name, bits, &infinite, 8)?;
+    let with_nan = [
+        f(0.0),
+        f(0.31),
+        f(f64::NAN),
+        f(0.81),
+        f(0.95),
+        f(0.99),
+        f(0.91),
+        f(0.77),
+    ];
+    tune_line(out, &name, bits, &with_nan, 8)?;
+    let with_inf = [
+        f(0.0),
+        f(0.31),
+        f(0.59),
+        f(0.81),
+        f(0.95),
+        f(f64::INFINITY),
+        f(0.91),
+        f(0.77),
+    ];
+    tune_line(out, &name, bits, &with_inf, 8)?;
     tune_line(out, &name, bits, &eight, 7)?;
     tune_line(out, &name, bits, &[f(0.0); 6], 6)?;
     // The window is zero at both ends: only the end samples are not zero.
