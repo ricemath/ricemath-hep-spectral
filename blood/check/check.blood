@@ -43,6 +43,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_pile(kind) {
+            if !seen.insert(line.clone()) || !pile_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -118,12 +123,16 @@ pub fn main() -> u8 {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
+                if fields.len() > 0 && is_pile(fields[0]) && !pile_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) || !tune_complete(table) || !wave_complete(table) || !image_complete(table) || !pile_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -587,4 +596,133 @@ priv fn image_row_f32(fields: [str]) -> bool {
         e => return fields[11] == "Error:${message(e)}",
     }
     fields[11] == "${list_text_f32(o[0..on])};${list_text_f32(q[0..qn])}"
+}
+
+priv fn is_pile(name: str) -> bool {
+    for candidate in ["compound_poisson_scratch_len", "compound_poisson", "compound_poisson_f32", "compound_poisson_panjer", "compound_poisson_panjer_f32", "compound_poisson_u", "compound_poisson_u_f32"] {
+        if name == candidate { return true }
+    }
+    false
+}
+
+// Every ported pileup function needs at least three lines in the Rust table.
+priv fn pile_complete(table: str) -> bool {
+    for name in ["compound_poisson_scratch_len", "compound_poisson", "compound_poisson_f32", "compound_poisson_panjer", "compound_poisson_panjer_f32", "compound_poisson_u", "compound_poisson_u_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn pile_len(text: str) -> Option<u64> {
+    let v = std.num.parse_u64(text) catch { std.Malformed => return .None, std.Overflow => return .None }
+    if v > 1024 { return .None }
+    .Some(v)
+}
+
+priv fn pile_scalar_f64(text: str) -> Option<f64> {
+    .Some(std.f64.from_bits(hex_parse(text)?))
+}
+
+priv fn pile_scalar_f32(text: str) -> Option<f32> {
+    .Some(std.f32.from_bits(hex_parse(text)?.to_u32()))
+}
+
+priv fn pile_row(fields: [str]) -> bool {
+    match fields[0] {
+        "compound_poisson_scratch_len" => pile_row_len(fields),
+        "compound_poisson" => pile_row_f64(fields),
+        "compound_poisson_panjer" => pile_row_f64(fields),
+        "compound_poisson_u" => pile_row_f64(fields),
+        _ => pile_row_f32(fields),
+    }
+}
+
+priv fn pile_row_len(fields: [str]) -> bool {
+    if fields.len() != 4 { return false }
+    let n = std.num.parse_u64(fields[1]) catch { std.Malformed => return false, std.Overflow => return false }
+    let k = std.num.parse_u64(fields[2]) catch { std.Malformed => return false, std.Overflow => return false }
+    let r = ricemath_hep_spectral.compound_poisson_scratch_len(n, k) catch {
+        e => return fields[3] == "Error:${message(e)}",
+    }
+    fields[3] == "$r"
+}
+
+priv fn pile_row_f64(fields: [str]) -> bool {
+    let o: [f64; 64] = [0.0; 64]
+    let q: [f64; 64] = [0.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    let kind = fields[0]
+    if kind == "compound_poisson_u" {
+        if fields.len() != 9 { return false }
+        let mean = pile_scalar_f64(fields[1]) ?? return false
+        let single = list_parse_f64(fields[2]) ?? return false
+        let sm = pile_scalar_f64(fields[3]) ?? return false
+        let ss = list_parse_f64(fields[4]) ?? return false
+        let on = pile_len(fields[5]) ?? return false
+        let qn = pile_len(fields[6]) ?? return false
+        let sn = pile_len(fields[7]) ?? return false
+        if on > 64 || qn > 64 { return false }
+        ricemath_hep_spectral.compound_poisson_u(mean, single.view_of(), sm, ss.view_of(), mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+            e => return fields[8] == "Error:${message(e)}",
+        }
+        return fields[8] == "${list_text_f64(o[0..on])};${list_text_f64(q[0..qn])}"
+    }
+    let mean = pile_scalar_f64(fields[1]) ?? return false
+    let single = list_parse_f64(fields[2]) ?? return false
+    let on = pile_len(fields[3]) ?? return false
+    if on > 64 { return false }
+    if kind == "compound_poisson_panjer" {
+        if fields.len() != 5 { return false }
+        ricemath_hep_spectral.compound_poisson_panjer(mean, single.view_of(), mut o[0..on]) catch {
+            e => return fields[4] == "Error:${message(e)}",
+        }
+        return fields[4] == list_text_f64(o[0..on])
+    }
+    if fields.len() != 6 { return false }
+    let sn = pile_len(fields[4]) ?? return false
+    ricemath_hep_spectral.compound_poisson(mean, single.view_of(), mut o[0..on], mut s[0..sn]) catch {
+        e => return fields[5] == "Error:${message(e)}",
+    }
+    fields[5] == list_text_f64(o[0..on])
+}
+
+priv fn pile_row_f32(fields: [str]) -> bool {
+    let o: [f32; 64] = [0.0; 64]
+    let q: [f32; 64] = [0.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    let kind = fields[0]
+    if kind == "compound_poisson_u_f32" {
+        if fields.len() != 9 { return false }
+        let mean = pile_scalar_f32(fields[1]) ?? return false
+        let single = list_parse_f32(fields[2]) ?? return false
+        let sm = pile_scalar_f32(fields[3]) ?? return false
+        let ss = list_parse_f32(fields[4]) ?? return false
+        let on = pile_len(fields[5]) ?? return false
+        let qn = pile_len(fields[6]) ?? return false
+        let sn = pile_len(fields[7]) ?? return false
+        if on > 64 || qn > 64 { return false }
+        ricemath_hep_spectral.compound_poisson_u_f32(mean, single.view_of(), sm, ss.view_of(), mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+            e => return fields[8] == "Error:${message(e)}",
+        }
+        return fields[8] == "${list_text_f32(o[0..on])};${list_text_f32(q[0..qn])}"
+    }
+    let mean = pile_scalar_f32(fields[1]) ?? return false
+    let single = list_parse_f32(fields[2]) ?? return false
+    let on = pile_len(fields[3]) ?? return false
+    if on > 64 { return false }
+    if kind == "compound_poisson_panjer_f32" {
+        if fields.len() != 5 { return false }
+        ricemath_hep_spectral.compound_poisson_panjer_f32(mean, single.view_of(), mut o[0..on]) catch {
+            e => return fields[4] == "Error:${message(e)}",
+        }
+        return fields[4] == list_text_f32(o[0..on])
+    }
+    if fields.len() != 6 { return false }
+    let sn = pile_len(fields[4]) ?? return false
+    ricemath_hep_spectral.compound_poisson_f32(mean, single.view_of(), mut o[0..on], mut s[0..sn]) catch {
+        e => return fields[5] == "Error:${message(e)}",
+    }
+    fields[5] == list_text_f32(o[0..on])
 }

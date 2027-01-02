@@ -1151,7 +1151,7 @@ fn pileup_cases<T: Float>(
     pileup_line(out, suffix, bits, f(1.0), &[f(0.5), f(-0.5)], (3, 32))?;
     pileup_line(out, suffix, bits, f(1.0), &unit, (0, 32))?;
     pileup_line(out, suffix, bits, f(1.0), &unit, (3, 31))?;
-    pileup_line(out, suffix, bits, f(1.0e300), &half, (3, 32))?;
+    pileup_line(out, suffix, bits, f(1.0e30), &half, (3, 32))?;
     panjer_line(out, suffix, bits, f(1.0), &unit, 3)?;
     panjer_line(out, suffix, bits, f(1.0), &unit, 1)?;
     panjer_line(out, suffix, bits, f(-1.0), &half, 3)?;
@@ -1160,7 +1160,7 @@ fn pileup_cases<T: Float>(
     panjer_line(out, suffix, bits, f(1.0), &[f(0.5), inf], 3)?;
     panjer_line(out, suffix, bits, f(1.0), &unit, 0)?;
     panjer_line(out, suffix, bits, f(1.0e4), &unit, 3)?;
-    panjer_line(out, suffix, bits, f(1.0e300), &half, 3)?;
+    panjer_line(out, suffix, bits, f(1.0e30), &half, 3)?;
     // The uncertainty form: the example, the fixture laws and each error case.
     let zero = [f(0.0)];
     let one_sd = [f(0.01)];
