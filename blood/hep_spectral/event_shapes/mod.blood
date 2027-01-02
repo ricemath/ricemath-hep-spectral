@@ -1,0 +1,10 @@
+// Not ported: thrust: its private helper length calls hypot, which the math task left as Not ported (no native sqrt kernel).
+// Not ported: thrust_f32: its private helper length calls hypotf, which the math task left as Not ported (no native sqrtf kernel).
+// Not ported: thrust_u: needs thrust and a sqrt of the variance; hypot and sqrt have no native Blood kernel.
+// Not ported: thrust_u_f32: same reason (thrust_f32, hypotf and sqrtf are Not ported).
+// Not ported: sphericity: its Jacobi rotations and the eigenvector scaling call sqrt, which has no native Blood kernel.
+// Not ported: sphericity_f32: same reason (sqrtf has no native Blood kernel).
+// Not ported: sphericity_u: needs sphericity and a sqrt of the variance; sqrt has no native Blood kernel.
+// Not ported: sphericity_u_f32: same reason (sphericity_f32 and sqrtf are Not ported).
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
