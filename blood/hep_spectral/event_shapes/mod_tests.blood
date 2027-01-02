@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+priv fn shape_err(e: Error) -> str {
+    error_message(e)
+}
+
+test "linear_tensor normal case: two back-to-back particles are pencil-like" {
+    let t = linear_tensor([0.0, 0.0, 45.0, 0.0, 0.0, -45.0]) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    assert t.c == 0.0 && t.d == 0.0
+    assert t.eigenvalues[0] == 1.0
+}
+
+test "linear_tensor normal case: three orthogonal particles are round" {
+    let t = linear_tensor([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    assert t.c == 1.0
+    assert t.eigenvalues[0] > 0.3333 && t.eigenvalues[0] < 0.3334
+}
+
+test "linear_tensor error cases: empty and all zero" {
+    let empty: [f64; 0] = []
+    let r = linear_tensor(empty) catch { e => { assert shape_err(e) == "momenta: length 0, expected 1"
+        return } }
+    assert r.c == 99.0
+}
+
+test "linear_tensor error case: all zero momenta" {
+    let r = linear_tensor([0.0, 0.0, 0.0]) catch { e => { assert shape_err(e) == "momenta: must be finite and not all zero"
+        return } }
+    assert r.c == 99.0
+}
+
+test "linear_tensor_f32 normal case" {
+    let t = linear_tensor_f32([0.0, 0.0, 45.0, 0.0, 0.0, -45.0]) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    assert t.c == 0.0 && t.d == 0.0
+}
+
+test "linear_tensor_u normal case: zero deviations give zero uncertainty" {
+    let r = linear_tensor_u([0.0, 0.0, 45.0, 0.0, 0.0, -45.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    assert r.0.c == 0.0 && r.1[0] == 0.0 && r.1[1] == 0.0
+}
+
+test "linear_tensor_u error cases: length and sign of std_dev" {
+    let a = linear_tensor_u([0.0, 0.0, 45.0, 0.0, 0.0, -45.0], [0.0, 0.0, 0.0]) catch { e => { assert shape_err(e) == "std_dev: length 1, expected 2"
+        return } }
+    assert a.0.c == 99.0
+}
+
+test "linear_tensor_u error case: negative std_dev" {
+    let a = linear_tensor_u([0.0, 0.0, 45.0], [0.0, -1.0, 0.0]) catch { e => { assert shape_err(e) == "std_dev: must be finite and not negative"
+        return } }
+    assert a.0.c == 99.0
+}
+
+test "linear_tensor_u_f32 normal case" {
+    let r = linear_tensor_u_f32([0.0, 0.0, 45.0, 0.0, 0.0, -45.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    assert r.1[0] == 0.0
+}
+
+test "event_isotropy_work_len doubles and saturates" {
+    assert event_isotropy_work_len(0) == 0
+    assert event_isotropy_work_len(5) == 10
+    assert event_isotropy_work_len(0x8000000000000000) == 0xffffffffffffffff
+}
+
+test "event_isotropy normal case: the documented example is pi / 4" {
+    let w: [f64; 4] = [0.0; 4]
+    let d = event_isotropy([10.0, 0.0, 0.0, -10.0, 0.0, 0.0], 4, RingMetric.Arc, mut w) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    let diff = d - 0.7853981633974483
+    assert diff < 1.0e-12 && diff > -1.0e-12
+}
+
+test "event_isotropy_f32 normal case: the documented example is pi / 4" {
+    let w: [f32; 4] = [0.0; 4]
+    let d = event_isotropy_f32([10.0, 0.0, 0.0, -10.0, 0.0, 0.0], 4, RingMetric.Arc, mut w) catch { e => { assert shape_err(e) == "no error"
+        return } }
+    let diff = d - 0.7853982
+    assert diff < 1.0e-5 && diff > -1.0e-5
+}
+
+test "event_isotropy error cases: ring range, short work, no transverse momentum" {
+    let w: [f64; 4] = [0.0; 4]
+    let a = event_isotropy([1.0, 0.0, 0.0], 0, RingMetric.Arc, mut w) catch { e => { assert shape_err(e) == "ring_points: must be from 1 to 65536"
+        return } }
+    assert a == 99.0
+}
+
+test "event_isotropy error case: work too short" {
+    let w: [f64; 1] = [0.0; 1]
+    let a = event_isotropy([1.0, 0.0, 0.0], 3, RingMetric.Arc, mut w) catch { e => { assert shape_err(e) == "work: length 1, expected 2"
+        return } }
+    assert a == 99.0
+}
+
+test "event_isotropy error case: zero transverse momentum" {
+    let w: [f64; 4] = [0.0; 4]
+    let a = event_isotropy([0.0, 0.0, 5.0], 3, RingMetric.Arc, mut w) catch { e => { assert shape_err(e) == "momenta: need a transverse momentum that is not 0"
+        return } }
+    assert a == 99.0
+}
