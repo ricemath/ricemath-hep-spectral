@@ -737,7 +737,7 @@ priv fn pile_row_f32(fields: [str]) -> bool {
 }
 
 priv fn is_smear(name: str) -> bool {
-    for candidate in ["smear_scratch_len", "smear_scratch_len_f32", "smear_kernel_scratch_len", "smear", "smear_f32"] {
+    for candidate in ["smear_scratch_len", "smear_scratch_len_f32", "smear_kernel_scratch_len", "smear", "smear_f32", "smear_kernel", "smear_kernel_f32", "smear_u", "smear_u_f32", "smear_kernel_u", "smear_kernel_u_f32"] {
         if name == candidate { return true }
     }
     false
@@ -745,7 +745,7 @@ priv fn is_smear(name: str) -> bool {
 
 // Every ported smear function needs at least three lines in the Rust table.
 priv fn smear_complete(table: str) -> bool {
-    for name in ["smear_scratch_len", "smear_scratch_len_f32", "smear_kernel_scratch_len", "smear", "smear_f32"] {
+    for name in ["smear_scratch_len", "smear_scratch_len_f32", "smear_kernel_scratch_len", "smear", "smear_f32", "smear_kernel", "smear_kernel_f32", "smear_u", "smear_u_f32", "smear_kernel_u", "smear_kernel_u_f32"] {
         let count: u64 = 0
         for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
         if count < 3 { return false }
@@ -759,7 +759,13 @@ priv fn smear_row(fields: [str]) -> bool {
         "smear_scratch_len_f32" => smear_row_len_f32(fields),
         "smear_kernel_scratch_len" => smear_row_klen(fields),
         "smear" => smear_row_f64(fields),
-        _ => smear_row_f32(fields),
+        "smear_f32" => smear_row_f32(fields),
+        "smear_kernel" => smear_row_kernel_f64(fields),
+        "smear_kernel_f32" => smear_row_kernel_f32(fields),
+        "smear_u" => smear_row_u_f64(fields),
+        "smear_u_f32" => smear_row_u_f32(fields),
+        "smear_kernel_u" => smear_row_ku_f64(fields),
+        _ => smear_row_ku_f32(fields),
     }
 }
 
@@ -825,4 +831,108 @@ priv fn smear_row_f32(fields: [str]) -> bool {
         e => return fields[6] == "Error:${message(e)}",
     }
     fields[6] == list_text_f32(o[0..on])
+}
+
+priv fn smear_row_kernel_f64(fields: [str]) -> bool {
+    let o: [f64; 64] = [0.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    if fields.len() != 6 { return false }
+    let density = list_parse_f64(fields[1]) ?? return false
+    let kernel = list_parse_f64(fields[2]) ?? return false
+    let on = pile_len(fields[3]) ?? return false
+    let sn = pile_len(fields[4]) ?? return false
+    if on > 64 { return false }
+    ricemath_hep_spectral.smear_kernel(density.view_of(), kernel.view_of(), mut o[0..on], mut s[0..sn]) catch {
+        e => return fields[5] == "Error:${message(e)}",
+    }
+    fields[5] == list_text_f64(o[0..on])
+}
+
+priv fn smear_row_u_f64(fields: [str]) -> bool {
+    let o: [f64; 64] = [0.0; 64]
+    let d: [f64; 64] = [0.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    if fields.len() != 9 { return false }
+    let density = list_parse_f64(fields[1]) ?? return false
+    let std = list_parse_f64(fields[2]) ?? return false
+    let step = pile_scalar_f64(fields[3]) ?? return false
+    let res = pile_scalar_f64(fields[4]) ?? return false
+    let on = pile_len(fields[5]) ?? return false
+    let dn = pile_len(fields[6]) ?? return false
+    let sn = pile_len(fields[7]) ?? return false
+    if on > 64 || dn > 64 { return false }
+    ricemath_hep_spectral.smear_u(density.view_of(), std.view_of(), step, res, mut o[0..on], mut d[0..dn], mut s[0..sn]) catch {
+        e => return fields[8] == "Error:${message(e)}",
+    }
+    fields[8] == "${list_text_f64(o[0..on])};${list_text_f64(d[0..dn])}"
+}
+
+priv fn smear_row_ku_f64(fields: [str]) -> bool {
+    let o: [f64; 64] = [0.0; 64]
+    let d: [f64; 64] = [0.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    if fields.len() != 8 { return false }
+    let density = list_parse_f64(fields[1]) ?? return false
+    let std = list_parse_f64(fields[2]) ?? return false
+    let kernel = list_parse_f64(fields[3]) ?? return false
+    let on = pile_len(fields[4]) ?? return false
+    let dn = pile_len(fields[5]) ?? return false
+    let sn = pile_len(fields[6]) ?? return false
+    if on > 64 || dn > 64 { return false }
+    ricemath_hep_spectral.smear_kernel_u(density.view_of(), std.view_of(), kernel.view_of(), mut o[0..on], mut d[0..dn], mut s[0..sn]) catch {
+        e => return fields[7] == "Error:${message(e)}",
+    }
+    fields[7] == "${list_text_f64(o[0..on])};${list_text_f64(d[0..dn])}"
+}
+
+priv fn smear_row_kernel_f32(fields: [str]) -> bool {
+    let o: [f32; 64] = [0.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    if fields.len() != 6 { return false }
+    let density = list_parse_f32(fields[1]) ?? return false
+    let kernel = list_parse_f32(fields[2]) ?? return false
+    let on = pile_len(fields[3]) ?? return false
+    let sn = pile_len(fields[4]) ?? return false
+    if on > 64 { return false }
+    ricemath_hep_spectral.smear_kernel_f32(density.view_of(), kernel.view_of(), mut o[0..on], mut s[0..sn]) catch {
+        e => return fields[5] == "Error:${message(e)}",
+    }
+    fields[5] == list_text_f32(o[0..on])
+}
+
+priv fn smear_row_u_f32(fields: [str]) -> bool {
+    let o: [f32; 64] = [0.0; 64]
+    let d: [f32; 64] = [0.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    if fields.len() != 9 { return false }
+    let density = list_parse_f32(fields[1]) ?? return false
+    let std = list_parse_f32(fields[2]) ?? return false
+    let step = pile_scalar_f32(fields[3]) ?? return false
+    let res = pile_scalar_f32(fields[4]) ?? return false
+    let on = pile_len(fields[5]) ?? return false
+    let dn = pile_len(fields[6]) ?? return false
+    let sn = pile_len(fields[7]) ?? return false
+    if on > 64 || dn > 64 { return false }
+    ricemath_hep_spectral.smear_u_f32(density.view_of(), std.view_of(), step, res, mut o[0..on], mut d[0..dn], mut s[0..sn]) catch {
+        e => return fields[8] == "Error:${message(e)}",
+    }
+    fields[8] == "${list_text_f32(o[0..on])};${list_text_f32(d[0..dn])}"
+}
+
+priv fn smear_row_ku_f32(fields: [str]) -> bool {
+    let o: [f32; 64] = [0.0; 64]
+    let d: [f32; 64] = [0.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    if fields.len() != 8 { return false }
+    let density = list_parse_f32(fields[1]) ?? return false
+    let std = list_parse_f32(fields[2]) ?? return false
+    let kernel = list_parse_f32(fields[3]) ?? return false
+    let on = pile_len(fields[4]) ?? return false
+    let dn = pile_len(fields[5]) ?? return false
+    let sn = pile_len(fields[6]) ?? return false
+    if on > 64 || dn > 64 { return false }
+    ricemath_hep_spectral.smear_kernel_u_f32(density.view_of(), std.view_of(), kernel.view_of(), mut o[0..on], mut d[0..dn], mut s[0..sn]) catch {
+        e => return fields[7] == "Error:${message(e)}",
+    }
+    fields[7] == "${list_text_f32(o[0..on])};${list_text_f32(d[0..dn])}"
 }
