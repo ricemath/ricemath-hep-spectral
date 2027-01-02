@@ -93,7 +93,7 @@ priv fn replay(table: str) -> Option<u64> {
     for kind in ["InvalidInput", "Length", "Overflow", "Write"] {
         if !seen.contains(kind) { return .None }
     }
-    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf"] {
+    for name in ["atan", "atanf", "atan2", "atan2f", "hypot", "hypotf", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf"] {
         let rows: u64 = 0
         for line in table.lines() { if line.starts_with("$name\t") { rows += 1 } }
         if rows != 0 && rows < 2000 { return .None }
@@ -162,7 +162,7 @@ pub fn main() -> u8 {
 }
 
 priv fn is_math(name: str) -> bool {
-    for candidate in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+    for candidate in ["atan", "atanf", "atan2", "atan2f", "hypot", "hypotf", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
         if name == candidate { return true }
     }
     false
@@ -185,11 +185,13 @@ priv fn math_row(fields: [str]) -> bool {
     match fields[0] {
         "atan" => math_atan(x).to_bits() == values[2],
         "atan2" => math_atan2(x, y).to_bits() == values[2],
+        "hypot" => math_hypot(x, y).to_bits() == values[2],
         "cos" => math_cos(x).to_bits() == values[2],
         "exp" => math_exp(x).to_bits() == values[2],
         "log" => math_log(x).to_bits() == values[2],
         "atanf" => math_atanf(xf).to_bits().to_u64() == values[2],
         "atan2f" => math_atan2f(xf, yf).to_bits().to_u64() == values[2],
+        "hypotf" => math_hypotf(xf, yf).to_bits().to_u64() == values[2],
         "cosf" => math_cosf(xf).to_bits().to_u64() == values[2],
         "expf" => math_expf(xf).to_bits().to_u64() == values[2],
         "logf" => math_logf(xf).to_bits().to_u64() == values[2],
@@ -244,7 +246,7 @@ priv fn private_math_row(fields: [str]) -> bool {
 }
 
 priv fn math_complete(table: str) -> bool {
-    for name in ["atan", "atanf", "atan2", "atan2f", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
+    for name in ["atan", "atanf", "atan2", "atan2f", "hypot", "hypotf", "cos", "cosf", "exp", "expf", "log", "logf", "sincos", "sincosf", "k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"] {
         let count: u64 = 0
         for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
         if count < 2000 { return false }

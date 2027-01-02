@@ -116,6 +116,7 @@ fn math_rows(out: &mut impl Write) -> io::Result<()> {
         for (name, value) in [
             ("atan", libm::atan(x)),
             ("atan2", libm::atan2(x, y)),
+            ("hypot", libm::hypot(x, y)),
             ("cos", libm::cos(x)),
             ("exp", libm::exp(x)),
             ("log", libm::log(x)),
@@ -186,6 +187,7 @@ fn single_rows(out: &mut impl Write) -> io::Result<()> {
         for (name, value) in [
             ("atanf", libm::atanf(x)),
             ("atan2f", libm::atan2f(x, y)),
+            ("hypotf", libm::hypotf(x, y)),
             ("cosf", libm::cosf(x)),
             ("expf", libm::expf(x)),
             ("logf", libm::logf(x)),
@@ -1731,7 +1733,9 @@ const SHAPE_EVENTS: [&[f64]; 6] = [
 ];
 
 fn triples<T: Float>(flat: &[T]) -> Vec<[T; 3]> {
-    flat.chunks(3).map(|c| [c[0], c[1], c[2]]).collect()
+    flat.chunks_exact(3)
+        .filter_map(|c| <[T; 3]>::try_from(c).ok())
+        .collect()
 }
 
 fn tensor_text<T: Float>(
@@ -1812,7 +1816,7 @@ fn shape_cases<T: Float>(
         ],
     ];
     for devs in &bad_devs {
-        let sd = triples_or_short(devs);
+        let sd = triples(devs);
         let text = match linear_tensor_u(&p, &sd) {
             Ok((t, s)) => format!("{},{}", tensor_text(&t, bits), list(&s, bits)),
             Err(error) => format!("Error:{error}"),
@@ -1824,7 +1828,15 @@ fn shape_cases<T: Float>(
             list(devs, bits)
         )?;
     }
-    // Isotropy: the fixture lines, the doc example and the error cases.
+    isotropy_cases(out, suffix, bits)
+}
+
+fn isotropy_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
     let name = format!("event_isotropy{suffix}");
     let cases: [(&[f64], usize, usize); 13] = [
         (&[-8.0, -15.0, 2.0], 3, 6),
@@ -1846,10 +1858,6 @@ fn shape_cases<T: Float>(
     }
     isotropy_line(out, &name, bits, &[f(1.0), f(f64::NAN), f(0.0)], 3, 2)?;
     isotropy_line(out, &name, bits, &[f(f64::MAX), f(f64::MAX), f(0.0)], 3, 2)
-}
-
-fn triples_or_short<T: Float>(flat: &[T]) -> Vec<[T; 3]> {
-    triples(flat)
 }
 
 fn isotropy_line<T: Float>(

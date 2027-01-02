@@ -3,7 +3,7 @@
 // The square root is the IEEE-754 correctly rounded `sqrt`, as in the locked source.
 namespace ricemath_hep_spectral
 
-priv const HYPOT_SPLIT: f64 = 134217729.0
+priv const HYPOT_SPLIT: f64 = 134217728.0 + 1.0
 
 priv fn hypot_sq(x: f64) -> (f64, f64) {
     let xc = x * HYPOT_SPLIT
