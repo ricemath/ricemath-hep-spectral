@@ -180,8 +180,12 @@ def variants() -> None:
         prefix.with_name(prefix.name + "-missing.tsv").write_bytes(rest)
         prefix.with_name(prefix.name + "-duplicate.tsv").write_bytes(data + selected[0])
         fields = selected[0].rstrip(b"\n").split(b"\t")
-        component = 4 if len(fields) == 8 else 3
-        fields[component] = str(int(fields[component]) ^ 1).encode()
+        if name.startswith((b"optimal_filter", b"apply_filter")):
+            # Pulse rows end in hexadecimal bits or an error text: change the last byte.
+            fields[-1] = fields[-1][:-1] + bytes([fields[-1][-1] ^ 1])
+        else:
+            component = 4 if len(fields) == 8 else 3
+            fields[component] = str(int(fields[component]) ^ 1).encode()
         changed = b"\t".join(fields) + b"\n"
         corrupted = data.replace(selected[0], changed, 1)
         prefix.with_name(prefix.name + "-bit.tsv").write_bytes(corrupted)

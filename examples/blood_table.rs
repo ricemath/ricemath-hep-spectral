@@ -1,6 +1,6 @@
 //! Deterministic locked-libm reference rows for native Blood replay.
 
-use ricemath_hep_spectral::Error;
+use ricemath_hep_spectral::{Error, Float, apply_filter, optimal_filter};
 use std::io::{self, Write};
 
 fn main() -> io::Result<()> {
@@ -24,6 +24,7 @@ fn main() -> io::Result<()> {
     writeln!(out, "Overflow\t{function}\t{error}")?;
     writeln!(out, "Write\t{}", Error::Write)?;
     math_rows(&mut out)?;
+    pulse_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -183,4 +184,273 @@ fn single_rows(out: &mut impl Write) -> io::Result<()> {
         writeln!(out, "sincosf\t{bits}\t{}\t{}", s.to_bits(), c.to_bits())?;
     }
     Ok(())
+}
+
+/// Inputs of the `optimal_filter` lines of the fixture file values.tsv (pulse, slope, covariance).
+const FIXTURE_FILTERS: [(&[f64], &[f64], &[f64]); 3] = [
+    (
+        &[
+            0.333_333_333_333_333_3,
+            0.444_444_444_444_444_4,
+            0.333_333_333_333_333_3,
+        ],
+        &[0.0, 0.5, 0.3125],
+        &[
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+        ],
+    ),
+    (
+        &[0.2, 0.32, 0.36, 0.32, 0.2],
+        &[0.4375, 0.25, -0.3125, 0.0, -0.3125],
+        &[
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.030_303_030_303_030_304,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.030_303_030_303_030_304,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+        ],
+    ),
+    (
+        &[
+            0.142_857_142_857_142_85,
+            0.244_897_959_183_673_46,
+            0.306_122_448_979_591_84,
+            0.326_530_612_244_897_93,
+            0.306_122_448_979_591_84,
+            0.244_897_959_183_673_46,
+            0.142_857_142_857_142_85,
+        ],
+        &[-0.375, 0.25, 0.25, -0.3125, -0.4375, 0.125, -0.0625],
+        &[
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.030_303_030_303_030_304,
+            0.019_607_843_137_254_9,
+            0.013_698_630_136_986_3,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.030_303_030_303_030_304,
+            0.019_607_843_137_254_9,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.030_303_030_303_030_304,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.052_631_578_947_368_42,
+            0.030_303_030_303_030_304,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.111_111_111_111_111_1,
+            0.019_607_843_137_254_9,
+            0.030_303_030_303_030_304,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+            0.333_333_333_333_333_3,
+            0.013_698_630_136_986_3,
+            0.019_607_843_137_254_9,
+            0.030_303_030_303_030_304,
+            0.052_631_578_947_368_42,
+            0.111_111_111_111_111_1,
+            0.333_333_333_333_333_3,
+            1.0,
+        ],
+    ),
+];
+
+fn bits64(x: f64) -> String {
+    format!("{:016x}", x.to_bits())
+}
+
+fn bits32(x: f32) -> String {
+    format!("{:08x}", x.to_bits())
+}
+
+fn list<T: Float>(values: &[T], bits: fn(T) -> String) -> String {
+    let parts: Vec<String> = values.iter().map(|&v| bits(v)).collect();
+    parts.join(",")
+}
+
+fn convert<T: Float>(values: &[f64]) -> Vec<T> {
+    values.iter().map(|&v| T::from_f64(v)).collect()
+}
+
+// One `optimal_filter` line: inputs as bits, three list lengths, then the result.
+fn filter_line<T: Float>(
+    out: &mut impl Write,
+    name: &str,
+    bits: fn(T) -> String,
+    case: (&[T], &[T], &[T]),
+    lengths: (usize, usize, usize),
+) -> io::Result<()> {
+    let (pulse, slope, covariance) = case;
+    let mut a = vec![T::ZERO; lengths.0];
+    let mut b = vec![T::ZERO; lengths.1];
+    let mut work = vec![T::ZERO; lengths.2];
+    let result = optimal_filter(pulse, slope, covariance, &mut a, &mut b, &mut work);
+    let text = match result {
+        Ok((va, vb)) => format!(
+            "{},{};{};{}",
+            bits(va),
+            bits(vb),
+            list(&a, bits),
+            list(&b, bits)
+        ),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(
+        out,
+        "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        list(pulse, bits),
+        list(slope, bits),
+        list(covariance, bits),
+        lengths.0,
+        lengths.1,
+        lengths.2
+    )
+}
+
+fn apply_line<T: Float>(
+    out: &mut impl Write,
+    name: &str,
+    bits: fn(T) -> String,
+    case: (&[T], &[T], &[T]),
+) -> io::Result<()> {
+    let text = match apply_filter(case.0, case.1, case.2) {
+        Ok((x, y)) => format!("{},{}", bits(x), bits(y)),
+        Err(error) => format!("Error:{error}"),
+    };
+    writeln!(
+        out,
+        "{name}\t{}\t{}\t{}\t{text}",
+        list(case.0, bits),
+        list(case.1, bits),
+        list(case.2, bits)
+    )
+}
+
+type ErrorCase<'a, T> = (&'a [T], &'a [T], &'a [T], (usize, usize, usize));
+
+fn pulse_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let filter = format!("optimal_filter{suffix}");
+    let apply = format!("apply_filter{suffix}");
+    let f = |v: f64| T::from_f64(v);
+    for (p, s, c) in FIXTURE_FILTERS {
+        let (p, s, c) = (convert::<T>(p), convert::<T>(s), convert::<T>(c));
+        let n = p.len();
+        filter_line(out, &filter, bits, (&p, &s, &c), (n, n, n * n + 2 * n))?;
+        // Weights from this line feed the `apply_filter` cases.
+        let (mut a, mut b) = (vec![T::ZERO; n], vec![T::ZERO; n]);
+        optimal_filter(
+            &p,
+            &s,
+            &c,
+            &mut a,
+            &mut b,
+            &mut vec![T::ZERO; n * n + 2 * n],
+        )
+        .ok();
+        apply_line(out, &apply, bits, (&p, &a, &b))?;
+    }
+    let id = [f(1.0), f(0.0), f(0.0), f(1.0)];
+    let (p, s) = ([f(1.0), f(0.0)], [f(0.0), f(1.0)]);
+    let nan = f(f64::NAN);
+    let inf = f(f64::INFINITY);
+    let big = T::from_f64(1e30);
+    let errors: [ErrorCase<'_, T>; 13] = [
+        (&[f(1.0)], &[f(0.0)], &[f(1.0)], (2, 2, 8)),
+        (&[nan, f(0.0)], &s, &id, (2, 2, 8)),
+        (&p, &[f(0.0)], &id, (2, 2, 8)),
+        (&p, &[f(0.0), inf], &id, (2, 2, 8)),
+        (&p, &s, &[f(1.0), f(0.0), f(1.0)], (2, 2, 8)),
+        (&p, &s, &[f(1.0), nan, f(0.0), f(1.0)], (2, 2, 8)),
+        (&p, &s, &id, (1, 2, 8)),
+        (&p, &s, &id, (2, 1, 8)),
+        (&p, &s, &id, (2, 2, 7)),
+        (&p, &s, &[f(1.0), f(0.5), f(0.0), f(1.0)], (2, 2, 8)),
+        (&p, &s, &[f(1.0), f(2.0), f(2.0), f(1.0)], (2, 2, 8)),
+        (&p, &[f(0.0), f(0.0)], &id, (2, 2, 8)),
+        (&[big, f(1.0)], &[f(0.0), f(1.0)], &id, (2, 2, 8)),
+    ];
+    for (p, s, c, lengths) in errors {
+        filter_line(out, &filter, bits, (p, s, c), lengths)?;
+    }
+    let parallel = [f(1.0), f(2.0)];
+    filter_line(
+        out,
+        &filter,
+        bits,
+        (&parallel, &[f(2.0), f(4.0)], &id),
+        (2, 2, 8),
+    )?;
+    let overflow = [T::from_f64(1e200), f(1.0)];
+    // Overflow needs a value beyond the range of the type.
+    filter_line(out, &filter, bits, (&overflow, &s, &id), (2, 2, 8))?;
+    let w = [f(1.0), f(1.0)];
+    let apply_errors: [(&[T], &[T], &[T]); 6] = [
+        (&[], &[], &[]),
+        (&[nan], &[f(1.0)], &[f(1.0)]),
+        (&[f(1.0), f(2.0)], &[f(1.0)], &w),
+        (&[f(1.0)], &[nan], &[f(1.0)]),
+        (&[f(1.0), f(2.0)], &w, &[f(1.0)]),
+        (&[big], &[big], &[f(1.0)]),
+    ];
+    for case in apply_errors {
+        apply_line(out, &apply, bits, case)?;
+    }
+    Ok(())
+}
+
+fn pulse_rows(out: &mut impl Write) -> io::Result<()> {
+    pulse_cases::<f64>(out, "", bits64)?;
+    pulse_cases::<f32>(out, "_f32", bits32)
 }

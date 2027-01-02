@@ -23,6 +23,11 @@ priv fn replay(table: str) -> Option<u64> {
             count += 1
             continue
         }
+        if is_pulse(kind) {
+            if !seen.insert(line.clone()) || !pulse_row(fields) { return .None }
+            count += 1
+            continue
+        }
         if !seen.insert(kind.clone()) { return .None }
         let error: ricemath_hep_spectral.Error = match kind {
             "InvalidInput" => {
@@ -82,12 +87,16 @@ pub fn main() -> u8 {
             }
             for line in table.lines() {
                 let fields = line.split("\t")
+                if fields.len() > 0 && is_pulse(fields[0]) && !pulse_row(fields) {
+                    std.sys.Stdio.eprintln("first differing row: $line")
+                    return mismatch()
+                }
                 if fields.len() > 0 && is_math(fields[0]) && !math_row(fields) {
                     std.sys.Stdio.eprintln("first differing row: $line")
                     return mismatch()
                 }
             }
-            if !math_complete(table) { return mismatch() }
+            if !math_complete(table) || !pulse_complete(table) { return mismatch() }
             if replay(table) is .Some(count) {
                 let output = "compared $count lines\n"
                 let written = try std.sys.Stdio.write_out(std.bytes.of_str(output))
@@ -187,4 +196,158 @@ priv fn math_complete(table: str) -> bool {
         if count < 2000 { return false }
     }
     true
+}
+
+priv fn hex_parse(s: str) -> Option<u64> {
+    if s.len() == 0 || s.len() > 16 { return .None }
+    let v: u64 = 0
+    for c in s.chars() {
+        let k = c.to_u64()
+        let d: u64 = if k >= 48 && k <= 57 { k - 48 } else if k >= 97 && k <= 102 { k - 87 } else { return .None }
+        v = v * 16 + d
+    }
+    .Some(v)
+}
+
+priv fn is_pulse(name: str) -> bool {
+    for candidate in ["optimal_filter", "optimal_filter_f32", "apply_filter", "apply_filter_f32"] {
+        if name == candidate { return true }
+    }
+    false
+}
+
+priv fn pulse_row(fields: [str]) -> bool {
+    match fields[0] {
+        "optimal_filter" => pulse_row_f64(fields),
+        "apply_filter" => pulse_row_f64(fields),
+        "optimal_filter_f32" => pulse_row_f32(fields),
+        "apply_filter_f32" => pulse_row_f32(fields),
+        _ => false,
+    }
+}
+
+// Every ported pulse function needs at least three lines in the Rust table.
+priv fn pulse_complete(table: str) -> bool {
+    for name in ["optimal_filter", "optimal_filter_f32", "apply_filter", "apply_filter_f32"] {
+        let count: u64 = 0
+        for line in table.lines() { if line.starts_with("$name\t") { count += 1 } }
+        if count < 3 { return false }
+    }
+    true
+}
+
+priv fn hexs_f64(v: u64, n: u64) -> str {
+    let out = ""
+    let digits = "0123456789abcdef"
+    for i in 0..n {
+        let d = ((v >> ((n - 1 - i) * 4)) & 15)
+        out.push(digits[d..(d + 1)])
+    }
+    out
+}
+
+priv fn list_text_f64(xs: [f64]) -> str {
+    let out = ""
+    for i in 0..xs.len() {
+        if i > 0 { out.push(",") }
+        out.push(hexs_f64(xs[i].to_bits(), 16))
+    }
+    out
+}
+
+priv fn list_parse_f64(text: str) -> Option<Vec<f64>> {
+    let out = Vec.new<f64>()
+    if text.len() == 0 { return .Some(out) }
+    for part in text.split(",") {
+        let v = hex_parse(part)?
+        out.push(std.f64.from_bits(v))
+    }
+    .Some(out)
+}
+
+priv fn pulse_row_f64(fields: [str]) -> bool {
+    let a: [f64; 16] = [0.0; 16]
+    let b: [f64; 16] = [0.0; 16]
+    let w: [f64; 128] = [0.0; 128]
+    if fields[0] == "optimal_filter" {
+        if fields.len() != 8 { return false }
+        let p = list_parse_f64(fields[1]) ?? return false
+        let s = list_parse_f64(fields[2]) ?? return false
+        let c = list_parse_f64(fields[3]) ?? return false
+        let aw = std.num.parse_u64(fields[4]) catch { std.Malformed => return false, std.Overflow => return false }
+        let tw = std.num.parse_u64(fields[5]) catch { std.Malformed => return false, std.Overflow => return false }
+        let ww = std.num.parse_u64(fields[6]) catch { std.Malformed => return false, std.Overflow => return false }
+        if aw > 16 || tw > 16 || ww > 128 { return false }
+        let r = ricemath_hep_spectral.optimal_filter(p.view_of(), s.view_of(), c.view_of(), mut a[0..aw], mut b[0..tw], mut w[0..ww]) catch {
+            e => return fields[7] == "Error:${message(e)}",
+        }
+        let got = "${hexs_f64(r.0.to_bits(), 16)},${hexs_f64(r.1.to_bits(), 16)};${list_text_f64(a[0..aw])};${list_text_f64(b[0..tw])}"
+        return fields[7] == got
+    }
+    if fields.len() != 5 { return false }
+    let x = list_parse_f64(fields[1]) ?? return false
+    let wa = list_parse_f64(fields[2]) ?? return false
+    let wb = list_parse_f64(fields[3]) ?? return false
+    let r = ricemath_hep_spectral.apply_filter(x.view_of(), wa.view_of(), wb.view_of()) catch {
+        e => return fields[4] == "Error:${message(e)}",
+    }
+    fields[4] == "${hexs_f64(r.0.to_bits(), 16)},${hexs_f64(r.1.to_bits(), 16)}"
+}
+
+priv fn hexs_f32(v: u64, n: u64) -> str {
+    let out = ""
+    let digits = "0123456789abcdef"
+    for i in 0..n {
+        let d = ((v >> ((n - 1 - i) * 4)) & 15)
+        out.push(digits[d..(d + 1)])
+    }
+    out
+}
+
+priv fn list_text_f32(xs: [f32]) -> str {
+    let out = ""
+    for i in 0..xs.len() {
+        if i > 0 { out.push(",") }
+        out.push(hexs_f32(xs[i].to_bits().to_u64(), 8))
+    }
+    out
+}
+
+priv fn list_parse_f32(text: str) -> Option<Vec<f32>> {
+    let out = Vec.new<f32>()
+    if text.len() == 0 { return .Some(out) }
+    for part in text.split(",") {
+        let v = hex_parse(part)?
+        out.push(std.f32.from_bits(v.to_u32()))
+    }
+    .Some(out)
+}
+
+priv fn pulse_row_f32(fields: [str]) -> bool {
+    let a: [f32; 16] = [0.0; 16]
+    let b: [f32; 16] = [0.0; 16]
+    let w: [f32; 128] = [0.0; 128]
+    if fields[0] == "optimal_filter_f32" {
+        if fields.len() != 8 { return false }
+        let p = list_parse_f32(fields[1]) ?? return false
+        let s = list_parse_f32(fields[2]) ?? return false
+        let c = list_parse_f32(fields[3]) ?? return false
+        let aw = std.num.parse_u64(fields[4]) catch { std.Malformed => return false, std.Overflow => return false }
+        let tw = std.num.parse_u64(fields[5]) catch { std.Malformed => return false, std.Overflow => return false }
+        let ww = std.num.parse_u64(fields[6]) catch { std.Malformed => return false, std.Overflow => return false }
+        if aw > 16 || tw > 16 || ww > 128 { return false }
+        let r = ricemath_hep_spectral.optimal_filter_f32(p.view_of(), s.view_of(), c.view_of(), mut a[0..aw], mut b[0..tw], mut w[0..ww]) catch {
+            e => return fields[7] == "Error:${message(e)}",
+        }
+        let got = "${hexs_f32(r.0.to_bits().to_u64(), 8)},${hexs_f32(r.1.to_bits().to_u64(), 8)};${list_text_f32(a[0..aw])};${list_text_f32(b[0..tw])}"
+        return fields[7] == got
+    }
+    if fields.len() != 5 { return false }
+    let x = list_parse_f32(fields[1]) ?? return false
+    let wa = list_parse_f32(fields[2]) ?? return false
+    let wb = list_parse_f32(fields[3]) ?? return false
+    let r = ricemath_hep_spectral.apply_filter_f32(x.view_of(), wa.view_of(), wb.view_of()) catch {
+        e => return fields[4] == "Error:${message(e)}",
+    }
+    fields[4] == "${hexs_f32(r.0.to_bits().to_u64(), 8)},${hexs_f32(r.1.to_bits().to_u64(), 8)}"
 }
