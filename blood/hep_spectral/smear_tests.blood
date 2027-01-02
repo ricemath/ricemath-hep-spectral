@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+priv fn st_len(n: u64, step: f64, res: f64) -> str {
+    let r = smear_scratch_len(n, step, res) catch {
+        e => return error_message(e),
+    }
+    "$r"
+}
+
+priv fn st_len_f32(n: u64, step: f32, res: f32) -> str {
+    let r = smear_scratch_len_f32(n, step, res) catch {
+        e => return error_message(e),
+    }
+    "$r"
+}
+
+priv fn st_klen(n: u64, k: u64) -> str {
+    let r = smear_kernel_scratch_len(n, k) catch {
+        e => return error_message(e),
+    }
+    "$r"
+}
+
+priv fn st_smear(d: [f64], step: f64, res: f64, on: u64, sn: u64) -> str {
+    let o: [f64; 64] = [7.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear(d, step, res, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn st_smear_f32(d: [f32], step: f32, res: f32, on: u64, sn: u64) -> str {
+    let o: [f32; 64] = [7.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_f32(d, step, res, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+test "smear_scratch_len normal cases and errors" {
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    assert st_len(100, 0.25, 1.0) == "1024"
+    assert st_len(16, 0.1, 0.07) == "128"
+    assert st_len(1, 1.0, 0.0) == "8"
+    assert st_len(8, 0.0, 1.0) == "step: must be finite and positive"
+    assert st_len(8, -1.0, 1.0) == "step: must be finite and positive"
+    assert st_len(8, nan, 1.0) == "step: must be finite and positive"
+    assert st_len(8, inf, 1.0) == "step: must be finite and positive"
+    assert st_len(8, 1.0, -0.5) == "resolution: must be finite and not negative"
+    assert st_len(8, 1.0, inf) == "resolution: must be finite and not negative"
+    assert st_len(8, 1.0e-300, 1.0) == "smear: the value does not fit"
+}
+
+test "smear_scratch_len_f32 normal cases and errors" {
+    let nan: f32 = 0.0 / 0.0
+    assert st_len_f32(100, 0.25, 1.0) == "1024"
+    assert st_len_f32(1, 1.0, 0.0) == "8"
+    assert st_len_f32(8, 0.0, 1.0) == "step: must be finite and positive"
+    assert st_len_f32(8, 1.0, nan) == "resolution: must be finite and not negative"
+    assert st_len_f32(8, 1.0e-30, 1.0e30) == "smear: the value does not fit"
+}
+
+test "smear_kernel_scratch_len normal cases and overflow edge" {
+    assert st_klen(100, 5) == "512"
+    assert st_klen(1, 1) == "8"
+    assert st_klen(16, 3) == "128"
+    assert st_klen(1073741824, 1) == "smear: the value does not fit"
+}
+
+test "smear normal case: unit impulse keeps its weight" {
+    let d: [f64; 64] = [0.0; 64]
+    d[32] = 1.0
+    let o: [f64; 64] = [0.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear(d, 1.0, 2.0, mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let sum: f64 = 0.0
+    for q in 0..64 { sum = sum + o[q] }
+    let dd = sum - 1.0
+    assert dd < 1.0e-12 && dd > -1.0e-12
+    assert o[32] > o[31] && o[31] > o[30]
+}
+
+test "smear error cases keep Rust order and reasons" {
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    let h: [f64; 3] = [0.5, 1.0, 0.5]
+    assert st_smear([], 1.0, 1.0, 3, 1024) == "density: length 0, expected 1"
+    assert st_smear([1.0, nan], 1.0, 1.0, 3, 1024) == "density: must be finite"
+    assert st_smear([1.0, inf], 0.0, 1.0, 3, 1024) == "density: must be finite"
+    assert st_smear(h, 0.0, 1.0, 3, 1024) == "step: must be finite and positive"
+    assert st_smear(h, 1.0, -1.0, 3, 1024) == "resolution: must be finite and not negative"
+    assert st_smear(h, 1.0, 1.0, 2, 1024) == "out: length 2, expected 3"
+    assert st_smear(h, 1.0, 1.0, 3, 31) == "scratch: length 31, expected 32"
+    assert st_smear(h, 1.0, 1.0, 2, 31) == "out: length 2, expected 3"
+    assert st_smear(h, 1.0e-300, 1.0, 3, 1024) == "smear: the value does not fit"
+    assert st_smear(h, 1.0, 1.0, 3, 1024) == "ok"
+}
+
+test "smear_f32 normal case and errors" {
+    let d: [f32; 64] = [0.0; 64]
+    d[32] = 1.0
+    let o: [f32; 64] = [0.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_f32(d, 1.0, 2.0, mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let sum: f32 = 0.0
+    for q in 0..64 { sum = sum + o[q] }
+    let dd = sum - 1.0
+    assert dd < 0.0001 && dd > -0.0001
+    assert st_smear_f32([], 1.0, 1.0, 3, 1024) == "density: length 0, expected 1"
+    assert st_smear_f32([1.0, 0.0 / 0.0], 1.0, 1.0, 3, 1024) == "density: must be finite"
+    assert st_smear_f32([1.0, 1.0], 0.0, 1.0, 3, 1024) == "step: must be finite and positive"
+    assert st_smear_f32([1.0, 1.0], 1.0, -1.0, 3, 1024) == "resolution: must be finite and not negative"
+    assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 1, 1024) == "out: length 1, expected 2"
+    assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 2, 3) == "scratch: length 3, expected 32"
+}
