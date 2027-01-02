@@ -1,0 +1,377 @@
+// SPDX-License-Identifier: MIT
+namespace bench
+
+// Benchmarks of the public computing functions. Inputs are fixed here; each
+// result stays alive through the returned sum. The gate only compiles them.
+
+pub fn bench_beam_tune(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let x: [f64; 16] = [0.0; 16]
+    for j in 0..16 { x[j] = ((j * 7) % 13).to_f64().to_f64() * 0.1 + 0.2 }
+    let w: [f64; 16] = [0.0; 16]
+    while b.step() {
+        let r = ricemath_hep_spectral.beam_tune(x, mut w) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.to_bits())
+    }
+    acc
+}
+
+pub fn bench_optimal_filter(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let a: [f64; 2] = [0.0; 2]
+    let c: [f64; 2] = [0.0; 2]
+    let w: [f64; 8] = [0.0; 8]
+    while b.step() {
+        let r = ricemath_hep_spectral.optimal_filter([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut c, mut w) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.0.to_bits().wrapping_add(r.1.to_bits()))
+    }
+    acc
+}
+
+pub fn bench_apply_filter(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_hep_spectral.apply_filter([1.0, 2.0], [0.5, 0.25], [0.125, 1.0]) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.0.to_bits().wrapping_add(r.1.to_bits()))
+    }
+    acc
+}
+
+pub fn bench_wiener_deconvolve(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 8] = [0.0; 8]
+    let s: [f64; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.wiener_deconvolve([1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0, 0.5], [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5], [0.01; 8], [1.0; 8], mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits())
+    }
+    acc
+}
+
+pub fn bench_wiener_deconvolve_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 8] = [0.0; 8]
+    let q: [f64; 8] = [0.0; 8]
+    let s: [f64; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.wiener_deconvolve_u([1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0, 0.5], [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5], [0.01; 8], [1.0; 8], [0.1; 8], mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().wrapping_add(q[3].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_jet_image_filter(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 4] = [0.0; 4]
+    let s: [f64; 16] = [0.0; 16]
+    while b.step() {
+        ricemath_hep_spectral.jet_image_filter([1.0, 2.0, 3.0, 4.0], 2, 2, [0.0, 0.1, 0.0, 0.1, 0.6, 0.1, 0.0, 0.1, 0.0], 3, 3, mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().wrapping_add(o[3].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_jet_image_filter_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 4] = [0.0; 4]
+    let q: [f64; 4] = [0.0; 4]
+    let s: [f64; 16] = [0.0; 16]
+    while b.step() {
+        ricemath_hep_spectral.jet_image_filter_u([1.0, 2.0, 3.0, 4.0], [0.1, 0.1, 0.1, 0.1], 2, 2, [0.0, 0.1, 0.0, 0.1, 0.6, 0.1, 0.0, 0.1, 0.0], 3, 3, mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().wrapping_add(q[3].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_compound_poisson(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 6] = [0.0; 6]
+    let s: [f64; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.compound_poisson(2.0, [0.0, 0.5, 0.5], mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().wrapping_add(o[5].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_compound_poisson_panjer(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 6] = [0.0; 6]
+    while b.step() {
+        ricemath_hep_spectral.compound_poisson_panjer(2.0, [0.0, 0.5, 0.5], mut o) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().wrapping_add(o[5].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_compound_poisson_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 6] = [0.0; 6]
+    let q: [f64; 6] = [0.0; 6]
+    let s: [f64; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.compound_poisson_u(2.0, [0.0, 0.5, 0.5], 0.1, [0.0, 0.01, 0.01], mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().wrapping_add(q[5].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_smear(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 8] = [0.0; 8]
+    let s: [f64; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], 1.0, 1.0, mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits())
+    }
+    acc
+}
+
+pub fn bench_smear_kernel(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 8] = [0.0; 8]
+    let s: [f64; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_kernel([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], [0.25, 0.5, 0.25], mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits())
+    }
+    acc
+}
+
+pub fn bench_smear_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 8] = [0.0; 8]
+    let q: [f64; 8] = [0.0; 8]
+    let s: [f64; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_u([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], [0.1; 8], 1.0, 1.0, mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().wrapping_add(q[3].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_smear_kernel_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f64; 8] = [0.0; 8]
+    let q: [f64; 8] = [0.0; 8]
+    let s: [f64; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_kernel_u([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], [0.1; 8], [0.25, 0.5, 0.25], mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().wrapping_add(q[3].to_bits()))
+    }
+    acc
+}
+
+pub fn bench_linear_tensor(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_hep_spectral.linear_tensor([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.c.to_bits())
+    }
+    acc
+}
+
+pub fn bench_linear_tensor_u(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_hep_spectral.linear_tensor_u([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], [0.1; 9]) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.1[0].to_bits())
+    }
+    acc
+}
+
+pub fn bench_event_isotropy(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let w: [f64; 512] = [0.0; 512]
+    while b.step() {
+        let r = ricemath_hep_spectral.event_isotropy([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], 8, ricemath_hep_spectral.RingMetric.Arc, mut w) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.to_bits())
+    }
+    acc
+}
+
+pub fn bench_beam_tune_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let x: [f32; 16] = [0.0; 16]
+    for j in 0..16 { x[j] = ((j * 7) % 13).to_f64().to_f32() * 0.1 + 0.2 }
+    let w: [f32; 16] = [0.0; 16]
+    while b.step() {
+        let r = ricemath_hep_spectral.beam_tune_f32(x, mut w) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_optimal_filter_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let a: [f32; 2] = [0.0; 2]
+    let c: [f32; 2] = [0.0; 2]
+    let w: [f32; 8] = [0.0; 8]
+    while b.step() {
+        let r = ricemath_hep_spectral.optimal_filter_f32([1.0, 0.0], [0.0, 1.0], [1.0, 0.0, 0.0, 1.0], mut a, mut c, mut w) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.0.to_bits().to_u64().wrapping_add(r.1.to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_apply_filter_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_hep_spectral.apply_filter_f32([1.0, 2.0], [0.5, 0.25], [0.125, 1.0]) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.0.to_bits().to_u64().wrapping_add(r.1.to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_wiener_deconvolve_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 8] = [0.0; 8]
+    let s: [f32; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.wiener_deconvolve_f32([1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0, 0.5], [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5], [0.01; 8], [1.0; 8], mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_wiener_deconvolve_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 8] = [0.0; 8]
+    let q: [f32; 8] = [0.0; 8]
+    let s: [f32; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.wiener_deconvolve_u_f32([1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0, 0.5], [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5], [0.01; 8], [1.0; 8], [0.1; 8], mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().to_u64().wrapping_add(q[3].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_jet_image_filter_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 4] = [0.0; 4]
+    let s: [f32; 16] = [0.0; 16]
+    while b.step() {
+        ricemath_hep_spectral.jet_image_filter_f32([1.0, 2.0, 3.0, 4.0], 2, 2, [0.0, 0.1, 0.0, 0.1, 0.6, 0.1, 0.0, 0.1, 0.0], 3, 3, mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().to_u64().wrapping_add(o[3].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_jet_image_filter_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 4] = [0.0; 4]
+    let q: [f32; 4] = [0.0; 4]
+    let s: [f32; 16] = [0.0; 16]
+    while b.step() {
+        ricemath_hep_spectral.jet_image_filter_u_f32([1.0, 2.0, 3.0, 4.0], [0.1, 0.1, 0.1, 0.1], 2, 2, [0.0, 0.1, 0.0, 0.1, 0.6, 0.1, 0.0, 0.1, 0.0], 3, 3, mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().to_u64().wrapping_add(q[3].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_compound_poisson_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 6] = [0.0; 6]
+    let s: [f32; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.compound_poisson_f32(2.0, [0.0, 0.5, 0.5], mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().to_u64().wrapping_add(o[5].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_compound_poisson_panjer_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 6] = [0.0; 6]
+    while b.step() {
+        ricemath_hep_spectral.compound_poisson_panjer_f32(2.0, [0.0, 0.5, 0.5], mut o) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().to_u64().wrapping_add(o[5].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_compound_poisson_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 6] = [0.0; 6]
+    let q: [f32; 6] = [0.0; 6]
+    let s: [f32; 64] = [0.0; 64]
+    while b.step() {
+        ricemath_hep_spectral.compound_poisson_u_f32(2.0, [0.0, 0.5, 0.5], 0.1, [0.0, 0.01, 0.01], mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[0].to_bits().to_u64().wrapping_add(q[5].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_smear_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 8] = [0.0; 8]
+    let s: [f32; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_f32([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], 1.0, 1.0, mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_smear_kernel_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 8] = [0.0; 8]
+    let s: [f32; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_kernel_f32([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], [0.25, 0.5, 0.25], mut o, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_smear_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 8] = [0.0; 8]
+    let q: [f32; 8] = [0.0; 8]
+    let s: [f32; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_u_f32([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], [0.1; 8], 1.0, 1.0, mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().to_u64().wrapping_add(q[3].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_smear_kernel_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let o: [f32; 8] = [0.0; 8]
+    let q: [f32; 8] = [0.0; 8]
+    let s: [f32; 256] = [0.0; 256]
+    while b.step() {
+        ricemath_hep_spectral.smear_kernel_u_f32([0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 0.0], [0.1; 8], [0.25, 0.5, 0.25], mut o, mut q, mut s) catch { e => return 0u64 }
+        acc = acc.wrapping_add(o[3].to_bits().to_u64().wrapping_add(q[3].to_bits().to_u64()))
+    }
+    acc
+}
+
+pub fn bench_linear_tensor_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_hep_spectral.linear_tensor_f32([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.c.to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_linear_tensor_u_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let r = ricemath_hep_spectral.linear_tensor_u_f32([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], [0.1; 9]) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.1[0].to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_event_isotropy_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    let w: [f32; 512] = [0.0; 512]
+    while b.step() {
+        let r = ricemath_hep_spectral.event_isotropy_f32([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], 8, ricemath_hep_spectral.RingMetric.Arc, mut w) catch { e => return 0u64 }
+        acc = acc.wrapping_add(r.to_bits().to_u64())
+    }
+    acc
+}
