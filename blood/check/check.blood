@@ -972,7 +972,7 @@ priv fn shape_row(fields: [str]) -> bool {
     shape_row_f64(fields)
 }
 
-priv fn shape_tensor_f64(t: ricemath_hep_spectral.LinearTensor_f64) -> str {
+priv fn shape_tensor_f64(t: ricemath_hep_spectral.LinearTensor) -> str {
     list_text_f64([t.c, t.d, t.eigenvalues[0], t.eigenvalues[1], t.eigenvalues[2]])
 }
 
