@@ -1,0 +1,57 @@
+namespace example
+
+// Write a value that is not negative with four decimals.
+priv fn four(x: f64) -> str {
+    let n: u64 = (x * 10000.0 + 0.5).to_u64()
+    let frac = n % 10000
+    let pad = if frac < 10 { "000" } else if frac < 100 { "00" } else if frac < 1000 { "0" } else { "" }
+    "${n / 10000}.${pad}${frac}"
+}
+
+// Pileup: on average 2 particles, each deposits 1 or 2 units with equal chance.
+priv fn pileup() -> str {
+    let single: [f64; 3] = [0.0, 0.5, 0.5]
+    let out: [f64; 6] = [0.0; 6]
+    let scratch: [f64; 64] = [0.0; 64]
+    let need = ricemath_hep_spectral.compound_poisson_scratch_len(6, 3) catch {
+        e => return describe(e),
+    }
+    ricemath_hep_spectral.compound_poisson(2.0, single, mut out, mut scratch[0..need]) catch {
+        e => return describe(e),
+    }
+    let line = four(out[0])
+    for i in 1..6 {
+        line = "${line} ${four(out[i])}"
+    }
+    line
+}
+
+// The text of an error, as the library writes it.
+priv fn describe(e: ricemath_hep_spectral.Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "${name}: ${reason}",
+        .Length { name, expected, found } => "${name}: length ${found}, expected ${expected}",
+        .Overflow { function } => "${function}: the value does not fit",
+        .Write => "the writer reported an error",
+    }
+}
+
+// A rejected input: the step of the grid is negative.
+priv fn rejected() -> str {
+    let density: [f64; 3] = [1.0, 2.0, 3.0]
+    let out: [f64; 3] = [0.0; 3]
+    let scratch: [f64; 64] = [0.0; 64]
+    ricemath_hep_spectral.smear(density, -1.0, 0.1, mut out, mut scratch) catch {
+        e => return describe(e),
+    }
+    "no error"
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        std.sys.Stdio.write_out("${pileup()}\n${rejected()}\n") catch {
+            std.sys.IoError { .. } => return 1,
+        }
+    }
+    0
+}

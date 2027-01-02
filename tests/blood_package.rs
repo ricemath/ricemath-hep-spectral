@@ -31,7 +31,7 @@ fn declarations_match_the_spec() {
     }
     // Given the declarations, when read, then all required fields agree.
     let ws = read("blood/workspace.blood");
-    assert!(ws.contains(r#"members: ["hep_spectral", "check"]"#));
+    assert!(ws.contains(r#"members: ["hep_spectral", "check", "example"]"#));
     assert!(ws.contains(r#"toolchain: "0.0.25""#));
     let lib = read("blood/hep_spectral/package.blood");
     assert!(lib.contains(r#"name: "ricemath_hep_spectral""#));

@@ -3,7 +3,9 @@ have blood
 have node
 node --test tools/blood_gate_test.mjs blood/math_sources_test.mjs
 python3 -I tools/check_blood.py
+python3 -I tools/check_blood.py --names
 python3 -I tools/check_blood.py --prepare
+python3 -I tools/check_blood.py --page
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
 blood_run() {
     (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@")
@@ -18,6 +20,9 @@ BLOOD_REPLAY=$(target/blood/replay "$PWD/target/blood/table.tsv" 2>&1) || { prin
 printf '%s\n' "$BLOOD_REPLAY"
 printf '%s\n' "$BLOOD_REPLAY" | python3 -I tools/check_blood.py --replay
 python3 -I tools/check_blood.py --variants
+blood_run build example.main -o ../example_bin
+target/blood/example_bin > target/blood/example_actual.txt
+diff -u target/blood/page-expected.txt target/blood/example_actual.txt
 for fault in target/blood/{missing,duplicate,bit}.tsv target/blood/fault-*.tsv; do
     if BLOOD_FAULT=$(target/blood/replay "$PWD/$fault" 2>&1); then
         echo "Blood: replay accepted $fault corruption"; exit 1
