@@ -191,7 +191,8 @@ def name_faults(rust: set[str], ported: set[str], left_out: set[str], page: str)
         return [f"blood/README.md: expected one line that starts with {NOT_IN}"]
     named = set(re.findall(r"`(\w+)`", lines[0]))
     faults = [
-        f"{name}: a public function of src/ that is not in blood/hep_spectral/ and not in the line {NOT_IN}"
+        f"{name}: a public function of src/ that is not in blood/hep_spectral/"
+        f" and not in the line {NOT_IN}"
         for name in sorted(rust - ported - named)
     ]
     faults += [
@@ -221,7 +222,7 @@ def page() -> None:
         message = "blood/README.md: no example or no output block"
         raise ValueError(message)
     if code.group(1) != (BLOOD / "example/example.blood").read_text():
-        message = "blood/README.md: the code of the example differs from blood/example/example.blood"
+        message = "blood/README.md: the example code differs from blood/example/example.blood"
         raise ValueError(message)
     TARGET.mkdir(parents=True, exist_ok=True)
     (TARGET / "page-expected.txt").write_text(output.group(1))
