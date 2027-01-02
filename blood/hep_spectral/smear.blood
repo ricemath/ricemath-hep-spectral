@@ -234,7 +234,8 @@ pub fn smear_f32(density: [f32], step: f32, resolution: f32, mut out: [f32], mut
         fail Error.Length { name: "scratch", expected: 4 * m, found: scratch.len() }
     }
     for q in 0..(4 * m) { scratch[q] = 0.0 }
-    let w = (6.283185307179586).to_f32() / (smear_index(m).to_f32() * step)
+    let tau: f64 = 6.283185307179586
+    let w = tau.to_f32() / (smear_index(m).to_f32() * step)
     for q in 0..m {
         let signed = if q <= m / 2 { q } else { m - q }
         let k = w * smear_index(signed).to_f32() * resolution
