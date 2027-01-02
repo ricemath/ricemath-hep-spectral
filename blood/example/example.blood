@@ -1,0 +1,23 @@
+namespace example
+
+
+// Pileup: on average 2 particles, each deposits 1 or 2 units with equal chance.
+priv fn pileup() -> () needs { std.sys.Stdio } {
+    let single: [f64; 3] = [0.0, 0.5, 0.5]
+    let out: [f64; 6] = [0.0; 6]
+    let scratch: [f64; 64] = [0.0; 64]
+    let need = ricemath_hep_spectral.compound_poisson_scratch_len(6, 3) catch {
+        e => return std.sys.Stdio.println("error")
+    }
+    ricemath_hep_spectral.compound_poisson(2.0, single, mut out, mut scratch[0..need]) catch {
+        e => return std.sys.Stdio.println("error")
+    }
+    std.sys.Stdio.println("${out[0]} ${out[1]}")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        pileup()
+    }
+    0
+}
