@@ -82,9 +82,12 @@ priv fn tune_peak(windowed: [f64], n: f64) -> f64 {
     }
     // End points can be constrained maxima.
     let ends: [f64; 2] = [0.0, n / 2.0]
+    let at_x = tune_power(tune_moments(windowed, x, n))[0]
     for endpoint in ends {
-        if tune_power(tune_moments(windowed, endpoint, n))[0] > tune_power(tune_moments(windowed, x, n))[0] {
+        let at_end = tune_power(tune_moments(windowed, endpoint, n))[0]
+        if at_end > at_x {
             x = endpoint
+            at_x = at_end
         }
     }
     x / n
@@ -200,9 +203,12 @@ priv fn tune_peak_f32(windowed: [f32], n: f64) -> f64 {
     }
     // End points can be constrained maxima.
     let ends: [f64; 2] = [0.0, n / 2.0]
+    let at_x = tune_power_f32(tune_moments_f32(windowed, x, n))[0]
     for endpoint in ends {
-        if tune_power_f32(tune_moments_f32(windowed, endpoint, n))[0] > tune_power_f32(tune_moments_f32(windowed, x, n))[0] {
+        let at_end = tune_power_f32(tune_moments_f32(windowed, endpoint, n))[0]
+        if at_end > at_x {
             x = endpoint
+            at_x = at_end
         }
     }
     x / n
