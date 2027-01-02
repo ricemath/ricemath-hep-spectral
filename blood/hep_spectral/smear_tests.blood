@@ -119,3 +119,197 @@ test "smear_f32 normal case and errors" {
     assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 1, 1024) == "out: length 1, expected 2"
     assert st_smear_f32([1.0, 1.0], 1.0, 1.0, 2, 3) == "scratch: length 3, expected 128"
 }
+
+priv fn st_kernel(d: [f64], k: [f64], on: u64, sn: u64) -> str {
+    let o: [f64; 64] = [7.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear_kernel(d, k, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn st_u(d: [f64], sd: [f64], step: f64, res: f64, on: u64, dn: u64, sn: u64) -> str {
+    let o: [f64; 64] = [7.0; 64]
+    let q: [f64; 64] = [7.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear_u(d, sd, step, res, mut o[0..on], mut q[0..dn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn st_ku(d: [f64], sd: [f64], k: [f64], on: u64, dn: u64, sn: u64) -> str {
+    let o: [f64; 64] = [7.0; 64]
+    let q: [f64; 64] = [7.0; 64]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear_kernel_u(d, sd, k, mut o[0..on], mut q[0..dn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+test "smear_kernel normal case and edge values" {
+    let o: [f64; 3] = [0.0; 3]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear_kernel([0.0, 1.0, 0.0], [0.25, 0.5, 0.25], mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let a = o[0] - 0.25
+    let b = o[1] - 0.5
+    assert a < 1.0e-12 && a > -1.0e-12 && b < 1.0e-12 && b > -1.0e-12
+    let p: [f64; 3] = [0.0; 3]
+    smear_kernel([1.0, 2.0, 3.0], [1.0], mut p, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let c = p[2] - 3.0
+    assert c < 1.0e-12 && c > -1.0e-12
+}
+
+test "smear_kernel error cases keep Rust order and reasons" {
+    let h: [f64; 3] = [0.5, 1.0, 0.5]
+    assert st_kernel([], h, 3, 1024) == "density: length 0, expected 1"
+    assert st_kernel([1.0, (0.0 / 0.0)], h, 3, 1024) == "density: must be finite"
+    assert st_kernel(h, [], 3, 1024) == "kernel: length 0, expected 1"
+    assert st_kernel(h, [1.0, (0.0 / 0.0), 1.0], 3, 1024) == "kernel: must be finite"
+    assert st_kernel(h, [0.5, 0.5], 3, 1024) == "kernel: must have an odd length"
+    assert st_kernel(h, h, 2, 1024) == "out: length 2, expected 3"
+    assert st_kernel(h, h, 3, 31) == "scratch: length 31, expected 32"
+    assert st_kernel(h, h, 3, 1024) == "ok"
+}
+
+test "smear_u normal case and errors" {
+    let o: [f64; 32] = [0.0; 32]
+    let q: [f64; 32] = [0.0; 32]
+    let s: [f64; 1024] = [0.0; 1024]
+    let d: [f64; 32] = [1.0; 32]
+    smear_u(d, [0.5], 1.0, 1.0, mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[16] > 0.0 && q[16] < 0.5
+    let h: [f64; 3] = [0.5, 1.0, 0.5]
+    assert st_u([], [0.5], 1.0, 1.0, 3, 3, 1024) == "density: length 0, expected 1"
+    assert st_u(h, [0.5], 0.0, 1.0, 3, 3, 1024) == "step: must be finite and positive"
+    assert st_u(h, [0.5], 1.0, -1.0, 3, 3, 1024) == "resolution: must be finite and not negative"
+    assert st_u(h, [0.5, 0.5], 1.0, 1.0, 3, 3, 1024) == "std_dev: length 2, expected 3"
+    assert st_u(h, [-0.5], 1.0, 1.0, 3, 3, 1024) == "std_dev: must be finite and not negative"
+    assert st_u(h, [(0.0 / 0.0)], 1.0, 1.0, 3, 3, 1024) == "std_dev: must be finite and not negative"
+    assert st_u(h, [0.5], 1.0, 1.0, 2, 3, 1024) == "out: length 2, expected 3"
+    assert st_u(h, [0.5], 1.0, 1.0, 3, 2, 1024) == "out_std_dev: length 2, expected 3"
+    assert st_u(h, [0.5], 1.0, 1.0, 3, 3, 31) == "scratch: length 31, expected 128"
+    assert st_u(h, [0.0], 1.0, 1.0, 3, 3, 1024) == "ok"
+}
+
+test "smear_kernel_u normal case and errors" {
+    let o: [f64; 4] = [0.0; 4]
+    let q: [f64; 4] = [0.0; 4]
+    let s: [f64; 1024] = [0.0; 1024]
+    smear_kernel_u([1.0, 1.0, 1.0, 1.0], [1.0], [0.5, 0.5, 0.5], mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let r = q[1] - 0.8660254
+    assert r < 1.0e-6 && r > -1.0e-6
+    let h: [f64; 3] = [0.5, 1.0, 0.5]
+    assert st_ku([], [0.5], h, 3, 3, 1024) == "density: length 0, expected 1"
+    assert st_ku(h, [0.5], [], 3, 3, 1024) == "kernel: length 0, expected 1"
+    assert st_ku(h, [0.5], [0.5, 0.5], 3, 3, 1024) == "kernel: must have an odd length"
+    assert st_ku(h, [0.5, 0.5], h, 3, 3, 1024) == "std_dev: length 2, expected 3"
+    assert st_ku(h, [-0.5], h, 3, 3, 1024) == "std_dev: must be finite and not negative"
+    assert st_ku(h, [0.5], h, 2, 3, 1024) == "out: length 2, expected 3"
+    assert st_ku(h, [0.5], h, 3, 2, 1024) == "out_std_dev: length 2, expected 3"
+    assert st_ku(h, [0.5], h, 3, 3, 31) == "scratch: length 31, expected 32"
+    assert st_ku(h, [0.5], h, 3, 3, 1024) == "ok"
+}
+
+priv fn st_kernel_f32(d: [f32], k: [f32], on: u64, sn: u64) -> str {
+    let o: [f32; 64] = [7.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_kernel_f32(d, k, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn st_u_f32(d: [f32], sd: [f32], step: f32, res: f32, on: u64, dn: u64, sn: u64) -> str {
+    let o: [f32; 64] = [7.0; 64]
+    let q: [f32; 64] = [7.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_u_f32(d, sd, step, res, mut o[0..on], mut q[0..dn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn st_ku_f32(d: [f32], sd: [f32], k: [f32], on: u64, dn: u64, sn: u64) -> str {
+    let o: [f32; 64] = [7.0; 64]
+    let q: [f32; 64] = [7.0; 64]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_kernel_u_f32(d, sd, k, mut o[0..on], mut q[0..dn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+test "smear_kernel_f32 normal case and edge values" {
+    let o: [f32; 3] = [0.0; 3]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_kernel_f32([0.0, 1.0, 0.0], [0.25, 0.5, 0.25], mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let a = o[0] - 0.25
+    let b = o[1] - 0.5
+    assert a < 0.0001 && a > -0.0001 && b < 0.0001 && b > -0.0001
+    let p: [f32; 3] = [0.0; 3]
+    smear_kernel_f32([1.0, 2.0, 3.0], [1.0], mut p, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let c = p[2] - 3.0
+    assert c < 0.0001 && c > -0.0001
+}
+
+test "smear_kernel_f32 error cases keep Rust order and reasons" {
+    let h: [f32; 3] = [0.5, 1.0, 0.5]
+    assert st_kernel_f32([], h, 3, 1024) == "density: length 0, expected 1"
+    assert st_kernel_f32([1.0, (0.0 / 0.0)], h, 3, 1024) == "density: must be finite"
+    assert st_kernel_f32(h, [], 3, 1024) == "kernel: length 0, expected 1"
+    assert st_kernel_f32(h, [1.0, (0.0 / 0.0), 1.0], 3, 1024) == "kernel: must be finite"
+    assert st_kernel_f32(h, [0.5, 0.5], 3, 1024) == "kernel: must have an odd length"
+    assert st_kernel_f32(h, h, 2, 1024) == "out: length 2, expected 3"
+    assert st_kernel_f32(h, h, 3, 31) == "scratch: length 31, expected 32"
+    assert st_kernel_f32(h, h, 3, 1024) == "ok"
+}
+
+test "smear_u_f32 normal case and errors" {
+    let o: [f32; 32] = [0.0; 32]
+    let q: [f32; 32] = [0.0; 32]
+    let s: [f32; 1024] = [0.0; 1024]
+    let d: [f32; 32] = [1.0; 32]
+    smear_u_f32(d, [0.5], 1.0, 1.0, mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[16] > 0.0 && q[16] < 0.5
+    let h: [f32; 3] = [0.5, 1.0, 0.5]
+    assert st_u_f32([], [0.5], 1.0, 1.0, 3, 3, 1024) == "density: length 0, expected 1"
+    assert st_u_f32(h, [0.5], 0.0, 1.0, 3, 3, 1024) == "step: must be finite and positive"
+    assert st_u_f32(h, [0.5], 1.0, -1.0, 3, 3, 1024) == "resolution: must be finite and not negative"
+    assert st_u_f32(h, [0.5, 0.5], 1.0, 1.0, 3, 3, 1024) == "std_dev: length 2, expected 3"
+    assert st_u_f32(h, [-0.5], 1.0, 1.0, 3, 3, 1024) == "std_dev: must be finite and not negative"
+    assert st_u_f32(h, [(0.0 / 0.0)], 1.0, 1.0, 3, 3, 1024) == "std_dev: must be finite and not negative"
+    assert st_u_f32(h, [0.5], 1.0, 1.0, 2, 3, 1024) == "out: length 2, expected 3"
+    assert st_u_f32(h, [0.5], 1.0, 1.0, 3, 2, 1024) == "out_std_dev: length 2, expected 3"
+    assert st_u_f32(h, [0.5], 1.0, 1.0, 3, 3, 31) == "scratch: length 31, expected 128"
+    assert st_u_f32(h, [0.0], 1.0, 1.0, 3, 3, 1024) == "ok"
+}
+
+test "smear_kernel_u_f32 normal case and errors" {
+    let o: [f32; 4] = [0.0; 4]
+    let q: [f32; 4] = [0.0; 4]
+    let s: [f32; 1024] = [0.0; 1024]
+    smear_kernel_u_f32([1.0, 1.0, 1.0, 1.0], [1.0], [0.5, 0.5, 0.5], mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let r = q[1] - 0.8660254
+    assert r < 0.001 && r > -0.001
+    let h: [f32; 3] = [0.5, 1.0, 0.5]
+    assert st_ku_f32([], [0.5], h, 3, 3, 1024) == "density: length 0, expected 1"
+    assert st_ku_f32(h, [0.5], [], 3, 3, 1024) == "kernel: length 0, expected 1"
+    assert st_ku_f32(h, [0.5], [0.5, 0.5], 3, 3, 1024) == "kernel: must have an odd length"
+    assert st_ku_f32(h, [0.5, 0.5], h, 3, 3, 1024) == "std_dev: length 2, expected 3"
+    assert st_ku_f32(h, [-0.5], h, 3, 3, 1024) == "std_dev: must be finite and not negative"
+    assert st_ku_f32(h, [0.5], h, 2, 3, 1024) == "out: length 2, expected 3"
+    assert st_ku_f32(h, [0.5], h, 3, 2, 1024) == "out_std_dev: length 2, expected 3"
+    assert st_ku_f32(h, [0.5], h, 3, 3, 31) == "scratch: length 31, expected 32"
+    assert st_ku_f32(h, [0.5], h, 3, 3, 1024) == "ok"
+}
