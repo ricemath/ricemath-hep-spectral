@@ -1479,98 +1479,7 @@ fn smear_more_cases<T: Float>(
     let tri = [f(0.25), f(0.5), f(0.25)];
     let five = [f(0.1), f(0.2), f(0.4), f(0.2), f(0.1)];
     let one = [f(1.0)];
-    smear_line(out, suffix, bits, &[big, big], (f(1.0), f(0.0)), (2, 1024))
-}
-
-// One `smear_kernel` line: density, kernel, the lengths of `out` and `scratch`, the result.
-fn smear_kernel_line<T: Float>(
-    out: &mut impl Write,
-    suffix: &str,
-    bits: fn(T) -> String,
-    (density, kernel): (&[T], &[T]),
-    lengths: (usize, usize),
-) -> io::Result<()> {
-    let mut o = vec![T::ZERO; lengths.0];
-    let mut s = vec![T::ZERO; lengths.1];
-    let r = smear_kernel(density, kernel, &mut o, &mut s);
-    let text = pileup_text(bits, r, &[&o]);
-    writeln!(
-        out,
-        "smear_kernel{suffix}\t{}\t{}\t{}\t{}\t{text}",
-        list(density, bits),
-        list(kernel, bits),
-        lengths.0,
-        lengths.1
-    )
-}
-
-// One `smear_u` line: density, std_dev, step, resolution, the lengths of `out`, `out_std_dev`
-// and `scratch`, the result (`out` then `out_std_dev`).
-fn smear_u_line<T: Float>(
-    out: &mut impl Write,
-    suffix: &str,
-    bits: fn(T) -> String,
-    (density, std): (&[T], &[T]),
-    (step, resolution): (T, T),
-    lengths: (usize, usize, usize),
-) -> io::Result<()> {
-    let mut o = vec![T::ZERO; lengths.0];
-    let mut d = vec![T::ZERO; lengths.1];
-    let mut s = vec![T::ZERO; lengths.2];
-    let r = smear_u(density, std, step, resolution, &mut o, &mut d, &mut s);
-    let text = pileup_text(bits, r, &[&o, &d]);
-    writeln!(
-        out,
-        "smear_u{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
-        list(density, bits),
-        list(std, bits),
-        bits(step),
-        bits(resolution),
-        lengths.0,
-        lengths.1,
-        lengths.2
-    )
-}
-
-// One `smear_kernel_u` line: density, std_dev, kernel, the lengths of `out`, `out_std_dev` and
-// `scratch`, the result (`out` then `out_std_dev`).
-fn smear_kernel_u_line<T: Float>(
-    out: &mut impl Write,
-    suffix: &str,
-    bits: fn(T) -> String,
-    (density, std, kernel): (&[T], &[T], &[T]),
-    lengths: (usize, usize, usize),
-) -> io::Result<()> {
-    let mut o = vec![T::ZERO; lengths.0];
-    let mut d = vec![T::ZERO; lengths.1];
-    let mut s = vec![T::ZERO; lengths.2];
-    let r = smear_kernel_u(density, std, kernel, &mut o, &mut d, &mut s);
-    let text = pileup_text(bits, r, &[&o, &d]);
-    writeln!(
-        out,
-        "smear_kernel_u{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
-        list(density, bits),
-        list(std, bits),
-        list(kernel, bits),
-        lengths.0,
-        lengths.1,
-        lengths.2
-    )
-}
-
-// The table kernel and uncertainty functions of `smear`.
-fn smear_more_cases<T: Float>(
-    out: &mut impl Write,
-    suffix: &str,
-    bits: fn(T) -> String,
-) -> io::Result<()> {
-    let f = T::from_f64;
-    let nan = f(f64::NAN);
-    let impulse = [f(0.0), f(1.0), f(0.0)];
-    let ramp: Vec<T> = (0..12).map(|i| f(0.5 + 0.25 * f64::from(i))).collect();
-    let tri = [f(0.25), f(0.5), f(0.25)];
-    let five = [f(0.1), f(0.2), f(0.4), f(0.2), f(0.1)];
-    let one = [f(1.0)];
+    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
     smear_kernel_line(out, suffix, bits, (&impulse, &tri), (3, 1024))?;
     smear_kernel_line(out, suffix, bits, (&ramp, &five), (12, 1024))?;
     smear_kernel_line(out, suffix, bits, (&ramp, &one), (12, 1024))?;
@@ -1587,7 +1496,6 @@ fn smear_more_cases<T: Float>(
     smear_kernel_line(out, suffix, bits, (&impulse, &[f(0.5), f(0.5)]), (3, 1024))?;
     smear_kernel_line(out, suffix, bits, (&impulse, &tri), (2, 1024))?;
     smear_kernel_line(out, suffix, bits, (&impulse, &tri), (3, 31))?;
-    let big = f(if suffix.is_empty() { 1.0e308 } else { 3.0e38 });
     smear_kernel_line(out, suffix, bits, (&[big, big], &[big]), (2, 1024))?;
     smear_more_u_cases(out, suffix, bits)?;
     smear_more_ku_cases(out, suffix, bits)
@@ -1719,7 +1627,8 @@ fn smear_more_u_cases<T: Float>(
         (&[big, big], &half),
         (f(1.0), f(0.0)),
         (2, 2, 1024),
-    )?
+    )?;
+    Ok(())
 }
 
 fn smear_more_ku_cases<T: Float>(
