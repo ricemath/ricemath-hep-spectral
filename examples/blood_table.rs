@@ -1157,6 +1157,17 @@ fn pileup_cases<T: Float>(
     panjer_line(out, suffix, bits, f(1.0), &unit, 0)?;
     panjer_line(out, suffix, bits, f(1.0e4), &unit, 3)?;
     panjer_line(out, suffix, bits, f(1.0e30), &half, 3)?;
+    pileup_u_cases::<T>(out, suffix, bits)
+}
+
+fn pileup_u_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let singles = PILEUP_SINGLES.map(convert::<T>);
+    let unit = convert::<T>(&[0.0, 1.0]);
     // The uncertainty form: the example, the fixture laws and each error case.
     let zero = [f(0.0)];
     let one_sd = [f(0.01)];
@@ -1207,6 +1218,20 @@ fn pileup_cases<T: Float>(
         (f(2.0), long, f(0.05), &[f(0.01); 5]),
         (40, 40, 512),
     )?;
+    pileup_u_errors::<T>(out, suffix, bits)
+}
+
+fn pileup_u_errors<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let nan = f(f64::NAN);
+    let inf = f(f64::INFINITY);
+    let unit = convert::<T>(&[0.0, 1.0]);
+    let half = convert::<T>(&[0.5, 0.5]);
+    let zero = [f(0.0)];
     pileup_u_line(
         out,
         suffix,
