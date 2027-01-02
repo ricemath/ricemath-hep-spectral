@@ -1,8 +1,9 @@
 //! Deterministic locked-libm reference rows for native Blood replay.
 
 use ricemath_hep_spectral::{
-    Error, Float, apply_filter, beam_tune, jet_image_filter, jet_image_filter_u, optimal_filter,
-    wiener_deconvolve, wiener_deconvolve_u,
+    Error, Float, apply_filter, beam_tune, compound_poisson, compound_poisson_panjer,
+    compound_poisson_scratch_len, compound_poisson_u, jet_image_filter, jet_image_filter_u,
+    optimal_filter, wiener_deconvolve, wiener_deconvolve_u,
 };
 use std::io::{self, Write};
 
@@ -31,6 +32,7 @@ fn main() -> io::Result<()> {
     tune_rows(&mut out)?;
     waveform_rows(&mut out)?;
     image_rows(&mut out)?;
+    pileup_rows(&mut out)?;
     out.flush()?;
     // Internal libm functions are crate-private. Compile their unchanged locked
     // sources in an isolated Rust driver, then append its text rows only.
@@ -1028,4 +1030,170 @@ fn image_cases<T: Float>(
 fn image_rows(out: &mut impl Write) -> io::Result<()> {
     image_cases::<f64>(out, "", bits64)?;
     image_cases::<f32>(out, "_f32", bits32)
+}
+
+// The fixture inputs of `compound_poisson`: mean and single-deposit law. Each has 40 outputs.
+const PILEUP_MEANS: [f64; 3] = [0.25, 2.0, 7.5];
+const PILEUP_SINGLES: [&[f64]; 2] = [&[0.0, 0.5, 0.25, 0.25], &[0.125, 0.25, 0.5, 0.0, 0.125]];
+
+fn pileup_text<T: Float>(
+    bits: fn(T) -> String,
+    r: Result<(), Error>,
+    parts: &[&[T]],
+) -> String {
+    match r {
+        Ok(()) => parts
+            .iter()
+            .map(|p| list(p, bits))
+            .collect::<Vec<_>>()
+            .join(";"),
+        Err(error) => format!("Error:{error}"),
+    }
+}
+
+// One `compound_poisson` line: mean, single, the lengths of `out` and `scratch`, the result.
+fn pileup_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    mean: T,
+    single: &[T],
+    lengths: (usize, usize),
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut s = vec![T::ZERO; lengths.1];
+    let r = compound_poisson(mean, single, &mut o, &mut s);
+    let text = pileup_text(bits, r, &[&o]);
+    writeln!(
+        out,
+        "compound_poisson{suffix}\t{}\t{}\t{}\t{}\t{text}",
+        bits(mean),
+        list(single, bits),
+        lengths.0,
+        lengths.1
+    )
+}
+
+// One `compound_poisson_panjer` line: mean, single, the length of `out`, the result.
+fn panjer_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    mean: T,
+    single: &[T],
+    length: usize,
+) -> io::Result<()> {
+    let mut o = vec![T::ZERO; length];
+    let r = compound_poisson_panjer(mean, single, &mut o);
+    let text = pileup_text(bits, r, &[&o]);
+    writeln!(
+        out,
+        "compound_poisson_panjer{suffix}\t{}\t{}\t{}\t{text}",
+        bits(mean),
+        list(single, bits),
+        length
+    )
+}
+
+// One `compound_poisson_u` line: mean, single, std_mean, std_single, three lengths, the result.
+fn pileup_u_line<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+    inputs: (T, &[T], T, &[T]),
+    lengths: (usize, usize, usize),
+) -> io::Result<()> {
+    let (mean, single, std_mean, std_single) = inputs;
+    let mut o = vec![T::ZERO; lengths.0];
+    let mut q = vec![T::ZERO; lengths.1];
+    let mut s = vec![T::ZERO; lengths.2];
+    let r = compound_poisson_u(mean, single, std_mean, std_single, &mut o, &mut q, &mut s);
+    let text = pileup_text(bits, r, &[&o, &q]);
+    writeln!(
+        out,
+        "compound_poisson_u{suffix}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{text}",
+        bits(mean),
+        list(single, bits),
+        bits(std_mean),
+        list(std_single, bits),
+        lengths.0,
+        lengths.1,
+        lengths.2
+    )
+}
+
+fn pileup_cases<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+    bits: fn(T) -> String,
+) -> io::Result<()> {
+    let f = |v: f64| T::from_f64(v);
+    let nan = f(f64::NAN);
+    let inf = f(f64::INFINITY);
+    let singles = PILEUP_SINGLES.map(convert::<T>);
+    // The fixture lines of tests/fixtures/values.tsv: 40 outputs.
+    for mean in PILEUP_MEANS {
+        for single in &singles {
+            pileup_line(out, suffix, bits, f(mean), single, (40, 512))?;
+            panjer_line(out, suffix, bits, f(mean), single, 40)?;
+        }
+    }
+    // The example of the documentation and the error cases, in the order of the checks.
+    let unit = convert::<T>(&[0.0, 1.0]);
+    let half = convert::<T>(&[0.5, 0.5]);
+    pileup_line(out, suffix, bits, f(1.0), &unit, (3, 32))?;
+    pileup_line(out, suffix, bits, f(1.0), &unit, (3, 40))?;
+    pileup_line(out, suffix, bits, f(-1.0), &half, (3, 32))?;
+    pileup_line(out, suffix, bits, nan, &half, (3, 32))?;
+    pileup_line(out, suffix, bits, inf, &half, (3, 32))?;
+    pileup_line(out, suffix, bits, f(1.0), &[], (3, 32))?;
+    pileup_line(out, suffix, bits, f(1.0), &[f(0.5), nan], (3, 32))?;
+    pileup_line(out, suffix, bits, f(1.0), &[f(0.5), f(-0.5)], (3, 32))?;
+    pileup_line(out, suffix, bits, f(1.0), &unit, (0, 32))?;
+    pileup_line(out, suffix, bits, f(1.0), &unit, (3, 31))?;
+    pileup_line(out, suffix, bits, f(1.0e300), &half, (3, 32))?;
+    panjer_line(out, suffix, bits, f(1.0), &unit, 3)?;
+    panjer_line(out, suffix, bits, f(1.0), &unit, 1)?;
+    panjer_line(out, suffix, bits, f(-1.0), &half, 3)?;
+    panjer_line(out, suffix, bits, nan, &half, 3)?;
+    panjer_line(out, suffix, bits, f(1.0), &[], 3)?;
+    panjer_line(out, suffix, bits, f(1.0), &[f(0.5), inf], 3)?;
+    panjer_line(out, suffix, bits, f(1.0), &unit, 0)?;
+    panjer_line(out, suffix, bits, f(1.0e4), &unit, 3)?;
+    panjer_line(out, suffix, bits, f(1.0e300), &half, 3)?;
+    // The uncertainty form: the example, the fixture laws and each error case.
+    let zero = [f(0.0)];
+    let one_sd = [f(0.01)];
+    let sds = convert::<T>(&[0.01, 0.02, 0.03, 0.04]);
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &zero), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.1), &one_sd), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.1), &one_sd), (3, 5, 40))?;
+    for mean in PILEUP_MEANS {
+        let single = &singles[0];
+        pileup_u_line(out, suffix, bits, (f(mean), single, f(0.05), &one_sd), (40, 40, 512))?;
+        pileup_u_line(out, suffix, bits, (f(mean), single, f(0.05), &sds), (40, 40, 512))?;
+    }
+    let long = &singles[1];
+    pileup_u_line(out, suffix, bits, (f(2.0), long, f(0.05), &[f(0.01); 5]), (40, 40, 512))?;
+    pileup_u_line(out, suffix, bits, (f(-1.0), &half, f(0.0), &zero), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(-0.1), &zero), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, nan, &zero), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &[f(0.0), inf]), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &[f(0.0), f(0.0), f(0.0)]), (3, 3, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &zero), (3, 2, 32))?;
+    pileup_u_line(out, suffix, bits, (f(1.0), &unit, f(0.0), &zero), (3, 3, 31))?;
+    Ok(())
+}
+
+fn pileup_rows(out: &mut impl Write) -> io::Result<()> {
+    // The scratch length has one form: it holds no real number.
+    for (n, single_len) in [(40, 4), (40, 5), (3, 2), (1, 1), (8, 3), (0, 3), (4, 0)] {
+        let text = match compound_poisson_scratch_len(n, single_len) {
+            Ok(len) => len.to_string(),
+            Err(error) => format!("Error:{error}"),
+        };
+        writeln!(out, "compound_poisson_scratch_len\t{n}\t{single_len}\t{text}")?;
+    }
+    pileup_cases::<f64>(out, "", bits64)?;
+    pileup_cases::<f32>(out, "_f32", bits32)
 }
