@@ -364,7 +364,7 @@ def self_test() -> None:
     assert test_count(BLOOD) > 0
     # Given a public name in neither the package nor the page line, then the fault names it.
     line = f"{NOT_IN} `b` (reason)."
-    assert name_faults({"a", "b"}, {"a"}, set(), line) == []
+    assert not name_faults({"a", "b"}, {"a"}, set(), line)
     assert "c:" in name_faults({"a", "c"}, {"a"}, set(), line)[0]
     assert "b:" in name_faults({"a"}, {"a"}, {"b"}, f"{NOT_IN} `x`.")[0]
     assert name_faults({"a"}, {"a"}, set(), "no line")
