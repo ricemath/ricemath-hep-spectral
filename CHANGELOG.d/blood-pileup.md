@@ -1,0 +1,1 @@
+- Blood port of `pileup`: `compound_poisson_scratch_len`, `compound_poisson`, `compound_poisson_panjer` and `compound_poisson_u` with their `_f32` forms, unit tests, Rust table rows and replay in `blood/check/`.

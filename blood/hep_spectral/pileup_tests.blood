@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: MIT
+namespace ricemath_hep_spectral
+
+priv fn pt_cp(mean: f64, single: [f64], on: u64, sn: u64) -> str {
+    let o: [f64; 8] = [7.0; 8]
+    let s: [f64; 64] = [0.0; 64]
+    compound_poisson(mean, single, mut o[0..on], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn pt_pj(mean: f64, single: [f64], on: u64) -> str {
+    let o: [f64; 8] = [7.0; 8]
+    compound_poisson_panjer(mean, single, mut o[0..on]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn pt_u(mean: f64, single: [f64], sm: f64, ss: [f64], on: u64, qn: u64, sn: u64) -> str {
+    let o: [f64; 8] = [7.0; 8]
+    let q: [f64; 8] = [7.0; 8]
+    let s: [f64; 64] = [0.0; 64]
+    compound_poisson_u(mean, single, sm, ss, mut o[0..on], mut q[0..qn], mut s[0..sn]) catch {
+        e => return error_message(e),
+    }
+    "ok"
+}
+
+priv fn pt_len(n: u64, k: u64) -> str {
+    let r = compound_poisson_scratch_len(n, k) catch {
+        e => return error_message(e),
+    }
+    "$r"
+}
+
+priv fn pt_near(a: f64, b: f64) -> bool {
+    let d = a - b
+    d < 1.0e-12 && d > -1.0e-12
+}
+
+test "compound_poisson_scratch_len normal cases and errors" {
+    assert pt_len(40, 4) == "512"
+    assert pt_len(3, 2) == "32"
+    assert pt_len(1, 1) == "8"
+    assert pt_len(0, 3) == "out: length 0, expected 1"
+    assert pt_len(4, 0) == "single: length 0, expected 1"
+}
+
+test "compound_poisson normal case: unit deposit gives Poisson(1)" {
+    let o: [f64; 3] = [0.0; 3]
+    let s: [f64; 32] = [0.0; 32]
+    compound_poisson(1.0, [0.0, 1.0], mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let e1 = math_exp(-1.0)
+    assert pt_near(o[0], e1) && pt_near(o[1], e1) && pt_near(o[2], e1 / 2.0)
+}
+
+test "compound_poisson error cases keep Rust order and reasons" {
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    let h: [f64; 2] = [0.5, 0.5]
+    assert pt_cp(-1.0, h, 3, 32) == "mean: must be finite and not negative"
+    assert pt_cp(nan, h, 3, 32) == "mean: must be finite and not negative"
+    assert pt_cp(inf, h, 3, 32) == "mean: must be finite and not negative"
+    assert pt_cp(1.0, [], 3, 32) == "single: length 0, expected 1"
+    assert pt_cp(1.0, [0.5, nan], 3, 32) == "single: must be finite and not negative"
+    assert pt_cp(1.0, [0.5, -0.5], 3, 32) == "single: must be finite and not negative"
+    assert pt_cp(1.0, h, 0, 32) == "out: length 0, expected 1"
+    assert pt_cp(1.0, h, 3, 31) == "scratch: length 31, expected 32"
+    assert pt_cp(1.0, h, 3, 32) == "ok"
+}
+
+test "compound_poisson_panjer normal case: unit deposit gives Poisson(1)" {
+    let o: [f64; 3] = [0.0; 3]
+    compound_poisson_panjer(1.0, [0.0, 1.0], mut o) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let e1 = math_exp(-1.0)
+    assert pt_near(o[0], e1) && pt_near(o[1], e1) && pt_near(o[2], e1 / 2.0)
+}
+
+test "compound_poisson_panjer error cases keep Rust order and reasons" {
+    let nan: f64 = 0.0 / 0.0
+    let inf: f64 = 1.0 / 0.0
+    let h: [f64; 2] = [0.5, 0.5]
+    assert pt_pj(-1.0, h, 3) == "mean: must be finite and not negative"
+    assert pt_pj(nan, h, 3) == "mean: must be finite and not negative"
+    assert pt_pj(1.0, [], 3) == "single: length 0, expected 1"
+    assert pt_pj(1.0, [0.5, inf], 3) == "single: must be finite and not negative"
+    assert pt_pj(1.0, h, 0) == "out: length 0, expected 1"
+    assert pt_pj(10000.0, [0.0, 1.0], 3) == "compound_poisson_panjer: the value does not fit"
+}
+
+test "compound_poisson_u normal case: zero uncertainties give zero" {
+    let o: [f64; 3] = [0.0; 3]
+    let q: [f64; 3] = [1.0; 3]
+    let s: [f64; 32] = [0.0; 32]
+    compound_poisson_u(1.0, [0.0, 1.0], 0.0, [0.0], mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[0] == 0.0 && q[1] == 0.0 && q[2] == 0.0
+    assert pt_near(o[1], math_exp(-1.0))
+}
+
+test "compound_poisson_u normal case: mean uncertainty is positive" {
+    let o: [f64; 3] = [0.0; 3]
+    let q: [f64; 3] = [0.0; 3]
+    let s: [f64; 32] = [0.0; 32]
+    compound_poisson_u(1.0, [0.0, 1.0], 0.1, [0.0], mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[0] > 0.0 && q[1] > 0.0 && q[2] > 0.0
+}
+
+test "compound_poisson_u error cases keep Rust order and reasons" {
+    let nan: f64 = 0.0 / 0.0
+    let u: [f64; 2] = [0.0, 1.0]
+    let z: [f64; 1] = [0.0]
+    assert pt_u(-1.0, u, 0.0, z, 3, 3, 32) == "mean: must be finite and not negative"
+    assert pt_u(1.0, u, -0.1, z, 3, 3, 32) == "std_dev: must be finite and not negative"
+    assert pt_u(1.0, u, nan, z, 3, 3, 32) == "std_dev: must be finite and not negative"
+    assert pt_u(1.0, u, 0.0, [0.0, nan], 3, 3, 32) == "std_dev: must be finite and not negative"
+    assert pt_u(1.0, u, 0.0, [0.0, 0.0, 0.0], 3, 3, 32) == "std_dev: length 3, expected 2"
+    assert pt_u(1.0, u, 0.0, z, 3, 2, 32) == "out_std_dev: length 2, expected 3"
+    assert pt_u(1.0, u, 0.0, z, 3, 3, 31) == "scratch: length 31, expected 32"
+    assert pt_u(1.0, u, 0.0, z, 3, 3, 32) == "ok"
+}
+
+test "compound_poisson_f32 normal case and errors" {
+    let o: [f32; 3] = [0.0; 3]
+    let s: [f32; 32] = [0.0; 32]
+    compound_poisson_f32(1.0, [0.0, 1.0], mut o, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let d = o[1] - 0.36787945
+    assert d < 0.0001 && d > -0.0001
+    let o2: [f32; 3] = [0.0; 3]
+    compound_poisson_f32(-1.0, [0.5], mut o2, mut s) catch { e => { assert error_message(e) == "mean: must be finite and not negative"
+        return } }
+    assert false
+}
+
+test "compound_poisson_panjer_f32 normal case and errors" {
+    let o: [f32; 3] = [0.0; 3]
+    compound_poisson_panjer_f32(1.0, [0.0, 1.0], mut o) catch { e => { assert error_message(e) == "no error"
+        return } }
+    let d = o[2] - 0.18393973
+    assert d < 0.0001 && d > -0.0001
+    compound_poisson_panjer_f32(1.0, [], mut o) catch { e => { assert error_message(e) == "single: length 0, expected 1"
+        return } }
+    assert false
+}
+
+test "compound_poisson_u_f32 normal case and errors" {
+    let o: [f32; 3] = [0.0; 3]
+    let q: [f32; 3] = [1.0; 3]
+    let s: [f32; 32] = [0.0; 32]
+    compound_poisson_u_f32(1.0, [0.0, 1.0], 0.0, [0.0], mut o, mut q, mut s) catch { e => { assert error_message(e) == "no error"
+        return } }
+    assert q[0] == 0.0 && q[1] == 0.0 && q[2] == 0.0
+    compound_poisson_u_f32(1.0, [0.0, 1.0], -1.0, [0.0], mut o, mut q, mut s) catch { e => { assert error_message(e) == "std_dev: must be finite and not negative"
+        return } }
+    assert false
+}

@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: MIT
+// Port of src/pileup.rs. The Rust `T::sin_cos` and `T::exp` are the libm twins math_sincos/math_exp (f64) and math_sincosf/math_expf (f32).
+namespace ricemath_hep_spectral
+
+/// A grid index as an exact floating point number. Lengths are at most u32::MAX.
+priv fn pile_index(i: u64) -> f64 {
+    if i > 4294967295 { return 4294967295.0 }
+    i.to_f64()
+}
+
+priv fn pile_bad(name: str, reason: str) -> Error {
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn pile_empty(name: str) -> Error {
+    Error.Length { name: name.clone(), expected: 1, found: 0 }
+}
+
+priv fn pile_padded(n: u64, s: u64) -> u64 fails { Error } {
+    let big = if n > s { n } else { s }
+    let need = if big > 4611686018427387903 { 18446744073709551615 } else { big * 4 }
+    let m: u64 = 4
+    while m < need {
+        if m > 536870912 { fail Error.Overflow { function: "compound_poisson" } }
+        m = m * 2
+    }
+    m
+}
+
+/// The length of `scratch` that compound_poisson and compound_poisson_u need.
+pub fn compound_poisson_scratch_len(n: u64, single_len: u64) -> u64 fails { Error } {
+    if n == 0 { fail pile_empty("out") }
+    if single_len == 0 { fail pile_empty("single") }
+    2 * pile_padded(n, single_len)?
+}
+
+priv fn pile_from(x: f64) -> f64 { x }
+
+priv fn pile_fft(mut s: [f64], m: u64, ro: u64, io: u64, inverse: bool) {
+    let j: u64 = 0
+    for i in 1..m {
+        let bit = m >> 1
+        while j & bit != 0 {
+            j = j ^ bit
+            bit = bit >> 1
+        }
+        j = j ^ bit
+        if i < j {
+            let t = s[ro + i]
+            s[ro + i] = s[ro + j]
+            s[ro + j] = t
+            let u = s[io + i]
+            s[io + i] = s[io + j]
+            s[io + j] = u
+        }
+    }
+    let sign: f64 = if inverse { 1.0 } else { -1.0 }
+    let len: u64 = 2
+    while len <= m {
+        let half = len / 2
+        for k in 0..half {
+            let angle = sign * 6.283185307179586 * pile_index(k) / pile_index(len)
+            let sc = math_sincos(pile_from(angle))
+            let sn = sc.0
+            let c = sc.1
+            let start: u64 = 0
+            while start < m {
+                let a = start + k
+                let b = a + half
+                let tr = s[ro + b] * c - s[io + b] * sn
+                let ti = s[ro + b] * sn + s[io + b] * c
+                s[ro + b] = s[ro + a] - tr
+                s[io + b] = s[io + a] - ti
+                s[ro + a] = s[ro + a] + tr
+                s[io + a] = s[io + a] + ti
+                start = start + len
+            }
+        }
+        len = len * 2
+    }
+}
+
+priv fn pile_check(mean: f64, single: [f64], out_len: u64) -> () fails { Error } {
+    let zero: f64 = 0.0
+    if !(mean.is_finite() && mean >= zero) {
+        fail pile_bad("mean", "must be finite and not negative")
+    }
+    if single.len() == 0 { fail pile_empty("single") }
+    for p in single {
+        if !(p.is_finite() && p >= zero) {
+            fail pile_bad("single", "must be finite and not negative")
+        }
+    }
+    if out_len == 0 { fail pile_empty("out") }
+}
+
+pub fn compound_poisson(mean: f64, single: [f64], mut out: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let zero: f64 = 0.0
+    let one: f64 = 1.0
+    pile_check(mean, single, out.len())?
+    let m = pile_padded(out.len(), single.len())?
+    if scratch.len() < 2 * m {
+        fail Error.Length { name: "scratch", expected: 2 * m, found: scratch.len() }
+    }
+    let io = m
+    let rate = 8.0 / pile_index(m)
+    for k in 0..(2 * m) { scratch[k] = zero }
+    let n = if single.len() < m { single.len() } else { m }
+    for k in 0..n {
+        scratch[k] = single[k] * math_exp(pile_from(-rate * pile_index(k)))
+    }
+    pile_fft(mut scratch, m, 0, io, false)
+    for k in 0..m {
+        let magnitude = math_exp(mean * (scratch[k] - one))
+        let sc = math_sincos(mean * scratch[io + k])
+        scratch[k] = magnitude * sc.1
+        scratch[io + k] = magnitude * sc.0
+    }
+    pile_fft(mut scratch, m, 0, io, true)
+    let scale = one / pile_from(pile_index(m))
+    for k in 0..out.len() {
+        let v = scratch[k] * scale * math_exp(pile_from(rate * pile_index(k)))
+        if !v.is_finite() { fail Error.Overflow { function: "compound_poisson" } }
+    }
+    for k in 0..out.len() {
+        out[k] = scratch[k] * scale * math_exp(pile_from(rate * pile_index(k)))
+    }
+}
+
+pub fn compound_poisson_panjer(mean: f64, single: [f64], mut out: [f64]) -> () fails { Error } {
+    let zero: f64 = 0.0
+    let one: f64 = 1.0
+    pile_check(mean, single, out.len())?
+    let start = math_exp(mean * (single[0] - one))
+    if start == zero {
+        fail Error.Overflow { function: "compound_poisson_panjer" }
+    }
+    out[0] = start
+    for k in 1..out.len() {
+        let acc = zero
+        let top = if single.len() < k + 1 { single.len() } else { k + 1 }
+        for j in 1..top {
+            acc = acc + pile_from(pile_index(j)) * single[j] * out[k - j]
+        }
+        out[k] = mean / pile_from(pile_index(k)) * acc
+    }
+    for v in out {
+        if !v.is_finite() {
+            fail Error.Overflow { function: "compound_poisson_panjer" }
+        }
+    }
+}
+
+pub fn compound_poisson_u(mean: f64, single: [f64], std_mean: f64, std_single: [f64], mut out: [f64], mut out_std_dev: [f64], mut scratch: [f64]) -> () fails { Error } {
+    let zero: f64 = 0.0
+    pile_check(mean, single, out.len())?
+    if !(std_mean.is_finite() && std_mean >= zero) {
+        fail pile_bad("std_dev", "must be finite and not negative")
+    }
+    for s in std_single {
+        if !(s.is_finite() && s >= zero) {
+            fail pile_bad("std_dev", "must be finite and not negative")
+        }
+    }
+    if std_single.len() != single.len() && std_single.len() != 1 {
+        fail Error.Length { name: "std_dev", expected: single.len(), found: std_single.len() }
+    }
+    if out_std_dev.len() < out.len() {
+        fail Error.Length { name: "out_std_dev", expected: out.len(), found: out_std_dev.len() }
+    }
+    compound_poisson(mean, single, mut out, mut scratch)?
+    for k in 0..out.len() {
+        let d_mean = -out[k]
+        let var = zero
+        let top = if single.len() < k + 1 { single.len() } else { k + 1 }
+        for j in 0..top {
+            let g = out[k - j]
+            d_mean = d_mean + single[j] * g
+            let s = std_single[if std_single.len() == 1 { 0 } else { j }]
+            let d = mean * g * s
+            var = var + d * d
+        }
+        let dm = d_mean * std_mean
+        out_std_dev[k] = (var + dm * dm).sqrt()
+    }
+}
+
+priv fn pile_from_f32(x: f64) -> f32 { x.to_f32() }
+
+priv fn pile_fft_f32(mut s: [f32], m: u64, ro: u64, io: u64, inverse: bool) {
+    let j: u64 = 0
+    for i in 1..m {
+        let bit = m >> 1
+        while j & bit != 0 {
+            j = j ^ bit
+            bit = bit >> 1
+        }
+        j = j ^ bit
+        if i < j {
+            let t = s[ro + i]
+            s[ro + i] = s[ro + j]
+            s[ro + j] = t
+            let u = s[io + i]
+            s[io + i] = s[io + j]
+            s[io + j] = u
+        }
+    }
+    let sign: f64 = if inverse { 1.0 } else { -1.0 }
+    let len: u64 = 2
+    while len <= m {
+        let half = len / 2
+        for k in 0..half {
+            let angle = sign * 6.283185307179586 * pile_index(k) / pile_index(len)
+            let sc = math_sincosf(pile_from_f32(angle))
+            let sn = sc.0
+            let c = sc.1
+            let start: u64 = 0
+            while start < m {
+                let a = start + k
+                let b = a + half
+                let tr = s[ro + b] * c - s[io + b] * sn
+                let ti = s[ro + b] * sn + s[io + b] * c
+                s[ro + b] = s[ro + a] - tr
+                s[io + b] = s[io + a] - ti
+                s[ro + a] = s[ro + a] + tr
+                s[io + a] = s[io + a] + ti
+                start = start + len
+            }
+        }
+        len = len * 2
+    }
+}
+
+priv fn pile_check_f32(mean: f32, single: [f32], out_len: u64) -> () fails { Error } {
+    let zero: f32 = 0.0
+    if !(mean.is_finite() && mean >= zero) {
+        fail pile_bad("mean", "must be finite and not negative")
+    }
+    if single.len() == 0 { fail pile_empty("single") }
+    for p in single {
+        if !(p.is_finite() && p >= zero) {
+            fail pile_bad("single", "must be finite and not negative")
+        }
+    }
+    if out_len == 0 { fail pile_empty("out") }
+}
+
+pub fn compound_poisson_f32(mean: f32, single: [f32], mut out: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let zero: f32 = 0.0
+    let one: f32 = 1.0
+    pile_check_f32(mean, single, out.len())?
+    let m = pile_padded(out.len(), single.len())?
+    if scratch.len() < 2 * m {
+        fail Error.Length { name: "scratch", expected: 2 * m, found: scratch.len() }
+    }
+    let io = m
+    let rate = 8.0 / pile_index(m)
+    for k in 0..(2 * m) { scratch[k] = zero }
+    let n = if single.len() < m { single.len() } else { m }
+    for k in 0..n {
+        scratch[k] = single[k] * math_expf(pile_from_f32(-rate * pile_index(k)))
+    }
+    pile_fft_f32(mut scratch, m, 0, io, false)
+    for k in 0..m {
+        let magnitude = math_expf(mean * (scratch[k] - one))
+        let sc = math_sincosf(mean * scratch[io + k])
+        scratch[k] = magnitude * sc.1
+        scratch[io + k] = magnitude * sc.0
+    }
+    pile_fft_f32(mut scratch, m, 0, io, true)
+    let scale = one / pile_from_f32(pile_index(m))
+    for k in 0..out.len() {
+        let v = scratch[k] * scale * math_expf(pile_from_f32(rate * pile_index(k)))
+        if !v.is_finite() { fail Error.Overflow { function: "compound_poisson" } }
+    }
+    for k in 0..out.len() {
+        out[k] = scratch[k] * scale * math_expf(pile_from_f32(rate * pile_index(k)))
+    }
+}
+
+pub fn compound_poisson_panjer_f32(mean: f32, single: [f32], mut out: [f32]) -> () fails { Error } {
+    let zero: f32 = 0.0
+    let one: f32 = 1.0
+    pile_check_f32(mean, single, out.len())?
+    let start = math_expf(mean * (single[0] - one))
+    if start == zero {
+        fail Error.Overflow { function: "compound_poisson_panjer" }
+    }
+    out[0] = start
+    for k in 1..out.len() {
+        let acc = zero
+        let top = if single.len() < k + 1 { single.len() } else { k + 1 }
+        for j in 1..top {
+            acc = acc + pile_from_f32(pile_index(j)) * single[j] * out[k - j]
+        }
+        out[k] = mean / pile_from_f32(pile_index(k)) * acc
+    }
+    for v in out {
+        if !v.is_finite() {
+            fail Error.Overflow { function: "compound_poisson_panjer" }
+        }
+    }
+}
+
+pub fn compound_poisson_u_f32(mean: f32, single: [f32], std_mean: f32, std_single: [f32], mut out: [f32], mut out_std_dev: [f32], mut scratch: [f32]) -> () fails { Error } {
+    let zero: f32 = 0.0
+    pile_check_f32(mean, single, out.len())?
+    if !(std_mean.is_finite() && std_mean >= zero) {
+        fail pile_bad("std_dev", "must be finite and not negative")
+    }
+    for s in std_single {
+        if !(s.is_finite() && s >= zero) {
+            fail pile_bad("std_dev", "must be finite and not negative")
+        }
+    }
+    if std_single.len() != single.len() && std_single.len() != 1 {
+        fail Error.Length { name: "std_dev", expected: single.len(), found: std_single.len() }
+    }
+    if out_std_dev.len() < out.len() {
+        fail Error.Length { name: "out_std_dev", expected: out.len(), found: out_std_dev.len() }
+    }
+    compound_poisson_f32(mean, single, mut out, mut scratch)?
+    for k in 0..out.len() {
+        let d_mean = -out[k]
+        let var = zero
+        let top = if single.len() < k + 1 { single.len() } else { k + 1 }
+        for j in 0..top {
+            let g = out[k - j]
+            d_mean = d_mean + single[j] * g
+            let s = std_single[if std_single.len() == 1 { 0 } else { j }]
+            let d = mean * g * s
+            var = var + d * d
+        }
+        let dm = d_mean * std_mean
+        out_std_dev[k] = (var + dm * dm).sqrt()
+    }
+}
